@@ -535,3 +535,64 @@ html[data-platform='darwin'] body[data-ds-dark-theme] {
   --dsw-specific-sidebar-wash-bottom: rgb(143 137 184 / 0.07);
   --dsw-specific-sidebar-wash-top: rgb(122 155 240 / 0.08);
 }
+
+/* Yuanshu workbench brand palette (deep-blue industrial theme). The workbench
+ * root and its body-level dialogs resolve these through `light-dark()` against
+ * the `color-scheme` their own classes set, so one definition serves both
+ * themes; feature sheets map the aliases to these and never restate the values.
+ * Tokens the light theme leaves at their dark values are declared without
+ * `light-dark()`, matching the palette the workbench shipped with. */
+:root {
+  --dsw-yuanshu-bg-base: light-dark(#f2f5f9, #070d18);
+  --dsw-yuanshu-bg-primary: light-dark(#ffffff, #0b1524);
+  --dsw-yuanshu-bg-secondary: light-dark(#eef2f7, #101c2d);
+  --dsw-yuanshu-bg-layer-1: light-dark(#ffffff, #0d1727);
+  --dsw-yuanshu-bg-layer-2: light-dark(#f5f8fc, #122033);
+  --dsw-yuanshu-bg-layer-3: light-dark(#e9eff7, #172941);
+  --dsw-yuanshu-bg-module-platform: light-dark(#ffffff, #0e1a2b);
+  --dsw-yuanshu-bg-inverse: light-dark(#0d1b2a, #e6eef8);
+  --dsw-yuanshu-bg-brand-strong: #1f6fd0;
+  --dsw-yuanshu-bg-brand-subtlest: light-dark(rgba(20, 120, 201, 0.1), rgba(53, 200, 245, 0.12));
+  --dsw-yuanshu-bg-success-subtlest: rgba(52, 211, 153, 0.14);
+  --dsw-yuanshu-label-primary: light-dark(#0d1b2a, #e6eef8);
+  --dsw-yuanshu-label-secondary: light-dark(#46586c, #9fb0c6);
+  --dsw-yuanshu-label-tertiary: light-dark(#6c7d92, #6f8299);
+  --dsw-yuanshu-label-invert: light-dark(#ffffff, #06101e);
+  --dsw-yuanshu-label-inverse: light-dark(#ffffff, #06101e);
+  --dsw-yuanshu-text-tertiary: #6f8299;
+  --dsw-yuanshu-border-l3: light-dark(#d7e1ed, #1e2f47);
+  --dsw-yuanshu-border-l4: light-dark(#c2d0e0, #2a405c);
+  --dsw-yuanshu-border-focus: light-dark(#1478c9, #35c8f5);
+  --dsw-yuanshu-line-secondary: light-dark(#e2e9f2, #1b2b42);
+  --dsw-yuanshu-brand-primary: light-dark(#1478c9, #35c8f5);
+  --dsw-yuanshu-fill-selected: light-dark(rgba(20, 120, 201, 0.12), rgba(53, 200, 245, 0.16));
+  --dsw-yuanshu-fill-hover: light-dark(rgba(20, 120, 201, 0.06), rgba(120, 170, 220, 0.1));
+  --dsw-yuanshu-interactive-bg-hover: light-dark(rgba(20, 120, 201, 0.06), rgba(120, 170, 220, 0.1));
+  --dsw-yuanshu-interactive-bg-active: light-dark(rgba(20, 120, 201, 0.14), rgba(53, 200, 245, 0.18));
+  --dsw-yuanshu-state-success-primary: #34d399;
+  --dsw-yuanshu-state-warn-primary: #f2b23c;
+  --dsw-yuanshu-state-error-primary: #f26d6d;
+  --dsw-yuanshu-state-info-primary: #4aa8ff;
+  --dsw-yuanshu-state-business-primary: #35c8f5;
+  --dsw-yuanshu-scrollbar-bg-l2: rgba(120, 170, 220, 0.12);
+  --dsw-yuanshu-scrollbar-hover-l2: rgba(120, 170, 220, 0.28);
+  --dsw-yuanshu-markdown-inline-code: light-dark(#e7eef7, #1b2b42);
+  --dsw-yuanshu-markdown-code-block: light-dark(#f2f6fb, #0d1727);
+  --dsw-yuanshu-markdown-code-block-banner: light-dark(#e9eff7, #122033);
+  --dsw-yuanshu-markdown-code-segment-selected: light-dark(#dbe6f2, #1e2f47);
+  --dsw-yuanshu-markdown-code-segment-unselected: light-dark(#f2f6fb, #0d1727);
+  --dsw-yuanshu-markdown-citation: light-dark(#e7eef7, #172941);
+  --dsw-yuanshu-markdown-placeholder: light-dark(#f2f6fb, #101c2d);
+  --dsw-yuanshu-markdown-tag: light-dark(#e7eef7, #172941);
+  --dsw-yuanshu-specific-bubble: light-dark(#e7eef7, #172941);
+  --dsw-yuanshu-specific-bubble-highlight: light-dark(#dbe6f2, #1e2f47);
+  --dsw-yuanshu-specific-input-major: light-dark(#ffffff, #101c2d);
+  --dsw-yuanshu-specific-selector: light-dark(#eef2f7, #1e2f47);
+  --dsw-yuanshu-specific-tip: light-dark(#f5f8fc, #122033);
+  --dsw-yuanshu-text-strong: light-dark(#0d1b2a, #e6eef8);
+  --dsw-yuanshu-text-body: light-dark(#2b3b4d, #c9d6e6);
+  --dsw-yuanshu-text-muted: light-dark(#5a6b7f, #9fb0c6);
+  --dsw-yuanshu-work-line: light-dark(#d7e1ed, #1e2f47);
+  --dsw-yuanshu-work-muted: light-dark(#5a6b7f, #9fb0c6);
+  --dsw-yuanshu-work-accent: light-dark(#1478c9, #35c8f5);
+}

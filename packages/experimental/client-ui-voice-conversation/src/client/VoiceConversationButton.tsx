@@ -1,6 +1,6 @@
 /** 输入区右侧的连续语音对话开关：电话图标，无文字，点一次进入常开监听。 */
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { VoiceConversationInjected } from './contract.ts'
 import { NS } from './locales.ts'
 import { useSnapshot } from './use-snapshot.ts'

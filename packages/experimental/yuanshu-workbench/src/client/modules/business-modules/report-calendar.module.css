@@ -20,6 +20,7 @@
   padding: 6px 14px;
   border: 0.5px solid var(--dsw-alias-line-secondary);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
@@ -50,14 +51,17 @@
 }
 
 /* 日报日历悬停只作用于单个天格：关闭行级悬停背景，改为天格悬停底色。 */
-.dailyCalendar .weeklyCalendarRow:hover {
-  background: transparent;
+@media (hover: hover) {
+  .dailyCalendar .weeklyCalendarRow:hover {background: transparent;}
 }
 
-.dailyCalendar .dailyCell:hover .weeklyCalendarCell,
 .dailyCalendar .dailyCell:focus-within .weeklyCalendarCell {
   background: color-mix(in srgb, var(--work-accent) 8%, transparent);
   border-radius: var(--dsw-radius-sm);
+}
+@media (hover: hover) {
+  .dailyCalendar .dailyCell:hover .weeklyCalendarCell {background: color-mix(in srgb, var(--work-accent) 8%, transparent);
+  border-radius: var(--dsw-radius-sm);}
 }
 
 /* 天格选中态：与周报行选中观感一致。 */
@@ -89,9 +93,11 @@
   pointer-events: none;
 }
 
-.dailyCell:hover .dailyCellTooltip,
 .dailyCell:focus-within .dailyCellTooltip {
   display: block;
+}
+@media (hover: hover) {
+  .dailyCell:hover .dailyCellTooltip {display: block;}
 }
 
 /* 选中日期的只读日报详情面板。 */

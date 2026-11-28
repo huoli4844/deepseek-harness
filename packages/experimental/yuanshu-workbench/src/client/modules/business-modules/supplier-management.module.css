@@ -76,6 +76,7 @@
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-bg-layer-2);
 }
 .statBarFill {
@@ -102,6 +103,7 @@
   gap: 6px;
   padding: 3px 8px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-bg-layer-2);
   font-size: 12px;
 }
@@ -119,7 +121,7 @@
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
 }
-@container (max-width: 660px) {
+@container (max-width: 660px){
   .stats { grid-template-columns: minmax(0, 1fr); }
   .statBars,
   .statPills,
@@ -170,8 +172,8 @@
   font-size: 12px;
   cursor: pointer;
 }
-.scoreRefresh:hover {
-  background: color-mix(in srgb, var(--work-accent) 8%, transparent);
+@media (hover: hover) {
+  .scoreRefresh:hover {background: color-mix(in srgb, var(--work-accent) 8%, transparent);}
 }
 .scoreSummary {
   margin: 0;

@@ -24,7 +24,7 @@
 }
 
 .subtitle {
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-size: 12px;
   margin: 4px 0 0;
 }
@@ -39,7 +39,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  border-bottom: 1px solid var(--work-line, #e5e7eb);
+  border-bottom: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
   padding-bottom: 8px;
 }
 
@@ -51,18 +51,18 @@
   padding: 6px 12px;
   font-size: 13px;
   cursor: pointer;
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
 }
 
 .tabActive {
-  background: var(--work-soft, rgba(59, 130, 246, 0.12));
-  color: var(--work-text, #111827);
+  background: var(--work-soft, var(--dsw-alias-fill-selected));
+  color: var(--work-text, var(--dsw-alias-label-primary));
   font-weight: 600;
 }
 
 .count {
   margin-left: auto;
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-size: 12px;
 }
 
@@ -73,7 +73,7 @@
 }
 
 .state {
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-size: 13px;
   padding: 24px 0;
 }
@@ -82,7 +82,7 @@
   margin-left: 8px;
   border: 0;
   background: transparent;
-  color: #2563eb;
+  color: var(--work-accent, var(--dsw-alias-state-info-primary));
   cursor: pointer;
   font-size: 13px;
 }
@@ -97,12 +97,12 @@
 .table td {
   text-align: left;
   padding: 10px 8px;
-  border-bottom: 1px solid var(--work-line, #e5e7eb);
+  border-bottom: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
   vertical-align: top;
 }
 
 .table th {
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-weight: 500;
   font-size: 12px;
   white-space: nowrap;
@@ -117,7 +117,7 @@
   border: 0;
   background: transparent;
   padding: 0;
-  color: var(--work-text, #111827);
+  color: var(--work-text, var(--dsw-alias-label-primary));
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
@@ -126,7 +126,7 @@
 
 .description {
   margin: 4px 0 0;
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-size: 12px;
   max-width: 620px;
 }
@@ -136,18 +136,18 @@
   gap: 6px;
   margin-bottom: 14px;
   font-size: 12px;
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
 }
 
 .fieldText {
   font-size: 12px;
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
 }
 
 .raw {
   max-height: 420px;
   overflow: auto;
-  background: var(--work-soft, rgba(17, 24, 39, 0.04));
+  background: var(--work-soft, var(--dsw-alias-fill-hover));
   border-radius: 8px;
   padding: 12px;
   font-size: 12px;
@@ -159,8 +159,8 @@
   left: 50%;
   bottom: 28px;
   transform: translateX(-50%);
-  background: rgba(17, 24, 39, 0.92);
-  color: #fff;
+  background: var(--dsw-alias-toast-bg);
+  color: var(--dsw-alias-toast-label);
   border-radius: 8px;
   padding: 8px 16px;
   font-size: 12px;

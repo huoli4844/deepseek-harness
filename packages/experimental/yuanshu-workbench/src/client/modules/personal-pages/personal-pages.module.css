@@ -90,7 +90,7 @@
 }
 
 .building > span {
-  color: var(--work-text-secondary, var(--dsh-text-secondary, #667085));
+  color: var(--work-text-secondary, var(--dsh-text-secondary, var(--dsw-alias-label-secondary)));
   font-size: 12px;
 }
 
@@ -99,6 +99,7 @@
   height: 3px;
   overflow: hidden;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--work-line);
 }
 
@@ -109,7 +110,8 @@
   left: -40%;
   width: 40%;
   border-radius: 999px;
-  background: var(--dsh-primary, #4c6ef5);
+  corner-shape: round;
+  background: var(--dsh-primary, var(--dsw-alias-brand-primary));
   animation: buildingSlide 1.2s ease-in-out infinite;
 }
 
@@ -140,13 +142,14 @@
   height: 48px;
   margin-bottom: 4px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--dsh-primary, #4c6ef5) 10%, transparent);
-  color: var(--dsh-primary, #4c6ef5);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsh-primary, var(--dsw-alias-brand-primary)) 10%, transparent);
+  color: var(--dsh-primary, var(--dsw-alias-brand-primary));
 }
 
 .emptyTitle {
   margin: 0;
-  color: var(--dsw-alias-label-primary, var(--work-text, #1f2937));
+  color: var(--dsw-alias-label-primary);
   font-size: 13px;
   font-weight: 600;
 }
@@ -154,7 +157,7 @@
 .emptyDesc {
   margin: 0;
   max-width: 100%;
-  color: var(--work-text-secondary, var(--dsh-text-secondary, #667085));
+  color: var(--work-text-secondary, var(--dsh-text-secondary, var(--dsw-alias-label-secondary)));
   font-size: 13px;
   line-height: 1.6;
 }
@@ -172,7 +175,7 @@
 .emptySteps > li {
   position: relative;
   padding-left: 30px;
-  color: var(--work-text-secondary, var(--dsh-text-secondary, #667085));
+  color: var(--work-text-secondary, var(--dsh-text-secondary, var(--dsw-alias-label-secondary)));
   font-size: 12px;
   line-height: 1.7;
 }
@@ -189,8 +192,9 @@
   width: 20px;
   height: 20px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--dsh-primary, #4c6ef5) 10%, transparent);
-  color: var(--dsh-primary, #4c6ef5);
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsh-primary, var(--dsw-alias-brand-primary)) 10%, transparent);
+  color: var(--dsh-primary, var(--dsw-alias-brand-primary));
   font-size: 11px;
   font-weight: 600;
 }
@@ -212,14 +216,14 @@
 }
 
 .statValue {
-  color: var(--dsh-primary, #4c6ef5);
+  color: var(--dsh-primary, var(--dsw-alias-brand-primary));
   font-size: 13px;
   font-weight: 600;
   line-height: 1.2;
 }
 
 .statLabel {
-  color: var(--work-text-secondary, var(--dsh-text-secondary, #667085));
+  color: var(--work-text-secondary, var(--dsh-text-secondary, var(--dsw-alias-label-secondary)));
   font-size: 11px;
 }
 
@@ -239,7 +243,7 @@
 .barLabel {
   overflow: hidden;
   max-width: 180px;
-  color: var(--work-text, var(--dsh-text, #1f2937));
+  color: var(--work-text, var(--dsh-text, var(--dsw-alias-label-primary)));
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -249,6 +253,7 @@
   overflow: hidden;
   height: 10px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--work-line);
 }
 
@@ -256,11 +261,12 @@
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: var(--dsh-primary, #4c6ef5);
+  corner-shape: round;
+  background: var(--dsh-primary, var(--dsw-alias-brand-primary));
 }
 
 .barValue {
-  color: var(--work-text-secondary, var(--dsh-text-secondary, #667085));
+  color: var(--work-text-secondary, var(--dsh-text-secondary, var(--dsw-alias-label-secondary)));
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }

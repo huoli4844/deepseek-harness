@@ -19,6 +19,8 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 .scrollArea > :first-child {
   max-height: 100%;
@@ -37,20 +39,22 @@
 .weeklySubtitle { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .weeklyHeaderRight { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .weeklyMonth { display: grid; width: 150px; gap: 4px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.weeklyWeekBar { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--work-line); border-radius: 999px; background: var(--dsw-alias-bg-layer-1); }
+.weeklyWeekBar { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--work-line); border-radius: 999px; corner-shape: round; background: var(--dsw-alias-bg-layer-1); }
 /* 周次文案较长，去掉宽度上限并禁止换行，保证胶囊条内始终一行显示。 */
 .weeklyWeekSelect { flex: none; width: auto; min-width: 214px; max-width: none; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
-.weeklyStatusTag { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
+.weeklyStatusTag { padding: 2px 8px; border-radius: 999px; corner-shape: round; font-size: 11px; font-weight: 600; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
 .weeklyStatusTag[data-status='submitted'] { color: var(--dsw-alias-state-success-primary); background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent); }
 .weeklyLayout { display: grid; grid-template-columns: minmax(0, 1fr) 286px; grid-template-rows: minmax(0, 1fr); flex: 1 1 auto; align-items: stretch; gap: 14px; min-height: 0; }
-.weeklyMain { display: grid; align-content: start; min-width: 0; min-height: 0; gap: 12px; overflow: auto; }
+.weeklyMain { display: grid; align-content: start; min-width: 0; min-height: 0; gap: 12px; overflow: auto; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
 .weeklyCard { display: grid; min-width: 0; gap: 12px; padding: 14px 16px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); }
 .weeklyCardHeader { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
 .weeklyCardHeader h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .weeklyCardHeader p { margin: 3px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .weeklyCardActions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .weeklyAdd { padding: 5px 10px; border: 1px dashed var(--work-line); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; }
-.weeklyAdd:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
+@media (hover: hover) {
+  .weeklyAdd:hover:not(:disabled) {border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary);}
+}
 .weeklyAdd:disabled { opacity: .5; cursor: not-allowed; }
 .weeklyFormCard { display: grid; gap: 10px; padding: 14px 16px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); }
 .weeklyFormCard h2 { margin: 0; font-size: 13px; font-weight: 600; }
@@ -59,7 +63,9 @@
 .weeklyRepeatTop { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-module-platform); }
 .weeklyRepeatTop strong { font-size: 12px; font-weight: 600; }
 .weeklyItemDelete { padding: 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; cursor: pointer; }
-.weeklyItemDelete:hover:not(:disabled) { color: var(--dsw-alias-state-error-primary); }
+@media (hover: hover) {
+  .weeklyItemDelete:hover:not(:disabled) {color: var(--dsw-alias-state-error-primary);}
+}
 .weeklyItemDelete:disabled { opacity: .5; cursor: not-allowed; }
 .weeklyRepeatGrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(110px, .6fr); gap: 10px; }
 .weeklyItemIndex { font-size: 12px; font-weight: 600; }
@@ -88,11 +94,11 @@
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-1);
 }
-.weekPanel { font-size: 13px; align-content: start; min-height: 0; overflow: auto; }
+.weekPanel { font-size: 13px; align-content: start; min-height: 0; overflow: auto; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
 .weekPanel :global(input) { font-size: 13px; }
 .weekHeader, .weekActions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .weekHeader strong { font-size: 13px; font-variant-numeric: tabular-nums; }
-.weekRows { overflow-x: auto; }
+.weekRows { overflow-x: auto; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
 .weekRowHeader, .weekRow { display: grid; grid-template-columns: 92px 64px minmax(0, 1fr); gap: 7px; align-items: center; min-width: 660px; padding: 7px 0; border-bottom: 1px solid var(--work-line); }
 .weekRowHeader { font-weight: 600; white-space: nowrap; text-align: center; }
 .weekRow[data-weekend='true'] { background: var(--dsw-alias-bg-module-platform); }
@@ -101,9 +107,9 @@
 .weekSummary h2 { margin: 0; font-size: 13px; }
 .weekSummary p { display: flex; justify-content: space-between; margin: 0; color: var(--dsw-alias-label-secondary); }
 .weekSummary strong { color: var(--dsw-alias-label-primary); font-size: 13px; font-variant-numeric: tabular-nums; }
-.weekProgress { height: 6px; border-radius: 999px; background: var(--dsw-alias-bg-module-platform); overflow: hidden; }
+.weekProgress { height: 6px; border-radius: 999px; corner-shape: round; background: var(--dsw-alias-bg-module-platform); overflow: hidden; }
 .weekProgress > div { height: 100%; border-radius: inherit; background: var(--dsw-alias-brand-primary); }
-.weekAside { position: sticky; top: 16px; display: grid; align-content: start; gap: 14px; min-width: 0; min-height: 0; overflow: auto; }
+.weekAside { position: sticky; top: 16px; display: grid; align-content: start; gap: 14px; min-width: 0; min-height: 0; overflow: auto; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
 .weekActions { position: sticky; bottom: 0; z-index: 2; padding: 10px 0 2px; border-top: 1px solid var(--work-line); background: var(--dsw-alias-bg-layer-1); }
 .weekActionsTotal { color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .weekActionsTotal strong { margin-inline-start: 6px; color: var(--dsw-alias-label-primary); font-size: 13px; font-variant-numeric: tabular-nums; }
@@ -126,7 +132,7 @@
 .weekChartBar em { font-style: normal; font-size: 11px; font-variant-numeric: tabular-nums; color: var(--dsw-alias-label-tertiary); }
 .weekChartBar > div { align-self: end; width: 100%; min-height: 2px; border-radius: var(--dsw-radius-sm) var(--dsw-radius-sm) 0 0; background: var(--dsw-alias-brand-primary); }
 .weekChartBar[data-empty='true'] > div { background: var(--dsw-alias-bg-module-platform); }
-@media (max-width: 1050px) { .weekScreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; height: auto; } .weekAside { position: static; } .weekPanel, .weekAside { overflow: visible; } }
+@media (max-width: 1050px){ .weekScreen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; height: auto; } .weekAside { position: static; } .weekPanel, .weekAside { overflow: visible; } }
 .columns {
   display: grid;
   grid-template-columns: minmax(210px, 260px) minmax(0, 1fr) minmax(230px, 280px);
@@ -204,6 +210,7 @@
   align-self: flex-start;
   padding: 2px 8px;
   border-radius: 999px;
+  corner-shape: round;
   font-size: 12px;
   color: var(--dsw-alias-label-secondary);
   background: var(--dsw-alias-bg-layer-2);
@@ -326,7 +333,7 @@
 .weeklyProgress { display: grid; gap: 6px; }
 .weeklyProgress p { display: flex; justify-content: space-between; margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .weeklyProgress p strong { color: var(--dsw-alias-label-primary); font-size: 13px; }
-.weeklyProgressTrack { overflow: hidden; height: 8px; border-radius: 999px; background: var(--dsw-alias-bg-module-platform); }
+.weeklyProgressTrack { overflow: hidden; height: 8px; border-radius: 999px; corner-shape: round; background: var(--dsw-alias-bg-module-platform); }
 .weeklyProgressTrack span { display: block; height: 100%; border-radius: inherit; background: var(--dsw-alias-state-success-primary); }
 .weeklyChartTitle { margin: 2px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 500; }
 .weeklyDistribution { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -339,7 +346,7 @@
 .weeklyBarGreen { background: var(--dsw-alias-state-success-primary); }
 .weeklyDistribution strong { text-align: end; font-weight: 600; }
 .weeklyChartAxis { display: flex; justify-content: space-between; padding-inline-end: 30px; color: var(--dsw-alias-label-tertiary); font-size: 11px; }
-.weeklyAside { display: grid; align-content: start; gap: 12px; min-width: 0; min-height: 0; overflow: auto; }
+.weeklyAside { display: grid; align-content: start; gap: 12px; min-width: 0; min-height: 0; overflow: auto; --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2); --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2); }
 .weeklyAsideSection, .weeklySubmitCard { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); }
 .weeklyAsideSection h2, .weeklyAsideSection p, .weeklySubmitCard h2 { margin: 0; }
 .weeklyAsideSection h2, .weeklySubmitCard h2 { font-size: 13px; font-weight: 600; }
@@ -354,7 +361,7 @@
 .weeklyCheckPending::before { color: var(--dsw-alias-label-tertiary); }
 .weeklySubmitActions { display: flex; justify-content: flex-end; gap: 8px; padding-block-start: 4px; }
 .weeklySubmitHint { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 1.5; }
-@container (max-width: 680px) {
+@container (max-width: 680px){
   .weeklyCardHeader, .weeklyHeaderLeft { align-items: stretch; flex-direction: column; }
   .weeklyWeekBar { justify-content: space-between; }
   .weeklyWeekSelect { width: 100%; min-width: 0; }
@@ -363,15 +370,15 @@
   .pickerCompact > .inline { flex-wrap: wrap; }
 }
 /* 标题与日报/周报切换胶囊在极窄容器才堆叠；680px 时两者同行仍放得下。 */
-@container (max-width: 480px) {
+@container (max-width: 480px){
   .weeklyTopbar { align-items: stretch; flex-direction: column; }
   .weeklyHeaderRight { width: 100%; }
 }
-@container (max-width: 1000px) {
+@container (max-width: 1000px){
   .weeklyLayout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; flex: none; }
   .weeklyMain, .weeklyAside { overflow: visible; }
 }
-@media (max-width: 880px) {
+@media (max-width: 880px){
   .screen { height: auto; }
   .weeklyScreen { height: auto; }
 }
@@ -381,25 +388,30 @@
 .weeklyMonthLabel { min-width: 112px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .weeklyLegend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .weeklyLegend span { display: inline-flex; align-items: center; gap: 6px; }
-.weeklyLegend i { width: 7px; height: 7px; border-radius: 999px; background: var(--dsw-alias-label-tertiary); }
+.weeklyLegend i { width: 7px; height: 7px; border-radius: 999px; corner-shape: round; background: var(--dsw-alias-label-tertiary); }
 .weeklyLegend span[data-status='submitted'] i { background: var(--dsw-alias-state-success-primary); }
 .weeklyLegend span[data-status='draft'] i { background: var(--dsw-alias-state-warn-primary); }
 .weeklyCalendar { display: grid; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); }
 .weeklyWeekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); padding: 10px 0; border-bottom: 1px solid var(--work-line); color: var(--dsw-alias-label-tertiary); font-size: 12px; text-align: center; }
 .weeklyCalendarRow { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1px solid var(--work-line); cursor: pointer; outline: none; transition: background .15s ease; }
 .weeklyCalendarRow:last-child { border-bottom: 0; }
-.weeklyCalendarRow:hover { background: color-mix(in srgb, var(--work-accent) 4%, transparent); }
+@media (hover: hover) {
+  .weeklyCalendarRow:hover {background: color-mix(in srgb, var(--work-accent) 4%, transparent);}
+}
 .weeklyCalendarRow[data-selected='true'] { background: color-mix(in srgb, var(--work-accent) 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--work-accent) 40%, transparent); }
 .weeklyCalendarRow:focus-visible { box-shadow: inset 0 0 0 1px var(--work-accent); }
 .weeklyCalendarCell { display: grid; align-content: start; justify-items: start; gap: 6px; min-height: 66px; padding: 9px 12px; }
 .weeklyCalendarCell[data-outside='true'] { opacity: .4; }
 .weeklyCalendarDay { color: var(--dsw-alias-label-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
 .weeklyCalendarLunar { color: var(--dsw-alias-label-tertiary); font-size: 10px; line-height: 1.2; }
-.weeklyCalendarCell[data-today='true'] .weeklyCalendarDay { display: inline-flex; min-width: 20px; height: 20px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 999px; background: var(--dsw-alias-brand-primary); color: #fff; }
+.weeklyCalendarCell[data-today='true'] .weeklyCalendarDay { display: inline-flex; min-width: 20px; height: 20px; align-items: center; justify-content: center; padding: 0 5px; border-radius: 999px; corner-shape: round; background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary-inverted); }
 .weeklyStatusTag[data-status='missing'] { color: var(--dsw-alias-label-tertiary); background: color-mix(in srgb, var(--dsw-alias-label-tertiary) 12%, transparent); }
 /* 周报悬停卡：在日历行内部渲染，颜色跟随工作台主题。 */
 .weeklyRowTooltip { position: absolute; inset-inline-start: 12px; top: calc(100% + 4px); z-index: 30; display: none; width: max-content; max-width: min(420px, 100%); max-height: 280px; overflow: hidden; padding: 9px 11px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-primary); box-shadow: 0 14px 34px rgb(0 0 0 / 32%); font-size: 12px; line-height: 1.7; white-space: pre-line; pointer-events: none; }
-.weeklyCalendarRow:hover .weeklyRowTooltip, .weeklyCalendarRow:focus-visible .weeklyRowTooltip { display: block; }
+.weeklyCalendarRow:focus-visible .weeklyRowTooltip { display: block; }
+@media (hover: hover) {
+  .weeklyCalendarRow:hover .weeklyRowTooltip {display: block;}
+}
 /* 底部两行向上弹出，避免被内容区滚动边界裁掉。 */
 .weeklyCalendarRow:nth-last-child(-n + 2) .weeklyRowTooltip { top: auto; bottom: calc(100% + 4px); }
 .weeklyDetailCard { margin-block-start: 14px; }

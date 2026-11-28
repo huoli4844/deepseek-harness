@@ -7,6 +7,8 @@
   min-height: 0;
   /* 统计图表较高时页面内部滚动，部门树与成员列表仍有最小可见高度。 */
   overflow-y: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 /* 组织架构顶部统计条。 */
 .stats {
@@ -129,7 +131,7 @@
   /* 统计图表较高时布局仍保留可阅读的最小高度，页面根节点负责滚动。 */
   min-height: 460px;
 }
-@media (max-width: 880px) {
+@media (max-width: 880px){
   .screen {
     height: auto;
   }
@@ -150,6 +152,8 @@
 }
 .treePane {
   overflow: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   min-height: 0;
 }
 .listPane {
@@ -175,8 +179,8 @@
   text-align: start;
   cursor: pointer;
 }
-.allMembers:hover {
-  background: color-mix(in srgb, var(--work-accent) 8%, transparent);
+@media (hover: hover) {
+  .allMembers:hover {background: color-mix(in srgb, var(--work-accent) 8%, transparent);}
 }
 .allMembersActive {
   background: color-mix(in srgb, var(--work-accent) 12%, transparent);
@@ -196,8 +200,8 @@
   padding-inline-end: 6px;
   border-radius: var(--dsw-radius-sm);
 }
-.treeRow:hover {
-  background: color-mix(in srgb, var(--work-accent) 8%, transparent);
+@media (hover: hover) {
+  .treeRow:hover {background: color-mix(in srgb, var(--work-accent) 8%, transparent);}
 }
 .treeRowActive {
   background: color-mix(in srgb, var(--work-accent) 12%, transparent);
@@ -245,6 +249,7 @@
   min-width: 22px;
   padding: 0 6px;
   border-radius: 999px;
+  corner-shape: round;
   background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
@@ -324,7 +329,7 @@
   padding: 0;
   border-color: var(--work-accent);
   background: var(--work-accent);
-  color: #fff;
+  color: var(--dsw-alias-label-primary-inverted);
 }
 .pageButton:disabled {
   opacity: 0.45;
@@ -341,6 +346,7 @@
   max-width: 220px;
   padding: 2px 8px;
   border-radius: 999px;
+  corner-shape: round;
   background: color-mix(in srgb, var(--work-accent) 10%, transparent);
   color: var(--work-accent);
   white-space: nowrap;
@@ -355,6 +361,8 @@
   min-width: 0;
   min-height: 0;
   overflow: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 .table {
   width: 100%;
@@ -373,8 +381,8 @@
   font-weight: 600;
   color: var(--dsw-alias-label-secondary);
 }
-.table tbody tr:hover {
-  background: color-mix(in srgb, var(--work-accent) 6%, transparent);
+@media (hover: hover) {
+  .table tbody tr:hover {background: color-mix(in srgb, var(--work-accent) 6%, transparent);}
 }
 .actionsHead {
   position: sticky;
@@ -390,8 +398,8 @@
   background: var(--dsw-alias-bg-layer-1);
   text-align: center;
 }
-.table tbody tr:hover .actionsCell {
-  background: color-mix(in srgb, var(--work-accent) 6%, var(--dsw-alias-bg-layer-1));
+@media (hover: hover) {
+  .table tbody tr:hover .actionsCell {background: color-mix(in srgb, var(--work-accent) 6%, var(--dsw-alias-bg-layer-1));}
 }
 .statusActive {
   color: var(--work-accent);

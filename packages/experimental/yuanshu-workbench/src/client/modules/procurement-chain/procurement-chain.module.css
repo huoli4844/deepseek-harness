@@ -41,6 +41,7 @@
   padding: 3px 10px;
   border: 1px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
 }
@@ -90,11 +91,15 @@
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 
-.card:hover,
 .card:focus-visible {
   border-color: var(--work-accent);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--work-accent) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);
   outline: none;
+}
+@media (hover: hover) {
+  .card:hover {border-color: var(--work-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--work-accent) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);
+  outline: none;}
 }
 
 /* 条件分支卡片：橙色主题，悬停同样高亮。 */
@@ -103,10 +108,13 @@
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 5%, var(--dsw-alias-bg-layer-1));
 }
 
-.card[data-branch='true']:hover,
 .card[data-branch='true']:focus-visible {
   border-color: var(--dsw-alias-state-warn-primary);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);
+}
+@media (hover: hover) {
+  .card[data-branch='true']:hover {border-color: var(--dsw-alias-state-warn-primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);}
 }
 
 .cardTop {

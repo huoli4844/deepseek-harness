@@ -1,7 +1,7 @@
 /** 技能市场主面板：分页签列表、安装来源、导入包与导出下载。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   downloadPackage, fetchSection, importPackage, installFromSource, requestErrorKind,
   type SkillItem, type SkillsSection,

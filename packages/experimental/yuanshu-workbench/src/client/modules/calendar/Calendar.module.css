@@ -57,8 +57,8 @@
   cursor: pointer;
 }
 
-.navArrow:hover {
-  background: var(--dsw-alias-bg-secondary);
+@media (hover: hover) {
+  .navArrow:hover {background: var(--dsw-alias-bg-secondary);}
 }
 
 .periodTitle {
@@ -71,6 +71,7 @@
   padding: 6px 14px;
   border: 0.5px solid var(--dsw-alias-line-secondary);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
@@ -128,7 +129,7 @@
 
 .dayToday .dayNumber {
   background: var(--dsw-alias-bg-brand-strong);
-  color: var(--dsw-alias-label-invert, #fff);
+  color: var(--dsw-alias-label-primary-inverted);
 }
 
 .dayHead {
@@ -144,6 +145,7 @@
   min-width: 24px;
   height: 24px;
   border-radius: 999px;
+  corner-shape: round;
   font-size: 13px;
   font-weight: 600;
 }
@@ -175,9 +177,9 @@
   cursor: pointer;
 }
 
-.dayAdd:hover {
-  background: var(--dsw-alias-bg-brand-subtlest);
-  color: var(--dsw-alias-bg-brand-strong);
+@media (hover: hover) {
+  .dayAdd:hover {background: var(--dsw-alias-bg-brand-subtlest);
+  color: var(--dsw-alias-bg-brand-strong);}
 }
 
 .chipList {
@@ -271,6 +273,8 @@
   max-width: 280px;
   max-height: 240px;
   overflow: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   padding: 8px 10px;
   border: 0.5px solid var(--dsw-alias-line-secondary);
   border-radius: 8px;
@@ -280,8 +284,8 @@
   font-size: 11px;
 }
 
-.dayCell:hover .dayTooltip {
-  display: block;
+@media (hover: hover) {
+  .dayCell:hover .dayTooltip {display: block;}
 }
 
 /* 右侧两列的格子：tooltip 改为右对齐，避免溢出画布。 */
@@ -345,11 +349,15 @@
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.miniMonth:hover,
 .miniMonth:focus-visible {
   border-color: var(--dsw-alias-bg-brand-strong);
   box-shadow: inset 0 0 0 1px var(--dsw-alias-bg-brand-strong);
   outline: none;
+}
+@media (hover: hover) {
+  .miniMonth:hover {border-color: var(--dsw-alias-bg-brand-strong);
+  box-shadow: inset 0 0 0 1px var(--dsw-alias-bg-brand-strong);
+  outline: none;}
 }
 
 .miniTitle {
@@ -393,7 +401,7 @@
   min-width: 0;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px){
   .overview {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -443,9 +451,9 @@
   cursor: pointer;
 }
 
-.asideAdd:hover {
-  background: var(--dsw-alias-bg-brand-subtlest);
-  color: var(--dsw-alias-bg-brand-strong);
+@media (hover: hover) {
+  .asideAdd:hover {background: var(--dsw-alias-bg-brand-subtlest);
+  color: var(--dsw-alias-bg-brand-strong);}
 }
 
 .asideEmpty {
@@ -492,8 +500,8 @@
   cursor: pointer;
 }
 
-.planRow:hover {
-  background: var(--dsw-alias-bg-secondary);
+@media (hover: hover) {
+  .planRow:hover {background: var(--dsw-alias-bg-secondary);}
 }
 
 .planDot {
@@ -501,6 +509,7 @@
   width: 8px;
   height: 8px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-bg-brand-strong);
 }
 
@@ -546,7 +555,7 @@
 }
 
 /* 窄容器紧凑模式：缩小字号与留白，避免月网格/周列溢出。 */
-@container calendar (max-width: 700px) {
+@container calendar (max-width: 700px){
   .periodTitle {
     font-size: 13px;
   }

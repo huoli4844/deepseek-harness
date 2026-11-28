@@ -25,9 +25,11 @@
   line-height: 1;
   cursor: pointer;
 }
-.railTreeToggle:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
-  color: inherit;
+@media (hover: hover) {
+  .railTreeToggle:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
+    color: inherit;
+  }
 }
 .railTreeSpacer {
   flex: 0 0 18px;

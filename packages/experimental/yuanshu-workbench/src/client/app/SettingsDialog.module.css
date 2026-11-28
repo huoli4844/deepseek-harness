@@ -1,35 +1,32 @@
 /* 设置弹窗通过 Modal 挂到 document.body，不能继承工作台根节点的主题令牌。
    dark/light 两个类把工作台对应主题的令牌重新声明到弹窗根节点，
    弹窗标题、按钮与表单控件才能跟随主题切换。 */
+/* 设置弹窗通过 Modal 挂到 document.body，不能继承工作台根节点的主题令牌。
+   弹窗根节点把工作台令牌映射到 ui-theme 的 --dsw-yuanshu-* 调色板，
+   dark/light 只声明 color-scheme，light-dark() 据此解析出对应主题取值。 */
 .dialog {
   width: min(760px, calc(100vw - 32px));
   border: 0.5px solid var(--dsw-alias-line-secondary);
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
+  /* 弹窗绘制在抬升面上，滚动条跟随 l2 抬升配色。 */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  --dsw-alias-bg-secondary: var(--dsw-yuanshu-bg-secondary);
+  --dsw-alias-bg-layer-1: var(--dsw-yuanshu-bg-layer-1);
+  --dsw-alias-bg-layer-2: var(--dsw-yuanshu-bg-layer-2);
+  --dsw-alias-label-primary: var(--dsw-yuanshu-label-primary);
+  --dsw-alias-label-secondary: var(--dsw-yuanshu-label-secondary);
+  --dsw-alias-line-secondary: var(--dsw-yuanshu-line-secondary);
+  --dsw-alias-brand-primary: var(--dsw-yuanshu-brand-primary);
+  --dsw-alias-fill-selected: var(--dsw-yuanshu-fill-selected);
+  --dsw-alias-interactive-bg-hover: var(--dsw-yuanshu-interactive-bg-hover);
 }
 .dark {
   color-scheme: dark;
-  --dsw-alias-bg-secondary: #101c2d;
-  --dsw-alias-bg-layer-1: #0d1727;
-  --dsw-alias-bg-layer-2: #122033;
-  --dsw-alias-label-primary: #e6eef8;
-  --dsw-alias-label-secondary: #9fb0c6;
-  --dsw-alias-line-secondary: #1b2b42;
-  --dsw-alias-brand-primary: #35c8f5;
-  --dsw-alias-fill-selected: rgba(53, 200, 245, 0.16);
-  --dsw-alias-interactive-bg-hover: rgba(120, 170, 220, 0.1);
 }
 .light {
   color-scheme: light;
-  --dsw-alias-bg-secondary: #eef2f7;
-  --dsw-alias-bg-layer-1: #ffffff;
-  --dsw-alias-bg-layer-2: #f5f8fc;
-  --dsw-alias-label-primary: #0d1b2a;
-  --dsw-alias-label-secondary: #46586c;
-  --dsw-alias-line-secondary: #e2e9f2;
-  --dsw-alias-brand-primary: #1478c9;
-  --dsw-alias-fill-selected: rgba(20, 120, 201, 0.12);
-  --dsw-alias-interactive-bg-hover: rgba(20, 120, 201, 0.06);
 }
 /* 正文内部的双列布局：左侧页签固定宽度，右侧内容独立滚动。
    注意不能把该布局挂到 Modal 的 contentClassName 上，那里是标题与正文的纵向容器。 */
@@ -60,9 +57,11 @@
   text-align: start;
   cursor: pointer;
 }
-.tab:hover {
-  background: var(--dsw-alias-interactive-bg-hover);
-  color: var(--dsw-alias-label-primary);
+@media (hover: hover) {
+  .tab:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
 }
 .tabActive {
   background: var(--dsw-alias-fill-selected);
@@ -103,15 +102,18 @@
   padding: 6px 12px;
   border: 0.5px solid var(--dsw-alias-line-secondary);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-bg-secondary);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
-.option:hover {
-  color: var(--dsw-alias-label-primary);
-  border-color: var(--dsw-alias-brand-primary);
+@media (hover: hover) {
+  .option:hover {
+    color: var(--dsw-alias-label-primary);
+    border-color: var(--dsw-alias-brand-primary);
+  }
 }
 .optionActive {
   border-color: var(--dsw-alias-brand-primary);
@@ -158,9 +160,11 @@
   font-size: 11px;
   cursor: pointer;
 }
-.pagerButton:hover:not(:disabled) {
-  border-color: var(--dsw-alias-brand-primary);
-  color: var(--dsw-alias-brand-primary);
+@media (hover: hover) {
+  .pagerButton:hover:not(:disabled) {
+    border-color: var(--dsw-alias-brand-primary);
+    color: var(--dsw-alias-brand-primary);
+  }
 }
 .pagerButton:disabled {
   opacity: 0.5;
@@ -229,6 +233,7 @@
   flex: none;
   padding: 1px 7px;
   border-radius: 999px;
+  corner-shape: round;
   font-size: 11px;
 }
 .pluginOn {
@@ -308,6 +313,7 @@
   flex: none;
   padding: 1px 7px;
   border-radius: 999px;
+  corner-shape: round;
   font-size: 11px;
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
   color: var(--dsw-alias-state-success-primary);

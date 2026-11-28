@@ -21,7 +21,8 @@
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  color: #fff;
+  corner-shape: round;
+  color: var(--dsw-alias-label-primary-inverted);
   font-weight: 600;
   line-height: 1;
   user-select: none;
@@ -197,6 +198,9 @@
   font-size: 12px;
   line-height: 1.7;
   list-style: none;
+  /* 权限列表滚动在 bg-primary 抬升面卡片上，滚动条跟随 l2 抬升配色。 */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 /* 子权限按层级缩进，勾选框表示本人是否已获得该权限。 */
 .permissionBranch { margin: 0; padding-inline-start: 18px; list-style: none; font-size: 12px; line-height: 1.7; }
@@ -210,8 +214,8 @@
   top: 1px;
   width: 4px;
   height: 7px;
-  border-inline-end: 1.5px solid #fff;
-  border-block-end: 1.5px solid #fff;
+  border-inline-end: 1.5px solid var(--dsw-alias-label-primary-inverted);
+  border-block-end: 1.5px solid var(--dsw-alias-label-primary-inverted);
   transform: rotate(45deg);
 }
 .permissionName { min-width: 0; overflow-wrap: anywhere; }

@@ -21,38 +21,17 @@ div.surface {
   min-height: 0;
   color: var(--dsw-alias-label-primary);
   background:
-    radial-gradient(1200px 520px at 78% -12%, rgba(53, 200, 245, 0.1), transparent 62%),
-    radial-gradient(900px 480px at 8% 108%, rgba(47, 111, 208, 0.1), transparent 60%),
-    #070d18;
+    radial-gradient(1200px 520px at 78% -12%, color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent), transparent 62%),
+    radial-gradient(900px 480px at 8% 108%, color-mix(in srgb, var(--dsw-alias-bg-brand-strong) 10%, transparent), transparent 60%),
+    var(--dsw-alias-bg-base);
   font-size: 13px;
   line-height: 1.6;
   container-type: inline-size;
 }
-/* 工作台内滚动条与整体深蓝风格一致。 */
-.root {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(120, 170, 220, 0.22) transparent;
-}
-.root ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-.root ::-webkit-scrollbar-track {
-  background: transparent;
-}
-.root ::-webkit-scrollbar-thumb {
-  border: 2px solid transparent;
-  border-radius: 999px;
-  background: rgba(120, 170, 220, 0.18);
-  background-clip: padding-box;
-}
-.root ::-webkit-scrollbar-thumb:hover {
-  background: rgba(120, 170, 220, 0.34);
-  background-clip: padding-box;
-}
+/* 滚动条皮肤由 ui-theme scrollbar.css 统一提供，工作台不再自行覆盖。 */
 /* 浅色主题：设置弹窗切换后覆盖工作台自身的设计令牌。 */
 .root[data-theme='light'] {
-  background: #f2f5f9;
+  background: var(--dsw-alias-bg-base);
 }
 .companyOverview {
   display: grid;
@@ -287,7 +266,11 @@ div.surface {
   z-index: 30;
   cursor: col-resize;
 }
-.navResizer:hover,
+@media (hover: hover) {
+  .navResizer:hover {
+    background: color-mix(in srgb, var(--work-accent) 28%, transparent);
+  }
+}
 .navResizer:focus-visible {
   background: color-mix(in srgb, var(--work-accent) 28%, transparent);
 }
@@ -321,14 +304,7 @@ div.surface {
   font-size: 11px;
   border-bottom: 0.5px solid var(--work-line);
   background: color-mix(in srgb, var(--dsw-alias-bg-primary) 92%, transparent);
-  /* Desktop frame: the titlebar row drags the window except its controls. */
-  -webkit-app-region: drag;
-}
-.topbar button,
-.topbar select,
-.topbar input,
-.topbar a {
-  -webkit-app-region: no-drag;
+  /* 窗口拖拽区由宿主 base.css 统一声明（data-window-drag 门禁），工作台不再自带 drag 面。 */
 }
 .topbar > div {
   display: flex;
@@ -391,7 +367,7 @@ div.surface {
   min-height: 0;
 }
 .doclibMissing {
-  color: var(--work-muted, #6b7280);
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-size: 13px;
   padding: 24px 0;
 }
@@ -550,6 +526,7 @@ div.surface {
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
 }
 .sectionHeading {
   display: flex;
@@ -1843,20 +1820,23 @@ div.surface {
   padding: 4px 14px;
   border: 0.5px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: inherit;
   font: inherit;
   font-size: 12px;
   cursor: pointer;
 }
-.notifFilter:hover {
-  border-color: var(--work-accent);
-  color: var(--work-accent);
+@media (hover: hover) {
+  .notifFilter:hover {
+    border-color: var(--work-accent);
+    color: var(--work-accent);
+  }
 }
 .notifFilterActive {
   border-color: var(--work-accent);
   background: var(--work-accent);
-  color: #fff;
+  color: var(--dsw-alias-label-primary-inverted);
 }
 .workHeading h1 {
   font-size: 13px;

@@ -4,6 +4,8 @@
   min-width: 0;
   box-sizing: border-box;
   overflow-x: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
   border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-1);
@@ -29,8 +31,8 @@
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
-.table tbody tr:hover {
-  background: var(--dsw-alias-bg-layer-2);
+@media (hover: hover) {
+  .table tbody tr:hover {background: var(--dsw-alias-bg-layer-2);}
 }
 .wideTable {
   width: max-content;
@@ -52,8 +54,8 @@
   z-index: 2;
   background: var(--dsw-alias-bg-layer-2);
 }
-.table tbody tr:hover .actionCell {
-  background: var(--dsw-alias-bg-layer-2);
+@media (hover: hover) {
+  .table tbody tr:hover .actionCell {background: var(--dsw-alias-bg-layer-2);}
 }
 .numericCell {
   text-align: end;
@@ -90,6 +92,7 @@
   overflow: hidden;
   padding: 1px 8px;
   border-radius: 999px;
+  corner-shape: round;
   text-overflow: ellipsis;
   white-space: nowrap;
   background: var(--dsw-alias-bg-layer-2);
@@ -144,11 +147,13 @@
 .archiveResize::after {
   position: absolute;
   inset: 6px 2px 6px auto;
-  width: 1px;
+  width: 0.5px;
   background: var(--dsw-alias-border-l3);
   content: '';
 }
-.archiveResize:hover::after,
 .archiveResize:focus-visible::after {
   background: var(--dsw-alias-label-secondary);
+}
+@media (hover: hover) {
+  .archiveResize:hover::after {background: var(--dsw-alias-label-secondary);}
 }

@@ -3,16 +3,16 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import { createElement } from 'react'
-import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SkillsMarket } from './SkillsMarket.tsx'
 import { en, zh } from './locales.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** 技能市场面板与侧栏入口文案。 */
     'yuanshu.skills': keyof typeof en

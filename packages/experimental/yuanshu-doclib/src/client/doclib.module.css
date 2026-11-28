@@ -4,6 +4,9 @@
   height: 100%;
   min-height: 0;
   font-size: 13px;
+  /* 资料库面板绘制在 bg-layer-2 抬升面上，滚动条跟随 l2 抬升配色。 */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 /* 知识库统计条：总文件与当前页类型分布。 */
 .stats {
@@ -79,7 +82,13 @@
   background: var(--work-line);
   transition: width 120ms ease, background 120ms ease;
 }
-.railSplitter:hover::after,
+@media (hover: hover) {
+  .railSplitter:hover::after {
+    inset-inline-start: 2px;
+    width: 2px;
+    background: var(--work-accent);
+  }
+}
 .railSplitter:focus-visible::after {
   inset-inline-start: 2px;
   width: 2px;
@@ -108,9 +117,11 @@
   line-height: 1;
   cursor: pointer;
 }
-.railAction:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
-  color: inherit;
+@media (hover: hover) {
+  .railAction:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+    color: inherit;
+  }
 }
 .railNav {
   display: flex;
@@ -131,8 +142,10 @@
   text-align: start;
   cursor: pointer;
 }
-.railItem:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
+@media (hover: hover) {
+  .railItem:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
+  }
 }
 .railItemActive {
   background: color-mix(in srgb, var(--work-accent) 12%, transparent);
@@ -196,8 +209,10 @@
   text-align: start;
   cursor: pointer;
 }
-.railListItem:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
+@media (hover: hover) {
+  .railListItem:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 9%, transparent);
+  }
 }
 .railListItemActive {
   background: color-mix(in srgb, var(--work-accent) 9%, transparent);
@@ -209,6 +224,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
+  corner-shape: round;
   background: currentColor;
   opacity: 0.45;
 }
@@ -364,6 +380,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
+  corner-shape: round;
   background: color-mix(in srgb, var(--dsw-alias-label-secondary) 16%, transparent);
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
@@ -430,8 +447,10 @@
   font-size: 12px;
   font-weight: 500;
 }
-.table tbody tr:hover {
-  background: color-mix(in srgb, var(--work-accent) 5%, transparent);
+@media (hover: hover) {
+  .table tbody tr:hover {
+    background: color-mix(in srgb, var(--work-accent) 5%, transparent);
+  }
 }
 /* 列宽拖动把手：贴在表头单元格左边界，悬停时显示强调色竖线。 */
 .columnResizer {
@@ -452,7 +471,11 @@
   background: transparent;
   transition: background 120ms ease;
 }
-.columnResizer:hover::after,
+@media (hover: hover) {
+  .columnResizer:hover::after {
+    background: var(--work-accent);
+  }
+}
 .columnResizer:focus-visible::after {
   background: var(--work-accent);
 }
@@ -478,8 +501,10 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.nameButton:hover {
-  color: var(--work-accent);
+@media (hover: hover) {
+  .nameButton:hover {
+    color: var(--work-accent);
+  }
 }
 .nameText {
   flex: 1 1 auto;
@@ -521,6 +546,7 @@
   display: inline-block;
   padding: 1px 8px;
   border-radius: 999px;
+  corner-shape: round;
   background: color-mix(in srgb, var(--dsw-alias-label-secondary) 11%, transparent);
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
@@ -529,8 +555,9 @@
   flex: 0 0 auto;
   padding: 1px 7px;
   border-radius: 999px;
-  background: color-mix(in srgb, #d93f2f 14%, transparent);
-  color: #d93f2f;
+  corner-shape: round;
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  color: var(--dsw-alias-state-error-primary);
   font-size: 11px;
 }
 .tableState {
@@ -567,28 +594,28 @@
   letter-spacing: 0.02em;
 }
 .fileBadge[data-kind='pdf'] {
-  background: color-mix(in srgb, #d93f2f 14%, transparent);
-  color: #c8362a;
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+  color: var(--dsw-alias-state-error-primary);
 }
 .fileBadge[data-kind='word'] {
-  background: color-mix(in srgb, #2b579a 14%, transparent);
-  color: #2b579a;
+  background: color-mix(in srgb, var(--dsw-alias-state-info-primary) 14%, transparent);
+  color: var(--dsw-alias-state-info-primary);
 }
 .fileBadge[data-kind='excel'] {
-  background: color-mix(in srgb, #217346 14%, transparent);
-  color: #1c7a4a;
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
+  color: var(--dsw-alias-state-success-primary);
 }
 .fileBadge[data-kind='image'] {
-  background: color-mix(in srgb, #8b5cf6 14%, transparent);
-  color: #7c4ddb;
+  background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 14%, transparent);
+  color: var(--dsw-alias-state-done-primary);
 }
 .fileBadge[data-kind='text'] {
-  background: color-mix(in srgb, #5591a9 14%, transparent);
-  color: #4a8299;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 14%, transparent);
+  color: var(--dsw-alias-state-business-primary);
 }
 .fileBadge[data-kind='archive'] {
-  background: color-mix(in srgb, #c07c1e 14%, transparent);
-  color: #b3731a;
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 14%, transparent);
+  color: var(--dsw-alias-state-warn-primary);
 }
 .fileBadge[data-kind='folder'] {
   color: var(--work-accent);
@@ -622,9 +649,11 @@
   font-size: 12px;
   cursor: pointer;
 }
-.pageButton:hover:not(:disabled) {
-  border-color: var(--work-accent);
-  color: var(--work-accent);
+@media (hover: hover) {
+  .pageButton:hover:not(:disabled) {
+    border-color: var(--work-accent);
+    color: var(--work-accent);
+  }
 }
 .pageButton:disabled {
   opacity: 0.4;
@@ -646,8 +675,10 @@
   font-size: 12px;
   cursor: pointer;
 }
-.pageNumber:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
+@media (hover: hover) {
+  .pageNumber:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
+  }
 }
 .pageNumberActive {
   border-color: color-mix(in srgb, var(--work-accent) 40%, transparent);
@@ -679,9 +710,11 @@
   font-size: 12px;
   cursor: pointer;
 }
-.crumbButton:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
-  color: inherit;
+@media (hover: hover) {
+  .crumbButton:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 10%, transparent);
+    color: inherit;
+  }
 }
 .crumbCurrent {
   padding: 2px 4px;
@@ -698,7 +731,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: color-mix(in srgb, #000 45%, transparent);
+  background: var(--dsw-alias-bg-mask-1);
 }
 .dialog {
   display: flex;
@@ -756,8 +789,10 @@
   line-height: 1;
   cursor: pointer;
 }
-.closeButton:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+@media (hover: hover) {
+  .closeButton:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+  }
 }
 .dialogGrid {
   display: grid;
@@ -791,7 +826,7 @@
   border: 0.5px solid var(--work-accent);
   border-radius: 7px;
   background: var(--work-accent);
-  color: #fff;
+  color: var(--dsw-alias-label-primary-inverted);
   font-size: 13px;
   cursor: pointer;
 }
@@ -801,7 +836,7 @@
 }
 .notice {
   margin: 0;
-  color: #d93f2f;
+  color: var(--dsw-alias-state-error-primary);
   font-size: 12px;
 }
 /* ---------- 预览弹窗 ---------- */
@@ -838,7 +873,7 @@
   height: 100%;
   border: 0;
   border-radius: 8px;
-  background: #fff;
+  background: var(--dsw-alias-bg-primary);
 }
 .previewText {
   flex: 1 1 auto;
@@ -914,8 +949,10 @@
   line-height: 1;
   cursor: pointer;
 }
-.previewSearchButton:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+@media (hover: hover) {
+  .previewSearchButton:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+  }
 }
 .previewSearchButton:disabled {
   opacity: 0.45;
@@ -928,12 +965,12 @@
 /* 命中高亮：全部命中用浅底色，当前命中加深，滚动定位到当前项。 */
 .previewMark {
   border-radius: 2px;
-  background: color-mix(in srgb, #f5c542 35%, transparent);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 35%, transparent);
   color: inherit;
 }
 .previewMarkActive {
   background: var(--work-accent);
-  color: #fff;
+  color: var(--dsw-alias-label-primary-inverted);
 }
 /* 标题栏动作区：搜索与关闭按钮保持同行右对齐。 */
 .dialogHeaderActions {
@@ -952,8 +989,10 @@
   font-size: 12px;
   cursor: pointer;
 }
-.previewToolButton:hover {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+@media (hover: hover) {
+  .previewToolButton:hover {
+    background: color-mix(in srgb, var(--dsw-alias-label-secondary) 12%, transparent);
+  }
 }
 .previewState {
   display: flex;
@@ -1056,7 +1095,7 @@
 }
 .storageSaved {
   margin: 0;
-  color: #1c7a4a;
+  color: var(--dsw-alias-state-success-primary);
   font-size: 12px;
 }
 .healthRow {
@@ -1077,13 +1116,14 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--dsw-alias-label-secondary);
 }
 .healthDotOk {
-  background: #1c7a4a;
+  background: var(--dsw-alias-state-success-primary);
 }
 .healthDotBad {
-  background: #d93f2f;
+  background: var(--dsw-alias-state-error-primary);
 }
 .visuallyHidden {
   position: absolute;
@@ -1105,7 +1145,6 @@
   padding: 4px;
   border: 0.5px solid var(--work-line);
   border-radius: 8px;
-  background: var(--dsw-alias-bg-layer-1);
   box-shadow: 0 8px 28px color-mix(in srgb, #000 18%, transparent);
 }
 .menuItem {
@@ -1119,9 +1158,11 @@
   text-align: start;
   cursor: pointer;
 }
-.menuItem:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--work-accent) 9%, transparent);
-  color: var(--work-accent);
+@media (hover: hover) {
+  .menuItem:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--work-accent) 9%, transparent);
+    color: var(--work-accent);
+  }
 }
 .menuItem:disabled {
   opacity: 0.45;
@@ -1134,8 +1175,8 @@
   z-index: 90;
   padding: 7px 14px;
   border-radius: 8px;
-  background: color-mix(in srgb, #000 76%, transparent);
-  color: #fff;
+  background: var(--dsw-alias-toast-bg);
+  color: var(--dsw-alias-toast-label);
   font-size: 12px;
   pointer-events: none;
   transform: translateX(-50%);

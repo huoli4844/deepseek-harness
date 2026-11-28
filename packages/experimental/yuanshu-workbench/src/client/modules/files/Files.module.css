@@ -7,7 +7,7 @@
   align-items: start;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 800px){
   .layout {
     grid-template-columns: 1fr;
   }
@@ -50,8 +50,8 @@
   cursor: pointer;
 }
 
-.treeRow:hover {
-  background: var(--dsw-alias-fill-hover);
+@media (hover: hover) {
+  .treeRow:hover {background: var(--dsw-alias-fill-hover);}
 }
 
 .treeRowActive {

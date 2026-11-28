@@ -1,5 +1,5 @@
 /** 连续语音对话的文案字典；中文为 key 源，其余语言按同一组 key 校验。 */
-import type {} from '@deepseek-ai/dsh-client-ui-slots'
+import type {} from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** 字典命名空间。 */
 export const NS = 'voice-conversation'
@@ -27,7 +27,7 @@ export const zh = {
 /** 字典的 key 联合类型。 */
 export type VoiceConversationKey = keyof typeof zh
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** 连续语音对话的 UI 文案。 */
     'voice-conversation': VoiceConversationKey

@@ -40,6 +40,7 @@
   padding: 4px 14px;
   border: 0.5px solid var(--op-line);
   border-radius: 999px;
+  corner-shape: round;
   color: var(--op-soft);
   background: transparent;
   font: inherit;
@@ -47,14 +48,14 @@
   cursor: pointer;
 }
 
-.periodButton:hover {
-  border-color: var(--op-accent);
-  color: var(--op-accent);
+@media (hover: hover) {
+  .periodButton:hover {border-color: var(--op-accent);
+  color: var(--op-accent);}
 }
 
 .periodButtonActive {
   border-color: var(--op-accent);
-  color: #fff;
+  color: var(--dsw-alias-label-primary-inverted);
   background: var(--op-accent);
 }
 
@@ -93,8 +94,8 @@ button.kpiCard {
   cursor: pointer;
 }
 
-button.kpiCard:hover {
-  border-color: var(--op-accent);
+@media (hover: hover) {
+  button.kpiCard:hover {border-color: var(--op-accent);}
 }
 
 .kpiCard h3 {
@@ -158,8 +159,8 @@ button.kpiCard:hover {
   cursor: pointer;
 }
 
-.linkRow:hover {
-  color: var(--op-accent);
+@media (hover: hover) {
+  .linkRow:hover {color: var(--op-accent);}
 }
 
 .empty {
@@ -180,6 +181,7 @@ button.kpiCard:hover {
   padding: 4px 14px;
   border: 0.5px solid var(--op-line);
   border-radius: 999px;
+  corner-shape: round;
   color: var(--op-soft);
   background: transparent;
   font: inherit;
@@ -187,14 +189,14 @@ button.kpiCard:hover {
   cursor: pointer;
 }
 
-.filterButton:hover {
-  border-color: var(--op-accent);
-  color: var(--op-accent);
+@media (hover: hover) {
+  .filterButton:hover {border-color: var(--op-accent);
+  color: var(--op-accent);}
 }
 
 .filterButtonActive {
   border-color: var(--op-accent);
-  color: #fff;
+  color: var(--dsw-alias-label-primary-inverted);
   background: var(--op-accent);
 }
 
@@ -231,8 +233,8 @@ button.kpiCard:hover {
   cursor: pointer;
 }
 
-.queueItem:hover {
-  background: var(--dsw-alias-fill-hover);
+@media (hover: hover) {
+  .queueItem:hover {background: var(--dsw-alias-fill-hover);}
 }
 
 .queueItemActive {
@@ -259,6 +261,7 @@ button.kpiCard:hover {
   height: 22px;
   border: 0.5px solid var(--op-accent);
   border-radius: 50%;
+  corner-shape: round;
   color: var(--op-accent);
   background: transparent;
   font: inherit;
@@ -267,9 +270,11 @@ button.kpiCard:hover {
   cursor: pointer;
 }
 
-.aiBadge:hover,
 .aiBadge:focus-visible {
   background: var(--dsw-alias-fill-hover);
+}
+@media (hover: hover) {
+  .aiBadge:hover {background: var(--dsw-alias-fill-hover);}
 }
 
 /* AI 事件过程推理弹窗：对话气泡 + 预设追问 + 自由输入。 */
@@ -382,8 +387,8 @@ button.kpiCard:hover {
   cursor: pointer;
 }
 
-.projectCard:hover {
-  border-color: var(--op-accent);
+@media (hover: hover) {
+  .projectCard:hover {border-color: var(--op-accent);}
 }
 
 .projectCardActive {
@@ -429,7 +434,7 @@ button.kpiCard:hover {
   gap: 16px;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px){
   .drillLayout {
     grid-template-columns: 1fr;
   }
@@ -543,6 +548,7 @@ button.kpiCard:hover {
   width: 10px;
   height: 10px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--dsw-alias-label-tertiary);
 }
 
@@ -716,12 +722,13 @@ button.kpiCard:hover {
   display: grid;
   place-items: center;
   border-radius: 50%;
+  corner-shape: round;
   color: var(--op-accent);
   background: var(--dsw-alias-fill-selected);
   font-weight: 700;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px){
   .decisionLayout {
     grid-template-columns: 1fr;
   }

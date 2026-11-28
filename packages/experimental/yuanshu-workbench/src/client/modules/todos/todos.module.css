@@ -5,7 +5,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px 14px;
-  border: 1px solid var(--dsw-alias-border-secondary);
+  border: 0.5px solid var(--dsw-alias-border-secondary);
   border-radius: 10px;
   background: var(--dsw-alias-bg-primary);
 }
@@ -63,7 +63,7 @@
   min-width: 20px;
   height: 20px;
   padding: 0;
-  border: 1px solid var(--dsw-alias-border-secondary);
+  border: 0.5px solid var(--dsw-alias-border-secondary);
   border-radius: 6px;
 }
 

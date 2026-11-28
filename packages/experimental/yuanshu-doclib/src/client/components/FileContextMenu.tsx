@@ -1,5 +1,6 @@
 /** 右键菜单纯组件：按坐标弹出，点击外部或按 Esc 关闭，不持有业务状态。 */
 import { useEffect, useRef } from 'react'
+import { MenuSurface } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from '../doclib.module.css'
 
 /** 单个菜单项。 */
@@ -42,10 +43,11 @@ export function FileContextMenu({ menu, onClose }: {
     }
   }, [onClose])
 
-  return <div ref={ref} className={css.menu} role="menu"
+  // 菜单材料走共享 MenuSurface（半透明材质 + macOS 不透明衬底），定位样式由 .menu 提供。
+  return <MenuSurface ref={ref} role="menu" className={css.menu}
     style={{ left: menu.x, top: menu.y }}>
     {menu.items.map(item => <button key={item.id} type="button" role="menuitem"
       className={css.menuItem} disabled={item.disabled === true}
       onClick={() => { onClose(); item.run() }}>{item.label}</button>)}
-  </div>
+  </MenuSurface>
 }

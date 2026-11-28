@@ -80,6 +80,7 @@
   padding: 3px 9px;
   border: 0.5px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   font-size: 11px;
   color: var(--work-muted);
   white-space: nowrap;
@@ -157,6 +158,9 @@
   flex-direction: column;
   gap: 12px;
   padding: 12px 14px;
+  /* 左轨滚动区绘制在 bg-layer-2 抬升面上，滚动条跟随 l2 抬升配色。 */
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 .railGreeting {
   display: flex;
@@ -173,6 +177,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--dsw-alias-bg-brand-subtlest);
   color: var(--work-accent);
   font-size: 11px;
@@ -197,14 +202,15 @@
   padding: 6px 10px;
   border: 0.5px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font-size: 11px;
 }
-.railSuggestion:hover {
-  border-color: var(--work-accent);
+@media (hover: hover) {
+  .railSuggestion:hover {border-color: var(--work-accent);
   color: var(--work-accent);
-  background: var(--dsw-alias-bg-brand-subtlest);
+  background: var(--dsw-alias-bg-brand-subtlest);}
 }
 .railFooter {
   flex: none;
@@ -259,9 +265,9 @@
   font-size: 12px;
   cursor: pointer;
 }
-.railWorkspaceTrigger:hover {
-  border-color: color-mix(in srgb, var(--work-accent) 40%, transparent);
-  color: var(--work-accent);
+@media (hover: hover) {
+  .railWorkspaceTrigger:hover {border-color: color-mix(in srgb, var(--work-accent) 40%, transparent);
+  color: var(--work-accent);}
 }
 .railWorkspacePanel {
   width: 300px;
@@ -294,8 +300,8 @@
   text-align: start;
   cursor: pointer;
 }
-.railWsOpen:hover {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);
+@media (hover: hover) {
+  .railWsOpen:hover {background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);}
 }
 .railWsTitle {
   flex: 1 1 auto;
@@ -336,9 +342,9 @@
   color: var(--dsw-alias-label-tertiary);
   cursor: pointer;
 }
-.railWsRenameBtn:hover {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);
-  color: var(--dsw-alias-label-primary);
+@media (hover: hover) {
+  .railWsRenameBtn:hover {background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary);}
 }
 /* 重命名编辑表单：输入框占满行宽，保存按钮固定在右侧，错误提示独占一行。 */
 .railWsRename {
@@ -392,9 +398,9 @@
   text-align: start;
   cursor: pointer;
 }
-.railWsSession:hover {
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);
-  color: var(--dsw-alias-label-primary);
+@media (hover: hover) {
+  .railWsSession:hover {background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, transparent);
+  color: var(--dsw-alias-label-primary);}
 }
 .railWsSessionTitle {
   overflow: hidden;
@@ -415,9 +421,9 @@
   font-size: 12px;
   cursor: pointer;
 }
-.railWsAdd:hover {
-  color: var(--dsw-alias-state-business-primary);
-  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, transparent);
+@media (hover: hover) {
+  .railWsAdd:hover {color: var(--dsw-alias-state-business-primary);
+  border-color: color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, transparent);}
 }
 /* 左轨顶部三个模块入口。 */
 .modules {
@@ -446,9 +452,9 @@
   color: var(--dsw-alias-label-secondary);
   text-align: start;
 }
-.module:hover {
-  border-color: color-mix(in srgb, var(--work-accent) 40%, transparent);
-  background: var(--dsw-alias-fill-hover);
+@media (hover: hover) {
+  .module:hover {border-color: color-mix(in srgb, var(--work-accent) 40%, transparent);
+  background: var(--dsw-alias-fill-hover);}
 }
 /* 三个入口各用不同底色，接近原型的分区色。 */
 .moduleAi {
@@ -494,6 +500,7 @@
   padding: 1px 7px;
   border: 0.5px solid color-mix(in srgb, var(--work-accent) 40%, transparent);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-bg-brand-subtlest);
   color: var(--work-accent);
   font-size: 10px;
@@ -527,6 +534,7 @@
 .railProgress {
   height: 4px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-bg-layer-3);
   overflow: hidden;
 }
@@ -550,12 +558,13 @@
   padding: 0;
   border: 0.5px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--dsw-alias-label-secondary);
 }
-.iconButton:hover {
-  color: var(--work-accent);
-  border-color: var(--work-accent);
+@media (hover: hover) {
+  .iconButton:hover {color: var(--work-accent);
+  border-color: var(--work-accent);}
 }
 /* 顶栏 AI 开关：控制右侧问答栏显示与隐藏。 */
 .aiToggle {
@@ -566,6 +575,7 @@
   padding: 0 9px;
   border: 0.5px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--work-muted);
   font-size: 11px;
@@ -585,6 +595,7 @@
   height: 14px;
   padding: 0 3px;
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-alias-state-error-primary);
   color: var(--dsw-alias-label-inverse);
   font-size: 9px;
@@ -598,6 +609,7 @@
   padding: 3px 9px;
   border: 0.5px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--work-muted);
   font: inherit;
@@ -606,9 +618,9 @@
   cursor: pointer;
 }
 
-.syncPill:hover {
-  border-color: var(--dsw-alias-bg-brand-strong);
-  color: var(--dsw-alias-bg-brand-strong);
+@media (hover: hover) {
+  .syncPill:hover {border-color: var(--dsw-alias-bg-brand-strong);
+  color: var(--dsw-alias-bg-brand-strong);}
 }
 .syncPill b {
   font-weight: 500;
@@ -630,8 +642,8 @@
   cursor: pointer;
   color: inherit;
 }
-.clockChip:hover b {
-  color: var(--work-accent);
+@media (hover: hover) {
+  .clockChip:hover b {color: var(--work-accent);}
 }
 /* 头像与时间之间的竖向分隔线。 */
 .headerDivider {
@@ -648,6 +660,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
+  corner-shape: round;
   background: var(--dsw-alias-bg-brand-subtlest);
   color: var(--work-accent);
   font-size: 12px;
@@ -679,6 +692,7 @@
   padding: 3px 7px;
   border: 0;
   border-radius: 999px;
+  corner-shape: round;
   background: transparent;
   color: var(--work-muted);
   font-size: 11px;
@@ -712,6 +726,7 @@
   align-self: flex-start;
   padding: 1px 7px;
   border-radius: 999px;
+  corner-shape: round;
   background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 16%, transparent);
   color: var(--dsw-alias-state-warn-primary);
   font-size: 10px;
@@ -724,6 +739,7 @@
   padding: 3px 3px 3px 12px;
   border: 0.5px solid var(--work-line);
   border-radius: 999px;
+  corner-shape: round;
   background: var(--dsw-specific-input-major, var(--dsw-alias-bg-layer-2));
 }
 .railComposer > span {
@@ -743,6 +759,7 @@
   height: 28px;
   padding: 0;
   border-radius: 50%;
+  corner-shape: round;
 }
 /* 内容区与问答栏之间的拖拽分隔条。 */
 .railResizer {
@@ -763,9 +780,11 @@
   background: transparent;
   transition: background 0.15s ease;
 }
-.railResizer:hover::after,
 .railResizer:active::after {
   background: var(--work-accent);
+}
+@media (hover: hover) {
+  .railResizer:hover::after {background: var(--work-accent);}
 }
 /* 右栏完全收起后的恢复把手：贴在窗口右缘（顶栏下方），向左拖动即可拉出右栏。 */
 .railRestore {
@@ -787,9 +806,11 @@
   background: var(--work-line);
   transition: background 0.15s ease;
 }
-.railRestore:hover::after,
 .railRestore:active::after {
   background: var(--work-accent);
+}
+@media (hover: hover) {
+  .railRestore:hover::after {background: var(--work-accent);}
 }
 /* 展开后只占内容区：顶部 Header 与左侧导航保持可见。 */
 .railFullscreen {
@@ -799,7 +820,7 @@
   background: var(--dsw-alias-bg-base);
 }
 /* 容器较窄时右栏收成抽屉：默认隐藏，由顶栏开关唤出。 */
-@container (max-width: 1180px) {
+@container (max-width: 1180px){
   .assistantRail {
     display: none;
   }
@@ -840,7 +861,7 @@
     display: none;
   }
 }
-@container (max-width: 900px) {
+@container (max-width: 900px){
   .brandBlock small {
     display: none;
   }

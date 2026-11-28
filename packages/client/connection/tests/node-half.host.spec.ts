@@ -431,8 +431,10 @@ describe('connection node half', () => {
 
   it('registers the API and connect HTTP routes and removes them with the fiber', async () => {
     const { routes, upgrades, dispose } = await mounted()
-    expect(routes).toHaveLength(2)
+    // dev 扩展：authentication-token 插件额外注册 /browser-sign-out 登出路由。
+    expect(routes).toHaveLength(3)
     expect(routes[0]).toMatchObject({ kind: 'prefix', path: API_PATH })
+    expect(routes[2]).toMatchObject({ kind: 'exact', path: '/browser-sign-out' })
     expect(upgrades).toHaveLength(0)
     await dispose()
     expect(routes).toHaveLength(0)
@@ -527,8 +529,9 @@ describe('connection node half', () => {
     ctx.provide('webServer', fakeHttpServer(ctx, routes, []) as WebServer)
     const fiber = await mountConnection(ctx)
     await fiber.await()
-    expect(routes).toHaveLength(2)
+    expect(routes).toHaveLength(3)
     expect(routes[0]).toMatchObject({ kind: 'prefix', path: API_PATH })
+    expect(routes[2]).toMatchObject({ kind: 'exact', path: '/browser-sign-out' })
 
     const connection = ctx.get('connection') as HostConnectionHandle
     const calls: unknown[] = []
@@ -564,7 +567,7 @@ describe('connection node half', () => {
     expect(() => connection.rpc.handle('/rpc', async () => ({ ok: true, value: null })))
       .toThrow(/duplicate route/)
     await remove()
-    expect(routes.map(candidate => candidate.path)).toEqual([API_PATH, '/connect'])
+    expect(routes.map(candidate => candidate.path)).toEqual([API_PATH, '/connect', '/browser-sign-out'])
     await fiber.dispose()
     expect(routes).toHaveLength(0)
   })

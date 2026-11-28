@@ -61,9 +61,11 @@
 .day[data-state='rest'] {
   color: var(--dsw-alias-label-tertiary);
 }
-.day:hover,
 .day[aria-pressed='true'] {
   background: var(--dsw-alias-bg-layer-2);
+}
+@media (hover: hover) {
+  .day:hover {background: var(--dsw-alias-bg-layer-2);}
 }
 .day[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1px var(--dsw-alias-brand-primary);

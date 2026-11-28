@@ -5,8 +5,8 @@
  * 只有控制器不处于 idle 时才渲染可见内容。
  */
 import { useEffect } from 'react'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { VoiceConversationInjected } from './contract.ts'
 import { NS, type VoiceConversationKey } from './locales.ts'
 import type { VoiceConversationFailure, VoiceConversationPhase } from './model.ts'
