@@ -1,6 +1,6 @@
 /** Browser title selection follows the active main panel without subscribing the frame. */
 import { useEffect, useState } from 'react'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** Event used by shell occupants (e.g. OEM branding) to override the build product title. */
 export const PRODUCT_TITLE_EVENT = 'dsh-product-title'
