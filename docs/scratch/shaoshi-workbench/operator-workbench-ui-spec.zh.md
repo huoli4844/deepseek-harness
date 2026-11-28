@@ -1,8 +1,17 @@
+---
+description: 少仕工作台的运营者视角界面规格（占位符版）
+status: draft
+owner: Shaoshi DSH product and engineering
+created: 2026-11-23
+expires: 2026-12-23
+promotion-target: docs/developer/discussion/shaoshi-workbench
+---
+
 # 元枢工作台 · 运营者视角界面规格（占位符版）
 
-> 版本：v0.1 · 日期：2026-11-23 · 状态：设计稿，未落代码
-> 适用范围：少仕租户（shaoshi）的公司运营者视角，作为 `design.zh.md` / `integration-design.zh.md` 的界面层补充
-> 重要声明：本文所有数值均为占位符，不是线上真实数据。占位规则见第 2 节。
+[English](operator-workbench-ui-spec.md) | 中文
+
+> 版本：v0.1 · 日期：2026-11-23 · 状态：设计稿，未落代码。适用范围：少仕租户（shaoshi）的公司运营者视角，作为 `design.zh.md` / `integration-design.zh.md` 的界面层补充。重要声明：本文所有数值均为占位符，不是线上真实数据，占位规则见第 2 节。
 
 ---
 
@@ -78,9 +87,7 @@
 
 > 现有 Live 模式过滤规则（`project-operations` 仅项目经理、`position-operations` 仅非项目经理）导致公司运营者没有全局页。运营者视角应补齐这部分能力，但不改变原岗位视图的过滤逻辑。
 >
-> **导航接入方式（实现约束）**：五屏是平铺进上述"经营视角"分组的五个**一级菜单项**，共用工作台原有侧栏；
-> 内容区组件（`OperatorWorkbench`）只接收当前屏幕 id 并渲染内容，**不得自带侧栏或标题栏**。
-> 严禁在经营总览里再嵌一层二级菜单——那会形成两套导航、同名菜单，用户无从判断该点哪个。
+> **导航接入方式（实现约束）**：五屏是平铺进上述"经营视角"分组的五个**一级菜单项**，共用工作台原有侧栏；内容区组件（`OperatorWorkbench`）只接收当前屏幕 id 并渲染内容，**不得自带侧栏或标题栏**。严禁在经营总览里再嵌一层二级菜单——那会形成两套导航、同名菜单，用户无从判断该点哪个。
 
 ### 3.2 顶栏
 

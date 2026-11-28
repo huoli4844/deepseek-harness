@@ -1,6 +1,6 @@
 /** 编排个人页的身份验证、恢复、注册和切换；页面管理统一在工作台设置的「个人页」页签。 */
 import { useEffect, useState } from 'react'
-import { Button, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { renderPersonalWidget } from './personal-widgets.tsx'
 import { usePersonalPagesSession } from './session.ts'

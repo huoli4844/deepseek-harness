@@ -1,5 +1,5 @@
 /** 渲染业务档案分页控件，不请求后台。 */
-import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, Input, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, Input, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import css from './business-modules.module.css'
 import { recordPageNumbers } from './record-list-viewmodel.ts'

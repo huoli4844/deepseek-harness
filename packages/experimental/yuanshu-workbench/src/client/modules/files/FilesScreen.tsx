@@ -7,7 +7,7 @@
  * 当前以演示快照呈现，目录与文件名取自真实文件服务器的目录约定。
  */
 import { useMemo, useState } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './Files.module.css'
 
 type WorkbenchT = PropsLocale<'yuanshu.workbench'>['t']

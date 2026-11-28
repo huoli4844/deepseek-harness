@@ -3,7 +3,7 @@
  * 纯展示组件；数据来自视图模型，文案来自命名空间翻译函数。
  */
 import type { ReactNode } from 'react'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { IdentityField, IdentityFieldTier, IdentityLocaleKey, IdentityViewModel } from '../model.ts'
 import type { PermissionNode } from '../profile-permissions-source.ts'
 import css from '../identity.module.css'

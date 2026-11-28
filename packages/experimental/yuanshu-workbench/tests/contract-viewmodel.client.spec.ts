@@ -1,6 +1,6 @@
 /** 验证合同列表的金额、类型、状态、项目回退与排序整理。 */
 import { expect, it } from 'vitest'
-import type { LocaleKeysOf } from '@deepseek-ai/dsh-client-ui-slots'
+import type { LocaleKeysOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   contractAmount, contractCells, contractStatusLabel, contractTypeLabel, nextContractSort,
 } from '../src/client/modules/business-modules/contract-viewmodel.ts'

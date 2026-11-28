@@ -1,5 +1,5 @@
 /** 客户新建与编辑表单，仅负责字段展示和输入回调。 */
-import { Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { CustomerDraft } from './customer-api.ts'
 import { customerLevels, isCustomerLevel } from '../../../business-forms/customer-create-contract.ts'

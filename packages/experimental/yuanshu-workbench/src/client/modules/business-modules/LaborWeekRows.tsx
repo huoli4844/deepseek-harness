@@ -2,7 +2,7 @@
  * 展示一周七天的工时、类型、状态和项目比例分配控件。
  * 仅接收视图数据与回调，不保存状态或发起请求。
  */
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { RegistrationProject } from './project-registration-model.ts'
 import type { completionStatuses, laborTypes } from './project-registration-viewmodel.ts'

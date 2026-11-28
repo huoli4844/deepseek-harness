@@ -1,7 +1,7 @@
 /** 资料库内容区操作条：搜索、类型筛选、排序、上传刷新与批量下载/删除。 */
 import {
   IconDownloadOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular, IconUploadOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibT, DocumentSortField, SortState } from '../model.ts'
 import { TYPE_FILTERS, type DoclibTypeFilter } from '../viewmodel.ts'
 import css from '../doclib.module.css'

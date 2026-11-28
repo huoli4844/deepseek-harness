@@ -1,6 +1,6 @@
 /** 文件行拖拽：按下时预取字节，dragstart 交给宿主文件拖拽服务，对话输入框可直接接收。 */
 import { useCallback, useEffect, useRef, type DragEvent, type MouseEvent, type PointerEvent } from 'react'
-import type { FileDragActions, PreparedFileDrag } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { FileDragActions, PreparedFileDrag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 
 /** 单行可拖拽文件：展示名、类型、体积与按需读取字节的函数。 */
 export interface DraggableFile {
@@ -55,7 +55,7 @@ function aborted(controller: AbortController): boolean {
  * @returns 行上的拖拽属性与手势回调。
  */
 export function useFileRowDrag(actions: FileDragActions | undefined, file: DraggableFile | undefined): FileRowDrag {
-  const state = useRef<Preparation>()
+  const state = useRef<Preparation>(undefined)
   const dragged = useRef(false)
 
   const release = useCallback((): void => {

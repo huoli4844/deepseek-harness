@@ -1,5 +1,5 @@
 /** 展示当前页供应商记录与操作入口，不持有状态或请求后台。 */
-import { Button, IconEditOutlineRegular, IconTrashOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconEditOutlineRegular, IconTrashOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveTable, type ArchiveCellTag, type ArchiveSort } from '../../shared/ArchiveTable.tsx'
 import { formatBeijingDateTime } from '../../shared/beijing-time.ts'

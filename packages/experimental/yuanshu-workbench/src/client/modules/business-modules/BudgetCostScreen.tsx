@@ -1,6 +1,6 @@
 /** 编排项目选择和两个只读财务面板，不在界面中计算业务金额。 */
 import { useEffect, useState } from 'react'
-import { Button, IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { RegistrationProjectPicker } from './RegistrationProjectPicker.tsx'
 import type { RegistrationProject } from './project-registration-model.ts'

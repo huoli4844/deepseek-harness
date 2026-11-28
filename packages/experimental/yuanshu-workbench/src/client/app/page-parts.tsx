@@ -2,7 +2,7 @@
  * 多个菜单页面共用的展示部件：均从 `useWorkbenchPage()` 取上下文，不带业务 props。
  * 由 Workbench 外壳与各 Screen 组件复用（如仪表盘与今日工作都要渲染任务行）。
  */
-import { Button, Checkbox, Tag, IconChecklistOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Tag, IconChecklistOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { taskTitles } from '../core/fixtures.ts'
 import { roleMethods } from '../core/data/methodology-data.ts'
 import { positionSignals } from '../core/data/position-operations.ts'

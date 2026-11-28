@@ -13,7 +13,7 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { ConversationViewsProps } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import type { PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { createElement, Fragment } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { en as doclibEn, zh as doclibZh } from '@deepseek-ai/dsh-yuanshu-doclib/client'
@@ -28,7 +28,7 @@ import { assistantAccountKey, bindAssistantSession, BusinessFormError, Conversat
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
 import { deleteSkillPackage, downloadSkillPackage, fetchSkillPackages, installSkillPackage, uploadLocalSkill, uploadSkillPackageFile } from './app/skill-store-api.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     /** Shaoshi role dashboards and shared demo workspace. */
     'yuanshu.workbench': keyof typeof en

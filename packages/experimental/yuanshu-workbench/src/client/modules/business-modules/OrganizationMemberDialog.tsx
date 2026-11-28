@@ -4,7 +4,7 @@
  * 组件只展示受控字段并调用回调，不访问网络或管理异步状态。
  */
 import { useState } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { MemberDraft, OrganizationMember, OrganizationRole } from './organization-model.ts'
 import type { OrganizationRequestError } from './use-organization.ts'

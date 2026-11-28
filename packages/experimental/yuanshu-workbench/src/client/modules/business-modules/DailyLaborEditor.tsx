@@ -1,5 +1,5 @@
 /** 渲染当日多条工时事项的编辑列表，写入由容器管理。 */
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { RegistrationProject } from './project-registration-model.ts'
 import { completionStatuses, laborTypes } from './project-registration-viewmodel.ts'

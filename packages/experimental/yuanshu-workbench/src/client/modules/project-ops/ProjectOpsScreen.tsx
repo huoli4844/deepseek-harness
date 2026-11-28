@@ -2,7 +2,7 @@
  * 项目穿透（导航项「project-operations」）：项目组合、里程碑、依赖、变更影响、
  * 风险、决策、行动与验收的运营闭环。从 Workbench.tsx 抽离。
  */
-import { Button, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import {
   projectAcceptances, projectActions, projectById, projectChanges, projectDecisions,
   projectDependencies, projectMilestones, projectRecords, projectRisks, projectSchedule,

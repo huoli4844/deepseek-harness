@@ -1,7 +1,7 @@
 /** 日报日历：按天显示本人日报状态；只读后台已保存内容，不提供新增与编辑。 */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { loadCalendarDailyReport, loadDailyCalendar } from './daily-report-calendar-source.ts'
 import type { DailyCalendarReport } from './daily-report-calendar-source.ts'

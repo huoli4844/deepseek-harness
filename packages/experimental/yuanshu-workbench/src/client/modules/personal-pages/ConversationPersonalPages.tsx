@@ -9,7 +9,7 @@ import { savePersonalPage } from './source.ts'
 export function ConversationPersonalPages({ session, t }: { readonly session: string; readonly t: WorkbenchT }) {
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof pendingPersonalPage>>>()
   const [sameAccount] = useState(createCredentialGuard)
-  const dismissed = useRef<string>()
+  const dismissed = useRef<string>(undefined)
   useEffect(() => {
     const controller = new AbortController()
     let timer: ReturnType<typeof setTimeout> | undefined

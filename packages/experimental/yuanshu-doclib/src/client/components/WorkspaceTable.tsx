@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import {
   IconDownloadOutlineRegular, IconPlusOutlineRegular, IconRefreshOutlineRegular, IconTrashOutlineRegular,
   IconUploadOutlineRegular, Tooltip, type FileDragActions,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibT, WorkspaceSortField } from '../model.ts'
 import type { WorkspaceBrowser } from '../use-workspace.ts'
 import type { WorkspaceDirEntry } from '../workspace-source.ts'

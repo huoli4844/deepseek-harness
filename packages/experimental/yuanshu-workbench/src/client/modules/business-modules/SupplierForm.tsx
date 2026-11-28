@@ -1,6 +1,6 @@
 /** 供应商新建与编辑表单，只负责字段展示和输入回调。 */
 import { useState } from 'react'
-import { Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { SupplierDraft } from './supplier-model.ts'
 import css from './business-modules.module.css'

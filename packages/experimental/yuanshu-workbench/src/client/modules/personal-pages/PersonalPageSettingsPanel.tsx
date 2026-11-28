@@ -1,6 +1,6 @@
 /** 工作台设置中的个人页面板：编辑页面名称、顺序与显示状态；卸载操作即时生效并需二次确认。 */
 import { useState } from 'react'
-import { Button, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { PersonalPage } from './model.ts'
 import { clearPersonalPages, removePersonalPage, savePersonalPageSettings } from './source.ts'

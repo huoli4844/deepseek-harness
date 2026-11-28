@@ -1,6 +1,6 @@
 /** 业务表单共享弹窗。复用平台组件与当前界面外观，不参与数据读写。 */
 import { useContext, type ComponentProps } from 'react'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { WorkbenchAppearanceContext } from '../app/workbench-appearance.ts'
 import css from './business-form-modal.module.css'
 

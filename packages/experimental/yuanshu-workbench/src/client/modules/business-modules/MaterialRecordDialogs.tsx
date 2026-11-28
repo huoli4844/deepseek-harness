@@ -2,7 +2,7 @@
  * 展示物料档案编辑与删除确认弹窗。
  * 组件只展示受控字段并调用回调，不访问网络或管理异步状态。
  */
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { MaterialDraft, MaterialRecord, MaterialPage } from './material-model.ts'
 import css from './material-management.module.css'

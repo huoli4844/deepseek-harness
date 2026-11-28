@@ -1,30 +1,35 @@
-# 资料库（yuanshu-doclib）
+---
+description: "YuanShu document-library panel: browse personal workspace files plus project and company knowledge-base documents inside the YuanShu workbench, with YuanShu REST calls proxied by the Host."
+kind: "package-reference"
+---
+
+# Document Library (yuanshu-doclib)
+
+English | [中文](README.zh.md)
 
 ## Summary
 
-Inside the YuanShu workbench, this panel provides a personal workspace file browser plus project and company knowledge-base browsers. The Host proxies YuanShu REST calls and performs workspace file operations on disk; the browser only calls same-origin `/yuanshu-doclib/*` routes.
+The YuanShu "Document Library" panel embeds into the "Organization & Collaboration" group of the YuanShu workbench, with a category sidebar on the left and a content area on the right, browsing enterprise documents and local files across three material categories. It provides a personal workspace file browser plus project and company knowledge-base browsers. The Host proxies YuanShu REST calls and performs workspace file operations on disk; the browser only calls same-origin `/yuanshu-doclib/*` routes.
 
-元枢「资料库」插件：嵌入元枢工作台的「组织与协作」分组，左侧分类栏 + 右侧内容区，按三类资料浏览企业文档与本地文件。
+## Target roles
 
-## 目标岗位
+Employees and managers: manage personal materials in the personal workbench like a file server, and consult project folders and company policy documents.
 
-企业员工与管理者：在个人工作台中像访问文件服务器一样管理个人资料，并查阅项目文件夹与公司制度文件。
+## Material categories and data scope
 
-## 资料分类与数据范围
-
-| 页签 | 数据来源 | 范围 |
+| Tab | Data source | Scope |
 | --- | --- | --- |
-| 个人资料 | DSH 平台自身 `workspaceFiles.list` + 宿主工作区文件路由 | 当前会话工作区目录树，可浏览、搜索、排序、新建、上传、下载、重命名、移动、复制、删除与查看属性 |
-| 项目文件夹 | 元枢后台知识库集合 + 文档接口 | 选中集合内的文档列表、目录树（由 `directory_path` 前端聚合）、搜索、排序、上传、下载、预览、删除与详情 |
-| 公司制度文件 | 元枢后台知识库集合 + 文档接口 | 同上，独立集合选择、目录与搜索状态 |
+| Personal files | DSH platform's own `workspaceFiles.list` + Host workspace file routes | Current session workspace directory tree: browse, search, sort, create, upload, download, rename, move, copy, delete, and view properties |
+| Project folders | YuanShu backend knowledge-base collections + document APIs | Document list, directory tree (aggregated in the frontend from `directory_path`), search, sort, upload, download, preview, delete, and details within the selected collection |
+| Company policy documents | YuanShu backend knowledge-base collections + document APIs | Same as above with independent collection selection, directory, and search state |
 
-NAS（网络存储）配置取自后台「外部存储」接口，入口在左侧栏底部的齿轮按钮。
+The NAS (network-attached storage) configuration comes from the backend "external storage" API; the entry is the gear button at the bottom of the left sidebar.
 
-## HTTP 方法与路径（宿主代理）
+## HTTP methods and paths (Host proxy)
 
-远端知识库转发到元枢后台，透传 `authorization` 与 `X-Active-Tenant`：
+Remote knowledge-base requests are forwarded to the YuanShu backend, passing through `authorization` and `X-Active-Tenant`:
 
-| 方法 | 同源路径 | 上游路径 |
+| Method | Same-origin path | Upstream path |
 | --- | --- | --- |
 | GET | `/yuanshu-doclib/collections` | `/api/v1/knowledge-bases/collections` |
 | GET | `/yuanshu-doclib/documents` | `/api/v1/knowledge-bases/documents` |
@@ -32,61 +37,61 @@ NAS（网络存储）配置取自后台「外部存储」接口，入口在左�
 | DELETE | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
 | POST | `/yuanshu-doclib/documents/ingest` | `/api/v1/knowledge-bases/documents/ingest` |
 | GET | `/yuanshu-doclib/files/{fileId}/preview` | `/api/v1/files/{fileId}/preview` |
-| POST | `/yuanshu-doclib/files/upload` | `/api/v1/files/upload`（multipart 流式转发） |
+| POST | `/yuanshu-doclib/files/upload` | `/api/v1/files/upload` (multipart streaming forward) |
 | GET / PUT | `/yuanshu-doclib/storage/config` | `/api/v1/files/storage/external/config` |
 | GET | `/yuanshu-doclib/storage/health` | `/api/v1/files/storage/external/health` |
 
-本地工作区由宿主直接操作磁盘（不经过元枢后台）。每个请求都带 `session` 与 `root`，宿主校验会话工作区根一致，并对真实路径做前缀检查，拒绝符号链接越界：
+The local workspace is operated on disk directly by the Host (not through the YuanShu backend). Every request carries `session` and `root`; the Host verifies that the session workspace root matches, prefix-checks the real path, and rejects symlink escapes:
 
-| 方法 | 同源路径 | 作用 |
+| Method | Same-origin path | Purpose |
 | --- | --- | --- |
-| POST | `/yuanshu-doclib/workspace/mkdir` | 新建文件夹 |
-| POST | `/yuanshu-doclib/workspace/rename` | 重命名 |
-| POST | `/yuanshu-doclib/workspace/move` | 移动（跨卷退化为复制后删除） |
-| POST | `/yuanshu-doclib/workspace/copy` | 复制（同目录自动使用「副本」命名） |
-| POST | `/yuanshu-doclib/workspace/delete` | 递归删除（拒绝删除工作区根） |
-| POST | `/yuanshu-doclib/workspace/upload` | 原始字节流上传，单文件上限 2 GiB |
-| GET | `/yuanshu-doclib/workspace/download` | 下载原始字节流 |
-| GET | `/yuanshu-doclib/workspace/stat` | 属性（名称、类型、大小、修改时间） |
+| POST | `/yuanshu-doclib/workspace/mkdir` | Create a folder |
+| POST | `/yuanshu-doclib/workspace/rename` | Rename |
+| POST | `/yuanshu-doclib/workspace/move` | Move (falls back to copy-then-delete across volumes) |
+| POST | `/yuanshu-doclib/workspace/copy` | Copy (same-directory copies automatically use a "copy" name) |
+| POST | `/yuanshu-doclib/workspace/delete` | Recursive delete (deleting the workspace root is refused) |
+| POST | `/yuanshu-doclib/workspace/upload` | Raw byte-stream upload, 2 GiB per-file limit |
+| GET | `/yuanshu-doclib/workspace/download` | Download raw bytes |
+| GET | `/yuanshu-doclib/workspace/stat` | Properties (name, type, size, modification time) |
 
-## 文件动作
+## File actions
 
-### 个人资料（本地文件）
+### Personal files (local workspace)
 
-| 手势 | 行为 |
+| Gesture | Behavior |
 | --- | --- |
-| 双击文件夹行 / 点击名称 | 进入子目录 |
-| 单击文件名称 | 打开应用内预览：图片、PDF、Office（doc/docx/xls/xlsx/ppt/pptx 由宿主转 PDF）与文本内联展示，压缩包等降级为下载说明；预览弹窗内可「下载到本地」或打开「详情」 |
-| 双击文件行 | 用系统默认应用打开（`remote.session.openWorkspacePath`） |
-| 表头列边界 | 左右拖动调整类型、大小列宽，名称列占用剩余宽度 |
-| 工具栏 / 右键 | 新建文件夹、上传（可多选文件）、刷新、按名称/类型/大小排序、当前目录搜索 |
-| 多选后工具栏 / 右键 | 批量下载、复制、移动、删除 |
-| 右键文件 | 打开、打开所在文件夹、下载、重命名、移动、复制、删除、属性、复制名称、复制路径 |
-| 右键文件夹 | 打开、重命名、移动、复制、删除、属性、复制名称、复制路径 |
+| Double-click a folder row / click the name | Enter the subdirectory |
+| Single-click a file name | Open the in-app preview: images, PDF, Office (doc/docx/xls/xlsx/ppt/pptx converted to PDF by the Host), and text shown inline; archives and other types fall back to a download hint; the preview dialog offers "download to local" or "details" |
+| Double-click a file row | Open with the system default application (`remote.session.openWorkspacePath`) |
+| Header column borders | Drag left/right to adjust the type and size column widths; the name column takes the remaining width |
+| Toolbar / right-click | New folder, upload (multi-select), refresh, sort by name/type/size, search in the current directory |
+| Toolbar / right-click after multi-select | Batch download, copy, move, delete |
+| Right-click a file | Open, open containing folder, download, rename, move, copy, delete, properties, copy name, copy path |
+| Right-click a folder | Open, rename, move, copy, delete, properties, copy name, copy path |
 
-删除必须二次确认；重命名、移动与复制通过弹窗输入名称或目标目录。下载经桌面 `fileActions.save(source, 'saveAs')` 弹出系统保存位置，Web 端退回浏览器下载。单击打开预览与双击默认应用打开共存：预览延迟 300ms 触发，双击时取消。
+Deletion requires a second confirmation; rename, move, and copy enter the name or target directory through a dialog. Downloads go through the desktop `fileActions.save(source, 'saveAs')` system save dialog, and the Web client falls back to browser download. Single-click preview and double-click default-application open coexist: the preview is delayed by 300ms and cancelled on double-click.
 
-### 项目文件夹 / 公司制度文件（远端文档）
+### Project folders / company policy documents (remote documents)
 
-| 手势 | 行为 |
+| Gesture | Behavior |
 | --- | --- |
-| 点击文档行 / 标题 | 打开应用内预览：doc/docx/xls/xlsx/ppt/pptx 经宿主 `officeKit` 转 PDF 内联展示，所有类型均可在弹窗内「下载到本地」；「详情」进入原字段详情弹窗 |
-| 表头列边界 | 左右拖动调整目录、密级、更新时间列宽，标题列占用剩余宽度 |
-| 工具栏上传 | 先 `POST /files/upload` 取得文件 ID，再 `POST /documents/ingest` 导入当前集合与目录 |
-| 表头 / 排序下拉 | 按标题、目录、密级、更新时间排序（本地排序当前索引后再分页） |
-| 多选后工具栏 / 右键 | 批量删除（逐份 `DELETE /documents/{id}`），删除前二次确认 |
-| 右键下载 | 桌面另存对话框，字节来自 `/files/{fileId}/preview` |
-| 右键预览原文 / 属性 | 打开应用内预览 / 文档详情 |
-| 右键复制名称 / 复制目录 | 写入剪贴板 |
+| Click a document row / title | Open the in-app preview: doc/docx/xls/xlsx/ppt/pptx are converted to PDF by the Host `officeKit` and shown inline; every type can "download to local" inside the dialog; "details" opens the original-field details dialog |
+| Header column borders | Drag left/right to adjust the directory, classification, and update-time column widths; the title column takes the remaining width |
+| Toolbar upload | First `POST /files/upload` to obtain a file id, then `POST /documents/ingest` to import it into the current collection and directory |
+| Header / sort dropdown | Sort by title, directory, classification, or update time (local sort of the current index before pagination) |
+| Toolbar / right-click after multi-select | Batch delete (one `DELETE /documents/{id}` each) with a second confirmation before deletion |
+| Right-click download | Desktop save-as dialog; bytes come from `/files/{fileId}/preview` |
+| Right-click preview source / properties | Open the in-app preview / document details |
+| Right-click copy name / copy directory | Write to the clipboard |
 
-## 边界
+## Boundaries
 
-- 远端知识库只开放上传、下载、预览、删除；线上重命名与移动接口当前返回 500，界面不提供这两个动作。
-- 个人资料的写操作仅限当前会话工作区根目录内，路径逐段校验并解析真实路径，拒绝 `..`、绝对路径与符号链接越界。
-- 唯一的知识库配置写入口是 NAS（外部存储）配置；凭证留空时沿用服务端已有密钥，不回显明文。
-- 应用内预览把上游或本地字节流转为本地 Blob 地址（图片、PDF、Office 转换后的 PDF）或解码后的文本；Office 原始字节经同源 `POST /yuanshu-doclib/office/pdf?ext=` 交给宿主 `officeKit` 转换（转换结果不缓存到磁盘，上限 64MB，服务不可用时回退下载说明）；关闭预览时立即释放地址，不留存。
-- 预览弹窗标题栏可拖动；「独立窗口」另开同源 `/yuanshu-doclib/window` 系统窗口（桌面壳放行），可移到应用窗口之外，窗口页自带下载与 Esc 关闭。本地工作区文件没有系统级窗口入口。
-- 目录树由当前集合文档的 `directory_path` 前端聚合（最多读取 1000 份），后台目录节点接口返回空列表，暂不用于浏览。
+- The remote knowledge base only exposes upload, download, preview, and delete; the online rename and move APIs currently return 500, so the UI does not offer those two actions.
+- Write operations on personal files stay inside the current session workspace root; paths are validated segment by segment and resolved to real paths, rejecting `..`, absolute paths, and symlink escapes.
+- The only knowledge-base configuration write entry is the NAS (external storage) configuration; when credentials are left empty, the server's existing keys are reused and never echoed back in plaintext.
+- The in-app preview turns upstream or local byte streams into local Blob URLs (images, PDFs, Office-converted PDFs) or decoded text; raw Office bytes go through the same-origin `POST /yuanshu-doclib/office/pdf?ext=` to the Host `officeKit` for conversion (conversion results are not cached to disk, capped at 64MB, falling back to a download hint when the service is unavailable); the URL is released immediately when the preview closes and never retained.
+- The preview dialog title bar is draggable; "standalone window" opens a same-origin `/yuanshu-doclib/window` system window (allowed by the desktop shell) that can move outside the application window; the window page has its own download and Esc close. Local workspace files have no system-level window entry.
+- The directory tree is aggregated in the frontend from the current collection documents' `directory_path` (at most 1000 documents read); the backend directory-node API returns an empty list and is not used for browsing yet.
 
 ## Model Experience
 

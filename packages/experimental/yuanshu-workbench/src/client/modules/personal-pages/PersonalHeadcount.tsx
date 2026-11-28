@@ -1,6 +1,6 @@
 /** 个人页人员概览：复用组织架构统计的数据层与图表卡片，只读不写。 */
 import { useEffect, useMemo, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { fetchOrganizationTree } from '../business-modules/organization-api.ts'
 import type { DepartmentNode, OrganizationTree } from '../business-modules/organization-model.ts'

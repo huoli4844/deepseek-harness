@@ -6,7 +6,7 @@ import { createCredentialGuard, dismissEquipment, pendingEquipment } from './sou
 
 export function ConversationEquipment({ session, t }: { readonly session: string; readonly t: WorkbenchT }) {
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof pendingEquipment>>>()
-  const dismissed = useRef<string>()
+  const dismissed = useRef<string>(undefined)
   useEffect(() => {
     const account = createCredentialGuard()
     const controller = new AbortController()

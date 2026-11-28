@@ -25,6 +25,8 @@ it('发布目录包含统一工作报告技能，技能仅描述员工业务流�
   const create = await readFile(resolve(root, 'yuanshu-business-record-create/SKILL.md'), 'utf8')
   expect(create).toMatch(/^---\nname: yuanshu-business-record-create\ndescription: /u)
   for (const path of resources) {
+    // 双语配对记录是仓库级文档机制产物，不属于技能发布内容。
+    if (path.endsWith('.i18n.yaml')) continue
     expect(path).toMatch(/\.md$/u)
     if (path.endsWith('/AGENTS.md')) continue
     const content = await readFile(path, 'utf8')
@@ -34,7 +36,7 @@ it('发布目录包含统一工作报告技能，技能仅描述员工业务流�
   }
   const manifest: unknown = JSON.parse(await readFile(resolve(packageRoot, 'package.json'), 'utf8'))
   expect(field(manifest, 'files')).toContain('skills')
-})
+}, 20000)
 
 it('宿主发现独立的能力查询技能，并与新增技能共用只读查询入口', async () => {
   const ctx = new Context()

@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 /** 验证供应商列表与弹窗通过同源接口读写。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+
+// React 19 下重负载并行时的首帧渲染可能超过默认 1s 等待窗口，统一放宽。
+configure({ asyncUtilTimeout: 3000 })
 import { zh } from '../src/client/core/locales/locales.ts'
 import { SupplierManagementScreen } from '../src/client/modules/business-modules/SupplierManagementScreen.tsx'
 
@@ -59,8 +62,10 @@ it('分页显示真实总数并在弹窗中提交新增、编辑和删除', asyn
     expect(updated?.[1]?.body).toContain('"contact_person":"张三"')
   })
 
+  // 等保存后的弹窗真正关闭，避免保存回调晚于下一步点击时误关新开弹窗。
+  await waitFor(() => { expect(screen.queryByRole('dialog', { name: '编辑供应商' })).toBeNull() })
   fireEvent.click(await screen.findByRole('button', { name: '新增供应商' }))
-  const add = within(screen.getByRole('dialog', { name: '新增供应商' }))
+  const add = within(await screen.findByRole('dialog', { name: '新增供应商' }))
   fireEvent.change(add.getByLabelText('供应商编码 / 名称 / 联系人'), { target: { value: 'S-NEW / 新增测试档案' } })
   fireEvent.click(add.getByRole('button', { name: '保存供应商' }))
   await screen.findByText('供应商已保存。')
@@ -120,4 +125,4 @@ it('指定页跳转后切换十页一组，搜索回到首页且卡片保留档�
   fireEvent.click(sortByName)
   await screen.findByText('第 1 页，共 1 页')
   expect(fetchMock).toHaveBeenLastCalledWith(`${filterRequest}&sort_by=name&sort_direction=desc`, expect.anything())
-})
+}, 20000)

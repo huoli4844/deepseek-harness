@@ -1,6 +1,6 @@
 /** Walkthrough from a proactive milestone alert to verified closure. */
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { milestoneDemo, type MilestonePhase } from '../../core/data/milestone-risk.ts'
 import css from '../../app/Workbench.module.css'
 

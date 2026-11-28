@@ -1,6 +1,6 @@
 /** 显示工时档案与填报弹窗，写入由弹窗容器管理。 */
 import { useEffect, useRef, useState } from 'react'
-import { Button, IconEditOutlineRegular, IconCheckOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconEditOutlineRegular, IconCheckOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveTable, type ArchiveSort } from '../../shared/ArchiveTable.tsx'
 import { formatBeijingDateTime } from '../../shared/beijing-time.ts'
@@ -68,7 +68,7 @@ export function LaborEditor({ projectCode, mode, record, workDate, t, onClose, o
 }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<Parameters<WorkbenchT>[0]>()
-  const active = useRef<AbortController>()
+  const active = useRef<AbortController>(undefined)
   const defaults = laborDraft(record, workDate || beijingDate())
   const title = t(mode === 'submit' ? 'labor.submit' : record ? 'labor.edit' : 'labor.add')
   useEffect(() => () => { active.current?.abort() }, [])

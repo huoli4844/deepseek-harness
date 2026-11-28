@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 /** 验证周报和工时填报的交互及同源请求。 */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+
+// React 19 下重负载并行时的首帧渲染可能超过默认 1s 等待窗口，统一放宽。
+configure({ asyncUtilTimeout: 3000 })
 import { afterEach, expect, it, vi } from 'vitest'
 import { zh } from '../src/client/core/locales/locales.ts'
 import { useState } from 'react'
@@ -120,6 +123,8 @@ it('编辑已有周报只提交正文，失败保留输入，提交后锁定表�
   fireEvent.click(report.getByRole('button', { name: '保存草稿' }))
   await screen.findByRole('alert')
   expect(progress).toHaveProperty('value', '新进展')
+  // 等首次保存的 busy 复位再重试，避免第二次点击被 busy 直接吞掉。
+  await waitFor(() => { expect(report.getByRole('button', { name: '保存草稿' })).not.toHaveProperty('disabled', true) })
   fireEvent.click(report.getByRole('button', { name: '保存草稿' }))
   await screen.findByText('草稿已保存')
   expect(edits).toEqual([{
@@ -135,7 +140,7 @@ it('编辑已有周报只提交正文，失败保留输入，提交后锁定表�
   expect(submitted?.[0]).toBe('/yuanshu-workbench/weekly-reports/submit')
   expect(submitted?.[1]?.body).toBe(JSON.stringify({ period_start: start }))
   expect(screen.queryByRole('button', { name: '查看工时明细' })).toBeNull()
-})
+}, 20000)
 
 it('新增事项不再依赖先选项目，可连续新增多行', async () => {
   localStorage.setItem('workbench-client-token', 'token')

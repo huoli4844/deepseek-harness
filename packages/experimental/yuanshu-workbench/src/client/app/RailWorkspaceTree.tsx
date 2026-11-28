@@ -4,8 +4,8 @@ import { useRef, useState } from 'react'
 import {
   IconChevronDownOutlineRegular, IconEditOutlineRegular, IconFolderCloseRegular, IconPlusOutlineRegular,
   Input, Menu,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {
   WorkspaceId, WorkspaceSnapshot,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'

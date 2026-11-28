@@ -2,7 +2,7 @@
  * 经营总览仪表盘（导航项「dashboard」）：指标卡、趋势图、柱状图、管理层域、
  * 方法卡与日程速览。从 Workbench.tsx 抽离；共享状态经 useWorkbenchPage() 注入。
  */
-import { Button, Tag, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Tag, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { managementDomains, roleFixtures } from '../../core/fixtures.ts'
 import { dashboardCharts } from './dashboard-data.ts'
 import { positionScenarios } from '../../core/data/scenario-data.ts'

@@ -2,7 +2,7 @@
  * 任务工作台（导航项「work」）：四阶段 SOP 执行、证据/分析录入、草稿与版本、
  * 验证完成与 AI 侧栏。从 Workbench.tsx 抽离。
  */
-import { Button, Checkbox, Tag, IconChevronRightOutlineRegular, IconLayersOutlineRegular, IconPaperclipOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Checkbox, Tag, IconChevronRightOutlineRegular, IconLayersOutlineRegular, IconPaperclipOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useWorkbenchPage, type WorkbenchT } from '../../app/page-api.ts'
 import type { WorkbenchKey } from '../../core/locales/locales.ts'
 import { MethodChecks } from '../../app/page-parts.tsx'

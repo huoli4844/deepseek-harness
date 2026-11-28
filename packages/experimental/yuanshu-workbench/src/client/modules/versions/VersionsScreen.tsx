@@ -2,7 +2,7 @@
  * 版本记录（导航项「versions」，从工作页进入）：草稿版本列表与对比入口。
  * 从 Workbench.tsx 抽离。
  */
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { taskTitles } from '../../core/fixtures.ts'
 import { useWorkbenchPage, type WorkbenchT } from '../../app/page-api.ts'
 import css from '../../app/Workbench.module.css'

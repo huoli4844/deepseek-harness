@@ -71,7 +71,7 @@ it('新建设备后按固定操作列编辑并确认软删除', async () => {
     const method = init?.method ?? 'GET'
     requests.push({ path: `${pathname}${search}`, method, ...(typeof init?.body === 'string' ? { body: init.body } : {}) })
     if (pathname.endsWith('/equipments') && method === 'POST') {
-      const code = typeof init?.body === 'string' ? JSON.parse(init.body).code : undefined
+      const code = typeof init?.body === 'string' ? (JSON.parse(init.body) as { code?: string }).code : undefined
       if (code === 'EQ-9') return Response.json({ code: 409, message: '设备编码已被占用' }, { status: 409 })
       return Response.json({ code: 200, data: { id: 9 } })
     }
@@ -128,7 +128,7 @@ it('入职任务使用独立字段和回执，保存后由本人确认关窗', a
       throw new Error('预期只访问入职任务')
     }
     if (init?.method === 'POST') {
-      expect(JSON.parse(String(init.body))).toEqual({ task_no: 'HR-001', task_type: 'daily' })
+      expect(JSON.parse(typeof init?.body === 'string' ? init.body : 'null')).toEqual({ task_no: 'HR-001', task_type: 'daily' })
       record = { id: 23, task_no: 'HR-001' }
       return Response.json({ code: 200, data: { id: 23 } })
     }

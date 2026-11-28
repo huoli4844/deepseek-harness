@@ -1,7 +1,7 @@
 /** 受控周报 A2UI 表单：事项支持编辑、删除和手动新增，最终内容由宿主提交。 */
 /* oxlint-disable @stylistic/max-len, @stylistic/arrow-parens, typescript/no-confusing-void-expression */
 import { useState } from 'react'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { BusinessFormModal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { isWeeklyCompletionStatus, isWeeklyWorkType, WEEKLY_COMPLETION_STATUSES, WEEKLY_WORK_TYPES, type WeeklyContent, type WeeklyItem, type WeeklyForm } from '../../../business-forms/model.ts'

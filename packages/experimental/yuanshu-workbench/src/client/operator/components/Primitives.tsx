@@ -6,7 +6,7 @@
  * 界面上不展示接口状态 / 数据来源等元信息。
  */
 import type { ReactNode } from 'react'
-import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots'
+import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { Field } from '../model.ts'
 import { PLACEHOLDER } from '../constants.ts'
 import css from '../operator.module.css'

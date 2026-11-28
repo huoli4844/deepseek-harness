@@ -1,5 +1,5 @@
 /** 展示固定 A2UI 项目周报表单，不访问网络或维护批次状态。 */
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { BusinessFormModal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { EDIT_TEMPLATE } from '../../../business-forms/templates/index.ts'

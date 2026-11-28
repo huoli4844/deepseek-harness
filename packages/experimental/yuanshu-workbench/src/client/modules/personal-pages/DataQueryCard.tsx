@@ -1,6 +1,6 @@
 /** 目录数据卡片：按草稿预填的只读接口路径实时查询，支持表格、数字统计卡与条形图三种视图。 */
 import { useEffect, useMemo, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveTable, type ArchiveSort } from '../../shared/ArchiveTable.tsx'
 import type { PersonalWidget } from './model.ts'

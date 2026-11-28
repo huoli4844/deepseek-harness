@@ -90,7 +90,7 @@ export function DocumentPreviewDialog(props: DocumentPreviewDialogProps) {
   const [position, setPosition] = useState<{ readonly left: number; readonly top: number }>()
   const [searchOpen, setSearchOpen] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
-  const dragRef = useRef<{ readonly dx: number; readonly dy: number }>()
+  const dragRef = useRef<{ readonly dx: number; readonly dy: number }>(undefined)
 
   const onHeaderPointerDown = (event: React.PointerEvent<HTMLElement>) => {
     if (event.button !== 0 || (event.target as Element).closest('button') !== null) return

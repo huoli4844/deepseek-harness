@@ -27,10 +27,10 @@ it('设置里可二次确认卸载单个或全部个人页', async () => {
     if (path.endsWith('/context')) return Response.json({ data: { tenant: 3, user } })
     if (init?.method === 'PUT') {
       const body = JSON.parse(typeof init.body === 'string' ? init.body : '""') as { pages?: unknown[] }
-      stored = JSON.parse(JSON.stringify(body.pages ?? [])) as unknown[]
+      stored = structuredClone(body.pages ?? [])
       return Response.json({ data: stored })
     }
-    return Response.json({ data: JSON.parse(JSON.stringify(stored)) })
+    return Response.json({ data: structuredClone(stored) })
   })
   vi.stubGlobal('fetch', fetchMock)
   render(<PersonalPages t={t} />)

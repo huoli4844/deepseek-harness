@@ -1,6 +1,6 @@
 /** 展示当前宿主注册的智能体清单；只读取 preset 状态，不管理安装或会话。 */
 import { useEffect, useState } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import css from './AgentSettingsPanel.module.css'
 
 /** 本地 Agent preset 的用户可见信息。 */

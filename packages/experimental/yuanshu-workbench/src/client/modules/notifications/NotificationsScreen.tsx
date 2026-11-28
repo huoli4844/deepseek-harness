@@ -3,8 +3,8 @@
  * 支持按类型筛选、未读标记、全部标为已读与跳转。
  */
 import { useMemo, useState } from 'react'
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { TagTone } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { TagTone } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { taskTitles } from '../../core/fixtures.ts'
 import { useWorkbenchPage, type WorkbenchT } from '../../app/page-api.ts'
 import type { WorkbenchKey } from '../../core/locales/locales.ts'

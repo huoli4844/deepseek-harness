@@ -1,7 +1,7 @@
 /** 周报日历：按月显示周状态；只读后台已保存内容，不提供新增与编辑。 */
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { loadWeekly } from './project-registration-api.ts'
 import type { WeeklySnapshot } from './project-registration-model.ts'

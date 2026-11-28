@@ -68,7 +68,7 @@ export function MaterialManagementScreen({ t }: { readonly t: WorkbenchT }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<MaterialActionError>()
   const [notice, setNotice] = useState<string>()
-  const active = useRef<AbortController>()
+  const active = useRef<AbortController>(undefined)
 
   useEffect(() => () => { active.current?.abort() }, [])
   const openEdit = (record: MaterialRecord) => {

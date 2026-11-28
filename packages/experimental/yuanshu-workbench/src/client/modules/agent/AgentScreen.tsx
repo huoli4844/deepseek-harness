@@ -2,7 +2,7 @@
  * 智能体执行页（导航项「agent」）：从经营优先级出发的智能体执行计划、活动流
  * 与推荐审批。从 Workbench.tsx 抽离。
  */
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { roleFixtures } from '../../core/fixtures.ts'
 import { methodFor } from '../../core/data/methodology-data.ts'
 import { prioritiesForRole } from '../../core/data/priorities-data.ts'

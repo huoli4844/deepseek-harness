@@ -1,7 +1,7 @@
 /** 档案表格展示排序、列宽和单元格提示，仅维护列宽交互状态。 */
 import { useRef, useState } from 'react'
 import type { PointerEvent, ReactNode } from 'react'
-import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './table.module.css'
 
 /** 定义档案列表列名、初始宽度和可排序性。 */
@@ -52,7 +52,7 @@ export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, render
   readonly stickyHeader?: boolean
 }) {
   const [widths, setWidths] = useState<Readonly<Record<string, number>>>({})
-  const drag = useRef<ResizeDrag>()
+  const drag = useRef<ResizeDrag>(undefined)
   const hasActions = renderActions !== undefined
   const widthOf = (column: ArchiveColumn) => widths[column.key] ?? column.width ?? defaultWidth
   const tableWidth = columns.reduce((sum, column) => sum + widthOf(column), hasActions ? actionsWidth : 0)

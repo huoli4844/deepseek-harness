@@ -11,8 +11,8 @@ vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
-import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { resolveSlotLabel } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { apply, inject } from '../src/client/index.ts'
 
 const owners = new Set<Fiber>()

@@ -1,6 +1,6 @@
 /** 待办事项中的日报和周报恢复入口，复用受控表单和工作台同源写入。 */
 import { useEffect, useRef, useState } from 'react'
-import { Button, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { listRegistrationProjects } from '../business-modules/project-registration-api.ts'
 import type { WorkbenchT } from '../../app/page-api.ts'
@@ -44,7 +44,7 @@ export function ReportTasks({ t }: { readonly t: WorkbenchT }) {
   const [projects, setProjects] = useState<readonly import('../../../business-forms/model.ts').WeeklyProject[]>([])
   const [busy, setBusy] = useState(false)
   const [receipt, setReceipt] = useState<ReportReceipt>()
-  const write = useRef<AbortController>()
+  const write = useRef<AbortController>(undefined)
   useEffect(() => () => { write.current?.abort() }, [])
   useEffect(() => {
     if (!hasEnterpriseLogin() || !sameAccount()) return

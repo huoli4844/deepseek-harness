@@ -8,8 +8,8 @@
  * 保存（localStorage 持久化，刷新不丢）。
  */
 import { useMemo, useState } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { taskTitles } from '../../core/fixtures.ts'
 import type { TaskId } from '../../core/model.ts'
 import { isoOf, useCalendarItems, type CalendarItem } from './calendar-shared.ts'

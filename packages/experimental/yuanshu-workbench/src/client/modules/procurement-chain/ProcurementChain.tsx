@@ -6,7 +6,7 @@ import {
   IconCompareSplitOutlineRegular, IconDatabaseOutlineRegular, IconEditOutlineRegular,
   IconFilesDiffOutlineRegular, IconFlatListOutlineRegular, IconInfoOutlineRegular,
   IconListPenOutlineRegular, IconSendOutlineRegular, IconWarningTriangleOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { PROCUREMENT_TEMPLATE } from './procurement-chain-model.ts'
 import type { ChainIcon, ChainNode, FlowTemplate } from './procurement-chain-model.ts'

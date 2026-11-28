@@ -13,8 +13,8 @@
  * `components/` 下的展示组件无状态、无 I/O。
  */
 import { useEffect, useMemo, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { OperatorLocaleKey, OperatorPeriod, OperatorScreenId } from './model.ts'
 import {
   createLiveProjectionSource,

@@ -1,6 +1,6 @@
 /** 日历事项新增/编辑弹窗：日历页与岗位工作台共用同一份表单。 */
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { TaskId } from '../../core/model.ts'
 import { STATUSES, type CalendarDraft, type CalendarStatus, type FormState } from './calendar-shared.ts'
 import css from './Calendar.module.css'

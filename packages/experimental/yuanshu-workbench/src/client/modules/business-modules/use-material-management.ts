@@ -167,7 +167,7 @@ export function useMaterialCategoryCreate(onCreated: (category: MaterialCategory
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<SaveErrorKey>()
-  const active = useRef<AbortController>()
+  const active = useRef<AbortController>(undefined)
 
   useEffect(() => () => { active.current?.abort() }, [])
 

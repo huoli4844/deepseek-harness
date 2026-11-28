@@ -14744,8 +14744,8 @@ importers:
         specifier: workspace:*
         version: link:../../core/session
       react:
-        specifier: ^18.2.0
-        version: 18.3.1
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/experimental/yuanshu-skills:
     dependencies:
@@ -14778,8 +14778,8 @@ importers:
         specifier: workspace:*
         version: link:../../host/webserver
       react:
-        specifier: ^18.2.0
-        version: 18.3.1
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/experimental/yuanshu-workbench:
     dependencies:
@@ -14881,8 +14881,8 @@ importers:
         specifier: workspace:*
         version: link:../../util/values
       react:
-        specifier: ^18.2.0
-        version: 18.3.1
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/extensions/cordis-client-runner:
     devDependencies:

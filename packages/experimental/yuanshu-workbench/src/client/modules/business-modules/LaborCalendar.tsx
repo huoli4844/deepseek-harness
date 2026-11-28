@@ -1,5 +1,5 @@
 /** 显示可选择日期的月历，并按填报情况着色。 */
-import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { HolidayCalendar } from './holiday-calendar-api.ts'
 import { laborDayState, moveDate, shiftMonth, weekStart } from './project-registration-viewmodel.ts'

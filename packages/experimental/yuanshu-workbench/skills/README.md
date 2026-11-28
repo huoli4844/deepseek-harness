@@ -1,10 +1,17 @@
-# 工作台业务技能
+---
+description: "Overview of YuanShu workbench business skills: loading and invoking the work-report, business-record creation, business-capability query, custom-page creation, and HR-analysis skills."
+kind: "package-reference"
+---
 
-- 命令 `/yuanshu-work-report` 加载工作报告技能。在对话中也可以说「写日报」「写周报」或「写项目周报」。新建前先查询本人本期报告，项目周报按项目确认范围并逐项复核保存。[工作报告](yuanshu-work-report/SKILL.md)
-- 命令 `/yuanshu-business-record-create` 加载新建业务表单技能。在对话中也可以说「新建设备」或「新建入职任务」，下载模板、上传表格或描述内容，核对后保存。[新建业务表单](yuanshu-business-record-create/SKILL.md)
-- 命令 `/yuanshu-business-capabilities` 查询指定业务能否新增、需准备哪些资料。也可以问「现在能新增项目合同吗」。[查询业务能力](yuanshu-business-capabilities/SKILL.md)
+# Workbench Business Skills
 
-- 命令 `/yuanshu-custom-page-create` 加载创建自定义页面技能，指引员工预览、确认名称并发布到「我的个人页」。[创建自定义页面](yuanshu-custom-page-create/SKILL.md)
-- 命令 `/yuanshu-hr-analysis` 加载人力投入分析技能，也可以说「生成上月人力投入分析」。按已授权范围复核数据和归属，待工作台提供正式分析与导出能力后取得唯一的固定模板 Excel。[人力投入分析](yuanshu-hr-analysis/SKILL.md)
+English | [中文](README.zh.md)
 
-新增技能时遵循[开发规则](AGENTS.md)，并更新[技能包总览](技能包总览.md)。
+- The `/yuanshu-work-report` command loads the work-report skill. In conversation you can also say "write my daily report", "write my weekly report", or "write a project weekly report". Before creating a new report the skill first queries your own reports for the current period; a project weekly report confirms the project scope and reviews each item before saving. [Work report](yuanshu-work-report/SKILL.md)
+- The `/yuanshu-business-record-create` command loads the business-record creation skill. In conversation you can also say "register a device" or "create an onboarding task": download a template, upload a sheet, or describe the content, then verify and save. [Business record creation](yuanshu-business-record-create/SKILL.md)
+- The `/yuanshu-business-capabilities` command queries whether a given business supports creation and what material to prepare. You can also ask "can I create a project contract now?". [Business capability query](yuanshu-business-capabilities/SKILL.md)
+
+- The `/yuanshu-custom-page-create` command loads the custom-page creation skill, guiding the employee to preview, confirm the name, and publish to "My personal page". [Custom page creation](yuanshu-custom-page-create/SKILL.md)
+- The `/yuanshu-hr-analysis` command loads the HR investment analysis skill; you can also say "generate last month's HR investment analysis". It reviews data and attribution within the authorized scope, and once the workbench provides the formal analysis and export capability it delivers the single fixed-template Excel. [HR investment analysis](yuanshu-hr-analysis/SKILL.md)
+
+When adding a skill, follow the [development rules](AGENTS.md) and update the [skill package overview](技能包总览.md).

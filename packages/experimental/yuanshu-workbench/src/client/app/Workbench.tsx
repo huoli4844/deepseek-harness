@@ -69,9 +69,9 @@ import {
   IconEditOutlineRegular,
   IconMicrophoneOutlineRegular,
   IconWorkspaceTreeOutlineRegular,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
@@ -355,8 +355,8 @@ export function Workbench(props: WorkbenchProps) {
   const [acceptanceEvidence, setAcceptanceEvidence] = useState<Record<string, string>>({})
   const rootRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
-  const autoSessionRole = useRef<string>()
-  const resizeStart = useRef<{ x: number; width: number; max: number }>()
+  const autoSessionRole = useRef<string>(undefined)
+  const resizeStart = useRef<{ x: number; width: number; max: number }>(undefined)
   useEffect(() => {
     if (view !== 'project-operations' || projectFocusId === undefined) return
     const record = document.getElementById(projectFocusId)

@@ -3,7 +3,7 @@
  * 组件只调用项目登记数据层，不直接访问凭据或实现接口协议。
  */
 import { useEffect, useRef, useState } from 'react'
-import { Button, IconCheckCircleOutlineRegular, IconInfoOutlineRegular, IconWarningTriangleOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconCheckCircleOutlineRegular, IconInfoOutlineRegular, IconWarningTriangleOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { listLaborMonth, saveLaborBatch, submitLabor } from './project-registration-api.ts'
 import type { LaborBatchEntry, LaborMonthData } from './project-registration-api.ts'
@@ -81,7 +81,7 @@ export function DailyLaborEntry({ t, userId }: { readonly t: WorkbenchT; readonl
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(false)
   const [notice, setNotice] = useState<{ readonly key: Parameters<WorkbenchT>[0]; readonly error?: boolean }>()
-  const active = useRef<AbortController>()
+  const active = useRef<AbortController>(undefined)
   const projects = data?.projects ?? []
 
   useEffect(() => () => { active.current?.abort() }, [])

@@ -185,7 +185,7 @@ it('即使曾有本地兼容映射，云端只发布字段时也不开放供应�
   } } } })
   await expect(f.lookup.dynamicTargets('供应商')).resolves.toEqual([])
   await expect(f.lookup.findCreate('供应商')).resolves.toMatchObject({ state: 'documented', fields: ['code', 'name'],
-    reason: expect.stringContaining('只说明对话动态表单未就绪') })
+    reason: expect.stringContaining('只说明对话动态表单未就绪') as unknown })
   expect(f.writes()).toHaveLength(0)
 })
 

@@ -2,7 +2,7 @@
 /* oxlint-disable @stylistic/max-len */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ComposerBlocks } from '@deepseek-ai/dsh-client-ui-conversation/client'
-import { Button, Toast } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Toast } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { DailyContent, DailyDecision, DailyField, WeeklyContent, WeeklyDecision } from '../../../business-forms/model.ts'
@@ -38,20 +38,20 @@ export function BusinessFormsContainer({ session, active, t, blocks, onNewChat }
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<'daily.saved' | 'daily.submitted' | 'weekly.saved' | 'weekly.submitted'>()
   const [sameAccount] = useState(createCredentialGuard)
-  const write = useRef<AbortController>()
-  const uncertain = useRef<DailyDecision>()
-  const displayed = useRef<string>()
-  const opening = useRef<AbortController>()
+  const write = useRef<AbortController>(undefined)
+  const uncertain = useRef<DailyDecision>(undefined)
+  const displayed = useRef<string>(undefined)
+  const opening = useRef<AbortController>(undefined)
   const [newChatState, setNewChatState] = useState<'opening' | 'failed'>()
-  const account = useRef<string>()
+  const account = useRef<string>(undefined)
   const [weekly, setWeekly] = useState<{ form: import('../../../business-forms/model.ts').WeeklyForm; surface: import('../../../business-forms/a2ui.ts').BusinessSurface }>()
   const [weeklyContent, setWeeklyContent] = useState<WeeklyContent>()
   const [weeklyBusy, setWeeklyBusy] = useState(false)
   const [weeklyFrozen, setWeeklyFrozen] = useState(false)
   const [weeklyError, setWeeklyError] = useState<string>()
-  const weeklyWrite = useRef<AbortController>()
-  const weeklyRetry = useRef<WeeklyDecision>()
-  const weeklyFormId = useRef<string>()
+  const weeklyWrite = useRef<AbortController>(undefined)
+  const weeklyRetry = useRef<WeeklyDecision>(undefined)
+  const weeklyFormId = useRef<string>(undefined)
   useEffect(() => () => { write.current?.abort(); weeklyWrite.current?.abort(); opening.current?.abort() }, [])
   const [storageFailed, setStorageFailed] = useState(false)
   const store = (task: ReportTask) => {

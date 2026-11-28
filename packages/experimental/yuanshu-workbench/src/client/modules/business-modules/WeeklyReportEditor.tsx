@@ -5,7 +5,7 @@ import { recordReportTask } from '../business-forms/recovery-store.ts'
 import { recoveryResult } from '../business-forms/recovery-viewmodel.ts'
 import { weeklyRegistrationAttempt } from './weekly-report-recovery.ts'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { loadWeekly, saveWeekly, submitWeekly } from './project-registration-api.ts'
 import type { WeeklyDraft, WeeklySnapshot } from './project-registration-model.ts'
@@ -31,9 +31,9 @@ export function WeeklyReportEditor({ start, role, t, onBusy, onSnapshot, onDraft
   const [retry, setRetry] = useState(0)
   const [loadFailed, setLoadFailed] = useState(false)
   const [notice, setNotice] = useState<{ readonly error: boolean; readonly key: Parameters<WorkbenchT>[0] }>()
-  const write = useRef<AbortController>()
+  const write = useRef<AbortController>(undefined)
   const formIds = useRef(new Map<string, string>())
-  const accountRef = useRef<string>()
+  const accountRef = useRef<string>(undefined)
   const [cacheError, setCacheError] = useState(false)
   // 用 ref 读取最新草稿，避免每次输入都重建保存回调并触发动作上报。
   const draftRef = useRef(draft)

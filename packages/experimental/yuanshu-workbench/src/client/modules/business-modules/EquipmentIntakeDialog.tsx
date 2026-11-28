@@ -1,5 +1,5 @@
 /** 使用固定 A2UI 编辑模板渲染登记复核，只呈现受控字段和用户动作。 */
-import { Button, IconDownloadOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconDownloadOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { BusinessFormModal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { recordDefinitions, type RecordKind, type RecordContent } from '../../../business-forms/record-create.ts'

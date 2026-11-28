@@ -1,6 +1,6 @@
 /** 编排项目搜索和选择，复用同源项目目录。 */
 import { useEffect, useState } from 'react'
-import { Button, IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { readFormText } from '../../shared/form-data.ts'
 import { listRegistrationProjects } from './project-registration-api.ts'

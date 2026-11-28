@@ -1,7 +1,7 @@
 /** Evidence, decision and acceptance controls for a position operating scenario. */
 import { useId, useState, type ReactNode } from 'react'
-import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DemoFollowUp } from '../../core/model.ts'
 import { positionSignals, type OperatingRole, type PositionCaseRecord } from '../../core/data/position-operations.ts'
 import css from '../../app/Workbench.module.css'

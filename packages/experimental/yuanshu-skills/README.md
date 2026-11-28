@@ -5,6 +5,8 @@ kind: "package-bundle"
 
 # @deepseek-ai/dsh-yuanshu-skills
 
+English | [中文](README.zh.md)
+
 ## Summary
 
 This panel lists skills, skill sources and skill packages published by YuanShu, and lets a signed-in employee install a skill from a source address, import a skill package file and download an exported package. The Host forwards every request to the YuanShu REST API with the employee's bearer token and active tenant; the browser only calls same-origin `/yuanshu-skills/*` routes.

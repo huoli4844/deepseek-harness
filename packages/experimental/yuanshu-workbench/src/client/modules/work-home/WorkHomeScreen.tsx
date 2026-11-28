@@ -2,7 +2,7 @@
  * 今日工作首页（导航项「assistant」）：工作简报、行动队列、跟踪与任务目录。
  * 从 Workbench.tsx 抽离；共享状态经 useWorkbenchPage() 注入。
  */
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { taskTitles } from '../../core/fixtures.ts'
 import { methodFor } from '../../core/data/methodology-data.ts'
 import { projectAcceptances, projectActions, projectChanges, projectDecisions } from '../../core/data/project-operations.ts'

@@ -2,7 +2,7 @@
  * 协作群组（导航项「groups」/「team」）：群组列表、会话、成员管理、任务分派、
  * 交付确认与消息流。从 Workbench.tsx 抽离。
  */
-import { Button, Input, Tag, IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Tag, IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { roleIds, taskTitles } from '../../core/fixtures.ts'
 import { workItemsForRole } from '../../core/data/scenario-data.ts'
 import { projectActions } from '../../core/data/project-operations.ts'

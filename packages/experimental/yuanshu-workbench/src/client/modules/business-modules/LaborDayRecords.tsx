@@ -1,5 +1,5 @@
 /** 展示所选日期的已有工时记录，并按后台授权提供编辑或提交。 */
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { LaborRecord, RegistrationProject } from './project-registration-model.ts'
 import { completionStatuses, laborTypes } from './project-registration-viewmodel.ts'

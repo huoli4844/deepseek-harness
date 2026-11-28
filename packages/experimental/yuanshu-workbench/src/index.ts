@@ -320,7 +320,7 @@ function isolateYuanShuTools(ctx: Context): void {
         if (masks.has(agent) || scope.agentPresets.composedPreset(agent.ctx) === WORKBENCH_AGENT_PRESET) continue
         const key = scopeOf(agent.ctx)
         if (key === undefined) continue
-        const deny = scope.tools.definitions(key)
+        const deny = scope.tools.getAll(key)
           .map(tool => tool.name)
           .filter(toolName => toolName.startsWith(YUANSHU_TOOL_PREFIX))
         if (deny.length === 0) continue

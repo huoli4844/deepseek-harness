@@ -2,7 +2,7 @@
  * 经营优先级（导航项「priorities」）：按角色过滤的优先级清单，含指标、来源、
  * 方法链路与「打开」入口。从 Workbench.tsx 抽离。
  */
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { taskTitles } from '../../core/fixtures.ts'
 import { methodFor } from '../../core/data/methodology-data.ts'
 import { positionScenarios, workItemForScenario } from '../../core/data/scenario-data.ts'

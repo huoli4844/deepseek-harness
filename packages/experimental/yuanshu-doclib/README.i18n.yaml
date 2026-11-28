@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-doclib/README.md
+/:
+  en: ab009c090a8aae46
+  zh: 02c30c068faf5908
+/document-library-yuanshu-doclib:
+  en: 3b7cf57288c5f80a
+  zh: fb79c78daaf2e9ec
+/document-library-yuanshu-doclib/summary:
+  en: 950902ed6c3dfb9b
+  zh: e329cdc7dd8da2eb
+/document-library-yuanshu-doclib/target-roles:
+  en: c11d3573def5e661
+  zh: 1db7c971fb000bad
+/document-library-yuanshu-doclib/material-categories-and-data-scope:
+  en: eab4db95ab7a1b12
+  zh: 711570e6a5000a57
+/document-library-yuanshu-doclib/http-methods-and-paths-host-proxy:
+  en: 3bdf71b7a37def63
+  zh: ccbfe7c710b4a21d
+/document-library-yuanshu-doclib/file-actions:
+  en: fd0d3de4df9aa412
+  zh: 434b38386c1413f1
+/document-library-yuanshu-doclib/file-actions/personal-files-local-workspace:
+  en: 2cc34df4fe1c3232
+  zh: 6a56ea9e29fc48a0
+/document-library-yuanshu-doclib/file-actions/project-folders-company-policy-documents-remote-documents:
+  en: 75bc3e9fa15d014d
+  zh: d67b0073f4bca17a
+/document-library-yuanshu-doclib/boundaries:
+  en: 97b6db24f8eff1b3
+  zh: b420d1339cabe0cf
+/document-library-yuanshu-doclib/model-experience:
+  en: 08d25ab9cbdd7567
+  zh: b02da4a08d747afa
+/document-library-yuanshu-doclib/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 173d6d7020e6aae1

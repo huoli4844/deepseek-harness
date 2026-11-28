@@ -2,7 +2,7 @@
 import { milestoneDemo, type MilestonePhase } from './data/milestone-risk.ts'
 import type { ChangeDemo } from './data/change-demo.ts'
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
-import type { PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { roleFixtures } from './fixtures.ts'
 import type { WorkStatus } from './data/scenario-data.ts'
 import { createDemoWorkgroups, type Workgroup, type WorkgroupKind } from './data/workgroup-data.ts'

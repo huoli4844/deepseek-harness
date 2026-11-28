@@ -2,7 +2,7 @@
 /** 验证合同管理页从同源代理加载并渲染真实字段。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import type { LocaleKeysOf } from '@deepseek-ai/dsh-client-ui-slots'
+import type { LocaleKeysOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { ContractManagementScreen } from '../src/client/modules/business-modules/ContractManagementScreen.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'
 

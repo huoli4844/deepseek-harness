@@ -1,5 +1,5 @@
 /** 知识库文档表格纯组件：多选、可排序表头、类型图标、密级徽标、分页与状态占位。 */
-import { Tooltip, type FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip, type FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibDocument, DoclibT, DocumentSortField, SortState } from '../model.ts'
 import {
   doclibPageNumbers, enumLabel, formatTime, mimeKind, parseStatusKey, selectionState, sensitivityKey,

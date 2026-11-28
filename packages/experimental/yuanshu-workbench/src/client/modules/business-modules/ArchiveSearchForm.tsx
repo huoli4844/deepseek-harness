@@ -1,5 +1,5 @@
 /** 渲染客户和供应商的组合筛选表单，不请求档案或分类。 */
-import { Button, IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { RecordListFilters } from './record-list-query.ts'
 import css from './business-modules.module.css'

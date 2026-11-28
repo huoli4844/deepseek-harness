@@ -1,6 +1,6 @@
 /** 编排运行时登记弹窗。宿主执行保存，弹窗保留人工编辑和结果状态。 */
 import { useRef, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { BusinessFormModal } from '../../shared/BusinessFormModal.tsx'
 import { dynamicPayload, type DynamicDraft } from '../../../business-forms/dynamic-record.ts'

@@ -1,0 +1,28 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-workbench/agents/yuanshu-hr-analysis/README.md
+/:
+  en: 60fe09d362744f39
+  zh: 58f14cbae882b45d
+/yuanshu-hr-investment-analysis-agent:
+  en: 3c3dcae90d6d8a43
+  zh: f1c61704f278b2b3
+/yuanshu-hr-investment-analysis-agent/positioning-and-trigger:
+  en: fd68187280c19a65
+  zh: e89d364a42a9ebac
+/yuanshu-hr-investment-analysis-agent/inputs-and-the-single-deliverable:
+  en: 3958c81d663d04ea
+  zh: 991bf86d8854ed29
+/yuanshu-hr-investment-analysis-agent/required-skills-and-plugins:
+  en: 166ffa4bac926dbe
+  zh: 7d6129dc7c7dfb8d
+/yuanshu-hr-investment-analysis-agent/required-skills-and-plugins/handling-missing-dependencies:
+  en: 909bd8ee54c2e598
+  zh: f4667b90abf4d321
+/yuanshu-hr-investment-analysis-agent/division-of-responsibilities-and-boundaries:
+  en: f45f7600ab49d12d
+  zh: 65ff60d7d9187019
+/yuanshu-hr-investment-analysis-agent/acceptance-baseline:
+  en: dba6822578464307
+  zh: 9a5b835d184e736d

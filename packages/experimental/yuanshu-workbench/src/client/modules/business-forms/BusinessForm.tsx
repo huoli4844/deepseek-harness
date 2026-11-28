@@ -1,5 +1,5 @@
 /** 受限 A2UI 展示层：只渲染本地输入组件与注册动作，不访问网络或管理状态。 */
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { BusinessFormModal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { DailyContent, DailyField } from '../../../business-forms/model.ts'

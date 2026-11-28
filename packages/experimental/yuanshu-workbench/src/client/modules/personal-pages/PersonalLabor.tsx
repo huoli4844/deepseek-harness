@@ -1,6 +1,6 @@
 /** 个人工时卡片：每次挂载、切换周期或刷新时重新读取后台。 */
 import { useEffect, useMemo, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveTable, type ArchiveSort } from '../../shared/ArchiveTable.tsx'
 import { ArchiveListFooter } from '../business-modules/ArchiveListFooter.tsx'

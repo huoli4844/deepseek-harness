@@ -62,7 +62,7 @@ export function Modal({
   /** Drag offset from the centered position; recentered on every open. */
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   interface DragState { pointerId: number; startX: number; startY: number; baseX: number; baseY: number; bounds: DOMRect }
-  const dragState = useRef<DragState | undefined>()
+  const dragState = useRef<DragState | undefined>(undefined)
 
   useEffect(() => {
     if (open) setOffset({ x: 0, y: 0 })

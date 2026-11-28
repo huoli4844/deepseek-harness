@@ -1,6 +1,6 @@
 /** 待办卡片：挂在「我的任务」页，展示本地待办并支持完成与删除。 */
 import { useCallback, useEffect, useState } from 'react'
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useWorkbenchPage } from '../../app/page-api.ts'
 import css from './todos.module.css'
 import { deleteTodo, fetchTodos, patchTodo } from './todos-source.ts'

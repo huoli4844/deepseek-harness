@@ -1,5 +1,5 @@
 /** 在原生和嵌入式对话共用的输入区接入日报，不负责会话创建或权限校验。 */
-import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ComposerBlocks } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { ConversationPersonalPages } from '../personal-pages/index.ts'
 import { BusinessFormsContainer } from './BusinessFormsContainer.tsx'

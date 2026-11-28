@@ -4,7 +4,7 @@
  * 经营总览仪表盘迁移而来。数据固定取采购岗位演示数据，不随当前角色切换。
  * 自带区块标题，供演示模式（ProjectOpsScreen）与线上模式（liveHome）共用。
  */
-import { Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { roleFixtures } from '../../core/fixtures.ts'
 import { useWorkbenchPage, type WorkbenchT } from '../../app/page-api.ts'
 import { TrendChart } from '../../app/page-parts.tsx'

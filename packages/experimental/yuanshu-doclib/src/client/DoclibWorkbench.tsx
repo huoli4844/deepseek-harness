@@ -1,7 +1,7 @@
 /** 资料库容器：左侧分类栏 + 右侧内容区的状态编排、右键菜单与文件动作。 */
 import { useMemo, useRef, useState } from 'react'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
-import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives'
+import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibDocument, DoclibT } from './model.ts'
 import type { MutationOutcome } from './use-doclib.ts'
 import type { SessionsService, WorkspaceFilesRemote, WorkspacesService } from './workspace-source.ts'

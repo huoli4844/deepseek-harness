@@ -6,7 +6,7 @@
  */
 import { createContext, useContext } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DraftVersion, MethodExecution, RoleId, TaskId, ViewId, WorkbenchState, WorkbenchStoreProps } from '../core/model.ts'
 import type { WorkbenchKey } from '../core/locales/locales.ts'
 import type { WorkgroupKind } from '../core/data/workgroup-data.ts'

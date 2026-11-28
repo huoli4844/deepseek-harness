@@ -1,7 +1,7 @@
 /** Personal calendar and task views backed by YuanShu's authenticated REST API. */
-import { useEffect, useState } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useEffect, useRef, useState } from 'react'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from '../../app/Workbench.module.css'
 
 type PersonalTask = {
@@ -173,19 +173,22 @@ export function PersonalWorkspace({ t, section }: PropsLocale<'yuanshu.workbench
     setEvents(listFromWire(eventBody).map(eventFromWire))
   }
 
+  // 装载归属校验：effect 卸载后置 true，过期闭包不再回写状态。
+  const disposed = useRef(false)
   useEffect(() => {
-    let disposed = false
+    // 归属校验走 ref：闭包内的本地布尔会被静态收窄，跨闭包的 ref.current 不会。
+    disposed.current = false
     setView({ kind: 'loading' })
     void (async () => {
       try {
         if (section === 'tasks') await loadTasks()
         else await loadCalendar()
-        if (!disposed) setView({ kind: 'ready' })
+        if (!disposed.current) setView({ kind: 'ready' })
       } catch (error) {
-        if (!disposed) report(error)
+        if (!disposed.current) report(error)
       }
     })()
-    return () => { disposed = true }
+    return () => { disposed.current = true }
   }, [attempt, section])
 
   const saveTask = async () => {

@@ -3,7 +3,7 @@
  * 与日历页共用同一份事项数据（本地事项 localStorage + 后台只读日程）。
  */
 import { useMemo } from 'react'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { taskTitles } from '../../core/fixtures.ts'
 import type { TaskId } from '../../core/model.ts'
 import { isoOf, useCalendarItems } from './calendar-shared.ts'

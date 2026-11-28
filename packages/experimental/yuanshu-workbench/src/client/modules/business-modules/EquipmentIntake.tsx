@@ -64,7 +64,7 @@ export function EquipmentIntake({ kind = 'equipment', initial, t, onClose, onSav
   const [busy, setBusy] = useState(false)
   const [uncertain, setUncertain] = useState(false)
   const [sameAccount] = useState(createCredentialGuard)
-  const active = useRef<AbortController>()
+  const active = useRef<AbortController>(undefined)
   useEffect(() => () => { active.current?.abort() }, [])
 
   const run = (job: (signal: AbortSignal) => Promise<void>) => {

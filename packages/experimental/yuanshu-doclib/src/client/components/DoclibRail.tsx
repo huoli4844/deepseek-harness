@@ -1,5 +1,5 @@
 /** 资料库左侧分类栏纯组件：分类导航、工作区路径或集合与目录树、存储设置。 */
-import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibCollection, DoclibDirectoryNode, DoclibTab, DoclibT } from '../model.ts'
 import type { WorkspaceOption } from '../workspace-source.ts'
 import { visibleDirectoryNodes } from '../viewmodel.ts'

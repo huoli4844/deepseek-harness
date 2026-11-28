@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import {
   Button,
   Modal,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveListFooter } from './ArchiveListFooter.tsx'
 import { ArchiveSearchForm } from './ArchiveSearchForm.tsx'

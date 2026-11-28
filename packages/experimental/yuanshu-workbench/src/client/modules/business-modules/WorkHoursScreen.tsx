@@ -1,6 +1,6 @@
 /** 编排项目工时的选择、分页和写入。 */
 import { useEffect, useState } from 'react'
-import { Button, IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconSearchOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { ArchiveSort } from '../../shared/ArchiveTable.tsx'
 import { readFormText } from '../../shared/form-data.ts'

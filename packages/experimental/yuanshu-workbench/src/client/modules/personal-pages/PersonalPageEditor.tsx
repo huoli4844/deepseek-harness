@@ -1,7 +1,7 @@
 /** 创建个人页：填写不超过 10 个字符的名称，自由组装数据卡片，预览确认后发布。复用工作台固定编辑弹窗。 */
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Button, IconPlusOutlineRegular, IconTrashOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconPlusOutlineRegular, IconTrashOutlineRegular, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { EDIT_TEMPLATE } from '../../../business-forms/templates/index.ts'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { fetchOrganizationMembers } from '../business-modules/organization-api.ts'

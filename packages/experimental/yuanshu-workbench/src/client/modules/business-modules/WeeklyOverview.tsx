@@ -1,5 +1,5 @@
 /** 显示本人周报与工时概览，不访问服务；保存与提交动作由外层透传。 */
-import { Button } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { WeeklyDraft, WeeklySnapshot } from './project-registration-model.ts'
 import type { WeeklyItemsSummary } from './weekly-items-model.ts'

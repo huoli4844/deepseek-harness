@@ -136,7 +136,7 @@ export function useMeetingWrite(onDone: (outcome: 'roomCreated' | 'roomUpdated' 
   const [cancelling, setCancelling] = useState<RoomBooking>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<MeetingWriteError>()
-  const active = useRef<AbortController>()
+  const active = useRef<AbortController>(undefined)
 
   useEffect(() => () => { active.current?.abort() }, [])
 

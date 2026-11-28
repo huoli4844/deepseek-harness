@@ -1,6 +1,6 @@
 /** Local rehearsal of assistant reviews and decision preparation for ECN-204. */
-import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ChangeDemo } from '../../core/data/change-demo.ts'
 import css from '../../app/Workbench.module.css'
 

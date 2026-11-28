@@ -1,7 +1,7 @@
 /** 展示物料筛选表单和列表，不直接请求后台。 */
 import {
   Button, IconEditOutlineRegular, IconSearchOutlineRegular, IconTrashOutlineRegular, Input, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveTable, type ArchiveCellTag } from '../../shared/ArchiveTable.tsx'
 import { readFormText } from '../../shared/form-data.ts'

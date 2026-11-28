@@ -1,5 +1,5 @@
 /** 物料分类树与分类新增表单的展示层，不读写后台。 */
-import { Button, IconChevronRightOutlineRegular, IconPlusOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconChevronRightOutlineRegular, IconPlusOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { readFormText } from '../../shared/form-data.ts'
 import type { MaterialCategory, MaterialCategoryDraft } from './material-model.ts'

@@ -7,7 +7,7 @@
  * 界面上不展示接口状态 / 数据来源等元信息。
  */
 import { useState } from 'react'
-import { Button, Input, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Severity } from '../model.ts'
 import type { KpiGroup, OperatorPeriod } from '../model.ts'
 import type {

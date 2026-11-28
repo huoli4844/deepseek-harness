@@ -7,8 +7,8 @@
  * 因此按当前主题在弹窗根节点重新声明同一套令牌。
  */
 import { useEffect, useRef, useState } from 'react'
-import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SkillPackageEntry } from './skill-store-api.ts'
 import { AgentSettingsPanel, type InstalledAgentEntry } from './AgentSettingsPanel.tsx'
 import { PersonalPageSettingsPanel } from '../modules/personal-pages/index.ts'

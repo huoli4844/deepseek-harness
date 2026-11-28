@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import {
   Button, IconEditOutlineRegular, IconSearchOutlineRegular, IconTrashOutlineRegular, Tooltip,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { OrganizationTree } from './OrganizationTree.tsx'
 import { OrganizationStatsPanel } from './OrganizationStatsPanel.tsx'

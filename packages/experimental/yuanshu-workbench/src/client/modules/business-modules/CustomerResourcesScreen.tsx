@@ -1,6 +1,6 @@
 /** 客户资源页面，读取元枢客户档案并提供受控的增删改操作。 */
 import { useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveListFooter } from './ArchiveListFooter.tsx'
 import { ArchiveSearchForm } from './ArchiveSearchForm.tsx'

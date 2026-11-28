@@ -1,7 +1,7 @@
 /** Role-specific charts with visible labels and keyboard-accessible data details. */
 import { useState } from 'react'
-import { Button, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots'
+import { Button, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DashboardChart, DashboardKey } from './dashboard-data.ts'
 import type { TaskId } from '../../core/model.ts'
 import { assertNever } from '@deepseek-ai/dsh-util-values'

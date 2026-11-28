@@ -1,0 +1,82 @@
+# Bilingual-pair consistency record for operator-workbench-ui-spec.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/scratch/shaoshi-workbench/operator-workbench-ui-spec.md
+/:
+  en: 16c461dd6dcd6d9e
+  zh: 5de67956c54af653
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition:
+  en: 8887c66678d6ae31
+  zh: 6d2c140a2b55b748
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/1-design-goals-and-current-state:
+  en: 21d7073c1fbdec8d
+  zh: 85d0ff57fe68e207
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/1-design-goals-and-current-state/1-1-goals:
+  en: 34fbe285328ed46b
+  zh: 2ce403edab8f39b4
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/1-design-goals-and-current-state/1-2-current-facts-verification-findings:
+  en: 03132047694b75e6
+  zh: 710e4fdbca885de7
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/1-design-goals-and-current-state/1-3-three-data-support-tiers:
+  en: b5db38b4919fa900
+  zh: 794fd3ea4c529496
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/2-placeholder-rules-mandatory:
+  en: 4a09ca2e66273a1e
+  zh: 7f6e40cac7f8fc99
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/2-placeholder-rules-mandatory/2-1-numeric-placeholders:
+  en: cef163565680f624
+  zh: 515d30b358eff2a0
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/2-placeholder-rules-mandatory/2-2-status-labels:
+  en: a4df1661cdcb130d
+  zh: e0e6a6157bad09aa
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/2-placeholder-rules-mandatory/2-3-the-four-card-elements:
+  en: 14156d62ea087d84
+  zh: 24a20531902c5e68
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/3-global-frame:
+  en: f4a601146c13f2d4
+  zh: d7d4fe191c9af0b2
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/3-global-frame/3-1-sidebar-navigation-four-groups:
+  en: 499e126612953f42
+  zh: cafba8067b8d6f5b
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/3-global-frame/3-2-top-bar:
+  en: aa9d24416b0eb0d3
+  zh: b614f1ba682f81a9
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/4-five-screen-specifications:
+  en: 0e3047481e4aab91
+  zh: 9422e32ccaea0ced
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/4-five-screen-specifications/4-1-business-overview-first-screen:
+  en: 9f439dabf9733174
+  zh: ba8a275bebb3dd06
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/4-five-screen-specifications/4-2-anomalies-and-decisions:
+  en: bce198d4aa800add
+  zh: 9d05e570bd9981d7
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/4-five-screen-specifications/4-3-project-drill-down:
+  en: a510dd3b0780bc0e
+  zh: e64cac48bdb3ba37
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/4-five-screen-specifications/4-4-function-topics:
+  en: 181e4301ca11dbe6
+  zh: 31f4ef3de3139ccb
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/4-five-screen-specifications/4-5-evidence-and-traceability:
+  en: 10a98d9d0e08cd47
+  zh: a2fb27a279958f41
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/5-component-specification-list:
+  en: 040ca1f30703edd6
+  zh: ac3f9aa98b660827
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/6-api-replacement-path:
+  en: b0fc8c12dbe4a0d6
+  zh: c090b2cacd1909dc
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/6-api-replacement-path/p0-zero-backend-changes:
+  en: 57b7f747bc325609
+  zh: 4500714fae02f9fd
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/6-api-replacement-path/p1-governed-backend-projections:
+  en: 75785bacbb0e5961
+  zh: cd665dfc77cc2b85
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/6-api-replacement-path/p2-data-and-capability-completion:
+  en: 48a8762632251179
+  zh: 9b267d69837c8c84
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/7-acceptance-points:
+  en: 7d1fe8502f417986
+  zh: bc61daf24dad666d
+/yuanshu-workbench-operator-view-ui-specification-placeholder-edition/8-open-questions:
+  en: 8cea6bb57d3766f8
+  zh: 71f250c88cbf2edf

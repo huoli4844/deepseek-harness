@@ -93,7 +93,7 @@ export function useEquipmentWrite(onSaved: (outcome: 'created' | 'updated' | 'de
   const [removing, setRemoving] = useState<EquipmentRecord>()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<EquipmentWriteError>()
-  const active = useRef<AbortController>()
+  const active = useRef<AbortController>(undefined)
 
   useEffect(() => () => { active.current?.abort() }, [])
 

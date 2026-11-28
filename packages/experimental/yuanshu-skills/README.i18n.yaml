@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-skills/README.md
+/:
+  en: a8a511071f0de88e
+  zh: 46fe3e9c16a447d1
+/deepseek-ai-dsh-yuanshu-skills:
+  en: 1e317bd35aa7e90f
+  zh: 1df43efdda261e0f
+/deepseek-ai-dsh-yuanshu-skills/summary:
+  en: 6fc27b44b331c4f2
+  zh: 71c6ed4972dfeabe
+/deepseek-ai-dsh-yuanshu-skills/table-of-contents:
+  en: 3460b3e585e0c020
+  zh: 534791af20aa1773
+/deepseek-ai-dsh-yuanshu-skills/use-this-package:
+  en: f5510f1059d004f4
+  zh: 357f6031bd37cfbf
+/deepseek-ai-dsh-yuanshu-skills/understand-the-implementation:
+  en: db49dacb99c14510
+  zh: 06ba1515ffc184f6
+/deepseek-ai-dsh-yuanshu-skills/model-experience:
+  en: 08d25ab9cbdd7567
+  zh: c455ee23c1d17dc5
+/deepseek-ai-dsh-yuanshu-skills/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 173d6d7020e6aae1
+/deepseek-ai-dsh-yuanshu-skills/known-limitations-and-deferred-work:
+  en: 3fd2118d65a7df77
+  zh: 4efd7092b11070e5
