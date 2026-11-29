@@ -48,6 +48,7 @@ const WORK_ENTRIES: readonly MenuEntry[] = [
 const COLLABORATION_ENTRIES: readonly MenuEntry[] = [
   { id: 'organization', label: 'nav.organization' },
   { id: 'work-methods', label: 'nav.workMethods' },
+  { id: 'groups', label: 'nav.groups' },
 ]
 
 /** 个人层：全员恒定。 */

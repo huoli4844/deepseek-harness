@@ -26,19 +26,20 @@ afterEach(cleanup)
 function fixture() {
   const openWorkspace = vi.fn(async (_id: WorkspaceId) => {})
   const openSession = vi.fn(async (_id: SessionId) => {})
+  const createSession = vi.fn(async (_id: WorkspaceId) => {})
   const renameWorkspace = vi.fn(async (_id: WorkspaceId, _title: string) => {})
   const renderFactorySlot = vi.fn<PropsRenderFactories['renderFactorySlot']>(() => null)
   const view = render(<aside data-testid="rail" style={{ overflow: 'hidden', width: 280 }}>
     <header>智能问答</header>
     <AssistantWorkspaceProvider control={
       <RailWorkspaceTree t={t} workspaces={snapshot} sessions={{ [sessionId]: { displayTitle: '工作记录' } }}
-        openWorkspace={openWorkspace} openSession={openSession} renameWorkspace={renameWorkspace}
+        openWorkspace={openWorkspace} openSession={openSession} createSession={createSession} renameWorkspace={renameWorkspace}
         renderFactorySlot={renderFactorySlot} />
     }>
       <div data-testid="composer"><AssistantWorkspaceDock /><textarea aria-label="消息" /></div>
     </AssistantWorkspaceProvider>
   </aside>)
-  return { ...view, openWorkspace, openSession, renameWorkspace, renderFactorySlot }
+  return { ...view, openWorkspace, openSession, createSession, renameWorkspace, renderFactorySlot }
 }
 
 it('只在提供控件的右栏输入区显示，顶栏和独立会话均不重复显示', () => {
@@ -67,7 +68,7 @@ it('菜单脱离裁切容器，支持折叠、Esc 关闭与返回触发按钮焦
 })
 
 it('切换工作区与会话后关闭菜单，新建目录流始终使用存活的输入区锚点', async () => {
-  const { openWorkspace, openSession, renderFactorySlot } = fixture()
+  const { openWorkspace, openSession, createSession, renderFactorySlot } = fixture()
   const trigger = screen.getByRole('button', { name: '工作区' })
   fireEvent.click(trigger)
   // 工作区行按钮的可访问名以标题开头；重命名按钮的 aria-label 以「重命名工作区」开头，用锚定区分。
@@ -78,6 +79,11 @@ it('切换工作区与会话后关闭菜单，新建目录流始终使用存活�
   fireEvent.click(screen.getByRole('button', { name: '工作记录' }))
   await waitFor(() => { expect(screen.queryByRole('navigation')).toBeNull() })
   expect(openSession).toHaveBeenCalledWith(sessionId)
+  fireEvent.click(trigger)
+  // 加号按钮在已有历史会话的工作区下也强制新建，不复用最近会话。
+  fireEvent.click(screen.getByRole('button', { name: /^在此工作区新建对话/u }))
+  await waitFor(() => { expect(screen.queryByRole('navigation')).toBeNull() })
+  expect(createSession).toHaveBeenCalledWith(workspaceId)
   fireEvent.click(trigger)
   fireEvent.click(screen.getByRole('button', { name: '新建工作区' }))
   expect(screen.queryByRole('navigation')).toBeNull()

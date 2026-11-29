@@ -180,6 +180,12 @@ export function apply(ctx: Context): void {
     const id = await ctx.sessions.create({ workspaceId, agentPreset: WORKBENCH_AGENT_PRESET })
     return await openAssistantSession(id)
   }
+  // 右栏在指定工作区下新建会话：已有历史会话也不复用，供工作区树的加号按钮使用。
+  const createAssistantWorkspaceSession = async (workspaceId: WorkspaceId): Promise<SessionReference> => {
+    selectedAssistantWorkspace = workspaceId
+    const id = await ctx.sessions.create({ workspaceId, agentPreset: WORKBENCH_AGENT_PRESET })
+    return await openAssistantSession(id)
+  }
   ctx.effect(function* () {
     yield ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
       name: 'conversation.input.dock', id: 'yuanshu-assistant-workspace', order: 100,
@@ -220,6 +226,7 @@ export function apply(ctx: Context): void {
             openAssistant: (role: string, prompt?: string) => getAssistantSession(role, prompt),
             // 右栏内切换工作区/会话：不调用宿主跳转，避免整个主区被切到默认对话页。
             openWorkspace: (workspaceId: WorkspaceId) => openAssistantWorkspace(workspaceId),
+            createWorkspaceSession: (workspaceId: WorkspaceId) => createAssistantWorkspaceSession(workspaceId),
             openSession: (sessionId: SessionId) => openAssistantSession(sessionId),
             renameWorkspace: async (workspaceId: WorkspaceId, title: string) => {
               const result = await ctx.remote.workspace.rename({ workspaceId, title })

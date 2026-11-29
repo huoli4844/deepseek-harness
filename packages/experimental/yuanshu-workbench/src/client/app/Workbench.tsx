@@ -129,6 +129,8 @@ interface WorkbenchInjected {
   readonly openWorkspace: (workspaceId: WorkspaceId) => Promise<SessionReference | undefined>
   /** 右栏内打开指定会话；由 apply 闭包注入。 */
   readonly openSession: (sessionId: SessionId) => Promise<SessionReference>
+  /** 右栏在指定工作区下新建会话（不复用历史会话）；由 apply 闭包注入。 */
+  readonly createWorkspaceSession: (workspaceId: WorkspaceId) => Promise<SessionReference>
   /** 重命名工作区（远程 rename，标题必须唯一非空）；由 apply 闭包注入。 */
   readonly renameWorkspace: (workspaceId: WorkspaceId, title: string) => Promise<void>
   /** 资料库面板由工作台统一挂载；缺少 Remote 服务时为空。 */
@@ -211,6 +213,7 @@ export function Workbench(props: WorkbenchProps) {
     openAssistant,
     openWorkspace,
     openSession,
+    createWorkspaceSession,
     renameWorkspace,
     renderSlot,
     renderFactorySlot,
@@ -731,8 +734,8 @@ export function Workbench(props: WorkbenchProps) {
               : (navMinimized ? '64px' : `${String(navWidth)}px`),
           } as CSSProperties}
         >
-          {/* 全局顶栏：品牌 + 本地 KPI 计数 + 日期/窄屏开关，横跨整窗。 */}
-          <header className={css.topbar}>
+          {/* 全局顶栏：品牌 + 本地 KPI 计数 + 日期/窄屏开关，横跨整窗，同时是窗口拖拽行。 */}
+          <header className={css.topbar} data-window-drag>
             <div className={`${css.brand} ${shell.brandBlock}`}>
               <OemBrandMark size={22} fallback={<IconLayersOutlineRegular size={20} />} />
               <div>
@@ -1227,6 +1230,7 @@ export function Workbench(props: WorkbenchProps) {
               <div className={shell.railSession}>
                 <AssistantWorkspaceProvider control={
                   <RailWorkspaceTree t={t} workspaces={workspaceSnapshot} sessions={sessionsById}
+                    createSession={workspaceId => createWorkspaceSession(workspaceId).then(() => undefined)}
                     openWorkspace={workspaceId => openWorkspace(workspaceId).then((reference) => {
                       // 右栏内切换：展示该工作区最近会话或新建会话，不触发宿主面板跳转。
                       if (reference !== undefined) setAssistantReference(reference)

@@ -304,7 +304,8 @@ div.surface {
   font-size: 11px;
   border-bottom: 0.5px solid var(--work-line);
   background: color-mix(in srgb, var(--dsw-alias-bg-primary) 92%, transparent);
-  /* 窗口拖拽区由宿主 base.css 统一声明（data-window-drag 门禁），工作台不再自带 drag 面。 */
+  /* 拖拽面由宿主 base.css 统一声明：顶栏以 data-window-drag 标记登记进
+     ui-theme app-region 门禁的 CHROME_ROWS 清单，行内按钮由通用豁免规则排除。 */
 }
 .topbar > div {
   display: flex;
