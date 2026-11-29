@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-版本：业务定义草案 1.0。状态：开发定义已建立，Agent preset、专用分析插件和正式 Excel 模板尚未实现，当前不可安装或运行完整分析。
+版本：业务定义草案 1.0。状态：DSH Web App 已声明 `yuanshu-hr-analysis` Agent preset，工作台已注册同名技能；专用分析插件和正式 Excel 模板尚未实现，当前不能运行完整分析。
 
 ## 定位与触发
 
@@ -23,9 +23,9 @@ kind: "package-reference"
 
 | 依赖 | 提供方 | 当前状态 | 用途 |
 | --- | --- | --- | --- |
-| `yuanshu-hr-analysis` 员工技能 | 元枢工作台插件 `@deepseek-ai/dsh-yuanshu-workbench` | 技能文件与宿主注册已建立；工作台启用员工连接后才可发现 | 约束月度分析、人工复核与 Excel 交付流程。 |
+| `yuanshu-hr-analysis` 员工技能 | 元枢工作台插件 `@deepseek-ai/dsh-yuanshu-workbench` | 技能文件与宿主注册已建立；工作台插件启用后可发现 | 约束月度分析、人工复核与 Excel 交付流程。 |
 | 人力分析专用能力 | 待开发的人力分析业务插件及元枢后台 | 尚未发布 | 提供授权数据快照、分类复核、确定性计算、对账、任务状态和固定模板 Excel 导出。 |
-| Agent preset 与依赖检查 | 待开发的智能体组合包 | 尚未发布 | 在执行前检查必需技能和业务能力，并把缺失项转为准确的用户提示。 |
+| Agent preset | DSH Web App 内置组合声明 | 已注册，重启宿主后可在智能体清单查看 | 提供专职身份、技能调用与缺少分析能力时的停止规则；详细依赖诊断需随专用插件实现。 |
 
 其他现有员工技能不是首版必需依赖。普通企业数据查询不能代替专用分析能力，也不能用来拼装含薪资的正式 Excel。
 

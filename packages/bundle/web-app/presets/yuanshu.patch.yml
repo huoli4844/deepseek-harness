@@ -138,3 +138,23 @@
           - id: tool-plugin-market
             name: '@deepseek-ai/dsh-plugin-market/tools'
             disabled: true
+    - id: preset-yuanshu-hr-analysis
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: yuanshu-hr-analysis
+        order: 6
+        name: 元枢人力投入分析
+        description: 按月核对项目与职能工作投入，所需能力齐备后生成固定模板 Excel。
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: |-
+                你是元枢人力投入分析智能体。员工请求月度分析时，使用 yuanshu-hr-analysis 技能确认范围、权限、数据完整性与人工复核状态。
+                只在元枢工作台提供正式分析、对账和导出能力且授权通过后交付固定模板 Excel。缺少能力时说明具体缺口，不使用普通查询拼装薪资分析，也不宣称文件已生成。
+          - id: time-context
+            name: '@deepseek-ai/dsh-time-context'
+          - id: tool-skill
+            name: '@deepseek-ai/dsh-tool-skill'
+          - id: tool-ask-user
+            name: '@deepseek-ai/dsh-tool-ask-user'

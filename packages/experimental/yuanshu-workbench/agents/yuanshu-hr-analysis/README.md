@@ -7,7 +7,7 @@ kind: "package-reference"
 
 English | [中文](README.zh.md)
 
-Version: business definition draft 1.0. Status: the development definition is established; the Agent preset, the dedicated analysis plugin, and the formal Excel template are not implemented yet, so the full analysis cannot currently be installed or run.
+Version: business definition draft 1.0. Status: DSH Web App declares the `yuanshu-hr-analysis` Agent preset and the workbench registers the matching skill. The dedicated analysis plugin and formal Excel template remain unimplemented, so the full analysis cannot yet run.
 
 ## Positioning and trigger
 
@@ -23,9 +23,9 @@ For authorized HR team members: for a specified month and organization scope, co
 
 | Dependency | Provider | Current status | Purpose |
 | --- | --- | --- | --- |
-| `yuanshu-hr-analysis` employee skill | YuanShu workbench plugin `@deepseek-ai/dsh-yuanshu-workbench` | Skill files and Host registration are established; discoverable after the workbench enables the employee connection | Constrains the monthly analysis, human review, and Excel delivery flow. |
+| `yuanshu-hr-analysis` employee skill | YuanShu workbench plugin `@deepseek-ai/dsh-yuanshu-workbench` | Skill files and Host registration are established; discoverable when the workbench plugin is active | Constrains the monthly analysis, human review, and Excel delivery flow. |
 | Dedicated HR analysis capability | The HR analysis business plugin under development and the YuanShu backend | Not released yet | Provides authorized data snapshots, classification review, deterministic computation, reconciliation, task status, and fixed-template Excel export. |
-| Agent preset and dependency checks | The agent composition bundle under development | Not released yet | Checks required skills and business capabilities before execution and turns missing items into precise user prompts. |
+| Agent preset | Built into the DSH Web App composition | Registered; visible in the agent roster after restarting the Host | Provides the dedicated persona, skill access, and a stop rule while analysis capability is missing. Detailed dependency diagnostics require the dedicated plugin. |
 
 Other existing employee skills are not first-version dependencies. Ordinary enterprise data queries cannot substitute for the dedicated analysis capability, nor assemble a formal Excel that contains payroll.
 
