@@ -13,13 +13,18 @@ exports[`受控 A2UI 表面遭篡改时拒绝渲染，固定组件配置有快�
           "ImportTable": {
             "actions": [
               "file",
+              "step",
+              "move",
               "layout",
+              "group",
               "mapping",
+              "include",
               "edit",
               "submit",
               "cancel",
               "dismiss",
             ],
+            "activeStep": undefined,
             "fields": [
               {
                 "key": "code",
@@ -39,6 +44,7 @@ exports[`受控 A2UI 表面遭篡改时拒绝渲染，固定组件配置有快�
               "code": 0,
               "name": 1,
             },
+            "steps": undefined,
           },
         },
         "id": "root",

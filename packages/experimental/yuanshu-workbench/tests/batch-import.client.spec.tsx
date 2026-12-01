@@ -22,6 +22,8 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear() })
 function show(value = view, busy = false) {
   const mapping = vi.fn(), submit = vi.fn(), cancel = vi.fn()
   render(<ImportDialog view={value} page={importPage(value, 1, sort)} sort={sort} sheet={0} header={0} error="" busy={busy}
+    groupColumn={-1} planSelection={[]} selectPlan={vi.fn()} applyPlan={vi.fn()} applyGroup={vi.fn()} selectGroup={vi.fn()}
+    changeStep={vi.fn()} moveStep={vi.fn()} includeRow={vi.fn()} allowCachedFormulas={false} changeCachedFormulas={vi.fn()}
     editing={undefined} edits={{}} t={t} file={() => {}} layout={() => {}} mapping={mapping} selectLayout={() => {}}
     edit={() => {}} saveEdit={() => {}} changeEdit={() => {}} cancelEdit={() => {}}
     submit={submit} cancel={cancel} close={() => {}} navigate={() => {}} setSort={() => {}} />)
