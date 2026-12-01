@@ -1,0 +1,62 @@
+/** 问题反馈容器：编排文件上传与反馈提交；不负责后台鉴权。 */
+import { useEffect, useState } from 'react'
+import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { FeedbackForm } from './FeedbackForm.tsx'
+import { isFeedbackFile } from './model.ts'
+import { submitFeedback, uploadFeedbackFile } from './source.ts'
+
+/** 渲染问题反馈表单并维护提交状态。 */
+export function FeedbackContainer({ t, pageTitle, pagePath }: {
+  readonly t: PropsLocale<'yuanshu.workbench'>['t']
+  readonly pageTitle: string
+  readonly pagePath: string
+}) {
+  const [content, setContent] = useState('')
+  const [files, setFiles] = useState<readonly File[]>([])
+  const [sending, setSending] = useState(false)
+  const [message, setMessage] = useState('')
+  const [previewUrls, setPreviewUrls] = useState<readonly string[]>([])
+  const [previewIndex, setPreviewIndex] = useState<number | null>(null)
+  useEffect(() => {
+    const urls = files.map(file => file.type.startsWith('image/') && typeof URL.createObjectURL === 'function'
+      ? URL.createObjectURL(file) : '')
+    setPreviewUrls(urls)
+    return () => { if (typeof URL.revokeObjectURL === 'function') urls.forEach((url) => { if (url) URL.revokeObjectURL(url) }) }
+  }, [files])
+  const addFiles = (selected: readonly File[]): void => {
+    const next = [...files, ...selected]
+    if (next.length > 10) { setMessage(t('feedback.tooMany')); return }
+    if (next.some(file => !isFeedbackFile(file) || file.size > 50 * 1024 * 1024)) {
+      setMessage(t('feedback.invalidFile')); return
+    }
+    setFiles(next)
+    setMessage('')
+  }
+  const submit = async (): Promise<void> => {
+    if (sending) return
+    const description = content.trim()
+    if (!description) { setMessage(t('feedback.required')); return }
+    setSending(true)
+    setMessage('')
+    try {
+      const attachments = []
+      for (const file of files) attachments.push(await uploadFeedbackFile(file))
+      await submitFeedback(description, attachments, pagePath, pageTitle)
+      setContent('')
+      setFiles([])
+      setPreviewIndex(null)
+      setMessage(t('feedback.success'))
+    } catch (error) {
+      console.warn('[yuanshu-feedback] submission failed', error)
+      const reason = error instanceof Error ? error.message.trim() : ''
+      setMessage(reason ? `${t('feedback.failed')} ${reason}` : t('feedback.failed'))
+    } finally { setSending(false) }
+  }
+  return <FeedbackForm t={t} pageTitle={pageTitle} content={content} files={files} previewUrls={previewUrls}
+    previewIndex={previewIndex} sending={sending} message={message}
+    onContent={setContent} onFiles={addFiles} onRemove={(index) => {
+      setPreviewIndex(null)
+      setFiles(current => current.filter((_, i) => i !== index))
+    }} onPreview={setPreviewIndex} onClosePreview={() => { setPreviewIndex(null) }}
+    onSubmit={() => { void submit() }} />
+}

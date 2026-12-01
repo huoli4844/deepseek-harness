@@ -85,8 +85,8 @@ async function route(ctx: Context, records: WorkRecords, forms: BusinessForms, j
   personalPages?: PersonalPageDrafts, projectReports?: ProjectReports): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost')
   const action = url.pathname.slice(base.length)
-  if (!['/context', '/bind', '/form', '/decision', '/weekly-form', '/weekly-decision', '/recover', '/equipment-form', '/equipment-dismiss', '/equipment-submit', '/personal-page-draft', '/personal-page-dismiss', ...projectActions].includes(action)) { send(res, 404); return }
-  const method = ['/bind', '/decision', '/weekly-decision', '/recover', '/equipment-dismiss', '/equipment-submit', '/personal-page-dismiss', '/project-report-submit', '/project-report-advance'].includes(action) ? 'POST' : 'GET'
+  if (!['/context', '/bind', '/form', '/decision', '/weekly-form', '/weekly-decision', '/recover', '/equipment-form', '/equipment-dismiss', '/equipment-submit', '/record-change-form', '/record-change-dismiss', '/record-change-submit', '/personal-page-draft', '/personal-page-dismiss', ...projectActions].includes(action)) { send(res, 404); return }
+  const method = ['/bind', '/decision', '/weekly-decision', '/recover', '/equipment-dismiss', '/equipment-submit', '/record-change-dismiss', '/record-change-submit', '/personal-page-dismiss', '/project-report-submit', '/project-report-advance'].includes(action) ? 'POST' : 'GET'
   if (req.method !== method) { send(res, 405); return }
   if (method === 'POST' && (req.headers['sec-fetch-site'] !== 'same-origin'
     || (req.headers.origin !== undefined && new URL(req.headers.origin).host !== req.headers.host))) { send(res, 403); return }
@@ -145,6 +145,15 @@ async function route(ctx: Context, records: WorkRecords, forms: BusinessForms, j
   if (action === '/equipment-submit') {
     if (!equipment) { send(res, 404); return }
     send(res, 200, await equipment.submit(id, credential, await body(req), signal)); return
+  }
+  if (action === '/record-change-form') { send(res, 200, equipment?.changes.pending(id)); return }
+  if (action === '/record-change-dismiss') {
+    equipment?.changes.dismiss(id, field(await body(req), 'id'))
+    send(res, 200); return
+  }
+  if (action === '/record-change-submit') {
+    if (!equipment) { send(res, 404); return }
+    send(res, 200, await equipment.changes.submit(id, credential, await body(req), signal)); return
   }
   if (action === '/weekly-form') {
     const form = forms.pendingWeekly(id)

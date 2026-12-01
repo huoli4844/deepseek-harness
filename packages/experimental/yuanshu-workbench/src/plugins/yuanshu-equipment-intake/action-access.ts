@@ -1,13 +1,17 @@
 /** 判定当前会话能否执行指定业务操作。仅使用员工在当前租户的有效权限，不读取菜单目录。 */
 import type { EmployeeAccessStore } from '../../employee-access.ts'
 import type { BusinessForms } from '../yuanshu-business-forms/index.ts'
+import { readCreatePermissionMode } from '../../create-permission-mode.ts'
 
 /** 区分已授权、未获授权和无法核实。 */
 export type ActionAccess = 'permission_granted' | 'permission_denied' | 'permission_unverified'
 
 /** 绑定查询发起时的凭证，防止异步读取期间发生账号或租户切换。 */
 export async function checkActionAccess(forms: BusinessForms, lease: ReturnType<BusinessForms['require']>,
-  access: Pick<EmployeeAccessStore, 'read'> | undefined, permission: string | undefined): Promise<ActionAccess> {
+  access: Pick<EmployeeAccessStore, 'read'> | undefined, permission: string | undefined,
+  allowCreateBypass = true): Promise<ActionAccess> {
+  // 设置页的新增权限开关只影响新增；编辑与删除始终核验员工权限。
+  if (allowCreateBypass && await readCreatePermissionMode() === 'bypass') return 'permission_granted'
   if (!access || !permission) return 'permission_unverified'
   try {
     const { authorization, tenant } = lease.credential

@@ -1,0 +1,215 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`受控表面快照包含模板字段与人工动作，不能携带执行地址 1`] = `
+{
+  "beginRendering": {
+    "root": "root",
+    "surfaceId": "00000000-0000-4000-8000-000000000001",
+  },
+  "dataModelUpdate": {
+    "contents": [
+      {
+        "key": "field_0",
+        "valueString": "甲项目",
+      },
+      {
+        "key": "fileName",
+        "valueString": "项目计划.docx",
+      },
+      {
+        "key": "collection",
+        "valueString": "",
+      },
+      {
+        "key": "directory",
+        "valueString": "",
+      },
+    ],
+    "path": "/",
+    "surfaceId": "00000000-0000-4000-8000-000000000001",
+  },
+  "surfaceUpdate": {
+    "components": [
+      {
+        "component": {
+          "Column": {
+            "children": {
+              "explicitList": [
+                "fileName",
+                "field_0",
+                "collection",
+                "directory",
+                "preview",
+                "save",
+                "close",
+                "generate",
+                "upload",
+              ],
+            },
+          },
+        },
+        "id": "root",
+      },
+      {
+        "component": {
+          "TextField": {
+            "label": {
+              "literalString": "项目名称",
+            },
+            "text": {
+              "path": "/field_0",
+            },
+            "textFieldType": "longText",
+          },
+        },
+        "id": "field_0",
+      },
+      {
+        "component": {
+          "TextField": {
+            "label": {
+              "literalString": "projectDocument.fileName",
+            },
+            "text": {
+              "path": "/fileName",
+            },
+          },
+        },
+        "id": "fileName",
+      },
+      {
+        "component": {
+          "TextField": {
+            "label": {
+              "literalString": "projectDocument.collection",
+            },
+            "text": {
+              "path": "/collection",
+            },
+          },
+        },
+        "id": "collection",
+      },
+      {
+        "component": {
+          "TextField": {
+            "label": {
+              "literalString": "projectDocument.directory",
+            },
+            "text": {
+              "path": "/directory",
+            },
+          },
+        },
+        "id": "directory",
+      },
+      {
+        "component": {
+          "Text": {
+            "text": {
+              "literalString": "projectDocument.preview",
+            },
+          },
+        },
+        "id": "preview-label",
+      },
+      {
+        "component": {
+          "Text": {
+            "text": {
+              "literalString": "projectDocument.save",
+            },
+          },
+        },
+        "id": "save-label",
+      },
+      {
+        "component": {
+          "Text": {
+            "text": {
+              "literalString": "projectDocument.close",
+            },
+          },
+        },
+        "id": "close-label",
+      },
+      {
+        "component": {
+          "Text": {
+            "text": {
+              "literalString": "projectDocument.generate",
+            },
+          },
+        },
+        "id": "generate-label",
+      },
+      {
+        "component": {
+          "Text": {
+            "text": {
+              "literalString": "projectDocument.upload",
+            },
+          },
+        },
+        "id": "upload-label",
+      },
+      {
+        "component": {
+          "Button": {
+            "action": {
+              "name": "project-document.preview",
+            },
+            "child": "preview-label",
+          },
+        },
+        "id": "preview",
+      },
+      {
+        "component": {
+          "Button": {
+            "action": {
+              "name": "project-document.save",
+            },
+            "child": "save-label",
+          },
+        },
+        "id": "save",
+      },
+      {
+        "component": {
+          "Button": {
+            "action": {
+              "name": "project-document.close",
+            },
+            "child": "close-label",
+          },
+        },
+        "id": "close",
+      },
+      {
+        "component": {
+          "Button": {
+            "action": {
+              "name": "project-document.generate",
+            },
+            "child": "generate-label",
+          },
+        },
+        "id": "generate",
+      },
+      {
+        "component": {
+          "Button": {
+            "action": {
+              "name": "project-document.upload",
+            },
+            "child": "upload-label",
+          },
+        },
+        "id": "upload",
+      },
+    ],
+    "surfaceId": "00000000-0000-4000-8000-000000000001",
+  },
+}
+`;

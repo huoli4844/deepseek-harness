@@ -2,6 +2,7 @@
 
 const STATUS_PATH = '/yuanshu-workbench/integration-status'
 const TEST_PATH = '/yuanshu-workbench/integration-status/test'
+const PROBE_PATH = '/yuanshu-workbench/integration-status/probe'
 
 /** 需要独立测试的接入项。 */
 export type IntegrationTarget = 'knowledge' | 'api'
@@ -41,7 +42,7 @@ async function readSnapshot(response: Response): Promise<IntegrationSnapshot> {
   return await response.json() as IntegrationSnapshot
 }
 
-/** 读取当前接入状态；超过五分钟由宿主自动重新检测。 */
+/** 读取当前接入状态；过期时由宿主自动重新检测。 */
 export async function fetchIntegrationStatus(): Promise<IntegrationSnapshot> {
   return readSnapshot(await fetch(STATUS_PATH, { headers: headers(false) }))
 }
@@ -51,4 +52,9 @@ export async function testIntegration(target: IntegrationTarget): Promise<Integr
   return readSnapshot(await fetch(TEST_PATH, {
     method: 'POST', headers: headers(true), body: JSON.stringify({ target }),
   }))
+}
+
+/** 定时主动探测知识库目录与后台 HTTP 连通性。 */
+export async function probeIntegration(): Promise<IntegrationSnapshot> {
+  return readSnapshot(await fetch(PROBE_PATH, { method: 'POST', headers: headers(false) }))
 }

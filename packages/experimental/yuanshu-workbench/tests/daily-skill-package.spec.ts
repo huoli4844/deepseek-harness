@@ -6,7 +6,7 @@ import { field } from '../src/business-forms/model.ts'
 import { Context } from '@deepseek-ai/cordis'
 import Skills from '@deepseek-ai/dsh-skill'
 import { registerWorkReportSkill } from '../src/daily-report-runtime.ts'
-import { registerBusinessCreationSkills } from '../src/plugins/yuanshu-equipment-intake/capability-skill.ts'
+import { registerBusinessRecordSkills } from '../src/plugins/yuanshu-equipment-intake/capability-skill.ts'
 
 const packageRoot = resolve(import.meta.dirname, '..')
 
@@ -24,6 +24,10 @@ it('发布目录包含统一工作报告技能，技能仅描述员工业务流�
   expect(skill).toMatch(/^---\nname: yuanshu-work-report\ndescription: /u)
   const create = await readFile(resolve(root, 'yuanshu-business-record-create/SKILL.md'), 'utf8')
   expect(create).toMatch(/^---\nname: yuanshu-business-record-create\ndescription: /u)
+  for (const action of ['edit', 'delete']) {
+    const skill = await readFile(resolve(root, `yuanshu-business-record-${action}/SKILL.md`), 'utf8')
+    expect(skill).toMatch(new RegExp(`^---\\nname: yuanshu-business-record-${action}\\ndescription: `, 'u'))
+  }
   for (const path of resources) {
     // 双语配对记录是仓库级文档机制产物，不属于技能发布内容。
     if (path.endsWith('.i18n.yaml')) continue
@@ -38,13 +42,15 @@ it('发布目录包含统一工作报告技能，技能仅描述员工业务流�
   expect(field(manifest, 'files')).toContain('skills')
 }, 20000)
 
-it('宿主发现独立的能力查询技能，并与新增技能共用只读查询入口', async () => {
+it('宿主发现新增、编辑、删除和能力查询技能，编辑删除须打开人工确认界面', async () => {
   const ctx = new Context()
   try {
     await ctx.plugin(Skills)
     const owner = ctx.plugin({ inject: ['skills'], apply(scope: Context) {
-      registerBusinessCreationSkills(scope, {
+      registerBusinessRecordSkills(scope, {
         create: resolve(packageRoot, 'skills/yuanshu-business-record-create/SKILL.md'),
+        edit: resolve(packageRoot, 'skills/yuanshu-business-record-edit/SKILL.md'),
+        delete: resolve(packageRoot, 'skills/yuanshu-business-record-delete/SKILL.md'),
         capabilities: resolve(packageRoot, 'skills/yuanshu-business-capabilities/SKILL.md'),
       })
     } })
@@ -55,6 +61,8 @@ it('宿主发现独立的能力查询技能，并与新增技能共用只读查�
     expect(loaded?.content).toContain('business_find_create_target')
     expect(loaded?.content).toContain('能力查询只报告结果')
     expect((await ctx.skills.get('yuanshu-business-record-create'))?.content).toContain('business_find_create_target')
+    expect((await ctx.skills.get('yuanshu-business-record-edit'))?.content).toContain('点击“确认修改/保存”按钮')
+    expect((await ctx.skills.get('yuanshu-business-record-delete'))?.content).toContain('business_open_record_change')
     await owner.dispose()
     expect(await ctx.skills.get(name)).toBeUndefined()
   } finally { await ctx.fiber.dispose() }

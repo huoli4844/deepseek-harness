@@ -7,7 +7,7 @@
  * 界面上不展示接口状态 / 数据来源等元信息。
  */
 import { useState } from 'react'
-import { Button, Input, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Severity } from '../model.ts'
 import type { KpiGroup, OperatorPeriod } from '../model.ts'
 import type {
@@ -18,7 +18,6 @@ import type {
   FunctionalScreenModel,
   OverviewModel,
   ProjectScreenModel,
-  QueueItemModel,
 } from '../model.ts'
 import { metricKeysForPanel } from '../viewmodel.ts'
 import { EmptyLine, FieldValue, PLACEHOLDER, Section, type OperatorT } from './Primitives.tsx'
@@ -68,7 +67,7 @@ export function OverviewScreen({ model, t, period, onPeriodChange, laborDetailOp
 }) {
   return <div className={css.screen}>
     {/* 时间范围切换器：固定在内容区右上角。 */}
-    <div className={`${css.contextBar} ${css.periodBar}`} role="group" aria-label={t('operator.label.period')}>
+    {model.kpis.length > 0 && <div className={`${css.contextBar} ${css.periodBar}`} role="group" aria-label={t('operator.label.period')}>
       {PERIOD_OPTIONS.map(option => (
         <button
           key={option.id}
@@ -79,8 +78,9 @@ export function OverviewScreen({ model, t, period, onPeriodChange, laborDetailOp
           {t(option.nameKey)}
         </button>
       ))}
-    </div>
+    </div>}
 
+    {model.kpis.length === 0 && <EmptyLine text={t('operator.data.empty')} />}
     {/* KPI 按经营数据 / 人力资源 / 项目任务 / 质量总览四个分组展示。 */}
     {KPI_GROUPS.map((group) => {
       const groupKpis = model.kpis.filter(kpi => kpi.group === group.id)
@@ -134,44 +134,6 @@ export function OverviewScreen({ model, t, period, onPeriodChange, laborDetailOp
   </div>
 }
 
-/** AI 推理弹窗中的一条对话消息。 */
-interface AiChatMessage {
-  readonly role: 'user' | 'assistant'
-  readonly text: string
-}
-
-/** 预设追问（label 为文案 key，reply 为演示回复内容）。 */
-const AI_FOLLOWUPS: readonly { readonly id: string; readonly labelKey: 'operator.ai.qCause' | 'operator.ai.qAction'; readonly reply: 'operator.ai.reasonCause' | 'operator.ai.reasonAction' }[] = [
-  {
-    id: 'cause', labelKey: 'operator.ai.qCause',
-    reply: 'operator.ai.reasonCause',
-  },
-  {
-    id: 'action', labelKey: 'operator.ai.qAction',
-    reply: 'operator.ai.reasonAction',
-  },
-]
-
-/** 由队列事项构造 AI 的开场推理（演示数据，无真实推理）。 */
-function aiOpeningMessages(item: QueueItemModel, t: OperatorT): AiChatMessage[] {
-  const title = item.title.value ?? t('operator.ai.caseFallback')
-  const meta = item.meta.value ?? ''
-  return [
-    {
-      role: 'assistant',
-      text: t('operator.ai.reasonOpening', { title, source: meta === '' ? '' : t('operator.ai.reasonSource', { meta }) }),
-    },
-    {
-      role: 'assistant',
-      text: t('operator.ai.reasonProcess'),
-    },
-    {
-      role: 'assistant',
-      text: t('operator.ai.reasonConclusion'),
-    },
-  ]
-}
-
 /**
  * 页面二 — 风险与决策：顶部分类筛选 tab（风险事件 / 异常事件 / 决策），
  * 左侧队列（每条事项右上角带 AI 过程推理入口），右侧详情（事件要素 + 影响域分析 + 建议方案）。
@@ -183,28 +145,6 @@ export function DecisionScreen({ model, t, activeFilter, onFilterChange, onSelec
   readonly onFilterChange: (filterId: string) => void
   readonly onSelect: (id: string) => void
 }) {
-  // AI 事件过程推理弹窗：当前事项 + 对话消息 + 输入草稿（演示模式，无真实推理）。
-  const [aiItem, setAiItem] = useState<QueueItemModel>()
-  const [aiMessages, setAiMessages] = useState<readonly AiChatMessage[]>([])
-  const [aiDraft, setAiDraft] = useState('')
-  const openAiReasoning = (item: QueueItemModel): void => {
-    setAiItem(item)
-    setAiMessages(aiOpeningMessages(item, t))
-    setAiDraft('')
-  }
-  const askAiFollowup = (reply: string, label: string): void => {
-    setAiMessages(previous => [...previous, { role: 'user', text: label }, { role: 'assistant', text: reply }])
-  }
-  const sendAiMessage = (): void => {
-    const text = aiDraft.trim()
-    if (text === '' || aiItem === undefined) return
-    setAiMessages(previous => [
-      ...previous,
-      { role: 'user', text },
-      { role: 'assistant', text: t('operator.ai.fallbackReply') },
-    ])
-    setAiDraft('')
-  }
   return <div className={css.screen}>
     {/* 分类筛选 tab：点击后队列只显示对应分类的事项。 */}
     <div className={css.filterRow} role="group" aria-label={t('operator.filter.all')}>
@@ -215,7 +155,7 @@ export function DecisionScreen({ model, t, activeFilter, onFilterChange, onSelec
           onClick={() => { onFilterChange(filter.id) }}
           aria-pressed={filter.id === activeFilter}
         >
-          {t(filter.nameKey)} · {filter.count.value ?? PLACEHOLDER}
+          {t(filter.nameKey)}{filter.count.value === undefined ? '' : ` · ${filter.count.value}`}
         </button>
       ))}
     </div>
@@ -232,24 +172,6 @@ export function DecisionScreen({ model, t, activeFilter, onFilterChange, onSelec
                 <Tag tone={severityTone(item.severity)}>{t(item.categoryKey)}</Tag>
                 <span className={css.queueTitle}>{item.title.value ?? PLACEHOLDER}</span>
                 <small>{item.meta.value ?? PLACEHOLDER}</small>
-                {/* AI 过程推理入口：右上角徽标，点击打开演示对话弹窗。 */}
-                <span
-                  role="button"
-                  tabIndex={0}
-                  className={css.aiBadge}
-                  aria-label={`${t('operator.ai.open')}: ${item.title.value ?? ''}`}
-                  onClick={(event) => {
-                    event.stopPropagation()
-                    openAiReasoning(item)
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter' || event.key === ' ') {
-                      event.preventDefault()
-                      event.stopPropagation()
-                      openAiReasoning(item)
-                    }
-                  }}
-                >{t('operator.ai.badge')}</span>
               </button>
             </li>)}
           </ul>}
@@ -257,7 +179,7 @@ export function DecisionScreen({ model, t, activeFilter, onFilterChange, onSelec
 
       <Section title={t('operator.detail.facts')} className={css.detailPane}>
         {model.detail === undefined
-          ? <EmptyLine text={t('operator.detail.selectHint')} />
+          ? <EmptyLine text={t('operator.data.empty')} />
           : <>
             <h4>{t('operator.detail.facts')}</h4>
             <ul className={css.factList}>
@@ -286,41 +208,6 @@ export function DecisionScreen({ model, t, activeFilter, onFilterChange, onSelec
       </Section>
     </div>
 
-    {/* AI 事件过程推理弹窗：演示对话，开场推理 + 预设追问 + 自由输入。 */}
-    {aiItem !== undefined && <Modal
-      open
-      title={t('operator.ai.title')}
-      closeLabel={t('close')}
-      onClose={() => { setAiItem(undefined) }}
-    >
-      <p className={css.aiDemoNote}>{t('operator.ai.demoNote')}</p>
-      <div className={css.aiChat} aria-live="polite">
-        {aiMessages.map((message, index) => <div
-          key={index}
-          className={message.role === 'user'
-            ? `${css.aiMessage} ${css.aiMessageUser}`
-            : `${css.aiMessage} ${css.aiMessageAssistant}`}
-        >{message.text}</div>)}
-      </div>
-      <div className={css.aiChips}>
-        {AI_FOLLOWUPS.map(followup => <Button
-          key={followup.id}
-          size="sm"
-          onClick={() => { askAiFollowup(t(followup.reply), t(followup.labelKey)) }}
-        >{t(followup.labelKey)}</Button>)}
-      </div>
-      <div className={css.aiInputRow}>
-        <Input
-          value={aiDraft}
-          placeholder={t('operator.ai.inputPlaceholder')}
-          onChange={(event) => { setAiDraft(event.target.value) }}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') { sendAiMessage() }
-          }}
-        />
-        <Button size="sm" disabled={!aiDraft.trim()} onClick={sendAiMessage}>{t('operator.ai.send')}</Button>
-      </div>
-    </Modal>}
   </div>
 }
 
@@ -360,8 +247,8 @@ export function ProjectScreen({ model, t, onSelect }: {
             onClick={() => { onSelect(card.id) }}
           >
             <FieldValue field={card.name} />
-            <small>{t('operator.metric.currentStage')}: {card.stage.value ?? PLACEHOLDER}</small>
-            <small>{t('operator.metric.stageProgress')}: {card.progress.value ?? PLACEHOLDER}</small>
+            {card.stage.value !== undefined && <small>{t('operator.metric.currentStage')}: {card.stage.value}</small>}
+            {card.progress.value !== undefined && <small>{t('operator.metric.stageProgress')}: {card.progress.value}</small>}
           </button>)}
         </div>}
     </Section>
@@ -369,7 +256,7 @@ export function ProjectScreen({ model, t, onSelect }: {
     <Section title={t('operator.screen.projects')}>
       {detail === undefined
         ? <EmptyLine text={t('operator.project.selectHint')} />
-        : <div className={css.panelGrid}>
+        : detail.panels.length === 0 ? <EmptyLine text={t('operator.data.empty')} /> : <div className={css.panelGrid}>
           {detail.panels.map(panel => (
             <button
               key={panel.id}
@@ -493,6 +380,7 @@ export function FunctionalScreen({ model, t }: {
 
     {/* 优化调整建议：按部门汇总，附优先级与数据依据。 */}
     <Section title={t('operator.functional.suggestionTitle')}>
+      {model.departments.length === 0 && <EmptyLine text={t('operator.data.empty')} />}
       <ul className={css.suggestionList}>
         {model.departments.flatMap(department => department.suggestions.map((suggestion, index) => (
           <li key={`${department.id}-${index}`} className={css.suggestionItem}>
@@ -517,6 +405,7 @@ export function EvidenceScreen({ model, t }: {
 }) {
   return <div className={css.screen}>
     <Section title={t('operator.evidence.title')}>
+      {model.chain.length === 0 && <EmptyLine text={t('operator.data.empty')} />}
       <ol className={css.chain}>
         {model.chain.map((node, index) => <li key={node.id} className={css.chainNode}>
           <span className={css.chainIndex}>{index + 1}</span>

@@ -30,8 +30,10 @@ export interface IntegrationSnapshot {
 
 const STATUS_PATH = '/yuanshu-workbench/integration-status'
 const TEST_PATH = '/yuanshu-workbench/integration-status/test'
-/** 成功快照五分钟内复用：定时同步与弹窗读取都不会更频繁地访问后台。 */
-const freshnessMs = 300_000
+const SYNC_PATH = '/yuanshu-workbench/integration-status/sync'
+const PROBE_PATH = '/yuanshu-workbench/integration-status/probe'
+/** 成功快照六十分钟内复用，与工作台定时刷新周期一致。 */
+const freshnessMs = 3_600_000
 /** 失败后十五秒即可重试，避免一次瞬时失败把卡片锁红五分钟。 */
 const retryMs = 15_000
 /** 目录刷新失败且连接自称可用时的重连冷却。 */
@@ -160,7 +162,7 @@ async function readBody(req: IncomingMessage): Promise<string | undefined> {
 /**
  * 注册接入状态读取与测试路由。
  * @param scope - 具备 webServer 与 mcpManager 的宿主上下文。
- * @param options.api - 元枢后台地址，Swagger 文档位于其 /swagger/doc.json。
+ * @param options.api - 元枢后台地址，OpenAPI 文档位于其 /openapi.json。
  * @param options.server - 工作台使用的 MCP 服务名。
  */
 export function registerIntegrationStatus(scope: Context, options: {
@@ -226,15 +228,30 @@ export function registerIntegrationStatus(scope: Context, options: {
     }
   }
 
-  const testApi = async (): Promise<void> => {
+  /** 手动连接测试读取当前 MCP 状态；定时探测另行主动刷新目录。 */
+  const checkKnowledge = (): void => {
+    const live = liveKnowledge(scope, options.server)
+    knowledge = {
+      ok: live.state === 'connected', tools: live.toolCount, checkedAt: Date.now(),
+      ...(live.errorCode === null ? {} : { errorCode: live.errorCode }),
+      ...(live.error === null ? {} : { error: live.error }),
+    }
+  }
+
+  const testApi = async (sync = true): Promise<void> => {
     const at = Date.now()
     try {
-      const response = await fetch(`${options.api}/swagger/doc.json`, { signal: AbortSignal.timeout(swaggerTimeoutMs) })
+      const response = await fetch(`${options.api}/openapi.json`, { signal: AbortSignal.timeout(swaggerTimeoutMs) })
       if (!response.ok) {
         api = {
           ok: false, paths: null, operations: null, checkedAt: at,
           errorCode: `HTTP_${String(response.status)}`, error: `swagger ${String(response.status)}`,
         }
+        return
+      }
+      if (!sync) {
+        await response.body?.cancel()
+        api = { ok: true, paths: api?.paths ?? null, operations: api?.operations ?? null, checkedAt: at }
         return
       }
       let doc: { paths?: Record<string, Record<string, unknown>> }
@@ -257,7 +274,7 @@ export function registerIntegrationStatus(scope: Context, options: {
     }
   }
 
-  /** 成功结果按五分钟复用，失败结果十五秒后即可重试。 */
+  /** 成功结果按六十分钟复用，失败结果十五秒后即可重试。 */
   const stale = (at: number | undefined, ok: boolean | undefined): boolean =>
     at === undefined || Date.now() - at >= (ok === false ? retryMs : freshnessMs)
 
@@ -290,34 +307,52 @@ export function registerIntegrationStatus(scope: Context, options: {
     },
   }), 'yuanshu: integration status')
 
+  let probing: Promise<void> | undefined
   scope.effect(() => scope.webServer.register({
-    kind: 'exact',
-    path: TEST_PATH,
-    auth: 'required',
+    kind: 'exact', path: PROBE_PATH, auth: 'required',
     async handler(req, res) {
       if (req.method !== 'POST' || req.headers['sec-fetch-site'] !== 'same-origin') {
         send(res, req.method !== 'POST' ? 405 : 403)
         return
       }
-      const body = await readBody(req)
-      if (body === undefined) {
-        send(res, 413)
-        return
-      }
-      let target: unknown
-      try {
-        target = (JSON.parse(body) as { target?: unknown }).target
-      } catch {
-        send(res, 400, { error: 'invalid json' })
-        return
-      }
-      if (target !== 'knowledge' && target !== 'api') {
-        send(res, 400, { error: 'invalid target' })
-        return
-      }
-      if (target === 'knowledge') await testKnowledge()
-      else await testApi()
+      // 多个工作台窗口同时到点时，共用一次实际探测。
+      probing ??= Promise.all([testKnowledge(), testApi(false)]).then(() => undefined)
+        .finally(() => { probing = undefined })
+      await probing
       send(res, 200, snapshot())
     },
-  }), 'yuanshu: integration status test')
+  }), 'yuanshu: integration status probe')
+
+  for (const [path, sync] of [[TEST_PATH, false], [SYNC_PATH, true]] as const) {
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact', path, auth: 'required',
+      async handler(req, res) {
+        if (req.method !== 'POST' || req.headers['sec-fetch-site'] !== 'same-origin') {
+          send(res, req.method !== 'POST' ? 405 : 403)
+          return
+        }
+        const body = await readBody(req)
+        if (body === undefined) {
+          send(res, 413)
+          return
+        }
+        let target: unknown
+        try {
+          target = (JSON.parse(body) as { target?: unknown }).target
+        } catch {
+          send(res, 400, { error: 'invalid json' })
+          return
+        }
+        if (target !== 'knowledge' && target !== 'api') {
+          send(res, 400, { error: 'invalid target' })
+          return
+        }
+        if (target === 'knowledge') {
+          if (sync) await testKnowledge()
+          else checkKnowledge()
+        } else await testApi(sync)
+        send(res, 200, snapshot())
+      },
+    }), sync ? 'yuanshu: integration status sync' : 'yuanshu: integration status test')
+  }
 }

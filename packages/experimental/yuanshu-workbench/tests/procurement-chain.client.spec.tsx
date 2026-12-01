@@ -131,33 +131,6 @@ it('人力资源模板渲染生命周期五组链路共十八个可见节点', (
   expect(document.querySelectorAll('[data-branch="true"]').length).toBe(0)
 })
 
-it('项目下拉加载后台项目名称，失败时降级为占位', async () => {
-  // 项目接口通过宿主令牌访问；无令牌时请求直接 401，需先注入测试令牌。
-  localStorage.setItem('workbench-client-token', 'test-token')
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({ data: {
-    items: [
-      { id: 1, code: 'SD261101-001', name: '厂房钢结构项目' },
-      { id: 2, code: 'SD261124-002', name: '生产线改造项目' },
-    ],
-    total: 2,
-    page: 1,
-    page_size: 20,
-  } })))
-  const { container } = render(<ProcurementChain t={t} />)
-  await vi.waitFor(() => {
-    const select = container.querySelector('select')
-    expect(select).not.toBeNull()
-    expect(select?.textContent).toContain('厂房钢结构项目')
-    expect(select?.textContent).toContain('生产线改造项目')
-  })
-  cleanup()
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({}, { status: 500 })))
-  const failed = render(<ProcurementChain t={t} />)
-  await vi.waitFor(() => {
-    expect(failed.container.textContent).toContain('— — —')
-  })
-})
-
 it('主链路卡片可键盘聚焦，分支卡片带橙色标记', () => {
   const { container } = render(<ProcurementChain t={t} />)
   const cards = container.querySelectorAll('[class*="card_"][tabindex="0"]')

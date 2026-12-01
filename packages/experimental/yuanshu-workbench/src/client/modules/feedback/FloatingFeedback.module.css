@@ -1,0 +1,10 @@
+/** 悬浮入口与反馈面板：只覆盖当前工作台窗口。 */
+.surface { position: absolute; inset: 0; z-index: 60; pointer-events: none; }
+.trigger { position: absolute; right: var(--dsw-space-4, 16px); bottom: var(--dsw-space-4, 16px); display: inline-flex; align-items: center; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); color: var(--dsw-alias-label-primary-inverted); background: var(--dsw-alias-brand-primary); border: 1px solid var(--dsw-alias-brand-primary); border-radius: var(--dsw-radius-md); cursor: grab; pointer-events: auto; touch-action: none; user-select: none; }
+.trigger:active { cursor: grabbing; }
+.panel { position: absolute; right: var(--dsw-space-4, 16px); bottom: 64px; display: flex; flex-direction: column; box-sizing: border-box; width: min(440px, calc(100% - 32px)); max-height: min(540px, calc(100% - 88px)); overflow: auto; padding: var(--dsw-space-3, 12px); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); box-shadow: var(--dsw-elevation-prominent); pointer-events: auto; }
+.header { flex: none; cursor: grab; touch-action: none; user-select: none; display: flex; align-items: center; justify-content: space-between; padding-bottom: var(--dsw-space-2, 8px); border-bottom: 1px solid var(--dsw-alias-border-l4); }
+.header strong { font-size: 13px; font-weight: 600; }
+.close { display: grid; place-items: center; width: 28px; height: 28px; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-primary); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); cursor: pointer; font-size: 18px; }
+
+.header:active { cursor: grabbing; }

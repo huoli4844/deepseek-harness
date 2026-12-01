@@ -176,3 +176,15 @@ export async function uploadLocalSkill(name: string): Promise<string> {
   })
   return uploadedName(await response.json().catch(() => undefined))
 }
+
+/** 卸载用户技能目录中的本地技能。 */
+export async function uninstallLocalSkill(name: string): Promise<void> {
+  await request(`/local/${encodeURIComponent(name)}`, { method: 'DELETE', headers: headers(false) })
+}
+
+/** 读取本机用户技能目录中可卸载的名称。 */
+export async function fetchUninstallableSkills(): Promise<readonly string[]> {
+  const body: unknown = await (await request('/local', { headers: headers(false) })).json()
+  const data = typeof body === 'object' && body !== null ? (body as { data?: unknown }).data : undefined
+  return Array.isArray(data) ? data.filter((item): item is string => typeof item === 'string') : []
+}

@@ -29,6 +29,32 @@ afterEach(async () => {
   for (const runtime of runtimes) await runtime.dispose()
   runtimes.clear()
   localStorage.clear()
+  vi.unstubAllGlobals()
+})
+
+it('数据同步面板只提供测试连接操作', async () => {
+  const fetchMock = vi.fn(async () => Response.json({
+    knowledge: { connected: true, state: 'connected', tools: 1, checkedAt: new Date().toISOString(), errorCode: null, error: null },
+    api: { connected: true, paths: 1, operations: 1, checkedAt: new Date().toISOString(), errorCode: null, error: null },
+    message: { connected: false },
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  await bench()
+  expect(within(screen.getByRole('navigation')).queryByRole('button', { name: '问题反馈' })).toBeNull()
+  expect(screen.getByRole('button', { name: '问题反馈' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: '数据库连接状态实时刷新' }))
+  expect(screen.queryByRole('button', { name: '同步最新数据' })).toBeNull()
+  expect(screen.getAllByRole('button', { name: '测试连接' })).toHaveLength(2)
+})
+
+it('顶栏 Web 入口用浏览器图标打开元枢系统首页', async () => {
+  const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+  await bench()
+  const button = screen.getByRole('button', { name: '打开元枢 Web 平台' })
+  expect(button.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-globe-outline-regular')
+  fireEvent.click(button)
+  expect(open).toHaveBeenCalledWith('http://8.148.158.251:3000/', '_blank', 'noopener,noreferrer')
+  expect(screen.queryByRole('button', { name: '消息通知' })).toBeNull()
 })
 
 async function bench() {
@@ -64,11 +90,23 @@ async function bench() {
 it('在知识中心下方打开统一个人页入口', async () => {
   await bench()
   const knowledge = screen.getByRole('button', { name: '知识中心' })
-  const personal = screen.getByRole('button', { name: '我的个人页' })
+  const personal = screen.getByRole('button', { name: '我的页面' })
   expect(knowledge.nextElementSibling).toBe(personal)
   fireEvent.click(personal)
   expect(personal.getAttribute('aria-current')).toBe('page')
   await screen.findByText('请重新登录元枢后打开个人页面。')
+})
+
+it('顶栏展示所有岗位指标，切换当前岗位仍保留全局预览', async () => {
+  await bench()
+  const dialog = screen.getByRole('dialog', { name: '元枢工作台' })
+  const metrics = within(dialog).getByLabelText('全部可用指标')
+  expect(within(metrics).getByText('采购工程师 · 准时到货率')).toBeDefined()
+  expect(within(metrics).getByText('人资经理 · 招聘计划完成率')).toBeDefined()
+  expect(within(metrics).queryByText('较上周 ▲ +3.2pt')).toBeNull()
+  fireEvent.change(within(dialog).getByRole('combobox', { name: '当前岗位视角' }), { target: { value: 'hr' } })
+  expect(within(metrics).getByText('采购工程师 · 准时到货率')).toBeDefined()
+  expect(within(metrics).getByText('人资经理 · 关键岗位缺口')).toBeDefined()
 })
 
 it('设置页显示本机已注册智能体及其加载状态', async () => {
@@ -94,10 +132,12 @@ it('shows every business module in the project position view', async () => {
   for (const label of ['客户资源', '物料管理', '供应商管理', '设备台账', '合同管理', '预算与成本', '工时填报', '工作记录']) {
     expect(within(navigation).getByText(label)).toBeDefined()
     fireEvent.click(within(navigation).getByRole('button', { name: label }))
-    const search = new Map([['客户资源', '搜索客户'], ['供应商管理', '搜索供应商'], ['物料管理', '物料筛选'], ['合同管理', '合同筛选']]).get(label)
+    const search = new Map([['客户资源', '搜索客户'], ['物料管理', '物料筛选'], ['合同管理', '合同筛选']]).get(label)
     if (search !== undefined) {
       expect(within(dialog).getByRole('form', { name: search })).toBeDefined()
       expect(within(dialog).queryByRole('heading', { name: label })).toBeNull()
+    } else if (label === '供应商管理') {
+      expect(within(dialog).queryByRole('form', { name: '搜索供应商' })).toBeNull()
     } else if (label === '工时填报') {
       expect(within(dialog).getByRole('button', { name: '上一周' })).toBeDefined()
       expect(within(dialog).getAllByRole('combobox', { name: '项目' })).toHaveLength(7)
@@ -137,7 +177,6 @@ it('shows a permanent native assistant rail entry without rendering a fake chat'
 })
 
 it.each([
-  { role: 'procurement', title: '采购订单状态', row: '已逾期', value: '2', task: 'PCBA 来料异常处置' },
   { role: 'testing', title: '测试覆盖与计划', row: '功能用例', value: '92%', task: '耐久试验报告归档' },
   { role: 'operator', title: '每周工单完成与计划', row: '第 6 周', value: '27', task: '生产发料与异常登记' },
   {
@@ -150,8 +189,7 @@ it.each([
 ])('opens $title data and its corresponding task', async ({ role, title, row, value, task: _task }) => {
   await bench()
   fireEvent.change(screen.getByRole('combobox', { name: '当前岗位视角' }), { target: { value: role } })
-  // 采购交付图表已从岗位工作台迁移至项目管理页；其余岗位图表仍在岗位工作台打开。
-  fireEvent.click(screen.getByRole('button', { name: role === 'procurement' ? '项目管理' : '岗位工作台' }))
+  fireEvent.click(screen.getByRole('button', { name: '岗位工作台' }))
   fireEvent.click(screen.getByRole('button', { name: `查看图表明细：${title}` }))
   const detail = screen.getByRole('dialog', { name: title })
   const dataRow = within(detail).getByRole('row', { name: new RegExp(row) })
@@ -308,7 +346,7 @@ it('十九个岗位按当前菜单画像显示业务项，共享任务、周报�
         for (const child of entry.children) expect(navigation.queryByRole('button', { name: zh[child.label] })).toBeNull()
       }
     }
-    expect(navigation.queryByRole('button', { name: '工作群' })).toBeNull()
+    expect(navigation.getByRole('button', { name: '工作群' })).toBeDefined()
     expect(navigation.getByRole('button', { name: '我的任务' })).toBeDefined()
     expect(navigation.getByRole('button', { name: '个人资料' })).toBeDefined()
   }

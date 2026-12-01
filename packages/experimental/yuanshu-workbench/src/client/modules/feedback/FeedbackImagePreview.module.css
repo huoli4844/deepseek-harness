@@ -1,0 +1,7 @@
+/** 图片预览浮层只遮盖当前工作台，边框与颜色继承工作台 token。 */
+.backdrop { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--dsw-space-4, 16px); background: color-mix(in srgb, var(--dsw-alias-label-primary) 58%, transparent); pointer-events: auto; }
+.dialog { display: flex; flex-direction: column; box-sizing: border-box; max-width: min(900px, 90vw); max-height: 90vh; padding: var(--dsw-space-3, 12px); background: var(--dsw-alias-bg-primary); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); box-shadow: var(--dsw-elevation-prominent); }
+.header { display: flex; align-items: center; justify-content: space-between; gap: var(--dsw-space-3, 12px); padding-bottom: var(--dsw-space-2, 8px); border-bottom: 1px solid var(--dsw-alias-border-l4); }
+.header strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.header button { width: 28px; height: 28px; flex: 0 0 auto; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-primary); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); cursor: pointer; }
+.image { display: block; max-width: 100%; max-height: calc(90vh - 76px); margin: var(--dsw-space-3, 12px) auto 0; object-fit: contain; }

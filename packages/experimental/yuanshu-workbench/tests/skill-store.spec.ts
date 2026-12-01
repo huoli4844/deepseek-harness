@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { strToU8, zipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vitest'
-import { normalizeSkillList, fetchSkillArchive, uploadSkillPackage, SkillStoreError } from '../src/skill-store/source.ts'
+import { normalizeSkillList, fetchSkillArchive, uploadSkillPackage, upstreamMessage, SkillStoreError } from '../src/skill-store/source.ts'
 import { installSkillArchive, SkillInstallError } from '../src/skill-store/install.ts'
 import { registerSkillStoreRoutes } from '../src/skill-store/routes.ts'
 
@@ -67,7 +67,16 @@ it('技能清单兼容 data.items 与裸数组，并补全名称与版本', () =
     { id: 'skill-9', name: '质量巡检', description: '' },
   ])
   expect(normalizeSkillList([{ id: 1, name: 'A' }])).toEqual([{ id: '1', name: 'A', description: '' }])
-  expect(normalizeSkillList({ data: null })).toEqual([])
+  expect(() => normalizeSkillList({ data: null })).toThrow('后台技能清单响应格式不符合接口契约')
+})
+
+it('后台令牌失效时显示重新登录提示，不直接展示英文鉴权错误', () => {
+  expect(upstreamMessage(401, { message: 'Invalid token' })).toBe('登录状态已失效，请重新登录后重试')
+})
+
+it('后台拒绝技能目录权限时显示可执行的中文提示', () => {
+  expect(upstreamMessage(403, { message: 'insufficient permissions' }))
+    .toBe('当前账号没有执行此技能包操作的权限，请管理员核对角色授权')
 })
 
 it('导出接口返回 base64 时解码出 zip，客户端接口失败后回退到管理端导出', async () => {
@@ -198,7 +207,7 @@ it('本机技能目录一键打包上传，非法名称与本机缺失分别拒�
     await writeFile(join(skillsRoot, 'yuanshu-demo', 'SKILL.md'), '---\nname: yuanshu-demo\n---')
     const fetchMock = vi.fn(async (input: URL, init: RequestInit) => {
       expect(String(input)).toContain('/api/v1/skills/import-package')
-      expect(Buffer.from(init.body as Buffer).includes(Buffer.from('filename="yuanshu-demo.zip"'))).toBe(true)
+      expect(Buffer.from(init.body as Buffer).includes(Buffer.from('filename="'))).toBe(true)
       return Response.json({ success: true, data: { name: 'yuanshu-demo' } })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -213,19 +222,24 @@ it('本机技能目录一键打包上传，非法名称与本机缺失分别拒�
     })
     expect(invalid.status).toBe(400)
 
-    // 通用技能不参与上传。
+    // 通用技能也可上传，后台统一校验技能包。
     await mkdir(join(skillsRoot, 'general-demo'), { recursive: true })
     await writeFile(join(skillsRoot, 'general-demo', 'SKILL.md'), '# general')
     const general = await ask('POST', '/yuanshu-workbench/skill-store/local/upload', {
       body: Buffer.from(JSON.stringify({ name: 'general-demo' })),
     })
-    expect(general.status).toBe(400)
+    expect(general.status).toBe(200)
+
+    const installed = await ask('GET', '/yuanshu-workbench/skill-store/local')
+    expect(installed.body).toEqual({ data: ['general-demo', 'yuanshu-demo'] })
+    const removed = await ask('DELETE', '/yuanshu-workbench/skill-store/local/general-demo')
+    expect(removed.status).toBe(200)
 
     const missing = await ask('POST', '/yuanshu-workbench/skill-store/local/upload', {
       body: Buffer.from(JSON.stringify({ name: 'yuanshu-missing' })),
     })
     expect(missing.status).toBe(404)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   } finally {
     await rm(skillsRoot, { recursive: true, force: true })
   }

@@ -1,17 +1,22 @@
 /** 业务登记宿主：只为已绑定会话打开预填表单，不提供模型写入能力。 */
 import type { Context } from '@deepseek-ai/cordis'
+import { registerBatchImports } from '../yuanshu-batch-import/index.ts'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { BusinessForms } from '../yuanshu-business-forms/index.ts'
-import { registerBusinessCreationSkills } from './capability-skill.ts'
+import { registerBusinessRecordSkills } from './capability-skill.ts'
 import { createSwaggerLookup } from './swagger-create-catalog.ts'
 import type { EmployeeAccessStore } from '../../employee-access.ts'
 import { createDynamicRegistry } from './dynamic-registry.ts'
 import { checkActionAccess, createAccessError } from './action-access.ts'
 import { registerSwaggerLogin } from './swagger-login-route.ts'
+import { createRecordChangeRegistry } from './record-change-registry.ts'
+import { registerRecordChangeTools } from './record-change-tools.ts'
 
 /** 注册从云端目录发现的业务登记表单；客户端不得替另一会话读取或关闭。 */
 export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skills: {
   readonly create: string
+  readonly edit: string
+  readonly delete: string
   readonly capabilities: string
 }, api: string, access?: EmployeeAccessStore) {
   const lifetime = new AbortController()
@@ -19,8 +24,11 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
   const lookup = createSwaggerLookup(api, lifetime.signal, previewEnabled)
   ctx.effect(() => () => { lifetime.abort() }, 'yuanshu: close Swagger create discovery')
   registerSwaggerLogin(ctx, lookup)
+  registerBatchImports(ctx, forms, lookup, api, access)
   const dynamic = createDynamicRegistry(forms, lookup, api, lifetime.signal, access, previewEnabled)
-  registerBusinessCreationSkills(ctx, skills)
+  const changes = createRecordChangeRegistry(forms, lookup, api, access)
+  registerBusinessRecordSkills(ctx, skills)
+  registerRecordChangeTools(ctx, forms, changes)
   ctx.tools.register(defineTool({
     name: 'business_find_create_target',
     description: '根据业务对象名称或已核实的表名，查询新增表单是否就绪，或后台是否有新增契约。请传入对象名称，省略新建等动词。此工具只查询能力。',
@@ -79,7 +87,8 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       forms.browser(agent.id, lease.credential)
       if (!result.operations) return JSON.stringify(result)
       const operations = await Promise.all(result.operations.map(async ({ permission, ...summary }) => {
-        return { ...summary, permission_state: await checkActionAccess(forms, lease, access, permission) }
+        return { ...summary, permission_state: await checkActionAccess(forms, lease, access, permission,
+          summary.method !== 'DELETE' && summary.method !== 'PUT' && summary.method !== 'PATCH') }
       }))
       return JSON.stringify({ ...result, operations })
     },
@@ -112,5 +121,5 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       return '已打开业务复核表单，等待本人核对和保存。'
     },
   }))
-  return dynamic
+  return { ...dynamic, changes }
 }

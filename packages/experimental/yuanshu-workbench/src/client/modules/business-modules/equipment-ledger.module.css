@@ -80,6 +80,11 @@
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
 }
+.recordFormLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .recordForm select {
   min-width: 0;
   width: 100%;
@@ -102,6 +107,9 @@
 .intakeContent .recordForm { max-height: none; overflow: visible; font-size: inherit; }
 .intakeContent .recordForm label { font-size: 0.92em; }
 .intakeContent .recordForm select { border-color: var(--dsw-alias-border-l4); }
+/* 校验未通过的字段标红，对应错误提示「检查标记的字段」。 */
+.recordForm input[aria-invalid='true'],
+.recordForm select[aria-invalid='true'] { border-color: var(--dsw-alias-state-error-primary); }
 @media (max-width: 520px) {
   .recordForm { grid-template-columns: minmax(0, 1fr); }
   .recordFormWide { grid-column: auto; }

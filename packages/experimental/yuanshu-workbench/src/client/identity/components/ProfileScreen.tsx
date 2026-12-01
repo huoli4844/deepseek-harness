@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import type { TranslateNS } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { IdentityField, IdentityFieldTier, IdentityLocaleKey, IdentityViewModel } from '../model.ts'
-import type { PermissionNode } from '../profile-permissions-source.ts'
+import type { PermissionNode, PermissionStats } from '../profile-permissions-source.ts'
 import css from '../identity.module.css'
 
 /** 工作台命名空间的翻译函数。 */
@@ -78,7 +78,7 @@ function PermissionTree({ nodes, t, depth = 0 }: {
   </ul>
 }
 
-export function ProfileScreen({ model, t, permissions, permissionSearch }: {
+export function ProfileScreen({ model, t, permissions, permissionSearch, permissionStats }: {
   readonly model: IdentityViewModel
   readonly permissions?: readonly PermissionNode[] | null | undefined
   readonly permissionSearch?: {
@@ -86,6 +86,7 @@ export function ProfileScreen({ model, t, permissions, permissionSearch }: {
     readonly onQueryChange: (query: string) => void
     readonly matches: readonly PermissionNode[]
   } | undefined
+  readonly permissionStats?: PermissionStats | undefined
   readonly t: IdentityT
 }) {
   const { profile } = model
@@ -121,6 +122,16 @@ export function ProfileScreen({ model, t, permissions, permissionSearch }: {
     </Section>
 
     <Section title={t('profile.section.permissions')}>
+      {/* 权限统计：父/子节点与未获取数量；降级清单拿不到目录全集，未获取显示占位并说明原因。 */}
+      {permissionStats !== undefined && permissions !== null && permissions !== undefined && permissions.length > 0
+        && <div className={css.permissionStats} role="status">
+          <span>{t('profile.permissions.statParents')}<b>{permissionStats.parents}</b></span>
+          <span>{t('profile.permissions.statLeaves')}<b>{permissionStats.leaves}</b></span>
+          <span title={permissionStats.notGranted === undefined ? t('profile.permissions.statUnknown') : undefined}>
+            {t('profile.permissions.statNotGranted')}
+            <b>{permissionStats.notGranted === undefined ? '— — —' : permissionStats.notGranted}</b>
+          </span>
+        </div>}
       {permissionSearch !== undefined && <input
         className={css.permissionSearch}
         type="search"

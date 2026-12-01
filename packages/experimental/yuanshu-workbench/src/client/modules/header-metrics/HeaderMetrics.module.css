@@ -1,0 +1,36 @@
+/* 顶栏只显示名称与数值，超出宽度时允许横向滑动。 */
+.strip {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  align-self: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  -webkit-app-region: no-drag;
+}
+.cell {
+  display: flex;
+  flex: 0 0 120px;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 0 var(--dsw-space-1, 4px);
+  border-inline-start: 1px solid var(--dsw-alias-border-l4);
+}
+.cell:first-child { border-inline-start: 0; }
+.label, .value {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  white-space: nowrap;
+}
+.label { color: var(--work-muted); font-size: 11px; line-height: 1.3; }
+.value { color: var(--dsw-alias-label-primary); font-size: 13px; line-height: 1.35; font-weight: 600; font-variant-numeric: tabular-nums; }

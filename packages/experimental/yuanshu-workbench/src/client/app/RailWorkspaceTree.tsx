@@ -11,11 +11,10 @@ import type {
   WorkspaceId, WorkspaceSnapshot,
 } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { WorkbenchT } from './page-api.ts'
+import { workspaceTreeGroups } from './workspace-tree-viewmodel.ts'
 import shellCss from './shell.module.css'
-
-/** 会话行展示所需的最小字段。 */
-type SessionRow = { readonly displayTitle: string } | undefined
 
 /** 渲染工作区切换触发按钮与向上弹出的二级树面板。 */
 /** RailWorkspaceTree 的属性集合。 */
@@ -24,7 +23,7 @@ export interface RailWorkspaceTreeProps {
   /** 工作区列表响应式快照（框架 useWorkspaces 席位结果）。 */
   readonly workspaces: WorkspaceSnapshot
   /** 会话摘要快照（框架 useSessions 席位结果），用于显示会话标题。 */
-  readonly sessions: Readonly<Record<SessionId, SessionRow>>
+  readonly sessions: Pick<SessionListState, 'ids' | 'byId'>
   readonly openWorkspace: (workspaceId: WorkspaceId) => Promise<void>
   readonly openSession: (sessionId: SessionId) => Promise<void>
   /** 在指定工作区下新建会话（不复用历史会话）；失败由重试按钮展示。 */
@@ -38,13 +37,14 @@ export function RailWorkspaceTree({
   t, workspaces, sessions, openWorkspace, openSession, createSession, renameWorkspace, renderFactorySlot,
 }: RailWorkspaceTreeProps) {
   const [open, setOpen] = useState(false)
-  const [collapsed, setCollapsed] = useState<ReadonlySet<WorkspaceId>>(new Set())
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
   const [flowOpen, setFlowOpen] = useState(false)
   /** 行内重命名状态：正在编辑的工作区与草稿标题；空草稿不提交。 */
   const [editingId, setEditingId] = useState<WorkspaceId>()
   const [renameDraft, setRenameDraft] = useState('')
   const [renameError, setRenameError] = useState(false)
   const triggerAnchor = useRef<HTMLButtonElement>(null)
+  const groups = workspaceTreeGroups(workspaces, sessions)
   const close = () => { setOpen(false); setFlowOpen(false); setEditingId(undefined); setRenameError(false) }
   /** 提交重命名：成功后退出编辑；标题为空或远程失败时保留输入并提示。 */
   const submitRename = (workspaceId: WorkspaceId) => {
@@ -66,12 +66,14 @@ export function RailWorkspaceTree({
       }>
       <div role="navigation" aria-label={t('rail.workspaceBar')}>
         {workspaces.phase === 'pending' && <p className={shellCss.railWorkspaceState}>{t('conversation.loading')}</p>}
-        {workspaces.items.map((workspace) => {
-          const expanded = !collapsed.has(workspace.workspaceId)
-          const title = workspace.title.trim() === '' ? t('rail.workspaceDefault') : workspace.title
-          return <div key={workspace.workspaceId} className={shellCss.railWsGroup}>
+        {groups.map(({ workspace, sessionIds }) => {
+          const groupId = workspace?.workspaceId ?? 'ungrouped'
+          const expanded = !collapsed.has(groupId)
+          const title = workspace === undefined ? t('rail.ungrouped')
+            : workspace.title.trim() === '' ? t('rail.workspaceDefault') : workspace.title
+          return <div key={groupId} className={shellCss.railWsGroup}>
             <div className={shellCss.railWsHead}>
-              {editingId === workspace.workspaceId ? <form className={shellCss.railWsRename}
+              {workspace !== undefined && editingId === workspace.workspaceId ? <form className={shellCss.railWsRename}
                 onSubmit={(event) => { event.preventDefault(); submitRename(workspace.workspaceId) }}>
                 <Input autoFocus value={renameDraft} aria-label={t('rail.rename')}
                   onChange={(event) => { setRenameDraft(event.target.value); setRenameError(false) }}
@@ -80,27 +82,28 @@ export function RailWorkspaceTree({
                 {renameError && <span className={shellCss.railWsRenameError} role="alert">{t('rail.renameInvalid')}</span>}
               </form>
                 : <>
-                  <button type="button" className={shellCss.railWsOpen} title={workspace.path}
-                    onClick={() => { void openWorkspace(workspace.workspaceId).then(close) }}>
+                  <button type="button" className={shellCss.railWsOpen} title={workspace?.path}
+                    disabled={workspace === undefined}
+                    onClick={() => { if (workspace !== undefined) void openWorkspace(workspace.workspaceId).then(close) }}>
                     <IconFolderCloseRegular size={15} />
                     <span className={shellCss.railWsTitle}>{title}</span>
-                    <span className={shellCss.railWsCount}>{String(workspace.sessionIds.length)}</span>
+                    <span className={shellCss.railWsCount}>{String(sessionIds.length)}</span>
                   </button>
-                  <button type="button" className={shellCss.railWsRenameBtn} aria-label={`${t('rail.addSession')}: ${title}`}
+                  {workspace !== undefined && <button type="button" className={shellCss.railWsRenameBtn} aria-label={`${t('rail.addSession')}: ${title}`}
                     onClick={() => { void createSession(workspace.workspaceId).then(close) }}>
                     <IconPlusOutlineRegular size={13} />
-                  </button>
-                  <button type="button" className={shellCss.railWsRenameBtn} aria-label={`${t('rail.rename')}: ${title}`}
+                  </button>}
+                  {workspace !== undefined && <button type="button" className={shellCss.railWsRenameBtn} aria-label={`${t('rail.rename')}: ${title}`}
                     onClick={() => { setRenameDraft(workspace.title.trim()); setRenameError(false); setEditingId(workspace.workspaceId) }}>
                     <IconEditOutlineRegular size={13} />
-                  </button>
-                  {workspace.sessionIds.length > 0 && <button type="button" className={shellCss.railWsChevron}
+                  </button>}
+                  {sessionIds.length > 0 && <button type="button" className={shellCss.railWsChevron}
                     aria-expanded={expanded} aria-label={expanded ? t('rail.collapseGroup') : t('rail.expandGroup')}
                     onClick={() => {
                       setCollapsed((previous) => {
                         const next = new Set(previous)
-                        if (next.has(workspace.workspaceId)) next.delete(workspace.workspaceId)
-                        else next.add(workspace.workspaceId)
+                        if (next.has(groupId)) next.delete(groupId)
+                        else next.add(groupId)
                         return next
                       })
                     }}>
@@ -112,11 +115,12 @@ export function RailWorkspaceTree({
                 </>}
             </div>
             {expanded && <div className={shellCss.railWsSessions}>
-              {workspace.sessionIds.map(sessionId => <button key={sessionId} type="button"
+              {sessionIds.map(sessionId => <button key={sessionId} type="button"
                 className={shellCss.railWsSession}
                 onClick={() => { void openSession(sessionId).then(close) }}>
                 <span className={shellCss.railWsSessionTitle}>
-                  {sessions[sessionId]?.displayTitle ?? t('rail.blankSession')}
+                  {sessions.byId[sessionId]?.blank ? t('rail.blankSession')
+                    : sessions.byId[sessionId]?.title?.trim() || t('rail.untitledSession')}
                 </span>
               </button>)}
             </div>}

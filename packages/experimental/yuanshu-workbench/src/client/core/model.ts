@@ -48,6 +48,7 @@ export type ViewId =
   | 'profile' | 'customer-resources' | 'material-management' | 'supplier-management' | 'equipment-ledger'
   | 'contract-management' | 'budget-cost' | 'work-hours' | 'weekly-daily-reports'
   | 'meeting-rooms' | 'organization' | 'doclib' | 'personal-pages' | 'work-methods'
+  | 'ai-assistant'
   | OperatorViewId
 
 /** 判断一个 ViewId 是否属于运营者视角五屏。 */

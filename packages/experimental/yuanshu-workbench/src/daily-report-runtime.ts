@@ -6,7 +6,9 @@ import type {} from '@deepseek-ai/dsh-skill'
 import type {} from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { readFile } from 'node:fs/promises'
+import { fileURLToPath } from 'node:url'
 import { PersonalPageDrafts } from './personal-page-drafts.ts'
+import { registerProjectDocuments } from './plugins/yuanshu-project-document/index.ts'
 import { registerDailyTools } from './daily-report-tools.ts'
 import { registerDailyRoutes } from './daily-report-routes.ts'
 import { BusinessForms } from './plugins/yuanshu-business-forms/index.ts'
@@ -38,6 +40,7 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
       createSwaggerLookup(api, swaggerLifetime.signal))
     registerDailyRoutes(scope, records, forms, journal, equipment, api, onApiError, personalPages, projectReports)
     registerDailyTools(scope, forms, journal)
+    registerProjectDocuments(scope, forms, api, fileURLToPath(new URL('../skills/yuanshu-project-document/SKILL.md', import.meta.url)), access)
     registerApiQueryTools(scope, forms, api)
     if (access) registerEmployeeAccessTool(scope, forms, access)
     registerWorkReportSkill(scope, skillPath)

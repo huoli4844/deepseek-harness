@@ -92,7 +92,10 @@ function EquipmentInputs({ kind, label, content, t, disabled, change }: {
     const value = content[key] ?? ''
     const update = (event: { currentTarget: { value: string } }) => { change(key, event.currentTarget.value) }
     const options = def.options[key]
-    return <label key={key}>{label(key)}{required ? <span aria-hidden="true"> *</span> : ''}
+    return <label key={key}>
+      <span className={css.recordFormLabel} title={label(key)}>
+        {label(key)}{required ? <span aria-hidden="true"> *</span> : ''}
+      </span>
       {options ? <select disabled={disabled} value={value} onChange={update} aria-invalid={invalid.includes(key)}>
         <option value="">{t('equipment.intake.default')}</option>
         {value && !options.some(option => option === value) && <option value={value} disabled>{value}</option>}

@@ -1,0 +1,25 @@
+/* 项目选择视图：指标和明细随当前项目同步更新。 */
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.metric { display: grid; gap: 8px; min-width: 0; padding: 14px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); }
+.metric small { min-width: 0; overflow-wrap: anywhere; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.metric strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.detail { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 12px; margin-top: 14px; padding: 16px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); }
+.heading { display: flex; flex-wrap: wrap; min-width: 0; align-items: baseline; justify-content: space-between; gap: 10px; }
+.heading strong { min-width: 0; max-width: 100%; overflow-wrap: anywhere; font-size: 13px; }
+.heading span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.tabs { display: flex; min-width: 0; flex-wrap: wrap; gap: 8px; border-bottom: 1px solid var(--dsw-alias-border-l3); padding-bottom: 10px; }
+.tabs button { max-width: 100%; overflow-wrap: anywhere; padding: 6px 14px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.tabs button[aria-selected='true'] { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-interactive-bg-active); color: var(--dsw-alias-label-primary); }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.fields > div { display: grid; gap: 4px; min-width: 0; padding: 10px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); }
+.fields dt { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.fields dd { margin: 0; font-size: 13px; overflow-wrap: anywhere; }
+@media (max-width: 880px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* 宽窗口也可能被问答栏挤窄；依据项目区域宽度收拢列数。 */
+@container project-content (max-width: 700px) {
+  .metrics, .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container project-content (max-width: 360px) {
+  .metrics, .fields { grid-template-columns: minmax(0, 1fr); }
+}

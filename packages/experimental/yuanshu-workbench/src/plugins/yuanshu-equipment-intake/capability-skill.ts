@@ -1,4 +1,4 @@
-/** 为新增表单和独立的能力查询注册技能。宿主注入工具绑定，随包技能仅描述员工流程。 */
+/** 注册业务记录办理技能。宿主注入工具绑定，随包技能仅描述员工流程。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { readFile } from 'node:fs/promises'
 
@@ -39,9 +39,11 @@ const createCapabilityGuidance = '宿主绑定：新增时先调用 business_fin
   + 'documented 表示目录已发现新增接口，但当前对话动态表单未就绪；按 reason 逐字解释缺少的字段、权限、回执或路径支持。此状态只描述对话动态表单，不代表工作台独立业务页面未接入。不得声称没有任何表单或要求用户批准源码接入，除非已核实独立页面也不存在且用户明确要求开发。仅知道数据库表或未匹配到表单时，不推断该业务只读，也不声称存在未核实的专用表单。'
   + 'ambiguous 时请员工确认对象，unknown 表示现有目录无法确认，catalog_unavailable 表示暂时无法检查云端目录。能力查询只报告结果。'
 
-/** 注册能力查询和业务登记技能，二者共用同一个宿主查询入口。 */
-export function registerBusinessCreationSkills(ctx: Context, skills: {
+/** 注册新增、编辑、删除及能力查询技能；未接入的写入动作只报告缺口。 */
+export function registerBusinessRecordSkills(ctx: Context, skills: {
   readonly create: string
+  readonly edit: string
+  readonly delete: string
   readonly capabilities: string
 }): void {
   registerBusinessSkill(ctx, {
@@ -52,7 +54,17 @@ export function registerBusinessCreationSkills(ctx: Context, skills: {
       + '下载模板或上传时传空内容；描述预填沿用同一登记事项已知值，占位或未知内容省略。表单打开不代表保存成功。',
   })
   registerBusinessSkill(ctx, {
-    name: 'yuanshu-business-capabilities', description: '查询指定业务能否新增，以及需要准备哪些资料。',
+    name: 'yuanshu-business-record-edit', description: '核对唯一记录和修改字段，打开人工复核表单；由本人确认后保存。',
+    path: skills.edit, rank: 580,
+    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 PUT/PATCH 动作和当前员工权限，再用只读查询核实唯一记录 ID。将 operation_id、record_id 和已知的 changes 传给 business_open_record_change。该工具只打开编辑复核表单，不能执行写入。只有本人在表单中点击“确认修改”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
+  })
+  registerBusinessSkill(ctx, {
+    name: 'yuanshu-business-record-delete', description: '核对唯一记录，打开独立删除确认界面；由本人确认后执行。',
+    path: skills.delete, rank: 580,
+    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 DELETE 动作和当前员工权限，再用只读查询核实唯一记录 ID。将 operation_id、record_id 和空 changes 对象传给 business_open_record_change。该工具只打开独立删除确认界面，不能执行删除。只有本人针对所显示的具体记录点击“确认删除”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
+  })
+  registerBusinessSkill(ctx, {
+    name: 'yuanshu-business-capabilities', description: '查询指定业务的新建、编辑或删除能力及所需条件。',
     path: skills.capabilities, rank: 580, guidance: createCapabilityGuidance,
   })
 }

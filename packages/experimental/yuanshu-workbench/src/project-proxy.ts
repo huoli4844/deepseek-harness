@@ -2,7 +2,11 @@
 
 const prefix = '/yuanshu-workbench/projects'
 const projectDetail = /^\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/u
-const routePattern = /^\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})\/(labor-hours|tasks|contracts|budgets|costs)(?:\/([1-9]\d*))?$/u
+const routePattern = new RegExp(
+  '^/([A-Za-z0-9][A-Za-z0-9._-]{0,63})/'
+  + '(labor-hours|tasks|contracts|budgets|costs|finance-summary|purchase-orders|milestones|gates|stakeholders|documents|reports)'
+  + '(?:/([1-9]\\d*))?$', 'u',
+)
 
 /** 解析项目业务路径。未知路径返回空值，已知路径保留允许的方法供代理校验。 */
 export function projectProxyRoute(pathname: string): { readonly path: string; readonly methods: readonly string[] } | undefined {
@@ -22,9 +26,14 @@ export function projectProxyRoute(pathname: string): { readonly path: string; re
   const match = routePattern.exec(relative)
   if (match === null) return undefined
   const [, code, resource, id] = match
+  if (code === undefined || resource === undefined) return undefined
   if (resource === 'contracts') {
     if (id !== undefined) return undefined
     return { path: `/api/v1/apps/shaoshi/projects/${code}/contracts`, methods: ['GET', 'POST'] }
+  }
+  if (['finance-summary', 'purchase-orders', 'milestones', 'gates', 'stakeholders', 'documents', 'reports'].includes(resource)) {
+    if (id !== undefined) return undefined
+    return { path: `/api/v1/apps/shaoshi/projects/${code}/${resource}`, methods: ['GET'] }
   }
   if (resource === 'tasks' || resource === 'budgets' || resource === 'costs') {
     if (id !== undefined) return undefined

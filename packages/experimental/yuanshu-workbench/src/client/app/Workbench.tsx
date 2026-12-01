@@ -10,18 +10,21 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { WorkbenchAppearanceContext } from './workbench-appearance.ts'
 import appearance from './workbench-appearance.module.css'
 import { PlatformHome } from '../modules/platform-home/PlatformHome.tsx'
-import { ProcurementDeliveryCharts } from '../modules/dashboard/ProcurementDeliveryCharts.tsx'
 import { PersonalPages } from '../modules/personal-pages/index.ts'
 import { PersonalWorkspace } from '../modules/personal-workspace/PersonalWorkspace.tsx'
 import { ProjectCalendar } from '../modules/calendar/ProjectCalendar.tsx'
 import { FilesScreen } from '../modules/files/FilesScreen.tsx'
 import { WorkHomeScreen } from '../modules/work-home/WorkHomeScreen.tsx'
 import { DashboardScreen } from '../modules/dashboard/DashboardScreen.tsx'
+import { HeaderMetricsContainer } from '../modules/header-metrics/HeaderMetricsContainer.tsx'
+import { FloatingFeedback } from '../modules/feedback/index.ts'
 import { ProjectOpsScreen } from '../modules/project-ops/ProjectOpsScreen.tsx'
+import { ProjectSop } from '../modules/project-sop/ProjectSop.tsx'
 import { PrioritiesScreen } from '../modules/priorities/PrioritiesScreen.tsx'
 import { AgentScreen } from '../modules/agent/AgentScreen.tsx'
 import { VersionsScreen } from '../modules/versions/VersionsScreen.tsx'
 import { GroupsScreen } from '../modules/groups/GroupsScreen.tsx'
+import { AiAssistantScreen } from '../modules/ai-assistant/AiAssistantScreen.tsx'
 import { NotificationsScreen } from '../modules/notifications/NotificationsScreen.tsx'
 import { TodosCard } from '../modules/todos/TodosCard.tsx'
 import { ReportTasks } from '../modules/business-forms/index.ts'
@@ -45,7 +48,6 @@ import {
   IconAgentPresetOutlineRegular,
   IconProjectAddOutlineRegular,
   IconLightOutlineRegular,
-  IconMailUnreadOutlineRegular,
   IconDatabaseOutlineRegular,
   IconFullscreenOutlineRegular,
   IconCompactOutlineRegular,
@@ -99,9 +101,8 @@ import {
   SettingsDialog, type WorkbenchSettingsSource, type WorkbenchTextSize, type WorkbenchTheme,
 } from './SettingsDialog.tsx'
 import { IntegrationStatusDialog } from './IntegrationStatusDialog.tsx'
-import { fetchIntegrationStatus, testIntegration, type IntegrationSnapshot, type IntegrationTarget } from './integration-api.ts'
+import { fetchIntegrationStatus, probeIntegration, testIntegration, type IntegrationSnapshot, type IntegrationTarget } from './integration-api.ts'
 import { useHostTheme } from './use-host-theme.ts'
-import { PositionOperations } from '../modules/position-ops/index.ts'
 import { WorkMethodsScreen } from '../modules/work-methods/WorkMethodsScreen.tsx'
 import {
   accessRoleOf,
@@ -116,7 +117,6 @@ import {
   WorkHoursScreen,
   MeetingRoomsScreen,
 } from '../modules/business-modules/index.ts'
-import { positionSignals } from '../core/data/position-operations.ts'
 import { DoclibWorkbench } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { DoclibPanelProps } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import css from './Workbench.module.css'
@@ -225,7 +225,7 @@ export function Workbench(props: WorkbenchProps) {
   } = props
   const state = props.useStore(s => s)
   const workspaceSnapshot = useWorkspaces(workspaceState => workspaceState)
-  const sessionsById = useSessions(sessionsState => sessionsState.byId)
+  const sessionSnapshot = useSessions(sessionsState => sessionsState)
   useEffect(() => {
     // 待办事项已并入「我的任务」；旧持久化状态落到 assistant 时迁移过去。
     if (state.view === 'assistant') actions.navigate('tasks')
@@ -234,8 +234,45 @@ export function Workbench(props: WorkbenchProps) {
     const timer = setInterval(() => { setNow(new Date()) }, 1000)
     return () => { clearInterval(timer) }
   }, [])
+
+  useEffect(() => {
+    let alive = true
+    let probing = false
+    const timer = setInterval(() => {
+      if (probing) return
+      probing = true
+      void probeIntegration().then((snapshot) => {
+        if (!alive) return
+        setIntegration(snapshot)
+        setIntegrationFailed(false)
+        const stamps = [snapshot.knowledge.checkedAt, snapshot.api.checkedAt]
+          .filter((value): value is string => value !== null)
+          .map(value => new Date(value).getTime())
+          .filter(value => Number.isFinite(value))
+        if (stamps.length > 0) setSyncAt(new Date(Math.max(...stamps)))
+      }).catch(() => { if (alive) setIntegrationFailed(true) }).finally(() => { probing = false })
+    }, 3_600_000)
+    return () => { alive = false; clearInterval(timer) }
+  }, [])
   const { role, view } = state
   const liveHome = Object.getOwnPropertyDescriptor(globalThis, '__DSH_YUANSHU_HOME__')?.value === true
+  // 线上模式的实际在管项目数：从宿主轻量计数端点后台读取，供「项目管理」徽标统计。
+  const [liveProjectCount, setLiveProjectCount] = useState<number>()
+  useEffect(() => {
+    if (!liveHome) return
+    const token = localStorage.getItem('workbench-client-token')
+    if (!token) return
+    const controller = new AbortController()
+    void fetch('/yuanshu-workbench/home?section=project-operations&count=1', {
+      headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '' },
+      signal: controller.signal,
+    }).then(async (response) => {
+      if (!response.ok) return
+      const body = await response.json() as { total?: number }
+      if (typeof body.total === 'number') setLiveProjectCount(body.total)
+    }).catch(() => undefined)
+    return () => { controller.abort() }
+  }, [liveHome])
   // 当前登录用户与角色来自后台身份接口；本页只消费视图模型，不直接发请求。
   const identity = useIdentity()
   // 视角只由真实身份的角色编码决定；身份未加载完或为演示数据时不推断。
@@ -273,7 +310,7 @@ export function Workbench(props: WorkbenchProps) {
   // 主区总宽：用于判断内容页是否被挤到 150px 以下（是则整页隐藏）。
   const [rootWidth, setRootWidth] = useState(0)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  // 数据同步状态：顶栏图标弹窗读取，定时五分钟刷新；测试成功才更新同步时间。
+  // 数据同步状态：顶栏图标弹窗读取，定时六十分钟刷新；测试成功才更新同步时间。
   const [integrationOpen, setIntegrationOpen] = useState(false)
   const [integration, setIntegration] = useState<IntegrationSnapshot | null>(null)
   const [integrationTesting, setIntegrationTesting] = useState<IntegrationTarget | null>(null)
@@ -290,7 +327,7 @@ export function Workbench(props: WorkbenchProps) {
   const clockTime = now.toLocaleTimeString(undefined, { hour12: false })
   const clockDate = now.toLocaleDateString(undefined, { month: '2-digit', day: '2-digit', weekday: 'short' })
 
-  // 接入状态：挂载即读取；全部连通时每五分钟刷新，未连通时十五秒重试（测试版定时同步）。
+  // 接入状态：挂载即读取；全部连通时每六十分钟刷新，未连通时十五秒重试（测试版定时同步）。
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -309,7 +346,7 @@ export function Workbench(props: WorkbenchProps) {
           .map(value => new Date(value).getTime())
           .filter(value => Number.isFinite(value))
         if (stamps.length > 0) setSyncAt(new Date(Math.max(...stamps)))
-        next = snapshot.knowledge.connected && snapshot.api.connected ? 300_000 : 15_000
+        next = snapshot.knowledge.connected && snapshot.api.connected ? 3_600_000 : 15_000
       } catch {
         if (!alive) return
         setIntegrationFailed(true)
@@ -411,9 +448,6 @@ export function Workbench(props: WorkbenchProps) {
   const taskDeliveries = view === 'work' ? state.followUps.filter(item =>
     item.workItemId === key && item.groupId !== undefined && item.projectActionId === undefined && item.positionCase === undefined) : []
   const unread = NOTIFICATION_IDS.filter(id => !state.read.includes(id)).length
-  // 顶栏 KPI 只汇总本地已有计数，不引入新的业务数字。
-  const inProgressCount = workItems.filter(item => workStatus(item.id, item.status) === 'inProgress').length
-  const todayEventCount = state.events.filter(event => event.day === state.day).length
   const statusLabel = (status: WorkStatus) => t(({
     attention: 'status.attention', inProgress: 'status.inProgress', waiting: 'status.waiting',
     review: 'status.review', done: 'status.done',
@@ -428,7 +462,8 @@ export function Workbench(props: WorkbenchProps) {
       : view === 'versions'
         ? t('versions.pageTitle')
         : view === 'personal-pages' ? t('personalPages.nav')
-          : t(view === 'team' ? 'nav.groups' : menuLabelFor(view) ?? 'nav.assistant')
+          : view === 'ai-assistant' ? t('module.aiAssistant')
+            : t(view === 'team' ? 'nav.groups' : menuLabelFor(view) ?? 'nav.assistant')
   // 菜单按岗位画像组装：公共项恒定，业务应用随岗位原型、置顶与隐藏变化。
   const menuSections = menuForRole(role)
   const startAssistantSession = (prompt?: string, sessionKey: string = role) => {
@@ -521,7 +556,8 @@ export function Workbench(props: WorkbenchProps) {
     const root = rootRef.current
     const rail = root?.querySelector<HTMLElement>(`.${shell.assistantRail}`)?.offsetWidth ?? 0
     const navMaxWidth = (root?.clientWidth ?? 0) - rail - 64
-    resizeStart.current = { x: event.clientX, width: navMinimized ? 64 : navWidth, max: Math.max(184, navMaxWidth) }
+    // 菜单栏最宽 200px：在内容区可用宽度和上限之间取小，避免拖得过宽挤压工作区。
+    resizeStart.current = { x: event.clientX, width: navMinimized ? 64 : navWidth, max: Math.min(200, Math.max(184, navMaxWidth)) }
     setResizingNav(true)
   }
   useEffect(() => {
@@ -734,7 +770,7 @@ export function Workbench(props: WorkbenchProps) {
               : (navMinimized ? '64px' : `${String(navWidth)}px`),
           } as CSSProperties}
         >
-          {/* 全局顶栏：品牌 + 本地 KPI 计数 + 日期/窄屏开关，横跨整窗，同时是窗口拖拽行。 */}
+          {/* 全局顶栏：品牌、当前岗位指标与日期，横跨整窗。 */}
           <header className={css.topbar} data-window-drag>
             <div className={`${css.brand} ${shell.brandBlock}`}>
               <OemBrandMark size={22} fallback={<IconLayersOutlineRegular size={20} />} />
@@ -743,33 +779,17 @@ export function Workbench(props: WorkbenchProps) {
                 {!liveHome && <small>{t('tenant')}</small>}
               </div>
             </div>
-            {view !== 'tasks' && <div className={shell.kpiStrip}>
-              <div className={shell.kpiCell}>
-                <span className={shell.kpiLabel}>{t('header.kpi.open')}</span>
-                <span className={shell.kpiValue}>{openWorkItems.length}</span>
-              </div>
-              <div className={shell.kpiCell}>
-                <span className={shell.kpiLabel}>{t('header.kpi.active')}</span>
-                <span className={shell.kpiValue}>{inProgressCount}</span>
-              </div>
-              <div className={shell.kpiCell}>
-                <span className={shell.kpiLabel}>{t('header.kpi.alerts')}</span>
-                <span className={shell.kpiValue}>{unread}</span>
-              </div>
-              <div className={shell.kpiCell}>
-                <span className={shell.kpiLabel}>{t('header.kpi.events')}</span>
-                <span className={shell.kpiValue}>{todayEventCount}</span>
-              </div>
-            </div>}
+            <HeaderMetricsContainer key={`${identity.user.userId ?? 'demo'}:${identity.fetchedAt ?? ''}`}
+              live={liveHome} t={t} />
             <div className={shell.headerMeta}>
               <button
                 type="button"
                 className={shell.iconButton}
-                aria-label={t('header.notifications')}
-                onClick={() => { selectView('tasks') }}
+                aria-label={t('header.openWeb')}
+                title={t('header.openWeb')}
+                onClick={() => { window.open('http://8.148.158.251:3000/', '_blank', 'noopener,noreferrer') }}
               >
-                <IconMailUnreadOutlineRegular size={16} />
-                {view !== 'tasks' && unread > 0 ? <b className={shell.badge}>{unread}</b> : null}
+                <IconGlobeOutlineRegular size={16} />
               </button>
               <button
                 type="button"
@@ -865,6 +885,19 @@ export function Workbench(props: WorkbenchProps) {
                   {!navIconOnly && <span className={shell.moduleBadge}>{t('module.aiBadge')}</span>}
                 </button>
               )}
+              {/* AI 助理入口：BOT 智能体上线前的占位页，置于项目管理上方。 */}
+              <button
+                type="button"
+                className={`${shell.module} ${view === 'ai-assistant' ? shell.moduleActive : ''}`}
+                aria-label={t('module.aiAssistant')}
+                title={t('module.aiAssistant')}
+                onClick={() => { selectView('ai-assistant') }}
+              >
+                <span className={shell.moduleIcon}><IconSparkleRegular size={16} /></span>
+                {!navIconOnly && <span className={shell.moduleText}>
+                  <strong>{t('module.aiAssistant')}</strong>
+                </span>}
+              </button>
               <button
                 type="button"
                 className={`${shell.module} ${shell.moduleProjects} ${view === 'project-operations' ? shell.moduleActive : ''}`}
@@ -877,7 +910,7 @@ export function Workbench(props: WorkbenchProps) {
                   <strong>{t('module.projects')}</strong>
                 </span>}
                 {!navIconOnly && <span className={shell.moduleBadge}>
-                  {t('module.projectsCount', { count: projectRecords.length })}
+                  {t('module.projectsCount', { count: liveHome && liveProjectCount !== undefined ? liveProjectCount : projectRecords.length })}
                 </span>}
               </button>
               <button
@@ -977,17 +1010,6 @@ export function Workbench(props: WorkbenchProps) {
                 </div>
               ))}
             </nav>
-            {/* 底部工作量摘要：对应原型左轨底部的状态卡。 */}
-            {view !== 'tasks' && !navIconOnly && <div className={shell.railSummary}>
-              <div className={shell.railSummaryHead}>
-                <span>{t('rail.workload')}</span>
-                <b>{openWorkItems.length}/{workItems.length}</b>
-              </div>
-              <div className={shell.railProgress}>
-                <span style={{ width: `${workItems.length === 0 ? 0 : Math.round((openWorkItems.length / workItems.length) * 100)}%` }} />
-              </div>
-              <small>{t('rail.workloadHint', { active: openWorkItems.length, total: workItems.length })}</small>
-            </div>}
             {/* 底部两键：左侧最小化菜单（仅图标），右侧返回本地工作台（图标模式下隐藏）。 */}
             <div className={css.return}>
               <Button
@@ -1058,6 +1080,8 @@ export function Workbench(props: WorkbenchProps) {
                   {liveHome && <PersonalWorkspace key={view} t={t} section={view} />}
                   <ReportTasks t={t} />
                 </>
+              ) : view === 'position-operations' ? (
+                <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation} />
               ) : liveHome ? (
                 view === 'assistant' ? (
                   <>
@@ -1066,14 +1090,10 @@ export function Workbench(props: WorkbenchProps) {
                   </>
                 ) : view === 'dashboard' ? (
                   <DashboardScreen t={t} />
-                ) : view === 'position-operations' ? (
-                  <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation} />
                 ) : ['priorities', 'methods', 'project-operations'].includes(view)
                   ? (
                     <>
                       <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation} />
-                      {/* 线上模式的项目管理页同样展示迁移来的采购交付六卡。 */}
-                      {view === 'project-operations' && <ProcurementDeliveryCharts t={t} />}
                     </>
                   )
                   : view === 'work-methods' ? (
@@ -1082,7 +1102,12 @@ export function Workbench(props: WorkbenchProps) {
                     ? <ProjectCalendar t={t} />
                     : view === 'files'
                       ? <FilesScreen t={t} />
-                      : <section className={css.card}><h1>{title}</h1><p>{t('live.unavailable')}</p></section>
+                      // 线上模式的工作群与 AI 助理均展示占位页，不走无数据源兜底。
+                      : view === 'team' || view === 'groups'
+                        ? <GroupsScreen t={t} />
+                        : view === 'ai-assistant'
+                          ? <AiAssistantScreen t={t} />
+                          : <section className={css.card}><h1>{title}</h1><p>{t('live.unavailable')}</p></section>
               ) : view === 'assistant' ? (
                 <>
                   <WorkHomeScreen t={t} />
@@ -1091,31 +1116,7 @@ export function Workbench(props: WorkbenchProps) {
               ) : view === 'dashboard' ? (
                 <DashboardScreen t={t} />
               ) : view === 'project-operations' ? (
-                <ProjectOpsScreen t={t} />
-              ) : view === 'position-operations' ? (
-                /* 岗位操作台：按岗位展示运营内容；业务链路统一移至「工作方法」页。 */
-                role === 'project' ? (
-                  <section className={css.card}>
-                    <p>{t('position.module.pending')}</p>
-                  </section>
-                ) : (
-                  <PositionOperations
-                    key={role}
-                    t={t}
-                    role={role}
-                    record={positionCase}
-                    delivery={positionDelivery}
-                    onMethod={() => { openTask(roleFixtures[role].tasks[positionSignals[role].taskIndex]) }}
-                    onGroup={openWorkgroup}
-                    onDispatch={(option, assignment) => { actions.dispatchPositionCase(role, option, assignment) }}
-                    onReview={(note, outcome, checks) => {
-                      const reviewText = outcome === 'rework'
-                        ? t('position.returned', { note })
-                        : `${t('position.status.accepted')} · ${note}`
-                      actions.reviewPositionCase(role, note, outcome, checks, reviewText)
-                    }}
-                  />
-                )
+                <><ProjectSop t={t} /><ProjectOpsScreen t={t} /></>
               ) : view === 'priorities' ? (
                 <PrioritiesScreen t={t} />
               ) : view === 'work-methods' ? (
@@ -1128,6 +1129,8 @@ export function Workbench(props: WorkbenchProps) {
                 <ProjectCalendar t={t} />
               ) : view === 'team' || view === 'groups' ? (
                 <GroupsScreen t={t} />
+              ) : view === 'ai-assistant' ? (
+                <AiAssistantScreen t={t} />
               ) : view === 'work' ? (
                 <TaskWorkScreen t={t} />
               ) : view === 'files' ? (
@@ -1144,7 +1147,7 @@ export function Workbench(props: WorkbenchProps) {
                   {feedback}
                 </p>
               )}
-              {!liveHome && <p className={css.disclaimer}>{t('demoNote')}</p>}
+              {!liveHome && view !== 'position-operations' && <p className={css.disclaimer}>{t('demoNote')}</p>}
             </div>
           </div>
           {/* 右侧常驻智能问答栏：宽屏一直显示，窄屏由顶栏开关以抽屉形式唤出。 */}
@@ -1229,7 +1232,7 @@ export function Workbench(props: WorkbenchProps) {
             ) : assistantReference !== undefined ? (
               <div className={shell.railSession}>
                 <AssistantWorkspaceProvider control={
-                  <RailWorkspaceTree t={t} workspaces={workspaceSnapshot} sessions={sessionsById}
+                  <RailWorkspaceTree t={t} workspaces={workspaceSnapshot} sessions={sessionSnapshot}
                     createSession={workspaceId => createWorkspaceSession(workspaceId).then(() => undefined)}
                     openWorkspace={workspaceId => openWorkspace(workspaceId).then((reference) => {
                       // 右栏内切换：展示该工作区最近会话或新建会话，不触发宿主面板跳转。
@@ -1392,6 +1395,7 @@ export function Workbench(props: WorkbenchProps) {
             failed={integrationFailed}
             onTest={runIntegrationTest}
           />
+          <FloatingFeedback t={t} pageTitle={title} pagePath={`/yuanshu-workbench/${view}`} />
           <SettingsDialog
             open={settingsOpen}
             onClose={() => { setSettingsOpen(false) }}

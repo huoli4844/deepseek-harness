@@ -28,7 +28,11 @@ function parseOperations(doc: unknown) {
     const id = field(operation, 'operationId')
     const declared = field(operation, 'x-yuanshu-workbench-permission') ?? field(field(operation, 'x-yuanshu-workbench-create'), 'permission')
     const permission = typeof declared === 'string' && /^[\w.:-]{1,256}$/u.test(declared) ? declared : undefined
+    const a2ui = field(operation, 'x-a2ui')
+    const render = field(a2ui, 'render'), action = field(a2ui, 'action')
     return [{ permission, path, method: method.toUpperCase(), summary: typeof summary === 'string' ? summary.slice(0, 200) : '',
+      render: typeof render === 'string' ? render : undefined,
+      action: typeof action === 'string' ? action : undefined,
       operationId: typeof id === 'string' ? id.slice(0, 160) : '' }]
   }))
 }
@@ -85,7 +89,7 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
   let retryAt = 0
 
   async function load() {
-    const response = await fetch(`${api.replace(/\/+$/u, '')}/swagger/doc.json`, {
+    const response = await fetch(`${api.replace(/\/+$/u, '')}/openapi.json`, {
       redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
     })
     if (!response.ok) throw new Error('无法读取 Swagger')
@@ -111,6 +115,10 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
   }
 
   return {
+    /** 返回当前缓存的完整动作声明，供固定文件流程核对各请求的正式权限。 */
+    async operations() {
+      return (await read(false))?.operations
+    },
     async refresh() {
       return (await read(true))?.operations.length
     },
@@ -131,6 +139,12 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
     },
     async operationFields(operationId: string) {
       return (await read(false))?.forms.get(operationId)
+    },
+    async operation(operationId: string) {
+      return (await read(false))?.operations.find(item => item.operationId === operationId)
+    },
+    async listOperation(path: string) {
+      return (await read(false))?.operations.find(item => item.path === path && item.method === 'GET')
     },
     async findCreate(target: string) {
       const catalog = await read(false)

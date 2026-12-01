@@ -1,0 +1,38 @@
+/* 项目详情五页：沿用工作台浅色卡片与设计 token。 */
+.page { display: flex; min-width: 0; max-width: 100%; flex-direction: column; gap: 14px; min-height: 0; }
+.pageHeading { display: flex; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pageHeading strong { font-size: 13px; font-weight: 600; }
+.pageHeading span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.metric { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-layer-1); }
+.metric small { min-width: 0; overflow-wrap: anywhere; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.metric strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.tableScroll { min-width: 0; box-sizing: border-box; width: 100%; min-height: 0; max-width: 100%; overflow: auto; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); }
+.table { min-width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+.table th, .table td { padding: 10px 12px; border-bottom: 1px solid var(--dsw-alias-border-l3); text-align: left; white-space: nowrap; }
+.table th { position: relative; background: var(--dsw-alias-bg-layer-1); font-weight: 600; }
+.table th button { width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; white-space: nowrap; cursor: pointer; }
+.resizeHandle { position: absolute; top: 0; right: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
+.table td { max-width: 250px; overflow: hidden; text-overflow: ellipsis; }
+.table tr:last-child td { border-bottom: 0; }
+.missing { display: inline-flex; flex-direction: column; gap: 2px; }
+.missing small { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.stages { display: flex; min-width: 0; max-width: 100%; gap: 8px; margin: 0; padding: 0; overflow-x: auto; list-style: none; }
+.stages li { display: grid; gap: 5px; flex: 1 0 110px; padding: 10px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); }
+.stages small, .stages span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.stages strong { font-size: 12px; }
+.notice { min-width: 0; overflow-wrap: anywhere; padding: 12px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-md); }
+.notice strong { font-size: 12px; }
+.notice p, .empty { margin: 6px 0 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.templates { display: grid; gap: 8px; margin-top: 12px; }
+.templates > div { display: flex; flex-wrap: wrap; min-width: 0; overflow-wrap: anywhere; align-items: center; justify-content: space-between; gap: 10px; padding: 10px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); font-size: 12px; }
+.templates button { padding: 5px 10px; border: 1px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); }
+.empty { padding: 20px; text-align: center; }
+@media (max-width: 880px) { .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+@container project-content (max-width: 700px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container project-content (max-width: 360px) {
+  .metrics { grid-template-columns: minmax(0, 1fr); }
+}

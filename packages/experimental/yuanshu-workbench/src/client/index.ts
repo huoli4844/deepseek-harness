@@ -26,7 +26,11 @@ import { en, zh } from './core/locales/locales.ts'
 import { startTodoReminders } from './modules/todos/todos-reminder.ts'
 import { assistantAccountKey, bindAssistantSession, BusinessFormError, ConversationBusinessForms, createCredentialGuard } from './modules/business-forms/index.ts'
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
+import { installTokenRefreshFetch } from './token-refresh.ts'
 import { deleteSkillPackage, downloadSkillPackage, fetchSkillPackages, installSkillPackage, uploadLocalSkill, uploadSkillPackageFile } from './app/skill-store-api.ts'
+import { fetchUninstallableSkills, uninstallLocalSkill } from './app/skill-store-api.ts'
+import { downloadRemoteAgent, fetchLocalAgents, fetchRemoteAgents, uninstallLocalAgent, uploadLocalAgent,
+  uploadPresetAgent } from './app/agent-store-api.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -109,6 +113,8 @@ export function apply(ctx: Context): void {
     void initializeEnterpriseLogin(lifetime.signal)
     return () => { lifetime.abort() }
   }, 'yuanshu: initialize enterprise login')
+  // 云端 JWT 60 分钟过期：装上 401 静默刷新后，元枢业务请求在令牌轮换后自动重放一次。
+  ctx.effect(() => installTokenRefreshFetch(), 'yuanshu: token refresh fetch')
   const id = 'yuanshu-workbench' as MainPanelId
   ctx.effect(() => ctx.locale.register('yuanshu.workbench', { en, zh }), 'yuanshu: locale')
   ctx.effect(() => ctx.locale.register('yuanshu.doclib', { en: doclibEn, zh: doclibZh }), 'yuanshu: doclib locale')
@@ -193,7 +199,7 @@ export function apply(ctx: Context): void {
     yield ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
       name: 'conversation.input.overlay', id: 'yuanshu-daily-report', locale: 'yuanshu.workbench',
     }, props => createElement(ConversationBusinessForms, {
-      ...props, blocks: ctx.get('conversation')?.blocks,
+      ...props, blocks: ctx.get('conversation')?.blocks, fileActions: ctx.get('fileActions'),
       onNewChat: async (signal: AbortSignal) => {
         const sameAccount = createCredentialGuard()
         const workspace = ctx.get('workspaces')?.list.getSnapshot().items.find(item => item.sessionIds.includes(props.sessionId))
@@ -305,15 +311,23 @@ export function apply(ctx: Context): void {
                   if (!result.ok || result.value === undefined) throw new Error('Agent preset roster could not be read')
                   return result.value.presets
                 },
+                loadLocalAgentPackages: () => fetchLocalAgents(),
+                loadRemoteAgents: () => fetchRemoteAgents(),
+                downloadRemoteAgent: (code: string, version: string) => downloadRemoteAgent(code, version),
+                uploadLocalAgent: (code: string) => uploadLocalAgent(code),
+                uploadPresetAgent: (id: string) => uploadPresetAgent(id),
+                uninstallLocalAgent: (code: string) => uninstallLocalAgent(code),
                 loadSkills: async (sessionId?: string) => {
                   const skills = remote?.skills
                   if (sessionId === undefined || skills?.list === undefined) return []
                   const result = await skills.list({ sessionId }, AbortSignal.timeout(15_000))
                   if (!result.ok || result.value === undefined) return []
+                  const uninstallable = new Set(await fetchUninstallableSkills())
                   return result.value.skills.map(skill => ({
                     name: skill.name,
                     description: skill.description,
                     modelInvocable: skill.modelInvocable,
+                    canUninstall: uninstallable.has(skill.name),
                     ...(skill.path === undefined ? {} : { path: skill.path }),
                   }))
                 },
@@ -324,7 +338,27 @@ export function apply(ctx: Context): void {
                 uploadSkillPackage: (file: File) => uploadSkillPackageFile(file),
                 // 本机技能直接打包上传，避免用户先手动压缩。
                 uploadLocalSkill: (name: string) => uploadLocalSkill(name),
+                uninstallLocalSkill: (name: string) => uninstallLocalSkill(name),
                 deleteSkillPackage: (id: string) => deleteSkillPackage(id),
+                // 新建表单权限校验开关：经宿主同源路由读写，宿主侧权限核对读同一份磁盘状态。
+                loadCreatePermissionMode: async () => {
+                  const response = await fetch('/yuanshu-workbench/create-permission-mode', {
+                    headers: { authorization: `Bearer ${localStorage.getItem('workbench-client-token') ?? ''}` },
+                  })
+                  if (!response.ok) throw new Error(`create-permission-mode ${String(response.status)}`)
+                  return (await response.json() as { mode?: 'enforce' | 'bypass' }).mode ?? 'bypass'
+                },
+                saveCreatePermissionMode: async (mode: 'enforce' | 'bypass') => {
+                  const response = await fetch('/yuanshu-workbench/create-permission-mode', {
+                    method: 'POST',
+                    headers: {
+                      authorization: `Bearer ${localStorage.getItem('workbench-client-token') ?? ''}`,
+                      'content-type': 'application/json',
+                    },
+                    body: JSON.stringify({ mode }),
+                  })
+                  if (!response.ok) throw new Error(`create-permission-mode ${String(response.status)}`)
+                },
               }
             })(),
           }),

@@ -10,9 +10,10 @@
     <div v-if="authorizedTenants.length" class="login-field">
       <label class="login-field__label" for="active-tenant">进入租户</label>
       <select id="active-tenant" v-model="activeTenant" class="login-tenant-select" :disabled="submitting">
+        <option :value="undefined" disabled>请选择要进入的租户</option>
         <option v-for="tenant in authorizedTenants" :key="tenant.id" :value="tenant.id">{{ tenant.name }}</option>
       </select>
-      <t-button type="button" theme="primary" class="login-tenant-action" :loading="submitting" @click="enterTenant">进入工作台</t-button>
+      <t-button type="button" theme="primary" class="login-tenant-action" :disabled="activeTenant === undefined" :loading="submitting" @click="enterTenant">进入工作台</t-button>
     </div>
     <template v-else>
     <div class="login-field">
@@ -160,6 +161,9 @@ async function loadTenants() {
 
 onMounted(() => {
   void loadTenants()
+  // 清理历史遗留的非数字租户标识（旧版本写入过租户编码），避免工作台带错误形态的租户头。
+  const storedTenant = localStorage.getItem('yuanshu-active-tenant')
+  if (storedTenant !== null && !/^[1-9]\d*$/u.test(storedTenant)) localStorage.removeItem('yuanshu-active-tenant')
   // Restore the remembered account so the returning user only types the password.
   const remembered = localStorage.getItem(REMEMBER_KEY)
   if (remembered) {
@@ -200,7 +204,9 @@ const finishLogin = async () => {
   const { data } = await http.get<{ current: ActiveTenant; list: ActiveTenant[] }>('/user/tenants')
   if (!formData.value.tenantCode && data.list.length > 1) {
     authorizedTenants.value = data.list
-    activeTenant.value = data.current.id
+    // 不预选云端当前租户：业务数据所在租户与云端会话租户可能不同，
+    // 必须由用户显式选择，避免一键进入错误租户后加载到别的租户的数据。
+    activeTenant.value = undefined
     formData.value.password = ''
     return
   }
@@ -225,12 +231,19 @@ const enterTenant = async () => {
 }
 
 const handoff = async (tenantId: number) => {
+  // 租户标识必须是正整数 ID：历史版本曾写入租户编码（如 shaoshi），
+  // 工作台与后台都按数字 ID 匹配，非数字值会导致解析回退，这里直接拒绝。
+  const tenantKey = String(tenantId)
+  if (!/^[1-9]\d*$/u.test(tenantKey)) throw new Error('租户标识无效，请重新登录并选择租户。')
   const token = session.token
   if (token) {
     // Save token to localStorage for browser-side use
     localStorage.setItem('workbench-client-token', token)
-    localStorage.setItem('yuanshu-active-tenant', String(tenantId))
+    localStorage.setItem('yuanshu-active-tenant', tenantKey)
     localStorage.setItem('yuanshu-token', token)
+    // 工作台用刷新令牌在 401 时静默轮换；无刷新令牌时清掉旧值避免拿过期令牌重试。
+    if (session.refreshToken) localStorage.setItem('workbench-refresh-token', session.refreshToken)
+    else localStorage.removeItem('workbench-refresh-token')
     // Honor the "记住账号" choice: persist the username on success, or drop a
     // previously remembered one when the box is unchecked. Never store the password.
     if (formData.value.remember && formData.value.account) localStorage.setItem(REMEMBER_KEY, formData.value.account)

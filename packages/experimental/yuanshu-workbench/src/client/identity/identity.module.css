@@ -173,14 +173,32 @@
   line-height: 1.7;
 }
 
+/* 权限统计行：父/子节点与未获取数量三格横排，数字用主色加重。 */
+.permissionStats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-block-end: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--work-line);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.permissionStats b {
+  margin-inline-start: 4px;
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
 .permissionSearch {
   box-sizing: border-box;
   inline-size: 100%;
   margin-block-end: 8px;
   padding: 6px 8px;
   border: 1px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  border-radius: var(--dsw-radius-sm);  background: var(--dsw-alias-bg-layer-1);
   color: inherit;
   font: inherit;
 }

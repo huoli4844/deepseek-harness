@@ -574,6 +574,7 @@ html[data-platform='darwin'] body[data-ds-dark-theme] {
   --dsw-yuanshu-state-error-primary: #f26d6d;
   --dsw-yuanshu-state-info-primary: #4aa8ff;
   --dsw-yuanshu-state-business-primary: #35c8f5;
+  --dsw-yuanshu-sop-review: light-dark(#7653bd, #7653bd);
   --dsw-yuanshu-scrollbar-bg-l2: rgba(120, 170, 220, 0.12);
   --dsw-yuanshu-scrollbar-hover-l2: rgba(120, 170, 220, 0.28);
   --dsw-yuanshu-markdown-inline-code: light-dark(#e7eef7, #1b2b42);

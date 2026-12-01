@@ -3,6 +3,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import { homedir } from 'node:os'
 import { existsSync } from 'node:fs'
+import { lstat, readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { installSkillArchive, isSkillName, SkillInstallError } from './install.ts'
 import { packageSkillDirectory } from './local.ts'
@@ -160,6 +161,12 @@ export function registerSkillStoreRoutes(scope: Context, options: SkillStoreOpti
           send(200, { data: await listSkillPackages(auth) })
           return
         }
+        if (req.method === 'GET' && rest === 'local') {
+          const entries = await readdir(skillsRoot, { withFileTypes: true }).catch(() => [])
+          send(200, { data: entries.filter(entry => entry.isDirectory() && isSkillName(entry.name)
+            && existsSync(join(skillsRoot, entry.name, 'SKILL.md'))).map(entry => entry.name).sort() })
+          return
+        }
         if (req.method === 'GET' && rest.endsWith('/download')) {
           const id = rest.slice(0, -'/download'.length)
           if (!SKILL_ID.test(id)) {
@@ -190,11 +197,6 @@ export function registerSkillStoreRoutes(scope: Context, options: SkillStoreOpti
             send(400, { error: '技能名称不合法' })
             return
           }
-          // 只有元枢平台技能（yuanshu- 前缀）支持上传，通用技能不上传。
-          if (!name.startsWith('yuanshu-')) {
-            send(400, { error: '只有元枢平台技能支持上传' })
-            return
-          }
           const dir = resolveLocalSkill(name, [skillsRoot, options.bundledSkillsRoot])
           if (dir === undefined) {
             send(404, { error: '本机没有找到该技能目录' })
@@ -203,6 +205,22 @@ export function registerSkillStoreRoutes(scope: Context, options: SkillStoreOpti
           const archive = await packageSkillDirectory(dir)
           const data = await uploadSkillPackage(auth, `${name}.zip`, archive)
           send(200, { data: data ?? null })
+          return
+        }
+        if (req.method === 'DELETE' && rest.startsWith('local/')) {
+          const name = rest.slice('local/'.length)
+          if (!isSkillName(name)) {
+            send(400, { error: '技能名称不合法' })
+            return
+          }
+          const target = join(skillsRoot, name)
+          const info = await lstat(target).catch(() => undefined)
+          if (info === undefined || !info.isDirectory() || !existsSync(join(target, 'SKILL.md'))) {
+            send(404, { error: '本机没有找到可卸载的技能' })
+            return
+          }
+          await rm(target, { recursive: true })
+          send(200, { data: { name } })
           return
         }
         if (req.method === 'POST' && rest.endsWith('/install')) {

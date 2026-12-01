@@ -50,7 +50,7 @@ export const personalPagesEn = {
 
 /** 与英文版共用个人页文案键。 */
 export const personalPagesZh: Record<keyof typeof personalPagesEn, string> = {
-  'personalPages.nav': '我的个人页',
+  'personalPages.nav': '我的页面',
   'personalPages.add': '创建页面',
   'personalPages.show': '显示页面',
   'personalPages.moveUp': '上移',

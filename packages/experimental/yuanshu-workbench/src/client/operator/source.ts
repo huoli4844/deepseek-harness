@@ -46,7 +46,7 @@ export interface RawProjections {
   readonly workbenchName: string | undefined
 }
 
-/** 全缺失快照：让所有 A 档字段回退为占位符。 */
+/** 全缺失快照：加载失败或尚未获取数据时不展示业务记录。 */
 export const EMPTY_PROJECTIONS: RawProjections = {
   briefing: undefined,
   decisions: undefined,

@@ -4,9 +4,13 @@ import { Session, SessionId } from '@deepseek-ai/dsh-session'
 import { checkActionAccess } from '../src/plugins/yuanshu-equipment-intake/action-access.ts'
 import { createDynamicRegistry } from '../src/plugins/yuanshu-equipment-intake/dynamic-registry.ts'
 import { parseDynamicCreates } from '../src/plugins/yuanshu-equipment-intake/dynamic-catalog.ts'
+import { dynamicPayload } from '../src/business-forms/dynamic-record.ts'
 import { createSwaggerLookup } from '../src/plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { BusinessForms } from '../src/plugins/yuanshu-business-forms/index.ts'
 import { WorkRecords } from '../src/plugins/yuanshu-work-records/index.ts'
+
+// 权限校验用例固定为正式模式，避免本机设置页的联调开关影响测试结果。
+vi.mock('../src/create-permission-mode.ts', () => ({ readCreatePermissionMode: async () => 'enforce' }))
 
 const api = 'https://cloud.test'
 const path = '/api/v1/apps/shaoshi/inspection-entries'
@@ -30,7 +34,7 @@ function fixture(previewEnabled = false) {
   const responses = [Response.json({ code: 0, data: { id: 910 } })]
   const request = vi.fn<typeof fetch>(async (url, init) => {
     const href = url instanceof URL ? url.href : typeof url === 'string' ? url : url.url
-    if (href === api + '/swagger/doc.json') return Response.json(published)
+    if (href === api + '/openapi.json') return Response.json(published)
     if (href !== api + path || init?.method !== 'POST') throw new Error('请求地址异常')
     return responses.shift() ?? new Response(null, { status: 500 })
   })
@@ -204,4 +208,29 @@ it('没有专用动作标注时使用接口权限和标准回执 schema，缺少
   expect(parseDynamicCreates(doc({ ...post, responses: {}, 'x-yuanshu-workbench-permission': permission }))).toEqual([])
   expect(parseDynamicCreates(doc({ ...post, 'x-yuanshu-workbench-permission': permission })))
     .toMatchObject([{ path, permission, receiptField: 'id' }])
+})
+
+it('新版客户契约的 A2UI 元数据不阻断必填字段与回执识别', () => {
+  const document = { paths: { '/api/v1/apps/shaoshi/customers': { post: {
+    summary: '创建客户 / Create Customer', operationId: 'postApiV1AppsShaoshiCustomers',
+    'x-yuanshu-workbench-create': { version: 1, title: '客户', aliases: ['客户', 'customers'],
+      permission: 'shaoshi.menu.customers:create', receipt_field: 'id' },
+    requestBody: { content: { 'application/json': { schema: { $ref: '#/components/schemas/customerPayload' } } } },
+  } } }, components: { schemas: { customerPayload: {
+    type: 'object', required: ['code', 'name'], 'x-a2ui': { render: 'form' }, properties: {
+      code: { type: 'string', title: '编码', maxLength: 50, 'x-widget': 'input' },
+      name: { type: 'string', title: '名称', maxLength: 200, 'x-widget': 'input' },
+      owner_user_id: { type: 'integer', title: '负责人', minimum: 1, 'x-widget': 'number' },
+    },
+  } } } }
+  expect(parseDynamicCreates(document)).toMatchObject([{ title: '客户', receiptField: 'id', fields: [
+    { key: 'code', required: true }, { key: 'name', required: true },
+    { key: 'owner_user_id', minimum: 1 },
+  ] }])
+  const [customer] = parseDynamicCreates(document)
+  if (!customer) throw new Error('客户表单未就绪')
+  expect(dynamicPayload(customer.fields, { code: 'CUS-1', name: '航天二院', owner_user_id: '-1' }).invalid)
+    .toContain('owner_user_id')
+  expect(dynamicPayload(customer.fields, { code: 'CUS-1', name: '航天二院', owner_user_id: '1' }).payload)
+    .toEqual({ code: 'CUS-1', name: '航天二院', owner_user_id: 1 })
 })

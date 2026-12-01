@@ -61,16 +61,19 @@ function requestHeaders(auth: SkillStoreAuth, accept: string): Record<string, st
  * @returns 员工可读的错误文本。
  */
 export function upstreamMessage(status: number, json: unknown): string {
+  if (status === 401) return '登录状态已失效，请重新登录后重试'
+  if (status === 403) return '当前账号没有执行此技能包操作的权限，请管理员核对角色授权'
   const detail = typeof json === 'object' && json !== null
     ? (json as { message?: unknown; error?: unknown }).message ?? (json as { error?: unknown }).error
     : undefined
+  if (typeof detail === 'string' && /insufficient permissions/iu.test(detail)) {
+    return '当前账号没有执行此技能包操作的权限，请管理员核对角色授权'
+  }
   if (typeof detail === 'string' && detail.trim() !== '' && detail.length <= 200
     && !/[<>\p{Cc}]|https?:\/\//iu.test(detail)) return detail.trim()
-  return status === 401 ? '登录状态已失效，请重新登录后重试'
-    : status === 403 ? '当前账号没有技能包管理权限'
-      : status === 404 ? '没有找到对应的技能包'
-        : status === 413 ? '技能包超过大小上限'
-          : `技能包请求失败（HTTP ${status}）`
+  return status === 404 ? '没有找到对应的技能包'
+    : status === 413 ? '技能包超过大小上限'
+      : `技能包请求失败（HTTP ${status}）`
 }
 
 /**
@@ -114,7 +117,7 @@ export function normalizeSkillList(json: unknown): SkillPackageSummary[] {
     : typeof root === 'object' && root !== null
       ? ['items', 'list', 'records', 'rows', 'skills'].map(key => (root as Record<string, unknown>)[key]).find(Array.isArray) as unknown[] | undefined
       : undefined
-  if (rows === undefined) return []
+  if (rows === undefined) throw new SkillStoreError(502, '后台技能清单响应格式不符合接口契约')
   const result: SkillPackageSummary[] = []
   for (const row of rows) {
     if (typeof row !== 'object' || row === null) continue

@@ -1,0 +1,50 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`受控 A2UI 表面遭篡改时拒绝渲染，固定组件配置有快照 1`] = `
+{
+  "beginRendering": {
+    "root": "root",
+    "surfaceId": "00000000-0000-4000-8000-000000000001",
+  },
+  "surfaceUpdate": {
+    "components": [
+      {
+        "component": {
+          "ImportTable": {
+            "actions": [
+              "file",
+              "layout",
+              "mapping",
+              "edit",
+              "submit",
+              "cancel",
+              "dismiss",
+            ],
+            "fields": [
+              {
+                "key": "code",
+                "label": "客户编码",
+                "required": true,
+                "type": "string",
+              },
+              {
+                "key": "name",
+                "label": "客户名称",
+                "required": true,
+                "type": "string",
+              },
+            ],
+            "headerRows": 2,
+            "mapping": {
+              "code": 0,
+              "name": 1,
+            },
+          },
+        },
+        "id": "root",
+      },
+    ],
+    "surfaceId": "00000000-0000-4000-8000-000000000001",
+  },
+}
+`;

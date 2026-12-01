@@ -26,7 +26,9 @@ export interface IntegrationStatusDialogProps {
  * 渲染接入状态弹窗。
  * @param props - 开关、文案、快照、进行中的测试项与手动测试回调。
  */
-export function IntegrationStatusDialog({ open, onClose, t, snapshot, testing, failed, onTest }: IntegrationStatusDialogProps) {
+export function IntegrationStatusDialog({
+  open, onClose, t, snapshot, testing, failed, onTest,
+}: IntegrationStatusDialogProps) {
   const knowledge = snapshot?.knowledge
   const api = snapshot?.api
   const message = snapshot?.message
@@ -52,11 +54,12 @@ export function IntegrationStatusDialog({ open, onClose, t, snapshot, testing, f
           <span className={css.dot} data-connected={knowledge?.connected === true} aria-hidden />
           <strong>{t('sync.knowledge')}</strong>
           <span className={css.state}>{status(knowledge?.connected)}</span>
-          <Button
-            variant="outline"
-            disabled={testing !== null}
-            onClick={() => { onTest('knowledge') }}
-          >{testing === 'knowledge' ? t('sync.testing') : t('sync.test')}</Button>
+          <div className={css.actions}>
+            <Button variant="outline" disabled={testing !== null}
+              onClick={() => { onTest('knowledge') }}>
+              {testing === 'knowledge' ? t('sync.testing') : t('sync.test')}
+            </Button>
+          </div>
         </div>
         <p className={css.meta}>
           {t('sync.lastCheck')} {lastCheck(knowledge?.checkedAt)}
@@ -71,11 +74,12 @@ export function IntegrationStatusDialog({ open, onClose, t, snapshot, testing, f
           <span className={css.dot} data-connected={api?.connected === true} aria-hidden />
           <strong>{t('sync.api')}</strong>
           <span className={css.state}>{status(api?.connected)}</span>
-          <Button
-            variant="outline"
-            disabled={testing !== null}
-            onClick={() => { onTest('api') }}
-          >{testing === 'api' ? t('sync.testing') : t('sync.test')}</Button>
+          <div className={css.actions}>
+            <Button variant="outline" disabled={testing !== null}
+              onClick={() => { onTest('api') }}>
+              {testing === 'api' ? t('sync.testing') : t('sync.test')}
+            </Button>
+          </div>
         </div>
         <p className={css.meta}>
           {t('sync.lastCheck')} {lastCheck(api?.checkedAt)}

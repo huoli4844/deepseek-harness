@@ -1,3 +1,5 @@
+import { batchImportEn, batchImportZh } from '../../modules/batch-import/batch-import-locales.ts'
+import { projectDocumentEn, projectDocumentZh } from '../../modules/project-document/project-document-locales.ts'
 /** Typed workbench copy; Chinese and English share one key set. */
 /** 文案按模块拆分：本文件只聚合各模块 locale 文件，不再存放内联键。 */
 import { dashboardEn, dashboardZh } from '../../modules/dashboard/dashboard-locales.ts'
@@ -22,6 +24,7 @@ import { methodsEn, methodsZh } from './methods-locales.ts'
 import { filesEn, filesZh } from '../../modules/files/files-locales.ts'
 import { prioritiesEn, prioritiesZh } from '../../modules/priorities/priorities-locales.ts'
 import { projectOpsEn, projectOpsZh } from '../../modules/project-ops/project-ops-locales.ts'
+import { projectSopEn, projectSopZh } from '../../modules/project-sop/project-sop-locales.ts'
 import { managementEn, managementZh } from './management-locales.ts'
 import { customerResourcesEn, customerResourcesZh } from '../../modules/business-modules/customer-resources-locales.ts'
 import { supplierManagementEn, supplierManagementZh } from '../../modules/business-modules/supplier-management-locales.ts'
@@ -40,11 +43,23 @@ import { procurementChainEn, procurementChainZh } from '../../modules/procuremen
 
 import { personalPagesEn, personalPagesZh } from '../../modules/personal-pages/personal-pages-locales.ts'
 import { todosEn, todosZh } from '../../modules/todos/todos-locales.ts'
+import { platformHomeCardsEn, platformHomeCardsZh } from '../../modules/platform-home/platform-home-locales.ts'
+import { projectDetailEn, projectDetailZh } from '../../modules/platform-home/project-detail-locales.ts'
+import { aiAssistantEn, aiAssistantZh } from '../../modules/ai-assistant/ai-assistant-locales.ts'
+import { headerMetricsEn, headerMetricsZh } from '../../modules/header-metrics/header-metrics-locales.ts'
+import { feedbackEn, feedbackZh } from '../../modules/feedback/feedback-locales.ts'
 
 /** English workbench labels and shared chart vocabulary. */
 export const en = {
+  ...batchImportEn,
+  ...projectDocumentEn,
+  ...feedbackEn,
+  ...headerMetricsEn,
   ...todosEn,
   ...personalPagesEn,
+  ...platformHomeCardsEn,
+  ...projectDetailEn,
+  ...aiAssistantEn,
   ...businessFormsEn,
   ...procurementChainEn,
   ...liveEn,
@@ -61,6 +76,7 @@ export const en = {
   ...filesEn,
   ...prioritiesEn,
   ...projectOpsEn,
+  ...projectSopEn,
   ...managementEn,
   ...customerResourcesEn,
   ...supplierManagementEn,
@@ -86,8 +102,15 @@ export const en = {
 
 /** Chinese copy; the key set mirrors `en` exactly. */
 export const zh: Record<keyof typeof en, string> = {
+  ...batchImportZh,
+  ...projectDocumentZh,
+  ...feedbackZh,
+  ...headerMetricsZh,
   ...todosZh,
   ...personalPagesZh,
+  ...platformHomeCardsZh,
+  ...projectDetailZh,
+  ...aiAssistantZh,
   ...businessFormsZh,
   ...procurementChainZh,
   ...liveZh,
@@ -104,6 +127,7 @@ export const zh: Record<keyof typeof en, string> = {
   ...filesZh,
   ...prioritiesZh,
   ...projectOpsZh,
+  ...projectSopZh,
   ...managementZh,
   ...customerResourcesZh,
   ...supplierManagementZh,

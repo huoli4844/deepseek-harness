@@ -9,6 +9,8 @@ export interface DynamicField {
   readonly required: boolean
   readonly format?: 'date'
   readonly maxLength?: number
+  readonly minimum?: number
+  readonly maximum?: number
   readonly options?: readonly { readonly value: string; readonly label: string }[]
   /** 后台契约声明但当前模板无法渲染的字段；不渲染也不提交。 */
   readonly unsupported?: boolean
@@ -59,6 +61,7 @@ function valueOf(def: DynamicField, raw: string): string | number | boolean | un
   if (def.type === 'boolean') return raw === 'true' ? true : raw === 'false' ? false : undefined
   if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/u.test(raw)) return
   const number = Number(raw)
+  if ((def.minimum !== undefined && number < def.minimum) || (def.maximum !== undefined && number > def.maximum)) return
   return (def.type === 'integer' ? Number.isSafeInteger(number) : Number.isFinite(number)) ? number : undefined
 }
 
@@ -82,6 +85,7 @@ export function dynamicPayload(fields: readonly DynamicField[], input: unknown) 
 
 function isDynamicField(value: unknown): value is DynamicField {
   const type = field(value, 'type'), format = field(value, 'format'), maxLength = field(value, 'maxLength')
+  const minimum = field(value, 'minimum'), maximum = field(value, 'maximum')
   const label = field(value, 'label'), options = field(value, 'options')
   const unsupported = field(value, 'unsupported'), description = field(value, 'description')
   if (!validDynamicKey(field(value, 'key')) || typeof label !== 'string' || label.length > 160
@@ -92,6 +96,10 @@ function isDynamicField(value: unknown): value is DynamicField {
   if (description !== undefined && (typeof description !== 'string' || description.length > 300)) return false
   if (maxLength !== undefined && (typeof maxLength !== 'number' || !Number.isSafeInteger(maxLength)
     || maxLength < 1 || maxLength > 8000)) return false
+  if ((minimum !== undefined || maximum !== undefined) && type !== 'integer' && type !== 'number') return false
+  if (minimum !== undefined && (typeof minimum !== 'number' || !Number.isFinite(minimum))) return false
+  if (maximum !== undefined && (typeof maximum !== 'number' || !Number.isFinite(maximum))) return false
+  if (typeof minimum === 'number' && typeof maximum === 'number' && minimum > maximum) return false
   return options === undefined || (Array.isArray(options) && options.length <= 100
     && options.every(option => typeof field(option, 'value') === 'string' && typeof field(option, 'label') === 'string'))
 }

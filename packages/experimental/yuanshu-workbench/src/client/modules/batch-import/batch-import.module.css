@@ -1,0 +1,35 @@
+.mapping select {
+  width: 100%;
+  min-width: 0;
+  padding: var(--dsw-business-form-space-2);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-layer-1);
+  font: inherit;
+}
+
+.content {
+  overflow: hidden;
+}
+.content > :last-child {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+.content > :last-child > * {
+  flex-shrink: 0;
+}
+.content p {
+  margin-block: var(--dsw-business-form-space-2);
+}
+.controls {
+  flex: none;
+  max-height: none;
+  overflow: visible;
+}
+.content .tableArea {
+  flex: 1 1 auto;
+  min-height: 140px;
+  overflow: auto;
+}

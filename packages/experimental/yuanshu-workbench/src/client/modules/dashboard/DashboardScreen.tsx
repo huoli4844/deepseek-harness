@@ -40,7 +40,6 @@ export function DashboardScreen({ t }: { readonly t: WorkbenchT }) {
           </button>
         ))}
       </div>
-      {/* 采购岗位的六张交付图表已整体迁移至项目管理页（ProcurementDeliveryCharts），此处不再重复展示。 */}
       {role !== 'procurement' && (
         <>
           <div className={css.chartSectionHeading}>

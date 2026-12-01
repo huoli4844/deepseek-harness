@@ -34,34 +34,6 @@
   gap: 6px;
 }
 
-.projectChip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px;
-  border: 1px solid var(--work-line);
-  border-radius: 999px;
-  corner-shape: round;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-}
-
-.projectChip b {
-  color: var(--dsw-alias-label-primary);
-  font-weight: 600;
-}
-
-/* 项目下拉：与胶囊标签同风格的紧凑选择框。 */
-.projectSelect {
-  max-width: 220px;
-  padding: 3px 8px;
-  border: 1px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
-  color: var(--dsw-alias-label-primary);
-  font-size: 12px;
-}
-
 .nodeCount {
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;

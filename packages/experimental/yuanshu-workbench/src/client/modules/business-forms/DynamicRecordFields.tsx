@@ -21,7 +21,10 @@ export function DynamicRecordFields({ fields, content, invalid, disabled, change
     const flags = { disabled, 'aria-invalid': invalid.includes(def.key), 'aria-required': def.required,
       'data-modal-autofocus': index === 0 ? true : undefined }
     if (def.unsupported) return <p key={def.key} className={css.recordFormUnsupported}>{def.label}{t('equipment.intake.unsupported')}</p>
-    return <label key={def.key}>{def.label}{def.required && <span aria-hidden="true"> *</span>}
+    return <label key={def.key}>
+      <span className={css.recordFormLabel} title={def.label}>
+        {def.label}{def.required && <span aria-hidden="true"> *</span>}
+      </span>
       {def.type === 'boolean'
         ? <input type="checkbox" disabled={disabled} checked={value === 'true'}
           onChange={(event) => { change(def.key, event.currentTarget.checked ? 'true' : 'false') }} />

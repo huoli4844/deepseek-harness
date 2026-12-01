@@ -259,7 +259,9 @@ div.surface {
 /* 菜单栏与内容页之间的拖拽分隔条：贴在内容区左缘，视觉上就是两条栏的接缝。 */
 .navResizer {
   position: absolute;
-  left: -3px;
+  /* 落在菜单栏与内容页之间的空隙内，不压住菜单栏边缘：菜单内容有 10px 右内边距、
+     内容页有 14-26px 左内边距，分隔条贴在交界处看起来才居中。 */
+  left: 0;
   top: 0;
   bottom: 0;
   width: 6px;
@@ -307,7 +309,7 @@ div.surface {
   /* 拖拽面由宿主 base.css 统一声明：顶栏以 data-window-drag 标记登记进
      ui-theme app-region 门禁的 CHROME_ROWS 清单，行内按钮由通用豁免规则排除。 */
 }
-.topbar > div {
+.topbar > div:not([aria-label]) {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1764,6 +1766,41 @@ div.surface {
   color: var(--work-muted);
   font-size: 10px;
 }
+/* 工作群页等待提示：岗位 AI 智能体上线前整页占位。 */
+.groupPending {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  border: 0.5px dashed var(--work-line);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.groupPending p {
+  color: var(--work-muted);
+}
+/* AI 助理页预期目标清单：紧凑列表，样式贴近个人页介绍文案。 */
+.aiAssistantGoals {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.aiAssistantGoals li {
+  position: relative;
+  padding-left: 16px;
+  color: var(--dsw-alias-label-secondary);
+}
+.aiAssistantGoals li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--dsw-alias-brand-primary);
+}
 .createGroupForm {
   display: grid;
   gap: 16px;
@@ -2751,7 +2788,7 @@ div.surface {
     padding-inline: 14px;
     padding-inline-start: max(14px, var(--dsh-frame-leading-clearance, 0px));
   }
-  .topbar > div {
+  .topbar > div:not([aria-label]) {
     gap: 6px;
   }
   .content {

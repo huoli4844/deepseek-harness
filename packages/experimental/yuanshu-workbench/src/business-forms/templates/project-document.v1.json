@@ -1,0 +1,15 @@
+{
+  "templateId": "project-document",
+  "version": 1,
+  "selectorMaxWidthCssPx": 640,
+  "editorMaxWidthCssPx": 760,
+  "layout": {
+    "header": ["title"],
+    "body": ["project", "template", "fileName", "fields", "sources", "preview", "destination", "status", "validationErrors"],
+    "footer": ["close", "generate", "upload"],
+    "scrollRegion": "body"
+  },
+  "fileActions": ["preview", "save"],
+  "initialFocus": "firstEditableField",
+  "writes": "human-confirmation-only"
+}

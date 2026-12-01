@@ -83,7 +83,7 @@ export function OperatorWorkbench(props: PropsLocale<'yuanshu.workbench'> & {
       } catch (error) {
         if (controller.signal.aborted) return
         const reason = error instanceof ProjectionError ? error.reason : 'unavailable'
-        // 加载失败时保留空投影快照——界面回退到演示数据，不清空工作台。
+        // 加载失败时清除旧投影，避免把过期记录继续当作当前数据展示。
         setProjections(EMPTY_PROJECTIONS)
         setState({ kind: 'error', reason })
       }

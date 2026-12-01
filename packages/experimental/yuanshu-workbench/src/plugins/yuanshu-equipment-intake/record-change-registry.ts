@@ -1,0 +1,194 @@
+/** 单条记录变更宿主：定位目标、隔离会话，人工确认后才发送编辑或删除请求。 */
+import { randomUUID } from 'node:crypto'
+import { dynamicPayload, type DynamicField } from '../../business-forms/dynamic-record.ts'
+import { field } from '../../business-forms/model.ts'
+import type { RecordChangeDraft } from '../../business-forms/record-change.ts'
+import { ReportRequestError, type Credential } from '../yuanshu-work-records/index.ts'
+import type { BusinessForms } from '../yuanshu-business-forms/index.ts'
+import type { EmployeeAccessStore } from '../../employee-access.ts'
+import { checkActionAccess } from './action-access.ts'
+import type { createSwaggerLookup } from './swagger-create-catalog.ts'
+
+type Lookup = ReturnType<typeof createSwaggerLookup>
+type Operation = NonNullable<Awaited<ReturnType<Lookup['operation']>>>
+interface Entry {
+  readonly draft: RecordChangeDraft
+  readonly action: Operation
+  readonly list: Operation
+  readonly recordId: number
+  readonly snapshot: string
+  readonly at: number
+  writing: boolean
+}
+const pathPattern = /^\/api\/v1\/apps\/(?:shaoshi|deepseek-harness)\/[\w/-]+\/\{id\}$/u
+const definiteRejection = new Set([400, 401, 403, 404, 409, 412, 422, 429])
+
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function success(body: unknown): boolean {
+  const code = field(body, 'code')
+  return field(body, 'success') !== false && (code === undefined || code === 0 || code === 200 || code === 201
+    || code === '0' || code === '200' || code === '201')
+}
+
+async function call(api: string, path: string, method: string, credential: Credential, signal: AbortSignal,
+  payload?: object): Promise<unknown> {
+  const response = await fetch(new URL(path, api), { method, redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
+    headers: { authorization: credential.authorization, 'X-Active-Tenant': credential.tenant,
+      ...(payload ? { 'content-type': 'application/json' } : {}) },
+    ...(payload ? { body: JSON.stringify(payload) } : {}),
+  })
+  if (!response.ok) throw new ReportRequestError(response.status)
+  const body: unknown = await response.json().catch(() => null)
+  if (!success(body)) {
+    const code = Number(field(body, 'code'))
+    throw new ReportRequestError(definiteRejection.has(code) ? code : 502)
+  }
+  return body
+}
+
+/** 逐页查找指定 ID，必须恰好找到一条；接口没有详情路由时仍能核对目标。 */
+async function findRecord(api: string, path: string, id: number, credential: Credential,
+  signal: AbortSignal): Promise<Record<string, unknown>> {
+  let found: Record<string, unknown> | undefined
+  let seen = 0
+  for (let page = 1; page <= 100; page += 1) {
+    const separator = path.includes('?') ? '&' : '?'
+    const body = await call(api, `${path}${separator}page=${page}&page_size=200`, 'GET', credential, signal)
+    const data = field(body, 'data'), rows = field(data, 'items') ?? field(data, 'list')
+    if (!Array.isArray(rows)) throw new ReportRequestError(502)
+    for (const item of rows) {
+      if (record(item) && item.id === id) {
+        if (found) throw new ReportRequestError(409)
+        found = item
+      }
+    }
+    seen += rows.length
+    const total = field(data, 'total')
+    if (rows.length === 0 || (typeof total === 'number' && seen >= total)) {
+      if (!found) throw new ReportRequestError(404)
+      return found
+    }
+  }
+  throw new ReportRequestError(409)
+}
+
+function targetLabel(value: Record<string, unknown>, id: number): string {
+  const name = typeof value.name === 'string' ? value.name.trim() : ''
+  const code = typeof value.code === 'string' ? value.code.trim() : ''
+  return [name, code, `ID ${id}`].filter(Boolean).join(' · ').slice(0, 300)
+}
+
+function existingContent(fields: readonly DynamicField[], value: Record<string, unknown>,
+  changes: unknown): Record<string, string> {
+  const input = record(changes) ? changes : {}
+  if (Object.keys(input).some(key => !fields.some(def => def.key === key))) throw new ReportRequestError(400)
+  const result: Record<string, string> = {}
+  for (const def of fields) {
+    const current = value[def.key]
+    const changed = input[def.key]
+    if (changed !== undefined && typeof changed !== 'string') throw new ReportRequestError(400)
+    const selected = changed ?? current
+    if (typeof selected === 'string' || typeof selected === 'number' || typeof selected === 'boolean') result[def.key] = String(selected)
+  }
+  return result
+}
+
+/** 编辑允许清空选填文本；其他类型的清空语义未声明时拒绝提交。 */
+function editPayload(fields: readonly DynamicField[], content: unknown,
+  original: Readonly<Record<string, string>>) {
+  const converted = dynamicPayload(fields, content)
+  const invalid = [...converted.invalid]
+  const payload: Record<string, string | number | boolean> = { ...converted.payload }
+  for (const def of fields) {
+    if (field(content, def.key) !== '' || original[def.key] === undefined || original[def.key] === '') continue
+    if (def.type === 'string' && !def.required) payload[def.key] = ''
+    else invalid.push(def.key)
+  }
+  return { invalid, payload }
+}
+
+/** 建立编辑和删除暂存区；写入入口只能由受保护的人工路由调用。 */
+export function createRecordChangeRegistry(forms: BusinessForms, lookup: Lookup, api: string,
+  access?: Pick<EmployeeAccessStore, 'read'>) {
+  const drafts = new Map<string, Entry>()
+  const pending = (session: string) => {
+    const entry = drafts.get(session)
+    if (entry && (entry.writing || Date.now() - entry.at < 30 * 60_000)) return entry
+    drafts.delete(session)
+    return undefined
+  }
+  return {
+    pending: (session: string) => pending(session)?.draft,
+    dismiss(session: string, id: unknown) {
+      const entry = pending(session)
+      if (entry && entry.draft.id === id && !entry.writing) drafts.delete(session)
+    },
+    async open(session: string, operationId: string, recordId: number, changes: unknown, signal: AbortSignal) {
+      if (pending(session)) throw new ReportRequestError(409)
+      const action = await lookup.operation(operationId)
+      if (!action || !pathPattern.test(action.path)
+        || !((action.method === 'DELETE' && action.render === 'confirm' && action.action === 'delete')
+          || ((action.method === 'PUT' || action.method === 'PATCH') && action.render === 'form' && action.action === 'update')))
+        throw new ReportRequestError(404)
+      const listPath = action.path.slice(0, -5)
+      const list = await lookup.listOperation(listPath)
+      if (!list || !list.permission || !action.permission) throw new ReportRequestError(404)
+      const lease = forms.require(session)
+      if (await checkActionAccess(forms, lease, access, action.permission, false) !== 'permission_granted'
+        || await checkActionAccess(forms, lease, access, list.permission, false) !== 'permission_granted') throw new ReportRequestError(403)
+      const fields = action.method === 'DELETE' ? [] : await lookup.operationFields(operationId)
+      if (action.method !== 'DELETE' && (!fields?.length || fields.some(def => def.unsupported))) throw new ReportRequestError(422)
+      const original = await findRecord(api, listPath, recordId, lease.credential, signal)
+      forms.browser(session, lease.credential)
+      const draft: RecordChangeDraft = { id: randomUUID(), kind: action.method === 'DELETE' ? 'delete' : 'edit',
+        title: action.summary.split(' / ')[0] ?? '', target: targetLabel(original, recordId),
+        fields: fields ?? [], original: existingContent(fields ?? [], original, {}),
+        content: existingContent(fields ?? [], original, changes) }
+      drafts.set(session, { draft, action, list, recordId, snapshot: JSON.stringify(original), at: Date.now(), writing: false })
+      return draft
+    },
+    async submit(session: string, credential: Credential, input: unknown, signal: AbortSignal) {
+      const entry = pending(session)
+      if (!entry || entry.draft.id !== field(input, 'id')) throw new ReportRequestError(404)
+      forms.browser(session, credential)
+      if (entry.writing || entry.draft.uncertain) throw new ReportRequestError(409)
+      if (entry.draft.completed) return { completed: true }
+      const content = field(input, 'content')
+      if (entry.draft.kind === 'edit' && !record(content)) throw new ReportRequestError(400)
+      if (entry.draft.kind === 'delete' && content !== undefined) throw new ReportRequestError(400)
+      if (record(content) && Object.keys(content).some(key => !entry.draft.fields.some(def => def.key === key)))
+        throw new ReportRequestError(400)
+      const values = entry.draft.kind === 'edit' ? editPayload(entry.draft.fields, content, entry.draft.original) : undefined
+      if (values?.invalid.length) throw new ReportRequestError(422)
+      if (entry.draft.kind === 'edit' && entry.draft.fields.every(def => field(content, def.key) === entry.draft.original[def.key]))
+        throw new ReportRequestError(400)
+      entry.writing = true
+      let dispatched = false
+      try {
+        const action = await lookup.operation(entry.action.operationId)
+        if (!action || JSON.stringify(action) !== JSON.stringify(entry.action)) throw new ReportRequestError(412)
+        const list = await lookup.listOperation(entry.list.path)
+        if (!list || JSON.stringify(list) !== JSON.stringify(entry.list)) throw new ReportRequestError(412)
+        const lease = forms.browser(session, credential)
+        if (await checkActionAccess(forms, lease, access, action.permission, false) !== 'permission_granted'
+          || await checkActionAccess(forms, lease, access, entry.list.permission, false) !== 'permission_granted') throw new ReportRequestError(403)
+        const current = await findRecord(api, entry.list.path, entry.recordId, credential, signal)
+        if (JSON.stringify(current) !== entry.snapshot) throw new ReportRequestError(412)
+        signal.throwIfAborted()
+        dispatched = true
+        await call(api, action.path.replace('{id}', String(entry.recordId)), action.method, credential, signal, values?.payload)
+        drafts.set(session, { ...entry, draft: { ...entry.draft, completed: true }, writing: false })
+        return { completed: true }
+      } catch (error) {
+        if (dispatched && !(error instanceof ReportRequestError && definiteRejection.has(error.status))) {
+          drafts.set(session, { ...entry, draft: { ...entry.draft, uncertain: true }, writing: false })
+          throw new ReportRequestError(502)
+        }
+        throw error
+      } finally { entry.writing = false }
+    },
+  }
+}

@@ -26,7 +26,7 @@ it('未登记的业务对象按云端文档发现，且不把接口视为已接�
   expect(byTable).toEqual({ state: 'unknown' })
   expect(byName).not.toHaveProperty('open_form')
   await expect(lookup.findCreate('资产档案')).resolves.toMatchObject({ state: 'documented', object: '资产档案' })
-  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('https://workbench.test/swagger/doc.json', expect.anything())
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith('https://workbench.test/openapi.json', expect.anything())
 })
 
 it('云端目录暂时不可用时保留独立状态，并合并短期重试', async () => {

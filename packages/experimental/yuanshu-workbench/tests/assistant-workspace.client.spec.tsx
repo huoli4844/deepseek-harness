@@ -5,14 +5,18 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { WorkspaceId, WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { AssistantWorkspaceDock, AssistantWorkspaceProvider } from '../src/client/app/AssistantWorkspace.tsx'
 import { RailWorkspaceTree } from '../src/client/app/RailWorkspaceTree.tsx'
+import { workspaceTreeGroups } from '../src/client/app/workspace-tree-viewmodel.ts'
 import { field } from '../src/business-forms/model.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
 
 const workspaceId = brandString<WorkspaceId>('workspace-test')
 const sessionId = brandString<SessionId>('session-test')
+const session: SessionSummary = { id: sessionId, title: '工作记录', displayTitle: '工作记录',
+  running: false, retainedBy: {}, blank: false, updatedAt: 0 }
 const strings: Readonly<Record<string, string>> = zh
 const t = (key: string) => strings[key] ?? key
 const snapshot: WorkspaceSnapshot = {
@@ -23,6 +27,25 @@ const snapshot: WorkspaceSnapshot = {
 
 afterEach(cleanup)
 
+it('与本地侧栏一致地隐藏空白及归档会话，并显示未分组', () => {
+  const blank = brandString<SessionId>('blank')
+  const archived = brandString<SessionId>('archived')
+  const loose = brandString<SessionId>('loose')
+  const side = brandString<SessionId>('side')
+  const row = (id: SessionId, title: string, extras: Partial<SessionSummary> = {}): SessionSummary => ({
+    id, title, displayTitle: title, running: false, retainedBy: {}, blank: false, updatedAt: 0, ...extras,
+  })
+  const groups = workspaceTreeGroups({ ...snapshot, items: [{ ...snapshot.items[0]!,
+    sessionIds: [sessionId, blank, archived] }], archivedSessionIds: [archived] }, {
+    ids: [sessionId, blank, archived, loose, side],
+    byId: { [sessionId]: session, [blank]: row(blank, '', { blank: true }),
+      [archived]: row(archived, '已归档'), [loose]: row(loose, '未分组会话'),
+      [side]: row(side, '侧会话', { origin: 'side' }) },
+  })
+  expect(groups.map(group => group.sessionIds)).toEqual([[sessionId], [loose]])
+  expect(groups[1]?.workspace).toBeUndefined()
+})
+
 function fixture() {
   const openWorkspace = vi.fn(async (_id: WorkspaceId) => {})
   const openSession = vi.fn(async (_id: SessionId) => {})
@@ -32,7 +55,7 @@ function fixture() {
   const view = render(<aside data-testid="rail" style={{ overflow: 'hidden', width: 280 }}>
     <header>智能问答</header>
     <AssistantWorkspaceProvider control={
-      <RailWorkspaceTree t={t} workspaces={snapshot} sessions={{ [sessionId]: { displayTitle: '工作记录' } }}
+      <RailWorkspaceTree t={t} workspaces={snapshot} sessions={{ ids: [sessionId], byId: { [sessionId]: session } }}
         openWorkspace={openWorkspace} openSession={openSession} createSession={createSession} renameWorkspace={renameWorkspace}
         renderFactorySlot={renderFactorySlot} />
     }>

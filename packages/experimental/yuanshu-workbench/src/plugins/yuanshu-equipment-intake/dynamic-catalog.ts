@@ -19,7 +19,7 @@ export interface DynamicCreate extends CreatePreview {
 }
 
 const pathPattern = /^\/api\/v1\/apps\/(?:shaoshi|deepseek-harness)(?:\/[a-zA-Z0-9_-]+)+$/u
-const supportedSchemaKeys = new Set(['type', 'title', 'description', 'enum', 'format', 'nullable', 'maxLength', 'default', 'example', 'examples', 'x-enum-labels'])
+const supportedSchemaKeys = new Set(['type', 'title', 'description', 'enum', 'format', 'nullable', 'maxLength', 'minimum', 'maximum', 'default', 'example', 'examples', 'x-enum-labels', 'x-widget'])
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -55,18 +55,27 @@ function parseField(key: string, schema: unknown, required: boolean): DynamicFie
 
 function parseSupportedField(key: string, label: string, schema: Record<string, unknown>, required: boolean): DynamicField | undefined {
   if (Object.keys(schema).some(key => !supportedSchemaKeys.has(key))) return
-  const { type, format, maxLength, nullable } = schema
+  const { type, format, maxLength, minimum, maximum, nullable } = schema
+  const widget = schema['x-widget']
+  if (widget !== undefined && (typeof widget !== 'string'
+    || !['input', 'textarea', 'number', 'select', 'date', 'switch'].includes(widget))) return
   if (nullable !== undefined && typeof nullable !== 'boolean') return
   if (type !== 'string' && type !== 'integer' && type !== 'number' && type !== 'boolean') return
   if (format !== undefined && !(type === 'string' && format === 'date')) return
   if (maxLength !== undefined && (type !== 'string' || typeof maxLength !== 'number'
     || !Number.isSafeInteger(maxLength) || maxLength < 1 || maxLength > 8000)) return
+  if ((minimum !== undefined || maximum !== undefined) && type !== 'integer' && type !== 'number') return
+  if (minimum !== undefined && (typeof minimum !== 'number' || !Number.isFinite(minimum))) return
+  if (maximum !== undefined && (typeof maximum !== 'number' || !Number.isFinite(maximum))) return
+  if (typeof minimum === 'number' && typeof maximum === 'number' && minimum > maximum) return
   const options = optionsFor(schema, type)
   if (options === null) return
   const description = typeof schema.description === 'string' ? schema.description.split(' / ')[0]?.trim() : undefined
   return { key, label, type, required, ...(description ? { description: description.slice(0, 300) } : {}),
     ...(format === 'date' ? { format } : {}),
-    ...(typeof maxLength === 'number' ? { maxLength } : {}), ...(options ? { options } : {}) }
+    ...(typeof maxLength === 'number' ? { maxLength } : {}),
+    ...(typeof minimum === 'number' ? { minimum } : {}),
+    ...(typeof maximum === 'number' ? { maximum } : {}), ...(options ? { options } : {}) }
 }
 
 function jsonSchema(node: unknown) {
@@ -78,7 +87,7 @@ function fieldsFor(schema: unknown, schemas: unknown) {
   const local = typeof ref === 'string' ? /^#\/(?:components\/schemas|definitions)\/([\w.-]+)$/u.exec(ref)?.[1] : undefined
   const resolved = local ? field(schemas, local) : schema
   if (!record(resolved) || (typeof ref === 'string' && (!local || !record(schema) || Object.keys(schema).length !== 1))) return
-  if (Object.keys(resolved).some(key => !['type', 'title', 'description', 'properties', 'required', 'additionalProperties'].includes(key))) return
+  if (Object.keys(resolved).some(key => !['type', 'title', 'description', 'properties', 'required', 'additionalProperties', 'x-a2ui'].includes(key))) return
   const properties = field(resolved, 'properties'), required = Object.hasOwn(resolved, 'required') ? field(resolved, 'required') : []
   if (field(resolved, 'type') !== 'object' || !record(properties) || !Array.isArray(required)) return
   const keys = Object.keys(properties)

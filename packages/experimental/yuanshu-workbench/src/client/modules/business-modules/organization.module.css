@@ -1,11 +1,11 @@
-/** 组织架构页面样式：左侧部门树、右侧成员列表。 */
+/** 组织架构页面样式：左侧部门人员树、右侧个人画像与资料。 */
 .screen {
   display: flex;
   flex-direction: column;
   gap: 14px;
   height: 100%;
   min-height: 0;
-  /* 统计图表较高时页面内部滚动，部门树与成员列表仍有最小可见高度。 */
+  /* 统计图表较高时页面内部滚动，部门树与画像面板仍有最小可见高度。 */
   overflow-y: auto;
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
@@ -238,7 +238,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
+  cursor: default;
 }
 .treeRowActive .treeLabel {
   color: var(--work-accent);
@@ -491,3 +491,65 @@
   grid-column: 1 / -1;
   margin: 0;
 }
+.memberNode {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding-block: 5px;
+  padding-inline-end: 8px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.memberNodeName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.memberAvatar {
+  display: inline-grid;
+  flex: 0 0 22px;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--work-accent);
+  font-size: 11px;
+  font-weight: 600;
+}
+.memberAvatar img { width: 100%; height: 100%; object-fit: cover; }
+.memberNode:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.memberNodeSelected { border-color: var(--work-accent); background: var(--dsw-alias-interactive-bg-active); }
+.profilePane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--work-line);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.profileEmpty { margin: auto; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+.profileHero { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-sm); }
+.profileHero > div { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
+.profileHero strong { font-size: 13px; }
+.profileHero span { font-size: 12px; }
+.profileAvatar { display: grid; flex: 0 0 40px; place-items: center; height: 40px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--work-accent); font-size: 13px; }
+.profileCard { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-sm); }
+.profileCard h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.profileFact { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; }
+.profileFact > span { flex: 0 0 72px; color: var(--dsw-alias-label-secondary); }
+.profileFact strong { overflow-wrap: anywhere; font-weight: 500; }
+.roleTags { display: flex; flex-wrap: wrap; gap: 6px; }
+.roleTags span { padding: 1px 7px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-sm); font-size: 12px; }
+.profileNote { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; }
+.profileActions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--work-line); }

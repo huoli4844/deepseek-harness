@@ -74,6 +74,51 @@ it('在岗位职责正下方显示当前租户返回的有效权限', async () =
   expect(request).toHaveBeenCalledWith('/yuanshu-workbench/employee-access', expect.objectContaining({
     method: 'POST', headers: { authorization: 'Bearer employee', 'X-Active-Tenant': 'shaoshi' },
   }))
+  // 降级清单没有目录全集：父节点 0、子节点 1，未获取不可统计显示占位。
+  const stats = within(permissions).getByRole('status')
+  expect(stats.textContent).toContain('权限父节点')
+  expect(stats.textContent).toContain('0')
+  expect(stats.textContent).toContain('权限子节点')
+  expect(stats.textContent).toContain('1')
+  expect(stats.textContent).toContain('未获取权限')
+  expect(within(stats).getByText('未获取权限').closest('span')?.getAttribute('title')).toContain('权限目录不可用')
+})
+
+it('权限目录可用时统计父节点、子节点与未获取数量', async () => {
+  localStorage.setItem('workbench-client-token', 'employee')
+  localStorage.setItem('yuanshu-active-tenant', 'shaoshi')
+  const request = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url
+    if (url === '/yuanshu-workbench/employee-access') {
+      return Response.json({ data: { permissions: ['customer:list'] } })
+    }
+    // 权限目录：1 个父节点（客户管理）下 2 个子权限，其中 1 个未授权；另有 1 个未授权叶子挂在第二个分组。
+    return Response.json({ data: [
+      {
+        code: '', name: '客户管理', children: [
+          { code: 'customer:list', name: '客户列表' },
+          { code: 'customer:create', name: '客户新建' },
+        ],
+      },
+      {
+        code: '', name: '供应商管理', children: [
+          { code: 'supplier:audit', name: '供应商审核' },
+        ],
+      },
+    ] })
+  })
+  vi.stubGlobal('fetch', request)
+  render(<ProfileContainer model={buildIdentityViewModel(snapshot)} t={t} />)
+  const permissions = screen.getByRole('region', { name: '用户权限' })
+  await within(permissions).findByText('客户管理')
+  const stats = within(permissions).getByRole('status')
+  expect(stats.textContent).toContain('权限父节点')
+  expect(stats.textContent).toContain('2')
+  expect(stats.textContent).toContain('权限子节点')
+  expect(stats.textContent).toContain('3')
+  expect(stats.textContent).toContain('未获取权限')
+  expect(stats.textContent).toContain('2')
+  expect(within(stats).getByText('未获取权限').closest('span')?.getAttribute('title')).toBeNull()
 })
 
 it('按权限名称和编码搜索，保留上级分组并支持清空搜索', async () => {

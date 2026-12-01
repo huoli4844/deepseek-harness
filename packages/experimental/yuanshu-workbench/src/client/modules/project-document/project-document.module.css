@@ -1,0 +1,9 @@
+.preview {
+  display: block;
+  width: 100%;
+  height: min(50vh, 480px);
+  margin-block: var(--dsw-business-form-space-3);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}

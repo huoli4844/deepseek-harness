@@ -1,8 +1,9 @@
 /** 表单数据层：同源请求、响应验证和账号隔离；不依赖 React 或展示文案。 */
-/* oxlint-disable @stylistic/max-len, @stylistic/arrow-parens, typescript/no-base-to-string */
+/* oxlint-disable @stylistic/max-len, @stylistic/arrow-parens */
 import { field, parseContent, parseWeeklyContent, type DailyDecision, type DailyForm, type EvidenceRef, type WeeklyDecision, type WeeklyForm } from '../../../business-forms/model.ts'
 import { dailySurface, weeklySurface, type BusinessSurface } from '../../../business-forms/a2ui.ts'
 import { parseDynamicDraft } from '../../../business-forms/dynamic-record.ts'
+import { parseRecordChangeDraft } from '../../../business-forms/record-change.ts'
 import { projectReportContent, type ProjectReportDraft } from '../../../business-forms/project-report.ts'
 import { parseDynamicField, type DynamicField } from '../../../business-forms/dynamic-record.ts'
 
@@ -118,6 +119,24 @@ export async function submitDynamicRecord(session: string, id: string, content: 
 /** 关闭匹配的会话草稿，不执行后台写入。 */
 export async function dismissEquipment(session: string, id: string, signal: AbortSignal) {
   await request(`/equipment-dismiss?session_id=${encodeURIComponent(session)}`, signal, 'POST', { id })
+}
+
+/** 读取当前会话的编辑或删除人工复核草稿。 */
+export async function pendingRecordChange(session: string, signal: AbortSignal) {
+  return parseRecordChangeDraft(await request(`/record-change-form?session_id=${encodeURIComponent(session)}`, signal))
+}
+
+/** 只有界面确认按钮调用此入口，模型不能直接触发业务写入。 */
+export async function submitRecordChange(session: string, id: string,
+  content: Readonly<Record<string, string>> | undefined, signal: AbortSignal): Promise<void> {
+  const data = await request(`/record-change-submit?session_id=${encodeURIComponent(session)}`, signal, 'POST',
+    { id, ...(content === undefined ? {} : { content }) })
+  if (field(data, 'completed') !== true) throw new BusinessFormError(502)
+}
+
+/** 关闭人工复核草稿，不修改后台记录。 */
+export async function dismissRecordChange(session: string, id: string, signal: AbortSignal): Promise<void> {
+  await request(`/record-change-dismiss?session_id=${encodeURIComponent(session)}`, signal, 'POST', { id })
 }
 /** 会话缓存按后台实际身份分区，不使用演示身份或把凭证写入会话。 */
 export async function assistantAccountKey(signal: AbortSignal): Promise<string> {

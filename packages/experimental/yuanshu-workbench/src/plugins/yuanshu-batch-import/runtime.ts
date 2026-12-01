@@ -1,0 +1,155 @@
+/** 批量任务管理；模型只打开草稿，人工路由才能改副本或执行，源文件始终只读。 */
+import { randomUUID } from 'node:crypto'
+import type { FormLease, BusinessForms } from '../yuanshu-business-forms/index.ts'
+import type { EmployeeAccessStore } from '../../employee-access.ts'
+import type { createSwaggerLookup } from '../yuanshu-equipment-intake/swagger-create-catalog.ts'
+import { checkActionAccess } from '../yuanshu-equipment-intake/action-access.ts'
+import { ImportError, suggestMapping, parseMapping, type ImportRow, type ImportView } from '../../business-forms/batch-import.ts'
+import { dynamicPrefill } from '../../business-forms/dynamic-record.ts'
+import { field } from '../../business-forms/model.ts'
+import { parseImportFile } from './file.ts'
+import { ImportStorage, type ImportJob } from './storage.ts'
+
+/** 执行模块依赖此接口，不能绕过归属、缓存和契约校验。 */
+export class BatchImports {
+  readonly jobs = new Map<string, ImportJob>()
+  readonly busy = new Set<string>()
+  readonly cancelled = new Set<string>()
+  private readonly loads = new Map<string, Promise<void>>()
+  readonly lifetime = new AbortController()
+  constructor(readonly forms: BusinessForms, readonly lookup: ReturnType<typeof createSwaggerLookup>,
+    readonly api: string, readonly access?: Pick<EmployeeAccessStore, 'read'>, private readonly storage = new ImportStorage()) {}
+  /** 账号隔离标识不含令牌。 */
+  owner(lease: FormLease): string { return `${lease.identity.tenant}:${lease.identity.user}` }
+  /** 每次执行重新核对租约、实际授权和完整动作声明，批量不使用联调绕过开关。 */
+  async authorize(lease: FormLease, action: ImportJob['action']): Promise<void> {
+    this.lifetime.signal.throwIfAborted()
+    const current = await this.lookup.dynamicOperation(action.operationId)
+    if (!current || JSON.stringify(current) !== JSON.stringify(action)) throw new ImportError(412, 'changed')
+    if (await checkActionAccess(this.forms, lease, this.access, action.permission, false) !== 'permission_granted') throw new ImportError(403, 'access')
+    this.forms.browser(lease.session.id, lease.credential)
+  }
+  /** 已验证账号仅加载自己的任务；不扫描源文件或其他账号。 */
+  async load(lease: FormLease): Promise<void> {
+    const owner = this.owner(lease)
+    let promise = this.loads.get(owner)
+    if (!promise) {
+      promise = this.storage.load(owner).then((jobs) => { for (const job of jobs) this.jobs.set(job.view.id, job) })
+      this.loads.set(owner, promise)
+      void promise.catch(() => { this.loads.delete(owner) })
+    }
+    await promise
+    this.forms.browser(lease.session.id, lease.credential)
+  }
+  /** 原子保存后更新投影；写盘失败时禁止发送下一条。 */
+  async persist(lease: FormLease, job: ImportJob): Promise<ImportJob> {
+    this.forms.browser(lease.session.id, lease.credential)
+    await this.storage.save(job)
+    this.jobs.set(job.view.id, job)
+    return job
+  }
+  /** 校验任务归属，当前账号可在新会话恢复自己的旧任务。 */
+  async get(lease: FormLease, id: string): Promise<ImportJob> {
+    await this.load(lease)
+    const job = this.jobs.get(id)
+    if (!job || job.owner !== this.owner(lease)) throw new ImportError(404, 'missing')
+    return job
+  }
+  /** 界面移除成功行，累计数量保留在统计里。 */
+  view(job: ImportJob): ImportView {
+    const counts = { pending: 0, success: 0, failed: 0, uncertain: 0, sending: 0 }
+    for (const row of job.view.rows) counts[row.state]++
+    return { ...job.view, counts, running: this.busy.has(job.view.id), rows: job.view.rows.filter(row => row.state !== 'success') }
+  }
+  /** 会话轮询优先恢复本会话未关闭任务。 */
+  async pending(lease: FormLease): Promise<ImportView | null> {
+    await this.load(lease)
+    const job = [...this.jobs.values()].reverse().find(job => job.owner === this.owner(lease)
+      && job.session === lease.session.id && !job.view.dismissed)
+    return job ? this.view(job) : null
+  }
+  /** 根据动态目录打开空任务，多候选时返回选择信息而非擅自执行。 */
+  async open(lease: FormLease, target: string) {
+    const actions = await this.lookup.dynamicTargets(target)
+    if (!actions) throw new ImportError(503, 'catalog')
+    if (actions.length !== 1) return { status: actions.length ? 'ambiguous' : 'unsupported', candidates: actions.map(action => action.title) }
+    const action = actions[0]
+    if (!action) throw new ImportError(404, 'missing')
+    await this.authorize(lease, action)
+    await this.load(lease)
+    if ([...this.jobs.values()].filter(job => job.owner === this.owner(lease) && !job.view.dismissed).length >= 10) throw new ImportError(409, 'busy')
+    const id = randomUUID()
+    const view: ImportView = { id, title: action.title, fields: action.fields.filter(def => !def.unsupported), fileName: '',
+      sheets: [], sheet: 0, header: 0, columns: [], mapping: {}, revision: 0, running: false, rows: [], total: 0,
+      counts: { pending: 0, success: 0, failed: 0, uncertain: 0, sending: 0 }, lastSuccess: 0, dismissed: false }
+    await this.persist(lease, { owner: this.owner(lease), session: lease.session.id, action, sheets: [], view })
+    return { status: 'awaiting-human-file-and-mapping', id }
+  }
+  /** 从上传字节创建独立副本；无磁盘源路径，不能覆盖上传的原件。 */
+  async file(lease: FormLease, id: string, bytes: Uint8Array, name: string): Promise<ImportView> {
+    return this.mutate(lease, id, async (job) => {
+      if (job.view.rows.some(row => row.state !== 'pending' && row.state !== 'failed')) throw new ImportError(409, 'locked')
+      const sheets = parseImportFile(bytes, name)
+      const next = this.layout({ ...job, sheets, view: { ...job.view, fileName: name.slice(0, 160) } }, 0, 0)
+      return this.persist(lease, next)
+    })
+  }
+  private layout(job: ImportJob, sheet: number, header: number): ImportJob {
+    const chosen = job.sheets[sheet]
+    if (!chosen || !Number.isInteger(header) || header < 0 || header >= Math.min(chosen.rows.length, 50)) throw new ImportError(400, 'layout')
+    const columns = chosen.rows[header] ?? []
+    const rows: ImportRow[] = chosen.rows.slice(header + 1).flatMap((cells, index) => cells.some(cell => cell.trim())
+      ? [{ id: `${sheet}:${header + index + 2}`, sourceRow: header + index + 2, cells, overrides: {}, state: 'pending' }] : [])
+    return { ...job, view: { ...job.view, sheets: job.sheets.map(sheet => sheet.name), sheet, header, columns,
+      mapping: suggestMapping(job.view.fields, columns), rows, total: rows.length, revision: job.view.revision + 1 } }
+  }
+  /** 人工修改映射、选择工作表或编辑失败副本；已有成功行时不允许重选源范围。 */
+  async update(lease: FormLease, id: string, raw: unknown): Promise<ImportView> {
+    return this.mutate(lease, id, async (job) => {
+      if (field(raw, 'revision') !== job.view.revision) throw new ImportError(409, 'changed')
+      const action = field(raw, 'action')
+      if (action === 'layout') {
+        if (job.view.rows.some(row => row.state === 'success' || row.state === 'uncertain')) throw new ImportError(409, 'locked')
+        const sheet = Number(field(raw, 'sheet')), header = Number(field(raw, 'header'))
+        if (!Number.isInteger(sheet)) throw new ImportError(400, 'layout')
+        return this.persist(lease, this.layout(job, sheet, header))
+      }
+      const mapping = action === 'mapping' ? parseMapping(job.view.fields, job.view.columns, field(raw, 'mapping')) : job.view.mapping
+      if (action !== 'mapping' && action !== 'edit') throw new ImportError(400, 'invalid')
+      const rowId = field(raw, 'row_id'), content = field(raw, 'content')
+      if (action === 'edit' && (!content || typeof content !== 'object' || Array.isArray(content)
+        || Object.entries(content).some(([key, value]) => !job.view.fields.some(def => def.key === key)
+          || typeof value !== 'string' || value.length > 8000))) throw new ImportError(400, 'invalid')
+      if (action === 'edit' && !job.view.rows.some(row => row.id === rowId && (row.state === 'pending' || row.state === 'failed'))) {
+        throw new ImportError(409, 'locked')
+      }
+      const rows = job.view.rows.map((row): ImportRow => {
+        if (row.state !== 'pending' && row.state !== 'failed') return row
+        if (action === 'edit' && row.id !== rowId) return row
+        const { error: _error, ...rest } = row
+        return { ...rest, state: 'pending', overrides: action === 'mapping' ? {} : row.id === rowId ? dynamicPrefill(job.view.fields, content) : row.overrides }
+      })
+      return this.persist(lease, { ...job, view: { ...job.view, rows, mapping, revision: job.view.revision + 1 } })
+    })
+  }
+  /** 恢复不会隐式提交，仍需重新确认映射与剩余行。 */
+  async resume(lease: FormLease, id: string) {
+    const job = await this.get(lease, id)
+    await this.authorize(lease, job.action)
+    return this.view(await this.persist(lease, { ...job, session: lease.session.id, view: { ...job.view, dismissed: false } }))
+  }
+  /** 取消只停止尚未调度的行，不回滚已成功记录、不删除任何文件。 */
+  cancel(id: string): void { this.cancelled.add(id) }
+  /** 暂存关闭任务；执行期间只能请求停止。 */
+  async dismiss(lease: FormLease, id: string): Promise<ImportView> {
+    return this.mutate(lease, id, async job => this.persist(lease, { ...job, view: { ...job.view, dismissed: true } }))
+  }
+  private async mutate(lease: FormLease, id: string, apply: (job: ImportJob) => Promise<ImportJob>): Promise<ImportView> {
+    if (this.busy.has(id)) throw new ImportError(409, 'busy')
+    this.busy.add(id)
+    try { return { ...this.view(await apply(await this.get(lease, id))), running: false } }
+    finally { this.busy.delete(id) }
+  }
+  /** 卸载中止新调度；已发送行落盘标记用于下次核实。 */
+  dispose(): void { this.lifetime.abort(); this.jobs.clear(); this.loads.clear() }
+}

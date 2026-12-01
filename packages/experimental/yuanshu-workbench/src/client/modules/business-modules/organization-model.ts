@@ -17,6 +17,7 @@ export interface OrganizationMember {
   readonly id: number
   readonly username: string
   readonly nickname: string
+  readonly avatarUrl: string | undefined
   readonly email: string
   readonly phone: string
   readonly departmentId: number
@@ -80,6 +81,8 @@ export interface OrganizationStats {
 /** 组织架构树快照：部门树 + 未分配部门成员数量与统计。 */
 export interface OrganizationTree {
   readonly departments: readonly DepartmentNode[]
+  /** 当前租户全部可见成员，供组织树归档。 */
+  readonly members: readonly OrganizationMember[]
   /** 部门 ID 为空或 0 的成员数量。 */
   readonly unassignedCount: number
   readonly stats: OrganizationStats

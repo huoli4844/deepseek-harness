@@ -15,6 +15,11 @@ import { loadEmployee, YuanShuIdentityUnavailable, YuanShuSessionExpired } from 
 import { EmployeeAccessStore } from './employee-access.ts'
 import { registerEmployeeAccess } from './employee-access-route.ts'
 import { loadHolidayYear } from './holiday-calendar.ts'
+import { loadRolePermissionCatalog } from './permission-catalog.ts'
+import { loadProjectCards, loadProjectTotal, summarizeProjectMetrics } from './project-cards.ts'
+import { loadAllBriefingMetrics } from './header-metrics.ts'
+import { loadCeoFinance } from './ceo-finance.ts'
+import { parseCreatePermissionMode, readCreatePermissionMode, writeCreatePermissionMode } from './create-permission-mode.ts'
 import { registerIntegrationStatus } from './integration-status.ts'
 import { proxyIdentityRequest } from './identity-proxy.ts'
 import { proxyContractList } from './contract-proxy.ts'
@@ -30,6 +35,8 @@ import { registerPersonalPageRoutes } from './personal-pages/routes.ts'
 import { PersonalPageStore } from './personal-pages/store.ts'
 import { registerDataQueryRoute } from './data-query-proxy.ts'
 import { registerSkillStoreRoutes } from './skill-store/routes.ts'
+import { registerAgentStoreRoutes } from './agent-store/routes.ts'
+import { registerFeedbackRoutes } from './feedback/routes.ts'
 import z from '@deepseek-ai/schemastery'
 
 /** Stable plugin name shown by the Loader. */
@@ -359,6 +366,8 @@ export function apply(ctx: Context, config: Config): void {
     fileURLToPath(new URL('../skills/yuanshu-work-report/SKILL.md', import.meta.url)),
     {
       create: fileURLToPath(new URL('../skills/yuanshu-business-record-create/SKILL.md', import.meta.url)),
+      edit: fileURLToPath(new URL('../skills/yuanshu-business-record-edit/SKILL.md', import.meta.url)),
+      delete: fileURLToPath(new URL('../skills/yuanshu-business-record-delete/SKILL.md', import.meta.url)),
       capabilities: fileURLToPath(new URL('../skills/yuanshu-business-capabilities/SKILL.md', import.meta.url)),
     },
     (req, res) => { checkCapabilities?.(req, res) }, access)
@@ -378,10 +387,30 @@ export function apply(ctx: Context, config: Config): void {
       bundledSkillsRoot: fileURLToPath(new URL('../skills', import.meta.url)),
     })
     scope.logger.info('yuanshu: skill store routes registered')
+    registerFeedbackRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
+  })
+  ctx.inject(['webServer', 'agentPresets'], (scope) => {
+    registerAgentStoreRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''),
+      id => scope.agentPresets.readDocument(id))
+    scope.logger.info('yuanshu: agent store routes registered')
   })
   ctx.inject(['tools'], (scope) => {
     registerTodoTools(scope, new TodoStore())
     scope.logger.info('yuanshu: local todo tools registered')
+  })
+  ctx.inject(['skills'], (scope) => {
+    registerBusinessSkill(scope, {
+      name: 'yuanshu-batch-import',
+      description: '只读 Excel/CSV 源文件，匹配业务字段，通过 A2UI 批量复核并修正失败行后重试。',
+      path: fileURLToPath(new URL('../skills/yuanshu-batch-import/SKILL.md', import.meta.url)),
+      rank: 590,
+      guidance: '宿主绑定：用户要批量导入时用 business_open_batch_import，target 使用后台已声明的业务名称或别名。'
+        + '该工具只打开 A2UI 文件选择和字段映射，不能写业务数据；文件由本人选择，所有业务行一次人工确认后由宿主逐行执行。'
+        + '用户选好文件后可用 business_batch_import_inspect 读取有界副本样例，遵循 next_offset，使用 business_batch_import_suggest_mapping 提出映射，随后仍由本人在 A2UI 核对并确认。'
+        + '用 business_batch_import_status 查询真实统计，resume=true 恢复本人缓存任务；禁止用单条表单或其他写入工具代替批量确认。'
+        + '源文件始终只读，任何映射、失败行编辑、移除成功行都只作用于独立副本。'
+        + '不支持的复杂字段、路径参数或缺少正式契约时解释缺项，不伪造能力。',
+    })
   })
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
@@ -474,6 +503,17 @@ export function apply(ctx: Context, config: Config): void {
           const activeTenant = req.headers['x-active-tenant']
           const headers = { authorization, ...(typeof activeTenant === 'string' && activeTenant !== '' ? { 'X-Active-Tenant': activeTenant } : {}) }
           const api = mcp.apiUrl.replace(/\/+$/u, '')
+          if (req.method === 'GET' && section === 'project-operations' &&
+              new URL(req.url ?? '/', 'http://localhost').searchParams.get('count') === '1') {
+            // 轻量计数：单条请求读取项目列表 total，供左轨「项目管理」徽标统计实际在管项目数。
+            const total = await loadProjectTotal(api, headers, signal)
+            if (total === undefined) {
+              send(502)
+              return
+            }
+            send(200, { total })
+            return
+          }
           if (req.method === 'POST') {
             const employee = await loadEmployee(api, headers, signal)
             if (pendingConsent !== undefined) {
@@ -600,7 +640,14 @@ export function apply(ctx: Context, config: Config): void {
             if (status?.state === 'connected') {
               const employee = loadEmployee(api, headers, signal)
               const home = await homeLoader.load(scope.mcpManager.projectionReader(name), employee, status.connectedAt, signal, section)
-              send(200, home)
+              // 项目管理分区附加结构化项目卡（预算/成本/工时/里程碑）；REST 聚合失败时仍回退 MCP 名称状态行。
+              const payload = section === 'project-operations'
+                ? await loadProjectCards(api, headers, signal).then(
+                  cards => cards === undefined ? home : { ...home, projects: cards, metrics: summarizeProjectMetrics(cards) },
+                  () => home,
+                )
+                : home
+              send(200, payload)
               return
             }
             if (status?.state !== 'connecting' && status?.state !== 'reconnecting') {
@@ -681,6 +728,44 @@ export function apply(ctx: Context, config: Config): void {
         }
       },
     }), 'yuanshu: oem configs')
+    // 新建表单权限校验开关：GET 读取当前模式，POST 写入；状态持久在宿主本地磁盘，client 与 server 两个 bundle 经同一文件共享。
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact',
+      path: '/yuanshu-workbench/create-permission-mode',
+      auth: 'required',
+      async handler(req, res) {
+        const send = (status: number, payload?: object): void => {
+          res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' })
+          res.end(payload === undefined ? undefined : JSON.stringify(payload))
+        }
+        if (req.method === 'GET') {
+          send(200, { mode: await readCreatePermissionMode() })
+          return
+        }
+        if (req.method !== 'POST') {
+          send(405)
+          return
+        }
+        const payload = await requestBody(req)
+        if (payload === undefined) {
+          send(413)
+          return
+        }
+        let body: unknown
+        try {
+          body = JSON.parse(payload.toString('utf8') || '{}')
+        } catch {
+          body = undefined
+        }
+        const mode = parseCreatePermissionMode((body as Record<string, unknown> | undefined)?.mode)
+        if (mode === undefined) {
+          send(400, { error: 'mode 必须是 enforce 或 bypass' })
+          return
+        }
+        await writeCreatePermissionMode(mode)
+        send(200, { mode })
+      },
+    }), 'yuanshu: create permission mode')
     scope.effect(() => scope.webServer.register({
       kind: 'exact',
       path: '/yuanshu-workbench/oem-configs/icon',
@@ -712,6 +797,32 @@ export function apply(ctx: Context, config: Config): void {
         }
       },
     }), 'yuanshu: oem icon')
+
+    // 顶栏岗位指标：直接使用当前员工授权的岗位简报，避免依赖页面 MCP 连接状态。
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact', path: '/yuanshu-workbench/header-metrics', auth: 'required',
+      async handler(req, res) {
+        if (req.method !== 'GET') { res.writeHead(405); res.end(); return }
+        const authorization = req.headers.authorization
+        if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) {
+          res.writeHead(401); res.end(); return
+        }
+        const controller = new AbortController()
+        res.once('close', () => { controller.abort() })
+        const tenant = req.headers['x-active-tenant']
+        const headers = { authorization,
+          ...(typeof tenant === 'string' && tenant !== '' ? { 'X-Active-Tenant': tenant } : {}) }
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(mcp.requestTimeoutMs)])
+        const api = mcp.apiUrl.replace(/\/+$/u, '')
+        const financeSection = new URL(req.url ?? '/', 'http://localhost').searchParams.get('section') === 'finance'
+        const result = financeSection
+          ? await loadCeoFinance(api, headers, signal)
+          : await loadAllBriefingMetrics(api, headers, signal)
+        res.writeHead(result === undefined ? 502 : 200,
+          { 'cache-control': 'no-store', 'content-type': 'application/json' })
+        res.end(result === undefined ? undefined : JSON.stringify(financeSection ? { finance: result } : { kpis: result }))
+      },
+    }), 'yuanshu: header metrics')
 
     // 身份 / 个人资料 / 工时：只读代理，供左下角用户卡片与经营总览使用。
     scope.effect(() => scope.webServer.register({
@@ -849,6 +960,23 @@ export function apply(ctx: Context, config: Config): void {
             redirect: 'error',
             signal: AbortSignal.any([lifetime.signal, AbortSignal.timeout(mcp.requestTimeoutMs)]),
           })
+          // 后台收紧权限树访问（403 等）时，用本人角色明细聚合出带中文名称的目录；回退失败才透传原始响应。
+          if (!response.ok) {
+            const catalog = await loadRolePermissionCatalog(
+              dataApi,
+              headers,
+              AbortSignal.any([lifetime.signal, AbortSignal.timeout(mcp.requestTimeoutMs)]),
+            )
+            if (catalog !== undefined) {
+              res.writeHead(200, {
+                'cache-control': 'no-store',
+                'content-type': 'application/json; charset=utf-8',
+                'x-content-type-options': 'nosniff',
+              })
+              res.end(JSON.stringify({ data: catalog }))
+              return
+            }
+          }
           const payload = new Uint8Array(await response.arrayBuffer())
           res.writeHead(response.status, {
             'cache-control': 'no-store',

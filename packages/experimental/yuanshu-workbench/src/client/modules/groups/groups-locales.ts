@@ -66,6 +66,7 @@ export const groupsEn = {
   'group.production': 'Production and quality',
   'group.market': 'Marketing and sales',
   'group.support': 'Supply and organization',
+  'groups.pendingNotice': 'Pending until all position AI agents are online. Please wait.',
 } as const
 
 export const groupsZh = {
@@ -135,4 +136,5 @@ export const groupsZh = {
   'group.production': '生产与质量',
   'group.market': '市场与销售',
   'group.support': '供应与组织',
+  'groups.pendingNotice': '等待各岗位 AI 智能体上线后使用。请等待。',
 }

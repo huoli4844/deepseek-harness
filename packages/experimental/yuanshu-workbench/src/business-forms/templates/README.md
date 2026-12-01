@@ -52,8 +52,22 @@ After the cloud publishes a new create API that follows the conventions below, t
 
 The current generic entry covers ordinary single-record creation. APIs needing path parameters, nested fields, attachments, cross-checking for duplicates, or special receipts keep their dedicated flows until the generic contract supports them. When the contract is missing, a field definition is unsupported, or permissions cannot be verified, the workbench does not open the generic submission for that action.
 
+## Conversation edit and delete
+
+`business_open_record_change` opens the fixed edit or confirm template. The current generic path supports one record identified by a positive integer `id` in a business app. Its `PUT`, `PATCH`, or `DELETE` operation must use `/{id}`, declare a permission and `x-a2ui` as `form/update` or `confirm/delete`. The same resource needs a permission-declared paginated `GET` list returning `items` or `list`. Edit request fields must fit the supported template. An operation that fails these checks is not enabled for generic writes.
+
+The Host checks read and write permissions and locates the unique record before opening the UI. The edit dialog compares original and proposed values; the delete dialog shows the exact target. Only a click on the dialog's confirmation button calls the protected same-origin human route, which rechecks permissions, the operation contract, and the record before writing. Cancel does not write. Definite rejection retains the dialog; an uncertain outcome freezes repeat submission. The conversation tool cannot execute the write. Without an atomic version condition, the record comparison cannot eliminate the race between its final read and the write.
+
 Business APIs for query, export, edit, delete, approval, and more may publish `x-yuanshu-workbench-permission` on their method and path, valued with the effective permission code used in the current employee's profile. The Host marks the authorization result in the capability query; execution still goes through the corresponding business tool, and the server validates by tenant and data scope. The menu permission catalog is used to check codes and cannot replace the employee's authorization result.
 
 A fixed-path create API can also use the existing operation permission declaration and an OpenAPI success response. Bind an effective permission code with `x-yuanshu-workbench-permission` and declare a required string or integer `id` in the success response's root object or `data` object. With both conditions met, the generic form can be used directly.
 
 In desktop source mode, `DSH_YUANSHU_FORM_PREVIEW=1 ./start-desktop.sh` enables the integration preview. The session still must be bound to an enterprise account. The mode reads Swagger only and generates forms for static create APIs with explicit fields that the templates support. The simulated save only validates fields in Host memory and confirms completion; it sends no business write request and produces no real receipt. Exiting and starting normally restores the formal mode.
+
+## Project document workflow
+
+The [project document template](project-document.v1.json) defines the selector/editor layout and human actions. The selector and editor use restricted A2UI surfaces declared in [project-document.ts](../project-document.ts). Their named renderer reuses BusinessFormModal and platform controls, adding a document preview and native save gesture. Template fields originate from DOCX placeholders rather than database columns. Generation and upload require separate human actions; source-version checks, local caching, partial upload receipts, and uncertain outcomes are owned by [the project document module](../../plugins/yuanshu-project-document/README.md).
+
+## Batch import
+
+The [batch import template](batch-import.v1.json) declares the restricted `ImportTable` component: target-field headers, source-column selectors, paginated copy previews, per-row copy edits, progress, and one human confirmation per run. The [surface definition](../batch-import.ts) is verified before rendering with the existing platform modal and archive table. The model cannot submit rows. The [owning module](../../plugins/yuanshu-batch-import/README.md) documents read-only source protection, permissions, sequential backend writes, partial success, cancellation and recovery.

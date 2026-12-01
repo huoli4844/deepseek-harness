@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SkillPackageEntry } from './skill-store-api.ts'
-import { AgentSettingsPanel, type InstalledAgentEntry } from './AgentSettingsPanel.tsx'
+import { AgentSettingsPanel, type AgentSettingsSource, type InstalledAgentEntry } from './AgentSettingsPanel.tsx'
 import { PersonalPageSettingsPanel } from '../modules/personal-pages/index.ts'
 import css from './SettingsDialog.module.css'
 
@@ -36,9 +36,10 @@ export interface InstalledSkillEntry {
   /** false 表示该技能只能由用户手动调用，模型侧目录不会列出。 */
   readonly modelInvocable: boolean
   readonly path?: string
+  readonly canUninstall?: boolean
 }
 
-export interface WorkbenchSettingsSource {
+export interface WorkbenchSettingsSource extends AgentSettingsSource {
   readonly loadPlugins: () => Promise<readonly InstalledPluginEntry[]>
   /** 读取当前宿主已经注册的 Agent preset，包括加载失败项。 */
   readonly loadAgents: () => Promise<readonly InstalledAgentEntry[]>
@@ -54,8 +55,13 @@ export interface WorkbenchSettingsSource {
   readonly uploadSkillPackage: (file: File) => Promise<string>
   /** 把本机已安装的技能直接打包上传。 */
   readonly uploadLocalSkill: (name: string) => Promise<string>
+  readonly uninstallLocalSkill: (name: string) => Promise<void>
   /** 删除元枢平台上的技能包。 */
   readonly deleteSkillPackage: (id: string) => Promise<void>
+  /** 读取新建表单的权限校验模式（宿主本地持久化）。 */
+  readonly loadCreatePermissionMode?: () => Promise<CreatePermissionMode>
+  /** 保存新建表单的权限校验模式。 */
+  readonly saveCreatePermissionMode?: (mode: CreatePermissionMode) => Promise<void>
 }
 
 interface SettingsDialogProps {
@@ -80,9 +86,13 @@ const THEME_LABELS: Record<WorkbenchTheme, 'settings.theme.system' | 'settings.t
   light: 'settings.theme.light',
 }
 const SIZES: readonly WorkbenchTextSize[] = ['small', 'normal', 'large']
+/** 新建表单权限校验模式；取值与宿主 create-permission-mode 保持一致。 */
+type CreatePermissionMode = 'enforce' | 'bypass'
+/** 业务设置里权限校验的候选选项：不控制在前，作为测试期默认展示顺序。 */
+const PERMISSION_MODES: readonly CreatePermissionMode[] = ['bypass', 'enforce']
 const PLUGINS_PER_PAGE = 8
-type SettingsTab = 'appearance' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'personalPages'
-const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'plugins', 'agents', 'skills', 'skillPackages', 'personalPages']
+type SettingsTab = 'appearance' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'personalPages'
+const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'personalPages']
 
 /**
  * 分页条：上一页、下一页、最多 10 个页码，并按每 10 页一组切换。
@@ -157,11 +167,14 @@ export function SettingsDialog({
   const [skillsFailed, setSkillsFailed] = useState(false)
   const [packages, setPackages] = useState<readonly SkillPackageEntry[]>()
   const [packagesFailed, setPackagesFailed] = useState(false)
+  const [packagesError, setPackagesError] = useState<string>()
   const [busy, setBusy] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const [noticeError, setNoticeError] = useState(false)
   const uploadRef = useRef<HTMLInputElement>(null)
   const [pluginPage, setPluginPage] = useState(0)
+  const [permissionMode, setPermissionMode] = useState<CreatePermissionMode>()
+  const [permissionFailed, setPermissionFailed] = useState(false)
   useEffect(() => {
     if (!open || source === undefined) return
     let alive = true
@@ -171,6 +184,7 @@ export function SettingsDialog({
     setSkillsFailed(false)
     setPackages(undefined)
     setPackagesFailed(false)
+    setPackagesError(undefined)
     setBusy(undefined)
     setNotice(undefined)
     setNoticeError(false)
@@ -192,8 +206,19 @@ export function SettingsDialog({
       .then((list) => { if (alive) setPackages(list) })
       .catch((error: unknown) => {
         console.error('[yuanshu-workbench] 读取技能包清单失败', error)
-        if (alive) setPackagesFailed(true)
+        if (alive) {
+          setPackagesFailed(true)
+          setPackagesError(error instanceof Error && error.message.trim() !== '' ? error.message : undefined)
+        }
       })
+    if (source.loadCreatePermissionMode !== undefined) {
+      void source.loadCreatePermissionMode()
+        .then((mode) => { if (alive) { setPermissionMode(mode); setPermissionFailed(false) } })
+        .catch((error: unknown) => {
+          console.error('[yuanshu-workbench] 读取新建权限校验开关失败', error)
+          if (alive) setPermissionFailed(true)
+        })
+    }
     return () => { alive = false }
   }, [open, source, sessionId])
 
@@ -281,6 +306,15 @@ export function SettingsDialog({
     })
   }
 
+  const uninstallSkill = async (skill: InstalledSkillEntry): Promise<void> => {
+    if (!window.confirm(t('settings.skillUninstallConfirm', { name: skill.name }))) return
+    await runPackageAction(`uninstallSkill:${skill.name}`, async (store) => {
+      await store.uninstallLocalSkill(skill.name)
+      setSkills(await store.loadSkills(sessionId))
+      return t('settings.skillUninstalled', { name: skill.name })
+    }, false)
+  }
+
   const renderSkills = (list: readonly InstalledSkillEntry[]) => (
     <ul className={css.pluginGrid}>
       {list.map(skill => (
@@ -290,19 +324,19 @@ export function SettingsDialog({
             {skill.modelInvocable ? null : (
               <span className={css.pluginOff}>{t('settings.skillUserOnly')}</span>
             )}
-            {isPlatformSkill(skill.name) ? (
-              <>
-                {syncedNames.has(skill.name) ? (
-                  <span className={css.synced}>{t('settings.skillSynced')}</span>
-                ) : null}
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  disabled={busy !== undefined || syncedNames.has(skill.name)}
-                  onClick={() => { void uploadSkill(skill) }}
-                >{busy === `uploadSkill:${skill.name}` ? t('settings.skillPackageUploading') : t('settings.skillUpload')}</Button>
-              </>
-            ) : null}
+            <>
+              {syncedNames.has(skill.name) ? (
+                <span className={css.synced}>{t('settings.skillSynced')}</span>
+              ) : null}
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy !== undefined}
+                onClick={() => { void uploadSkill(skill) }}
+              >{busy === `uploadSkill:${skill.name}` ? t('settings.skillPackageUploading') : t('settings.skillUpload')}</Button>
+              {skill.canUninstall === true ? <Button size="sm" variant="ghost" disabled={busy !== undefined}
+                onClick={() => { void uninstallSkill(skill) }}>{t('settings.skillUninstall')}</Button> : null}
+            </>
           </li>
         </Tooltip>
       ))}
@@ -363,6 +397,48 @@ export function SettingsDialog({
                 </div>
               </section>
             </>
+          ) : null}
+          {tab === 'business' ? (
+            <section className={css.section}>
+              <h3 className={css.sectionTitle}>{t('settings.createPermission')}</h3>
+              <p className={css.hint}>{t('settings.createPermissionHint')}</p>
+              {source?.loadCreatePermissionMode === undefined || permissionFailed ? (
+                <p className={css.hint}>{t('settings.createPermissionUnavailable')}</p>
+              ) : permissionMode === undefined ? (
+                <p className={css.hint}>{t('settings.loading')}</p>
+              ) : (
+                <>
+                  <div className={css.options} role="group" aria-label={t('settings.createPermission')}>
+                    {PERMISSION_MODES.map(mode => (
+                      <button
+                        key={mode}
+                        type="button"
+                        className={permissionMode === mode ? css.optionActive : css.option}
+                        aria-pressed={permissionMode === mode}
+                        disabled={busy !== undefined}
+                        onClick={() => {
+                          if (source.saveCreatePermissionMode === undefined) return
+                          setBusy('permissionMode')
+                          setNotice(undefined)
+                          setNoticeError(false)
+                          void source.saveCreatePermissionMode(mode)
+                            .then(() => { setPermissionMode(mode) })
+                            .catch((error: unknown) => {
+                              console.error('[yuanshu-workbench] 保存权限校验开关失败', error)
+                              setNotice(t('settings.createPermissionFailed'))
+                              setNoticeError(true)
+                            })
+                            .finally(() => { setBusy(undefined) })
+                        }}
+                      >{t(mode === 'enforce' ? 'settings.createPermissionEnforce' : 'settings.createPermissionBypass')}</button>
+                    ))}
+                  </div>
+                  <p className={css.hint}>{t(permissionMode === 'enforce'
+                    ? 'settings.createPermissionEnforceHint'
+                    : 'settings.createPermissionBypassHint')}</p>
+                </>
+              )}
+            </section>
           ) : null}
           {tab === 'plugins' ? (
             <section className={css.section}>
@@ -473,7 +549,7 @@ export function SettingsDialog({
               {source === undefined ? (
                 <p className={css.hint}>{t('settings.unavailable')}</p>
               ) : packagesFailed ? (
-                <p className={css.hint}>{t('settings.skillPackagesFailed')}</p>
+                <p className={css.hint}>{packagesError ?? t('settings.skillPackagesFailed')}</p>
               ) : packages === undefined ? (
                 <p className={css.hint}>{t('settings.loading')}</p>
               ) : packages.length === 0 ? (

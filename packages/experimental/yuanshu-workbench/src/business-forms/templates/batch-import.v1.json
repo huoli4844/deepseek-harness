@@ -1,0 +1,17 @@
+{
+  "templateId": "batch-import",
+  "version": 1,
+  "maxWidthCssPx": 1100,
+  "component": "ImportTable",
+  "headerRows": 2,
+  "pageSize": 20,
+  "layout": {
+    "header": ["title"],
+    "body": ["sourceReadOnlyNotice", "counts", "file", "worksheet", "headerRow", "mappingAndPreview", "errors", "pagination"],
+    "footer": ["dismiss", "submit", "cancel?"],
+    "scrollRegion": "body"
+  },
+  "actions": ["file", "layout", "mapping", "edit", "submit", "cancel", "dismiss"],
+  "initialFocus": "file",
+  "writes": "human-batch-confirmation-only"
+}

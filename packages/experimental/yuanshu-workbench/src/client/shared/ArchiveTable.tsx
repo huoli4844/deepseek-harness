@@ -42,13 +42,14 @@ const defaultWidth = 132
 const actionsWidth = 104
 
 /** 渲染支持排序、调整列宽及查看完整值的档案表格。 */
-export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, renderActions, stickyHeader }: {
+export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, renderActions, stickyHeader, headerRow }: {
   readonly columns: readonly ArchiveColumn[]
   readonly rows: readonly ArchiveRow[]
   readonly sort?: ArchiveSort | undefined
   readonly onSort: (key: string) => void
   readonly actionsLabel?: string
   readonly renderActions?: (key: number | string) => ReactNode
+  readonly headerRow?: ReactNode
   readonly stickyHeader?: boolean
 }) {
   const [widths, setWidths] = useState<Readonly<Record<string, number>>>({})
@@ -109,7 +110,7 @@ export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, render
           </th>
         })}
         {hasActions && <th scope="col" className={css.actionCell}>{actionsLabel}</th>}
-      </tr></thead>
+      </tr>{headerRow}</thead>
       <tbody>{rows.map(row => <tr key={row.key}>
         {columns.map((column) => {
           const raw = row.cells[column.key]

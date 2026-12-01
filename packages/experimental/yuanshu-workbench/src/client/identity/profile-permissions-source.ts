@@ -31,6 +31,33 @@ function readNode(value: unknown, granted: ReadonlySet<string>): PermissionNode 
   }
 }
 
+/** 权限统计：父节点（分组）、子节点（叶子权限）与未获取数量；未获取仅在权限目录可用时可统计。 */
+export interface PermissionStats {
+  readonly parents: number
+  readonly leaves: number
+  readonly notGranted: number | undefined
+}
+
+/** 递归统计权限树：父节点 = 带子节点的分组，子节点 = 叶子权限，未获取 = 未授权的叶子（分组不重复计）。 */
+export function summarizePermissions(nodes: readonly PermissionNode[]): PermissionStats {
+  let parents = 0
+  let leaves = 0
+  let notGranted = 0
+  const walk = (list: readonly PermissionNode[]) => {
+    for (const node of list) {
+      if (node.children.length > 0) {
+        parents += 1
+        walk(node.children)
+      } else {
+        leaves += 1
+        if (!node.granted) notGranted += 1
+      }
+    }
+  }
+  walk(nodes)
+  return { parents, leaves, notGranted }
+}
+
 /** 读取权限树；后台未开放或请求失败时返回空表，调用方回退为扁平编码列表。 */
 async function loadTree(
   token: string,
@@ -62,7 +89,7 @@ export function createProfilePermissionsRequest() {
     && tenant === localStorage.getItem('yuanshu-active-tenant')
   return {
     isCurrent,
-    async load(signal: AbortSignal): Promise<readonly PermissionNode[] | null> {
+    async load(signal: AbortSignal): Promise<{ readonly nodes: readonly PermissionNode[]; readonly degraded: boolean } | null> {
       if (!token || !tenant) return null
       const response = await fetch('/yuanshu-workbench/employee-access', {
         method: 'POST', signal, credentials: 'same-origin',
@@ -77,9 +104,9 @@ export function createProfilePermissionsRequest() {
       const granted = new Set(codes)
       const tree = await loadTree(token, tenant, granted, signal)
       if (!isCurrent()) return null
-      if (tree.length > 0) return tree
+      if (tree.length > 0) return { nodes: tree, degraded: false }
       // 权限树不可用时退化为已授权编码清单，界面仍能看到本人拥有的权限。
-      return codes.map(code => ({ code, name: code, granted: true, children: [] }))
+      return { nodes: codes.map(code => ({ code, name: code, granted: true, children: [] })), degraded: true }
     },
   }
 }

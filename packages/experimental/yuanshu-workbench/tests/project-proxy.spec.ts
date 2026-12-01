@@ -30,3 +30,12 @@ it('项目合同仅开放列表查询和草稿创建所用的集合路径', () =
   expect(projectProxyRoute('/yuanshu-workbench/projects/P-1/contracts/1')).toBeUndefined()
   expect(projectProxyRoute('/yuanshu-workbench/projects/P-1/contracts/submit')).toBeUndefined()
 })
+
+it('项目详情扩展资源仅允许集合读取，不开放写入和单条操作', () => {
+  for (const resource of ['finance-summary', 'purchase-orders', 'milestones', 'gates', 'stakeholders', 'documents', 'reports']) {
+    expect(projectProxyRoute(`/yuanshu-workbench/projects/P-1/${resource}`)).toEqual({
+      path: `/api/v1/apps/shaoshi/projects/P-1/${resource}`, methods: ['GET'],
+    })
+    expect(projectProxyRoute(`/yuanshu-workbench/projects/P-1/${resource}/42`)).toBeUndefined()
+  }
+})
