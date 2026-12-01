@@ -129,6 +129,8 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
       const catalog = await read(false)
       return catalog?.dynamic.filter(action => action.aliases.some(alias => normalize(alias) === normalize(target)))
     },
+    /** 批量导入预检只读取当前已发布的完整新增契约目录。 */
+    async dynamicActions() { return (await read(false))?.dynamic },
     async dynamicOperation(operationId: string) {
       const catalog = await read(false)
       return catalog?.dynamic.find(action => action.operationId === operationId)

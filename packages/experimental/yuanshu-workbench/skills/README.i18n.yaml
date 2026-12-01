@@ -3,8 +3,8 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-workbench/skills/README.md
 /:
-  en: e34e9ae786c4143b
-  zh: dc25e649163a18ee
+  en: 8106a1f3169e1266
+  zh: 2f88e3477a11ca94
 /workbench-business-skills:
-  en: 1041e6118a4e677f
-  zh: 28128dad87533874
+  en: 3bcfe6dd216b8aaa
+  zh: 9421b8fc95726faa

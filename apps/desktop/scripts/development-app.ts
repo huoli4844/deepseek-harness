@@ -20,7 +20,7 @@ export interface DevelopmentAppOptions {
 function quote(value: string): string { return `'${value.replaceAll("'", "'\\''")}'` }
 
 /** Display name kept when the platform OEM config cannot be reached. */
-const FALLBACK_PRODUCT_NAME = 'Harness Dev'
+const FALLBACK_PRODUCT_NAME = '元枢 · AI 智慧领域大脑'
 /** Backend that serves the platform brand shown inside the workbench. */
 const OEM_API_BASE = process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'
 
@@ -63,7 +63,7 @@ export function prepareDevelopmentApp(options: DevelopmentAppOptions): string {
       CFBundleName: displayName,
       CFBundleDisplayName: displayName,
       CFBundleExecutable: 'HarnessDev',
-      CFBundleURLTypes: [{ CFBundleURLName: 'DeepSeek Harness', CFBundleURLSchemes: ['dsh'], CFBundleTypeRole: 'Viewer' }],
+      CFBundleURLTypes: [{ CFBundleURLName: '元枢 · AI 智慧领域大脑', CFBundleURLSchemes: ['dsh'], CFBundleTypeRole: 'Viewer' }],
     }
     for (const [key, value] of Object.entries(values)) {
       execFileSync('/usr/bin/plutil', ['-replace', key, '-json', JSON.stringify(value), plist])

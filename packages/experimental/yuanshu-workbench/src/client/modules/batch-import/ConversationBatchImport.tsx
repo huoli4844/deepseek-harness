@@ -13,14 +13,24 @@ export function ConversationBatchImport({ session, t }: { readonly session: stri
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState<{ key: string; direction: 'asc' | 'desc' }>({ key: 'row', direction: 'asc' })
   const [sheet, setSheet] = useState(0), [header, setHeader] = useState(0)
+  const [groupColumn, setGroupColumn] = useState(-1)
   const [editing, setEditing] = useState<ImportRow>(), [edits, setEdits] = useState<Readonly<Record<string, string>>>({})
   const [busy, setBusy] = useState(false), [error, setError] = useState('')
-  const inFlight = useRef(false), shown = useRef(''), dismissed = useRef('')
+  const [allowCachedFormulas, setAllowCachedFormulas] = useState(false)
+  const [planSelection, setPlanSelection] = useState<readonly number[]>([])
+  const inFlight = useRef(false), shown = useRef(''), dismissed = useRef(''), shownStep = useRef<number | undefined>(undefined)
+  const planFile = useRef('')
   const lifetime = useRef<AbortController>(undefined)
   const [sameAccount] = useState(createCredentialGuard)
   const accept = (next: ImportView) => {
-    if (shown.current !== next.id) {
-      shown.current = next.id; setPage(1); setEditing(undefined); setSheet(next.sheet); setHeader(next.header)
+    if (planFile.current !== `${next.id}:${next.fileName}` && next.plan) {
+      planFile.current = `${next.id}:${next.fileName}`
+      setPlanSelection(next.plan.flatMap((candidate, index) => candidate.current ? [index] : []))
+    }
+    if (shown.current !== next.id || shownStep.current !== next.activeStep) {
+      shown.current = next.id; shownStep.current = next.activeStep
+      setPage(1); setEditing(undefined); setSheet(next.sheet); setHeader(next.header)
+      setGroupColumn(next.groupColumn ?? -1)
     }
     if (next.error) setError(t(importErrorKey(new ImportError(400, next.error))))
     setView(next)
@@ -73,10 +83,19 @@ export function ConversationBatchImport({ session, t }: { readonly session: stri
     })
   }
   return <ImportDialog view={view} page={importPage(view, page, sort)} sort={sort} sheet={sheet} header={header}
+    planSelection={planSelection} selectPlan={setPlanSelection}
+    applyPlan={() => { command('update', { action: 'plan', indices: planSelection, revision: view.revision }) }}
+    groupColumn={groupColumn} selectGroup={setGroupColumn}
     error={error} busy={busy} editing={editing} edits={edits} t={t}
-    file={(file) => { void run(signal => uploadImportFile(session, view.id, file, signal)) }}
+    allowCachedFormulas={allowCachedFormulas} changeCachedFormulas={setAllowCachedFormulas}
+    file={(file) => { planFile.current = ''; setPlanSelection([])
+      void run(signal => uploadImportFile(session, view.id, file, signal, allowCachedFormulas)) }}
     selectLayout={(key, value) => { if (key === 'sheet') setSheet(value); else setHeader(value) }}
+    changeStep={(index) => { command('update', { action: 'step', index, revision: view.revision }) }}
+    moveStep={(index, direction) => { command('update', { action: 'move', index, direction, revision: view.revision }) }}
+    includeRow={(row, included) => { command('update', { action: 'include', row_id: row.id, included, revision: view.revision }) }}
     layout={() => { command('update', { action: 'layout', sheet, header, revision: view.revision }); setPage(1) }}
+    applyGroup={() => { command('update', { action: 'group', column: groupColumn, revision: view.revision }); setPage(1) }}
     mapping={(key, column) => { command('update', { action: 'mapping', mapping: { ...view.mapping, [key]: column }, revision: view.revision }) }}
     edit={(row) => { setEditing(row); setEdits(importContent(view, row)) }}
     changeEdit={(key, value) => { setEdits(previous => ({ ...previous, [key]: value })) }}

@@ -48,8 +48,8 @@ export async function fetchIntegrationStatus(): Promise<IntegrationSnapshot> {
 }
 
 /** 触发一项接入测试：knowledge 刷新 MCP 目录，api 重新拉取 Swagger 文档。 */
-export async function testIntegration(target: IntegrationTarget): Promise<IntegrationSnapshot> {
-  return readSnapshot(await fetch(TEST_PATH, {
+export async function testIntegration(target: IntegrationTarget, sync = false): Promise<IntegrationSnapshot> {
+  return readSnapshot(await fetch(sync ? STATUS_PATH + '/sync' : TEST_PATH, {
     method: 'POST', headers: headers(true), body: JSON.stringify({ target }),
   }))
 }

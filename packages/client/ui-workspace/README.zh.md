@@ -309,3 +309,5 @@ Workspace 与 Session 悬浮卡片会复制对应行被截断的值：激活 Wor
 无。
 
 </details>
+
+原生侧栏与嵌入式工作区管理弹窗共用 workspace.browser 组件工厂；列表行为与操作由本包统一维护，嵌入方可提供会话打开和新建回调。

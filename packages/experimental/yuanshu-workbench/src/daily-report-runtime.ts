@@ -21,10 +21,13 @@ import { registerApiQueryTools } from './api-catalog/tools.ts'
 import type { EmployeeAccessStore } from './employee-access.ts'
 import { registerProjectReports } from './plugins/yuanshu-project-reports/index.ts'
 
+type EquipmentLookup = ReturnType<typeof registerEquipmentIntake>['lookup']
+
 /** 以现有包内独立模块启用场景，插件卸载时自动撤销工具、路由与临时凭证。 */
 export function applyDailyReport(ctx: Context, api: string, skillPath: string,
   businessSkills: Parameters<typeof registerEquipmentIntake>[2],
-  onApiError?: (req: IncomingMessage, res: ServerResponse) => void, access?: EmployeeAccessStore): void {
+  onApiError?: (req: IncomingMessage, res: ServerResponse) => void, access?: EmployeeAccessStore,
+  bindCatalog?: (lookup: EquipmentLookup | undefined) => void): void {
   ctx.inject(['webServer', 'tools', 'skills', 'sessionQuery', 'sessions'], (scope) => {
     const records = new WorkRecords(api)
     const forms = new BusinessForms(records)
@@ -35,6 +38,8 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
     const personalPages = new PersonalPageDrafts()
     personalPages.register(scope, forms)
     const lookup = equipment.lookup
+    bindCatalog?.(lookup)
+    scope.effect(() => () => { bindCatalog?.(undefined) }, 'yuanshu: unbind sync catalog')
     registerDataQueryRoute(scope, api, lookup, access)
     const projectReports = registerProjectReports(scope, forms, records, api, access, lookup)
     registerDailyRoutes(scope, records, forms, journal, equipment, api, onApiError, personalPages, projectReports)

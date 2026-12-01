@@ -22,6 +22,8 @@
     "src/master-data-proxy.ts",
     "src/mcp-capabilities.ts",
     "src/organization-proxy.ts",
+    "src/operating-overview.ts",
+    "src/operating-history.ts",
     "src/project-proxy.ts",
     "src/platform-home.ts",
     "src/daily-report-*.ts",

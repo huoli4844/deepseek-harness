@@ -7,11 +7,11 @@
   "pageSize": 20,
   "layout": {
     "header": ["title"],
-    "body": ["sourceReadOnlyNotice", "counts", "file", "worksheet", "headerRow", "mappingAndPreview", "errors", "pagination"],
+    "body": ["steps?", "sourceReadOnlyNotice", "counts", "file", "worksheet", "headerRow", "mappingAndPreview", "errors", "pagination"],
     "footer": ["dismiss", "submit", "cancel?"],
     "scrollRegion": "body"
   },
-  "actions": ["file", "layout", "mapping", "edit", "submit", "cancel", "dismiss"],
+  "actions": ["file", "step", "move", "layout", "group", "mapping", "include", "edit", "submit", "cancel", "dismiss"],
   "initialFocus": "file",
   "writes": "human-batch-confirmation-only"
 }

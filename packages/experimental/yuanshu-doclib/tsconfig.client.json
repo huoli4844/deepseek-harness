@@ -7,6 +7,7 @@
   },
   "include": [
     "src/client",
+    "src/client/ontology/default-model.json",
     "src/css-modules.d.ts"
   ],
   "references": [

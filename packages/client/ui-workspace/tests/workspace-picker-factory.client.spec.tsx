@@ -57,6 +57,13 @@ function ImportDialog({ renderFactorySlot }: PropsRenderFactories) {
   )
 }
 
+/** 工作台弹窗的共享列表消费方式，不复刻原生列表或操作按钮。 */
+function BrowserDialog({ renderFactorySlot }: PropsRenderFactories) {
+  return <Modal open title="workspace manager" closeLabel="close" onClose={() => {}}>
+    {renderFactorySlot('workspace.browser', { wide: true, embedded: true, expandSidebar: () => {} })}
+  </Modal>
+}
+
 /** Probe directory-flow occupant: one button that reports a fixed picked path while the flow is open. */
 function ProbeFlow({ open, busy, onPicked }: PropsRuntime<'workspace.picker.directoryFlow'>) {
   return open ? <button type="button" disabled={busy} onClick={() => { onPicked('/tmp/project') }}>probe pick</button> : null
@@ -76,7 +83,7 @@ const probeFlowPlugin = {
  * The assembled consumer dialog over one existing Workspace.
  * @returns the runtime, with ui-workspace and its context-menu dependency mounted.
  */
-async function bench(): Promise<SlotTestRuntime> {
+async function bench(browser = false): Promise<SlotTestRuntime> {
   const runtime = await SlotTestRuntime.create()
   runtime.ctx.provide('shortcuts', { register: () => () => {}, catalog: createSnapshotStore([]) })
   runtime.ctx.provide('layout', { selectPanel: vi.fn(), beginNavigation: () => new AbortController().signal })
@@ -98,7 +105,7 @@ async function bench(): Promise<SlotTestRuntime> {
   })
   await runtime.mount({ inject: [...injectMenus], apply: applyMenus }, syncedConfig({ resolutionTimeoutMs: 1000 }))
   await runtime.mount({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
-  await runtime.root.declare({} as never, ImportDialog as never)
+  await runtime.root.declare({} as never, (browser ? BrowserDialog : ImportDialog) as never)
   runtime.renderRoot()
   return runtime
 }
@@ -167,4 +174,16 @@ describe('workspace.picker Factory', () => {
       await runtime.dispose()
     }
   })
+})
+
+
+it('原生工作区列表可直接在弹窗中渲染，保留原生标题和视图操作栏', async () => {
+  const runtime = await bench(true)
+  try {
+    expect(screen.getByRole('dialog', { name: 'workspace manager' })).toBeDefined()
+    expect(screen.getByText('Alpha')).toBeDefined()
+    expect(document.querySelector('[data-sidebar-workspace-header]')).not.toBeNull()
+    expect(document.querySelector('[data-sidebar-list-area]')).not.toBeNull()
+    expect(screen.queryByRole('menu')).toBeNull()
+  } finally { await runtime.dispose() }
 })

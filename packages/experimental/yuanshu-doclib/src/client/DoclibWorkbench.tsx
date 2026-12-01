@@ -2,7 +2,7 @@
 import { useMemo, useRef, useState } from 'react'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { DoclibDocument, DoclibT } from './model.ts'
+import type { DoclibDocument, DoclibTab, DoclibT } from './model.ts'
 import type { MutationOutcome } from './use-doclib.ts'
 import type { SessionsService, WorkspaceFilesRemote, WorkspacesService } from './workspace-source.ts'
 import { useKnowledgeTab, useWorkspaceBrowser } from './use-doclib.ts'
@@ -25,6 +25,7 @@ import { StorageSettingsDialog } from './components/StorageSettingsDialog.tsx'
 import { WorkspaceTable, type WorkspaceMenuTarget } from './components/WorkspaceTable.tsx'
 import { DoclibDialogs, type DoclibDialog } from './components/DoclibDialogs.tsx'
 import { EntryDetailDialog } from './components/EntryDetailDialog.tsx'
+import { OntologyWorkbench } from './ontology/index.ts'
 import css from './doclib.module.css'
 
 /** 左侧分类栏宽度：默认值、可拖范围与持久化键。 */
@@ -73,7 +74,7 @@ export interface DoclibPanelProps {
  */
 export function DoclibWorkbench(props: DoclibPanelProps) {
   const { t, sessions, remote, fileActions, workspaces, fileDrag } = props
-  const [tab, setTab] = useState<'personal' | 'projects' | 'policies'>('personal')
+  const [tab, setTab] = useState<DoclibTab>('personal')
   const [storageOpen, setStorageOpen] = useState(false)
   const [dialog, setDialog] = useState<DoclibDialog | undefined>(undefined)
   const [menu, setMenu] = useState<ContextMenuState | undefined>(undefined)
@@ -320,11 +321,12 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
         persistRailWidth()
       }} />
     <section className={css.main}>
-      <header className={css.mainHead}>
-        <h1 className={css.mainTitle}>{t(`doclib.tab.${tab}`)}</h1>
-        <p className={css.mainSubtitle} title={subtitle}>{subtitle}</p>
-      </header>
-      {kb === undefined
+      {tab === 'ontology' ? <OntologyWorkbench t={t} /> :
+        <header className={css.mainHead}>
+          <h1 className={css.mainTitle}>{t(`doclib.tab.${tab}`)}</h1>
+          <p className={css.mainSubtitle} title={subtitle}>{subtitle}</p>
+        </header>}
+      {tab !== 'ontology' && (kb === undefined
         ? <WorkspaceTable browser={browser} t={t} fileDrag={fileDrag} dragFile={localDragFile}
           actions={{
             newFolder: () => { setDialog({ kind: 'newFolder' }) },
@@ -401,7 +403,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
               openAt(event, remoteMenuItems(t, handlers))
             }}
             onRetry={kb.retry} />
-        </>}
+        </>)}
       {preview !== undefined && <PreviewDialogMount target={preview} t={t} flash={flash}
         onClose={() => { setPreview(undefined) }} />}
       {kb?.detail !== undefined && <DocumentDetailDialog document={kb.detail}

@@ -647,3 +647,6 @@
     transition: none;
   }
 }
+
+/* 管理弹窗提供确定高度，不使用侧栏视口的滚动尺寸。 */
+.root.embedded:not(.rail) { flex: 1; height: 100%; max-height: none; }

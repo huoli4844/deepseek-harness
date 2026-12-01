@@ -915,8 +915,9 @@ export function WorkspaceBrowser({
   useWorkspaces,
   useStore,
   actions,
-  startSession,
-  open,
+  startSession: hostStartSession,
+  open: hostOpen,
+  onOpen, onStart, embedded,
   requestSessionRename,
   notifyArchivedNotOpenable,
   renameWorkspace, useWorkspaceActionRequest, settleWorkspaceAction,
@@ -937,6 +938,13 @@ export function WorkspaceBrowser({
   renderSlot, renderFactorySlot, useContextMenuOpener, useContextMenu,
   t,
 }: WorkspaceBrowserProps) {
+  const open = onOpen ?? hostOpen
+  const startSession: WorkspaceBrowserProps['startSession'] = (id, options) => {
+    if (onStart && id !== undefined) onStart(id)
+    else if (options === undefined) hostStartSession(id)
+    else hostStartSession(id, options)
+  }
+
   const home = useHostInfo(info => info.home)
   const shortcuts = useShortcuts(rows => rows)
   const searchShortcut = shortcuts.find(row => row.id === 'session.search')
@@ -1112,7 +1120,7 @@ export function WorkspaceBrowser({
   const searchInput = useRef<HTMLInputElement | null>(null)
   // The list area is this section's own vertical scroller; the sidebar hands wheel
   // scrolling over its viewport to it once the navigation has moved away.
-  const { bindScrollerRef } = useSectionScroller()
+  const bindScrollerRef = useSectionScroller?.().bindScrollerRef
   const focusSearch = useCallback(() => {
     searchInput.current?.focus({ preventScroll: true })
   }, [])
@@ -1226,7 +1234,7 @@ export function WorkspaceBrowser({
     })
   }
   return (
-    <div className={clsx(css.root, !wide && css.rail)}>
+    <div className={clsx(css.root, !wide && css.rail, embedded && css.embedded)}>
       <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
         {wide && (
           <span className={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}>

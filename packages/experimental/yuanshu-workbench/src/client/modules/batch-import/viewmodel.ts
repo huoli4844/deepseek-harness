@@ -41,7 +41,7 @@ export function importFailureReasons(rows: ImportView['rows']) {
 /** 错误码本地化，屏蔽原始接口诊断。 */
 export function importErrorKey(error: unknown): keyof typeof batchImportZh {
   const key = error instanceof ImportError ? error.key : ''
-  const keys = ['access', 'changed', 'large', 'format', 'formula', 'validation', 'locked', 'cache', 'busy', 'empty', 'mapping'] as const
+  const keys = ['access', 'changed', 'large', 'format', 'formula', 'validation', 'locked', 'cache', 'busy', 'empty', 'mapping', 'group'] as const
   const matched = keys.find(item => item === key)
   return matched ? `batch.error.${matched}` : 'batch.error.generic'
 }

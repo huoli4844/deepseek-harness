@@ -11,6 +11,10 @@ export interface CeoFinanceSnapshot {
   readonly grossMargin?: number
   readonly paidTotal?: number
   readonly grossMarginRate?: number
+  readonly committedTotal?: number
+  readonly forecastTotal?: number
+  readonly invoicedTotal?: number
+  readonly laborHours?: number
 }
 
 interface ProjectRow { readonly code: string; readonly status?: string }
@@ -88,6 +92,10 @@ export async function loadCeoFinance(api: string, headers: Readonly<Record<strin
     const actualCost = sum(finance, 'actual_cost')
     const paidTotal = sum(finance, 'paid_total')
     const grossMargin = sum(finance, 'gross_margin')
+    const committedTotal = sum(finance, 'committed_total')
+    const forecastTotal = sum(finance, 'forecast_total')
+    const invoicedTotal = sum(finance, 'invoiced_total')
+    const laborHours = sum(finance, 'labor_hours')
     return {
       projectCount: list.length,
       ...(list.every(project => project.status !== undefined) ? {
@@ -99,6 +107,10 @@ export async function loadCeoFinance(api: string, headers: Readonly<Record<strin
       ...(actualCost === undefined ? {} : { actualCost }),
       ...(grossMargin === undefined ? {} : { grossMargin }),
       ...(paidTotal === undefined ? {} : { paidTotal }),
+      ...(committedTotal === undefined ? {} : { committedTotal }),
+      ...(forecastTotal === undefined ? {} : { forecastTotal }),
+      ...(invoicedTotal === undefined ? {} : { invoicedTotal }),
+      ...(laborHours === undefined ? {} : { laborHours }),
       ...(grossMargin === undefined || contractAmount === undefined || contractAmount <= 0
         ? {} : { grossMarginRate: grossMargin / contractAmount * 100 }),
     }

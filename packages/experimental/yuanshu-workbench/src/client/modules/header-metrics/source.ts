@@ -18,6 +18,8 @@ function financeSnapshot(value: unknown): CeoFinanceSnapshot | undefined {
   const paidTotal = amount('paidTotal'), grossMargin = amount('grossMargin')
   const grossMarginRate = amount('grossMarginRate')
   const budgetTotal = amount('budgetTotal')
+  const committedTotal = amount('committedTotal'), forecastTotal = amount('forecastTotal')
+  const invoicedTotal = amount('invoicedTotal'), laborHours = amount('laborHours')
   const activeProjects = amount('activeProjects'), completedProjects = amount('completedProjects')
   return { projectCount: data.projectCount,
     ...(activeProjects === undefined || !Number.isSafeInteger(activeProjects) ? {} : { activeProjects }),
@@ -27,7 +29,11 @@ function financeSnapshot(value: unknown): CeoFinanceSnapshot | undefined {
     ...(actualCost === undefined ? {} : { actualCost }),
     ...(grossMargin === undefined ? {} : { grossMargin }),
     ...(paidTotal === undefined ? {} : { paidTotal }),
-    ...(grossMarginRate === undefined ? {} : { grossMarginRate }) }
+    ...(grossMarginRate === undefined ? {} : { grossMarginRate }),
+    ...(committedTotal === undefined ? {} : { committedTotal }),
+    ...(forecastTotal === undefined ? {} : { forecastTotal }),
+    ...(invoicedTotal === undefined ? {} : { invoicedTotal }),
+    ...(laborHours === undefined ? {} : { laborHours }) }
 }
 
 /** 读取当前员工可访问的岗位简报指标。 */

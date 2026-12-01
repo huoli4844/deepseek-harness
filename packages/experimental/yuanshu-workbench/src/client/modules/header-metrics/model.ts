@@ -32,6 +32,10 @@ export interface CeoFinanceSnapshot {
   readonly grossMargin?: number
   readonly paidTotal?: number
   readonly grossMarginRate?: number
+  readonly committedTotal?: number
+  readonly forecastTotal?: number
+  readonly invoicedTotal?: number
+  readonly laborHours?: number
 }
 
 /** 顶栏读取结果；岗位简报和项目财务分别允许降级。 */

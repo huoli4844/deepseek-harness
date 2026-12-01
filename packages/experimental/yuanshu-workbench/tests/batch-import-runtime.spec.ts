@@ -3,6 +3,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
+import * as XLSX from 'xlsx'
 import { Session, SessionId } from '@deepseek-ai/dsh-session'
 import { BusinessForms } from '../src/plugins/yuanshu-business-forms/index.ts'
 import { WorkRecords } from '../src/plugins/yuanshu-work-records/index.ts'
@@ -17,12 +18,18 @@ afterEach(async () => { vi.unstubAllGlobals(); for (const root of roots.splice(0
 async function setup() {
   const root = await mkdtemp(join(tmpdir(), 'batch-runtime-')); roots.push(root)
   const path = '/api/v1/apps/shaoshi/test-imports', permission = 'test.import.create'
+  const create = (operationId: string, title: string) => ({ post: { operationId, summary: `新增${title}`,
+    'x-yuanshu-workbench-create': { version: 1, title, aliases: [title], permission, receipt_field: 'id' },
+    requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['code', 'name'], properties: {
+      code: { type: 'string', title: '编码' }, name: { type: 'string', title: '名称' },
+    } } } } },
+  } })
   const document = { paths: { [path]: { post: { operationId: 'createTestImport', summary: '新增导入测试',
     'x-yuanshu-workbench-create': { version: 1, title: '导入测试', aliases: ['导入测试'], permission, receipt_field: 'id' },
     requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['code', 'name'], properties: {
       code: { type: 'string', title: '编码' }, name: { type: 'string', title: '名称' },
     } } } } },
-  } } } }
+  } }, '/api/v1/apps/shaoshi/test-imports-next': create('createNextImport', '后续导入') } }
   let fail = true, lost = false, rejectedPermission = false
   let onWrite: (() => void) | undefined
   const fetcher = vi.fn<typeof fetch>(async (url, init) => {
@@ -108,4 +115,97 @@ it('不能重选已有成功记录的源文件，暂存恢复不丢失败编辑�
   expect(await f.runtime.pending(f.lease)).toBeNull()
   const next = new BatchImports(f.forms, f.lookup, 'https://cloud.test', f.access, f.storage)
   expect((await next.resume(f.lease, f.id)).rows[0]?.overrides.name).toBe('保留的修改')
+})
+
+it('上传合并单元格工作表时只给原有明细行补共享字段，不制造空白记录', async () => {
+  const f = await setup(), book = XLSX.utils.book_new()
+  const sheet = XLSX.utils.aoa_to_sheet([['编码', '名称'], ['A', '第一笔'], ['', '第二笔'], ['', '']])
+  sheet['!merges'] = [{ s: { r: 1, c: 0 }, e: { r: 3, c: 0 } }]
+  XLSX.utils.book_append_sheet(book, sheet, '明细')
+  const bytes: unknown = XLSX.write(book, { type: 'buffer', bookType: 'xls' })
+  if (!(bytes instanceof Uint8Array)) throw new Error('Invalid workbook')
+  const view = await f.runtime.file(f.lease, f.id, bytes, '明细.xls')
+  expect(view.rows.map(row => [row.sourceRow, row.cells[0], row.cells[1]])).toEqual([
+    [2, 'A', '第一笔'], [3, 'A', '第二笔'],
+  ])
+  expect(f.writes()).toHaveLength(0)
+})
+
+it('多个业务目标共享源文件，手动调整顺序后逐 Tab 确认，前置步骤未完成时不写入', async () => {
+  const f = await setup()
+  const opened = await f.runtime.openTargets(f.lease, ['导入测试', '后续导入'])
+  if (!('id' in opened)) throw new Error('Missing workflow')
+  const id = opened.id
+  let view = await f.runtime.file(f.lease, id, new TextEncoder().encode('编码,名称\nA,第一笔'), '多目标.csv')
+  expect(view.steps?.map(step => step.title)).toEqual(['导入测试', '后续导入'])
+  view = await f.runtime.update(f.lease, id, { action: 'step', index: 1, revision: view.revision })
+  await expect(executeImport(f.runtime, f.lease, id, view.revision, async () => {})).rejects.toThrow('prerequisite')
+  expect(f.writes()).toHaveLength(0)
+  view = await f.runtime.update(f.lease, id, { action: 'move', index: 1, direction: 'up', revision: view.revision })
+  expect(view.steps?.map(step => step.title)).toEqual(['后续导入', '导入测试'])
+  expect(view.activeStep).toBe(0)
+  await executeImport(f.runtime, f.lease, id, view.revision, async () => {})
+  await expect(f.runtime.update(f.lease, id, { action: 'move', index: 0, direction: 'down',
+    revision: (await f.runtime.get(f.lease, id)).view.revision })).rejects.toThrow('locked')
+  view = await f.runtime.update(f.lease, id, { action: 'step', index: 1,
+    revision: (await f.runtime.get(f.lease, id)).view.revision })
+  await executeImport(f.runtime, f.lease, id, view.revision, async () => {})
+  expect(f.writes()).toHaveLength(2)
+  expect(f.runtime.view(await f.runtime.get(f.lease, id)).steps?.map(step => step.success)).toEqual([1, 1])
+})
+
+it('上传混合表格后先给出只读拆解候选，由本人选择后生成独立步骤', async () => {
+  const f = await setup()
+  const uploaded = await f.runtime.file(f.lease, f.id, new TextEncoder().encode('编码,名称,后续导入\nA,甲,乙'), '混合.csv')
+  expect(uploaded.plan?.map(candidate => candidate.title)).toEqual(['导入测试', '后续导入'])
+  expect(uploaded.plan?.[0]).toMatchObject({ sheet: 'Sheet1', header: 1, matched: ['编码', '名称'], missing: [] })
+  expect(f.writes()).toHaveLength(0)
+  const planned = await f.runtime.update(f.lease, f.id, { action: 'plan', indices: [0, 1], revision: uploaded.revision })
+  expect(planned.steps?.map(step => step.title)).toEqual(['导入测试', '后续导入'])
+  expect(f.writes()).toHaveLength(0)
+  await expect(f.runtime.update(f.lease, f.id, { action: 'plan', indices: [0, 0], revision: planned.revision }))
+    .rejects.toThrow('invalid')
+})
+
+it('不指定业务对象时可先分析文件，确认拆解前不能提交任何行', async () => {
+  const f = await setup()
+  const opened = await f.runtime.openTargets(f.lease, [])
+  if (!('id' in opened)) throw new Error('Missing analysis draft')
+  const uploaded = await f.runtime.file(f.lease, opened.id,
+    new TextEncoder().encode('编码,名称,导入测试,后续导入\nA,甲,是,是'), '混合.csv')
+  expect(uploaded.plan?.map(candidate => candidate.title)).toEqual(['导入测试', '后续导入'])
+  await expect(executeImport(f.runtime, f.lease, opened.id, uploaded.revision, async () => {}))
+    .rejects.toThrow('prerequisite')
+  expect(f.writes()).toHaveLength(0)
+  const planned = await f.runtime.update(f.lease, opened.id,
+    { action: 'plan', indices: [0, 1], revision: uploaded.revision })
+  expect(planned.steps?.map(step => step.title)).toEqual(['导入测试', '后续导入'])
+  expect(f.writes()).toHaveLength(0)
+})
+
+it('只有一个通用字段匹配时不建议创建业务对象', async () => {
+  const f = await setup()
+  const opened = await f.runtime.openTargets(f.lease, [])
+  if (!('id' in opened)) throw new Error('Missing analysis draft')
+  const view = await f.runtime.file(f.lease, opened.id,
+    new TextEncoder().encode('编码,导入测试付款金额\nA,100'), '混合.csv')
+  expect(view.plan).toEqual([])
+  expect(f.writes()).toHaveLength(0)
+})
+
+it('每步只发送纳入的行，分组选择不会写后台且可手工恢复排除行', async () => {
+  const f = await setup()
+  await f.runtime.file(f.lease, f.id, new TextEncoder().encode('编码,名称\nA,第一笔\nA,第二笔\nB,第三笔'), '分组.csv')
+  let view = f.runtime.view(await f.runtime.get(f.lease, f.id))
+  view = await f.runtime.update(f.lease, f.id, { action: 'group', column: 0, revision: view.revision })
+  expect(view.selected).toBe(2)
+  expect(view.rows.find(row => row.sourceRow === 3)?.included).toBe(false)
+  expect(f.writes()).toHaveLength(0)
+  view = await f.runtime.update(f.lease, f.id, { action: 'include', row_id: '0:3', included: true, revision: view.revision })
+  expect(view.selected).toBe(3)
+  view = await f.runtime.update(f.lease, f.id, { action: 'include', row_id: '0:3', included: false, revision: view.revision })
+  f.allow()
+  await executeImport(f.runtime, f.lease, f.id, view.revision, async () => {})
+  expect(f.writes()).toHaveLength(2)
+  expect(f.runtime.view(await f.runtime.get(f.lease, f.id)).counts.success).toBe(2)
 })

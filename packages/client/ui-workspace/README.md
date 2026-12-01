@@ -308,3 +308,5 @@ These limits cover search, navigation, archival, fork placement, and folder sele
 None.
 
 </details>
+
+The sidebar and embedded workspace management dialogs share the workspace.browser component factory. This package owns the list and its actions; consumers may supply session opening and creation callbacks.

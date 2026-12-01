@@ -6,6 +6,7 @@ import { ImportError, importProblems, importSurface } from '../../business-forms
 import { field } from '../../business-forms/model.ts'
 import { executeImport } from './execute.ts'
 import type { ImportJob } from './storage.ts'
+import { isAnalysisAction } from './analysis-action.ts'
 
 const base = '/yuanshu-workbench/batch-import'
 function send(res: ServerResponse, status: number, data: unknown) {
@@ -59,16 +60,23 @@ async function route(ctx: Context, runtime: BatchImports, req: IncomingMessage, 
   if (action === '/file') {
     const name = url.searchParams.get('name')
     if (!name || name.length > 160) throw new ImportError(400, 'format')
-    send(res, 200, await runtime.file(lease, id, await body(req, 8 * 1024 * 1024), name)); return
+    const cached = url.searchParams.get('cached')
+    if (cached !== null && cached !== '1') throw new ImportError(400, 'invalid')
+    send(res, 200, await runtime.file(lease, id, await body(req, 8 * 1024 * 1024), name, cached === '1')); return
   }
   let raw: unknown
   try { raw = JSON.parse((await body(req, 512 * 1024)).toString('utf8')) }
   catch { throw new ImportError(400, 'invalid') }
   if (action === '/update') { send(res, 200, await runtime.update(lease, id, raw)); return }
   if (runtime.busy.has(id)) throw new ImportError(409, 'busy')
+  if (isAnalysisAction(job.action)) throw new ImportError(409, 'prerequisite')
   if (field(raw, 'revision') !== job.view.revision) throw new ImportError(409, 'changed')
+  if (job.steps?.slice(0, job.activeStep ?? 0).some(step => !step.view.rows.some(row => row.included !== false)
+    || step.view.rows.some(row => row.included !== false && row.state !== 'success'))) throw new ImportError(409, 'prerequisite')
   if (importProblems(job.view, job.view.rows).size) throw new ImportError(422, 'validation')
-  if (!job.view.rows.some(row => row.state === 'pending' || row.state === 'failed')) throw new ImportError(409, 'empty')
+  if (!job.view.rows.some(row => row.included !== false && (row.state === 'pending' || row.state === 'failed'))) {
+    throw new ImportError(409, 'empty')
+  }
   // 执行函数先占用任务锁，立即响应后由现有会话轮询刷新结果，避免浏览器超时误报整批失败。
   const execution = executeImport(runtime, lease, id, field(raw, 'revision'), onFailure)
   void execution.catch(async (error: unknown) => {

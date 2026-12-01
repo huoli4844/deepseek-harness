@@ -2,10 +2,10 @@
 import * as XLSX from 'xlsx'
 import { field } from '../../business-forms/model.ts'
 import { unzipSync } from 'fflate'
-import { ImportError, type ImportSheet } from '../../business-forms/batch-import.ts'
+import { ImportError, type ImportMerge, type ImportSheet } from '../../business-forms/batch-import.ts'
 
 /** 解析 XLSX/XLS/UTF-8 CSV，不执行公式、宏或外部链接；限定大小和行列。 */
-export function parseImportFile(bytes: Uint8Array, name: string): readonly ImportSheet[] {
+export function parseImportFile(bytes: Uint8Array, name: string, allowCachedFormulas = false): readonly ImportSheet[] {
   if (!bytes.length || bytes.length > 8 * 1024 * 1024) throw new ImportError(413, 'large')
   const extension = name.toLowerCase().split('.').at(-1)
   if (!['xlsx', 'xls', 'csv'].includes(extension ?? '')) throw new ImportError(422, 'format')
@@ -31,10 +31,36 @@ export function parseImportFile(bytes: Uint8Array, name: string): readonly Impor
     const rawRange: unknown = sheet['!fullref'] ?? sheet['!ref']
     const range = XLSX.utils.decode_range(typeof rawRange === 'string' ? rawRange : 'A1')
     if (range.e.r >= 2001 || range.e.c >= 100) throw new ImportError(413, 'large')
+    const formulaCells: string[] = []
     for (const [key, cell] of Object.entries(sheet)) {
       if (key.startsWith('!')) continue
-      if (cell && typeof cell === 'object' && 'f' in cell) throw new ImportError(422, 'formula')
+      if (cell && typeof cell === 'object' && 'f' in cell) {
+        const expression = field(cell, 'f'), cached = field(cell, 'v')
+        if (!allowCachedFormulas || typeof expression !== 'string' || /\[[^\]]+\]/u.test(expression)
+          || cached === undefined || cached === null || !['string', 'number', 'boolean'].includes(typeof cached)) {
+          throw new ImportError(422, 'formula')
+        }
+        formulaCells.push(key)
+      }
       if (cell && typeof cell === 'object' && 'l' in cell) throw new ImportError(422, 'formula')
+    }
+    const merges: ImportMerge[] = []
+    const occupied = new Set<number>()
+    for (const merge of sheet['!merges'] ?? []) {
+      if (merge.s.r < 0 || merge.s.c < 0 || merge.e.r > range.e.r || merge.e.c > range.e.c
+        || merge.s.r > merge.e.r || merge.s.c > merge.e.c) throw new ImportError(422, 'format')
+      for (let row = merge.s.r; row <= merge.e.r; row++) {
+        for (let column = merge.s.c; column <= merge.e.c; column++) {
+          const index = row * (range.e.c + 1) + column
+          if (occupied.has(index)) throw new ImportError(422, 'format')
+          occupied.add(index)
+          const covered = field(sheet[XLSX.utils.encode_cell({ r: row, c: column })], 'v')
+          if ((row !== merge.s.r || column !== merge.s.c) && covered !== undefined && covered !== null && covered !== '') {
+            throw new ImportError(422, 'format')
+          }
+        }
+      }
+      merges.push({ firstRow: merge.s.r, lastRow: merge.e.r, firstColumn: merge.s.c, lastColumn: merge.e.c })
     }
     const rows: string[][] = []
     for (let row = 0; row <= range.e.r; row++) {
@@ -51,7 +77,7 @@ export function parseImportFile(bytes: Uint8Array, name: string): readonly Impor
       }
       rows.push(values)
     }
-    return { name, rows }
+    return { name, rows, merges, formulaCells }
   })
   if (!sheets.some(sheet => sheet.rows.length > 1)) throw new ImportError(422, 'empty')
   return sheets

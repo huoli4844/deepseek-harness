@@ -48,6 +48,7 @@ import { platformHomeCardsEn, platformHomeCardsZh } from '../../modules/platform
 import { projectDetailEn, projectDetailZh } from '../../modules/platform-home/project-detail-locales.ts'
 import { aiAssistantEn, aiAssistantZh } from '../../modules/ai-assistant/ai-assistant-locales.ts'
 import { headerMetricsEn, headerMetricsZh } from '../../modules/header-metrics/header-metrics-locales.ts'
+import { businessAnalysisEn, businessAnalysisZh } from '../../modules/business-analysis/business-analysis-locales.ts'
 import { feedbackEn, feedbackZh } from '../../modules/feedback/feedback-locales.ts'
 
 /** English workbench labels and shared chart vocabulary. */
@@ -57,6 +58,7 @@ export const en = {
   ...projectDocumentEn,
   ...feedbackEn,
   ...headerMetricsEn,
+  ...businessAnalysisEn,
   ...todosEn,
   ...personalPagesEn,
   ...platformHomeCardsEn,
@@ -109,6 +111,7 @@ export const zh: Record<keyof typeof en, string> = {
   ...projectDocumentZh,
   ...feedbackZh,
   ...headerMetricsZh,
+  ...businessAnalysisZh,
   ...todosZh,
   ...personalPagesZh,
   ...platformHomeCardsZh,

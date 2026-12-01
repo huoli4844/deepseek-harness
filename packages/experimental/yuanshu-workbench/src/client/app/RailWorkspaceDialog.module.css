@@ -1,0 +1,4 @@
+/* 原生工作区管理弹窗：独立尺寸承载共享列表，列表操作与侧栏保持一致。 */
+.dialog { width: min(640px, calc(100vw - 32px)); }
+.body { display: flex; height: min(60vh, 600px); min-height: 0; container-type: size; }
+.body[aria-busy="true"] { opacity: 0.65; }

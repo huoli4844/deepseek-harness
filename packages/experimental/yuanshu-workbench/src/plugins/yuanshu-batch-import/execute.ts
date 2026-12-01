@@ -5,6 +5,7 @@ import { ReportRequestError } from '../yuanshu-work-records/index.ts'
 import { ImportError, importContent, importProblems, type ImportRow } from '../../business-forms/batch-import.ts'
 import type { BatchImports } from './runtime.ts'
 import type { ImportJob } from './storage.ts'
+import { isAnalysisAction } from './analysis-action.ts'
 
 /** 错误写入账号隔离缓存后由界面展示，回执不确定的行禁止自动重试。 */
 export async function executeImport(runtime: BatchImports, lease: FormLease, id: string, revision: unknown,
@@ -14,16 +15,21 @@ export async function executeImport(runtime: BatchImports, lease: FormLease, id:
   runtime.cancelled.delete(id)
   try {
     let job = await runtime.get(lease, id)
+    if (isAnalysisAction(job.action)) throw new ImportError(409, 'prerequisite')
     if (revision !== job.view.revision) throw new ImportError(409, 'changed')
+    if (job.steps?.slice(0, job.activeStep ?? 0).some(step => !step.view.rows.some(row => row.included !== false)
+      || step.view.rows.some(row => row.included !== false && row.state !== 'success'))) throw new ImportError(409, 'prerequisite')
     await runtime.authorize(lease, job.action)
     const problems = importProblems(job.view, job.view.rows)
     if (problems.size) throw new ImportError(422, 'validation')
-    if (!job.view.rows.some(row => row.state === 'pending' || row.state === 'failed')) throw new ImportError(409, 'empty')
+    if (!job.view.rows.some(row => row.included !== false && (row.state === 'pending' || row.state === 'failed'))) {
+      throw new ImportError(409, 'empty')
+    }
     const { error: _error, ...cleanView } = job.view
     job = await runtime.persist(lease, { ...job, view: { ...cleanView, lastSuccess: 0, revision: job.view.revision + 1 } })
     for (const original of job.view.rows) {
       if (runtime.cancelled.has(id) || runtime.lifetime.signal.aborted) break
-      if (original.state !== 'pending' && original.state !== 'failed') continue
+      if (original.included === false || original.state !== 'pending' && original.state !== 'failed') continue
       // 每行发送前再验权；租约失效等前置失败不会将未发送行错误标记为不确定。
       try { await runtime.authorize(lease, job.action) }
       catch {

@@ -1,5 +1,5 @@
 ---
-description: "元枢工作台业务技能总览：工作报告、新建业务表单、查询业务能力、创建自定义页面与人力投入分析技能的加载与调用。"
+description: "元枢工作台业务技能总览：工作报告、新建业务表单、查询业务能力、创建自定义页面、人力投入分析与整体运营情况简报技能的加载与调用。"
 kind: "package-reference"
 ---
 
@@ -13,5 +13,6 @@ kind: "package-reference"
 
 - 命令 `/yuanshu-custom-page-create` 加载创建自定义页面技能，指引员工预览、确认名称并发布到「我的个人页」。[创建自定义页面](yuanshu-custom-page-create/SKILL.md)
 - 命令 `/yuanshu-hr-analysis` 加载人力投入分析技能，也可以说「生成上月人力投入分析」。按已授权范围复核数据和归属，待工作台提供正式分析与导出能力后取得唯一的固定模板 Excel。[人力投入分析](yuanshu-hr-analysis/SKILL.md)
+- 命令 `/yuanshu-ops-report` 加载整体运营情况简报技能，也可以说「生成公司整体运营情况」。逐模块核对权限，汇总项目、财务、任务、人员与现金流，经确认后交付固定八表 Excel 简报。[整体运营情况简报](yuanshu-ops-report/SKILL.md)
 
 新增技能时遵循[开发规则](AGENTS.md)，并更新[技能包总览](技能包总览.md)。

@@ -19,7 +19,10 @@ import { loadRolePermissionCatalog } from './permission-catalog.ts'
 import { loadProjectCards, loadProjectTotal, summarizeProjectMetrics } from './project-cards.ts'
 import { loadAllBriefingMetrics } from './header-metrics.ts'
 import { loadCeoFinance } from './ceo-finance.ts'
+import { loadOperatingHistory } from './operating-history.ts'
+import { loadOperatingOverview } from './operating-overview.ts'
 import { parseCreatePermissionMode, readCreatePermissionMode, writeCreatePermissionMode } from './create-permission-mode.ts'
+import type { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { registerIntegrationStatus } from './integration-status.ts'
 import { proxyIdentityRequest } from './identity-proxy.ts'
 import { proxyContractList } from './contract-proxy.ts'
@@ -360,6 +363,7 @@ function isolateYuanShuTools(ctx: Context): void {
  * @param config - Employee MCP endpoint and registered OAuth client ID.
  */
 export function apply(ctx: Context, config: Config): void {
+  let catalog: ReturnType<typeof createSwaggerLookup> | undefined
   let checkCapabilities: ((req: IncomingMessage, res: ServerResponse) => void) | undefined
   const access = config.mcp === false ? undefined : new EmployeeAccessStore(config.mcp.apiUrl.replace(/\/+$/u, ''))
   if (config.mcp !== false) applyDailyReport(ctx, config.data.apiUrl,
@@ -370,7 +374,7 @@ export function apply(ctx: Context, config: Config): void {
       delete: fileURLToPath(new URL('../skills/yuanshu-business-record-delete/SKILL.md', import.meta.url)),
       capabilities: fileURLToPath(new URL('../skills/yuanshu-business-capabilities/SKILL.md', import.meta.url)),
     },
-    (req, res) => { checkCapabilities?.(req, res) }, access)
+    (req, res) => { checkCapabilities?.(req, res) }, access, (lookup) => { catalog = lookup })
   // 本地待办：对话工具写入本机清单，「我的任务」页读取并做桌面提醒。
   ctx.inject(['webServer'], (scope) => {
     registerTodoRoutes(scope, new TodoStore())
@@ -402,9 +406,10 @@ export function apply(ctx: Context, config: Config): void {
       description: '只读 Excel/CSV 源文件，匹配业务字段，通过 A2UI 批量复核并修正失败行后重试。',
       path: fileURLToPath(new URL('../skills/yuanshu-batch-import/SKILL.md', import.meta.url)),
       rank: 590,
-      guidance: '宿主绑定：用户要批量导入时用 business_open_batch_import，target 使用后台已声明的业务名称或别名。'
+      guidance: '宿主绑定：用户要导入混合表格且目标不明确时，先用 business_open_batch_import 打开无目标只读分析草稿；明确目标时 target 使用后台已声明的业务名称或别名。'
         + '该工具只打开 A2UI 文件选择和字段映射，不能写业务数据；文件由本人选择，所有业务行一次人工确认后由宿主逐行执行。'
         + '用户选好文件后可用 business_batch_import_inspect 读取有界副本样例，遵循 next_offset，使用 business_batch_import_suggest_mapping 提出映射，随后仍由本人在 A2UI 核对并确认。'
+        + '混合表格上传后先调用 business_batch_import_analyze 查看拆解候选；结合已授权 MCP 与后台只读能力核对业务含义和关联记录。候选不等于已可导入，缺前置资料时给出补建与验证顺序。'
         + '用 business_batch_import_status 查询真实统计，resume=true 恢复本人缓存任务；禁止用单条表单或其他写入工具代替批量确认。'
         + '源文件始终只读，任何映射、失败行编辑、移除成功行都只作用于独立副本。'
         + '不支持的复杂字段、路径参数或缺少正式契约时解释缺项，不伪造能力。',
@@ -419,6 +424,17 @@ export function apply(ctx: Context, config: Config): void {
       guidance: '员工请求人力投入分析时，先确认月份、组织与人员范围，再核对当前身份在读取、分析和导出各动作上的权限。'
         + '逐项核对数据覆盖、分类复核、确定性计算、对账和固定模板导出能力；缺少任一正式能力时说明停在哪一步，不用普通只读查询拼出正式分析或 Excel。'
         + '只有工作台计算与复核完成、导出成功后才能交付唯一的 Excel 文件；不创建 A2UI 报告界面或预览文件。结果未知时先核对任务状态。',
+    })
+  })
+  ctx.inject(['skills'], (scope) => {
+    registerBusinessSkill(scope, {
+      name: 'yuanshu-ops-report',
+      description: '按公司运营视角核对项目、财务、任务风险、人员组织与现金流数据，生成固定模板 Excel 简报。',
+      path: fileURLToPath(new URL('../skills/yuanshu-ops-report/SKILL.md', import.meta.url)),
+      rank: 565,
+      guidance: '员工要求整体运营情况或经营简报时，逐模块核对当前租户、授权范围和数据来源状态。'
+        + '项目组合数据不能冒充公司营业收入、利润或现金流水；来源缺失或权限不足时标明缺口。'
+        + '只有工作台具备正式模板生成、复核和导出能力时才交付 Excel，不把普通查询结果称为正式简报。',
     })
   })
   const mcp = config.mcp
@@ -462,7 +478,14 @@ export function apply(ctx: Context, config: Config): void {
   ctx.inject(['webServer', 'mcpManager'], (scope) => {
     checkCapabilities = registerMcpCapabilities(scope, name, mcp.apiUrl.replace(/\/+$/u, ''))
     scope.effect(() => () => { checkCapabilities = undefined }, 'yuanshu: clear capability callback')
-    registerIntegrationStatus(scope, { api: mcp.apiUrl.replace(/\/+$/u, ''), server: name })
+    registerIntegrationStatus(scope, { api: mcp.apiUrl.replace(/\/+$/u, ''), server: name,
+      refreshCatalog: async () => {
+        const current = catalog
+        if (!current || await current.refresh() === undefined) throw new Error('Swagger catalog refresh failed')
+        const operations = await current.operations()
+        if (!operations) throw new Error('Swagger catalog unavailable')
+        return { paths: new Set(operations.map(item => item.path)).size, operations: operations.length }
+      } })
     scope.on('webserver/index-inject', (table) => {
       table.push({ kind: 'global', name: '__DSH_YUANSHU_HOME__', value: true })
     })
@@ -821,6 +844,28 @@ export function apply(ctx: Context, config: Config): void {
         res.end(result === undefined ? undefined : JSON.stringify(financeSection ? { finance: result } : { kpis: result }))
       },
     }), 'yuanshu: header metrics')
+
+    // 公司经营分析：按员工与租户权限读取各模块，只投影汇总数量。
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact', path: '/yuanshu-workbench/business-analysis', auth: 'required',
+      async handler(req, res) {
+        if (req.method !== 'GET') { res.writeHead(405); res.end(); return }
+        const authorization = req.headers.authorization
+        if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) {
+          res.writeHead(401); res.end(); return
+        }
+        const controller = new AbortController()
+        res.once('close', () => { controller.abort() })
+        const tenant = req.headers['x-active-tenant']
+        const headers = { authorization,
+          ...(typeof tenant === 'string' && tenant !== '' ? { 'X-Active-Tenant': tenant } : {}) }
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(mcp.requestTimeoutMs)])
+        const history = new URL(req.url ?? '/', 'http://localhost').searchParams.get('section') === 'history'
+        const result = await (history ? loadOperatingHistory : loadOperatingOverview)(mcp.apiUrl.replace(/\/+$/u, ''), headers, signal)
+        res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json' })
+        res.end(JSON.stringify(result))
+      },
+    }), 'yuanshu: business analysis')
 
     // 身份 / 个人资料 / 工时：只读代理，供左下角用户卡片与经营总览使用。
     scope.effect(() => scope.webServer.register({

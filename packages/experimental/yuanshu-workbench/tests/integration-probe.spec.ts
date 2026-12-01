@@ -21,7 +21,8 @@ it('主动探测每次刷新知识库目录，并请求后台接口服务', asyn
       routes.set(route.path, route.handler)
     } },
   }
-  registerIntegrationStatus(scope as never, { api: 'https://backend.test', server: 'employee' })
+  const refreshSwagger = vi.fn(async () => ({ operations: 7, paths: 4 }))
+  registerIntegrationStatus(scope as never, { api: 'https://backend.test', server: 'employee', refreshCatalog: refreshSwagger })
   const probe = routes.get('/yuanshu-workbench/integration-status/probe')
   if (!probe) throw new Error('missing probe route')
   const invoke = async () => {
@@ -41,4 +42,16 @@ it('主动探测每次刷新知识库目录，并请求后台接口服务', asyn
   expect(second.status).toBe(200)
   expect(refreshCatalog).toHaveBeenCalledTimes(2)
   expect(fetchMock).toHaveBeenCalledTimes(2)
+  const sync = routes.get('/yuanshu-workbench/integration-status/sync')
+  if (!sync) throw new Error('missing sync route')
+  for (const target of ['api', 'knowledge']) {
+    let result = ''
+    await sync({ method: 'POST', headers: { 'sec-fetch-site': 'same-origin' },
+      async *iterator() { yield JSON.stringify({ target }) } }, {
+      writeHead: vi.fn(), end: (body: string) => { result = body },
+    })
+    expect(JSON.parse(result)).toMatchObject({ api: { operations: 7, paths: 4 } })
+  }
+  expect(refreshSwagger).toHaveBeenCalledOnce()
+  expect(refreshCatalog).toHaveBeenCalledTimes(3)
 })

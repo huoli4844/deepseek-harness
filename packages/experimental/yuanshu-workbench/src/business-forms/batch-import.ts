@@ -4,10 +4,19 @@ import type { DynamicField } from './dynamic-record.ts'
 import { dynamicPayload, dynamicPrefill } from './dynamic-record.ts'
 import { field } from './model.ts'
 
-/** 来源列以位置区分重名列，不将单元格文本当作指令。 */
+/** 合并范围使用零起始的工作表行列位置。 */
+export interface ImportMerge {
+  readonly firstRow: number
+  readonly lastRow: number
+  readonly firstColumn: number
+  readonly lastColumn: number
+}
+/** 来源工作表保留原始单元格与合并范围，以位置区分重名列。 */
 export interface ImportSheet {
   readonly name: string
   readonly rows: readonly (readonly string[])[]
+  readonly merges?: readonly ImportMerge[]
+  readonly formulaCells?: readonly string[]
 }
 /** 逐行状态；sending 在重启时必须转为 uncertain。 */
 export type ImportRowState = 'pending' | 'success' | 'failed' | 'uncertain' | 'sending'
@@ -18,8 +27,28 @@ export interface ImportRow {
   readonly cells: readonly string[]
   readonly overrides: Readonly<Record<string, string>>
   readonly state: ImportRowState
+  readonly included?: boolean
   readonly receipt?: string
   readonly error?: string
+}
+/** 多步骤导入仅展示授权动作的标题与真实进度，不暴露执行地址。 */
+export interface ImportStepView {
+  readonly title: string
+  readonly total: number
+  readonly selected: number
+  readonly success: number
+  readonly failed: number
+  readonly uncertain: number
+}
+/** 工作台从已授权新增能力与源文件表头生成的只读候选。 */
+export interface ImportPlanCandidate {
+  readonly title: string
+  readonly sheet: string
+  readonly header: number
+  readonly matched: readonly string[]
+  readonly missing: readonly string[]
+  readonly references: readonly string[]
+  readonly current: boolean
 }
 /** 仅向当前账号暴露字段与副本；实际执行地址不传给浏览器。 */
 export interface ImportView {
@@ -36,10 +65,16 @@ export interface ImportView {
   readonly running: boolean
   readonly rows: readonly ImportRow[]
   readonly total: number
+  readonly selected?: number
+  readonly formulaCount?: number
+  readonly groupColumn?: number
   readonly counts: Readonly<Record<ImportRowState, number>>
   readonly lastSuccess: number
   readonly dismissed: boolean
   readonly error?: string
+  readonly steps?: readonly ImportStepView[]
+  readonly activeStep?: number
+  readonly plan?: readonly ImportPlanCandidate[]
 }
 /** 本地校验错误只暴露稳定代码。 */
 export class ImportError extends Error {
@@ -115,13 +150,54 @@ export function importContent(view: Pick<ImportView, 'fields' | 'mapping'>, row:
   const values = Object.fromEntries(view.fields.map(def => [def.key, row.cells[view.mapping[def.key] ?? -1] ?? '']))
   return dynamicPrefill(view.fields, { ...values, ...row.overrides })
 }
+/** 仅在真实合并范围内补齐共享信息；普通空白和源单元格均保持原样。 */
+export function importMergedCells(sheet: ImportSheet, rowIndex: number): readonly string[] {
+  const source = sheet.rows[rowIndex] ?? []
+  const cells = [...source]
+  for (const merge of sheet.merges ?? []) {
+    if (rowIndex < merge.firstRow || rowIndex > merge.lastRow) continue
+    const value = sheet.rows[merge.firstRow]?.[merge.firstColumn] ?? ''
+    if (!value) continue
+    for (let column = merge.firstColumn; column <= merge.lastColumn; column++) {
+      if (!cells[column]) cells[column] = value
+    }
+  }
+  return cells
+}
+/** 本人选择稳定来源列后按其原值分组，保留每组第一条供主记录导入。 */
+export function groupImportRows(rows: readonly ImportRow[], column: number): readonly ImportRow[] {
+  if (!Number.isInteger(column) || column < 0 || rows.some(row => column >= row.cells.length)) {
+    throw new ImportError(422, 'group')
+  }
+  const seen = new Set<string>()
+  return rows.map((row) => {
+    const value = row.cells[column]?.trim() ?? ''
+    if (!value) return { ...row, included: row.included !== false }
+    const included = !seen.has(value)
+    seen.add(value)
+    return { ...row, included }
+  })
+}
 /** 对全部待处理副本预检；重复整行由本人处理，绝不自动覆盖后台记录。 */
-export function importProblems(view: Pick<ImportView, 'fields' | 'mapping'>, rows: readonly ImportRow[]) {
+export function importProblems(view: Pick<ImportView, 'fields' | 'mapping'> & Partial<Pick<ImportView, 'groupColumn'>>,
+  rows: readonly ImportRow[]) {
   const seen = new Map<string, string>()
+  const grouped = new Map<string, string>()
   const problems = new Map<string, readonly string[]>()
   for (const row of rows) {
-    if (row.state === 'uncertain' || row.state === 'sending') continue
+    if (row.included === false || row.state === 'success' || row.state === 'uncertain' || row.state === 'sending') continue
     const { invalid, payload } = dynamicPayload(view.fields, importContent(view, row))
+    if (view.groupColumn !== undefined) {
+      const groupValue = row.cells[view.groupColumn]?.trim()
+      if (!groupValue) invalid.push('group')
+      else {
+        const priorGroup = grouped.get(groupValue)
+        if (priorGroup) {
+          invalid.push('groupDuplicate')
+          problems.set(priorGroup, [...(problems.get(priorGroup) ?? []), 'groupDuplicate'])
+        } else grouped.set(groupValue, row.id)
+      }
+    }
     const keys = Object.keys(payload).sort()
     const fingerprint = JSON.stringify(keys.map(key => [key, payload[key]]))
     if (!keys.length) invalid.push('empty')
@@ -146,7 +222,8 @@ export function parseMapping(fields: readonly DynamicField[], columns: readonly 
 /** A2UI 命名表格组件的受控配置；浏览器只接受相同固定动作。 */
 export function importSurface(view: ImportView) {
   return { surfaceUpdate: { surfaceId: view.id, components: [{ id: 'root', component: {
-    ImportTable: { fields: view.fields, mapping: view.mapping, headerRows: batchTemplate.headerRows,
+    ImportTable: { fields: view.fields, mapping: view.mapping, steps: view.steps, activeStep: view.activeStep,
+      headerRows: batchTemplate.headerRows,
       actions: batchTemplate.actions },
   } }] }, beginRendering: { surfaceId: view.id, root: 'root' } }
 }

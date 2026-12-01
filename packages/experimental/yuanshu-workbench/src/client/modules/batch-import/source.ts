@@ -25,6 +25,7 @@ async function request(session: string, path: string, signal: AbortSignal, paylo
 }
 function isView(value: unknown): value is ImportView {
   const fields = field(value, 'fields'), rows = field(value, 'rows'), columns = field(value, 'columns')
+  const steps = field(value, 'steps'), activeStep = field(value, 'activeStep'), plan = field(value, 'plan')
   return typeof field(value, 'id') === 'string' && typeof field(value, 'title') === 'string'
     && typeof field(value, 'fileName') === 'string' && typeof field(value, 'revision') === 'number'
     && Array.isArray(fields) && fields.length <= 100 && fields.every(def => parseDynamicField(def) !== undefined)
@@ -33,6 +34,20 @@ function isView(value: unknown): value is ImportView {
     && Array.isArray(columns) && columns.every(column => typeof column === 'string')
     && typeof field(value, 'mapping') === 'object' && typeof field(value, 'counts') === 'object'
     && Array.isArray(field(value, 'sheets')) && typeof field(value, 'running') === 'boolean'
+    && (plan === undefined || Array.isArray(plan) && plan.length <= 16 && plan.every((candidate) => {
+      const header = field(candidate, 'header')
+      return typeof field(candidate, 'title') === 'string' && typeof field(candidate, 'sheet') === 'string'
+      && typeof header === 'number' && Number.isInteger(header) && header >= 1
+      && typeof field(candidate, 'current') === 'boolean'
+      && ['matched', 'missing', 'references'].every((key) => {
+        const values = field(candidate, key)
+        return Array.isArray(values) && values.length <= 100 && values.every(item => typeof item === 'string')
+      })
+    }))
+    && (steps === undefined || Array.isArray(steps) && steps.length >= 2 && steps.length <= 8
+      && typeof activeStep === 'number' && Number.isInteger(activeStep) && activeStep >= 0 && activeStep < steps.length
+      && steps.every(step => typeof field(step, 'title') === 'string'
+        && ['total', 'selected', 'success', 'failed', 'uncertain'].every(key => typeof field(step, key) === 'number')))
 }
 /** 验证宿主受控 A2UI 表面，不接受模型自定义提交地址或布局。 */
 export async function pendingImport(session: string, signal: AbortSignal): Promise<ImportView | null> {
@@ -49,9 +64,11 @@ export async function importAction(session: string, id: string, action: 'update'
   return value
 }
 /** 上传原始字节副本；File 对象只读，无文件句柄、原路径或写权限。 */
-export async function uploadImportFile(session: string, id: string, file: File, signal: AbortSignal): Promise<ImportView> {
+export async function uploadImportFile(session: string, id: string, file: File, signal: AbortSignal,
+  allowCachedFormulas = false): Promise<ImportView> {
   if (file.size > 8 * 1024 * 1024) throw new ImportError(413, 'large')
-  const raw = await request(session, `/file?id=${encodeURIComponent(id)}&name=${encodeURIComponent(file.name)}`, signal, undefined, file)
+  const raw = await request(session, `/file?id=${encodeURIComponent(id)}&name=${encodeURIComponent(file.name)}${allowCachedFormulas ? '&cached=1' : ''}`,
+    signal, undefined, file)
   if (!isView(raw)) throw new ImportError(502, 'surface')
   return raw
 }

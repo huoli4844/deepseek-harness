@@ -15,6 +15,9 @@ export interface ImportJob {
   readonly action: DynamicCreate
   readonly sheets: readonly ImportSheet[]
   readonly view: ImportView
+  readonly steps?: readonly { readonly action: DynamicCreate; readonly view: ImportView }[]
+  readonly activeStep?: number
+  readonly planActions?: readonly DynamicCreate[]
 }
 /** 同一实例的独立任务均以原子替换落盘。 */
 export class ImportStorage {
@@ -39,16 +42,29 @@ export class ImportStorage {
     for (const name of names.filter(name => /^[0-9a-f-]{36}\.json$/u.test(name))) {
       const raw: unknown = JSON.parse(await readFile(join(this.directory(owner), name), 'utf8'))
       if (!isJob(raw) || raw.owner !== owner) throw new ImportError(500, 'cache')
-      jobs.push({ ...raw, view: { ...raw.view, running: false, rows: raw.view.rows.map(row =>
-        row.state === 'sending' ? { ...row, state: 'uncertain', error: 'uncertain' } : row) } })
+      const recover = (view: ImportView): ImportView => ({ ...view, running: false, rows: view.rows.map(row =>
+        row.state === 'sending' ? { ...row, state: 'uncertain', error: 'uncertain' } : row) })
+      const steps = raw.steps?.map(step => ({ ...step, view: recover(step.view) }))
+      jobs.push({ ...raw, view: steps?.[raw.activeStep ?? 0]?.view ?? recover(raw.view), ...(steps ? { steps } : {}) })
     }
     return jobs
   }
 }
 function isJob(raw: unknown): raw is ImportJob {
   const view = field(raw, 'view')
+  const steps = field(raw, 'steps'), activeStep = field(raw, 'activeStep')
+  const planActions = field(raw, 'planActions'), plan = field(view, 'plan')
   return typeof field(raw, 'owner') === 'string' && typeof field(raw, 'session') === 'string'
     && typeof field(view, 'id') === 'string' && Array.isArray(field(view, 'rows'))
     && Array.isArray(field(view, 'fields')) && Array.isArray(field(raw, 'sheets'))
     && typeof field(field(raw, 'action'), 'operationId') === 'string'
+    && (planActions === undefined || Array.isArray(planActions) && planActions.length <= 16
+      && planActions.every(action => typeof field(action, 'operationId') === 'string')
+      && Array.isArray(plan) && plan.length === planActions.length)
+    && (steps === undefined || Array.isArray(steps)
+      && steps.length >= 2 && steps.length <= 8
+      && typeof activeStep === 'number'
+      && Number.isInteger(activeStep) && activeStep >= 0 && activeStep < steps.length
+      && steps.every((step: unknown) => typeof field(field(step, 'action'), 'operationId') === 'string'
+        && Array.isArray(field(field(step, 'view'), 'rows'))))
 }

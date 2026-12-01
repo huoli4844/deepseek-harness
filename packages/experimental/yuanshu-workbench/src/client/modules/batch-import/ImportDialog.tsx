@@ -14,13 +14,20 @@ import table from '../../shared/table.module.css'
 import local from './batch-import.module.css'
 
 /** 表格映射第二行位于正式字段标题之下，成功记录仅从副本中移除。 */
-export function ImportDialog({ view, page, sort, sheet, header, error, busy, editing, edits, t, file, layout, mapping,
-  selectLayout, edit, saveEdit, changeEdit, cancelEdit, submit, cancel, close, navigate, setSort }: {
+export function ImportDialog({ view, page, sort, sheet, header, groupColumn, error, busy, editing, edits, t, file, layout,
+  planSelection, selectPlan, applyPlan,
+  applyGroup, selectGroup, mapping,
+  selectLayout, changeStep, moveStep, includeRow, allowCachedFormulas, changeCachedFormulas,
+  edit, saveEdit, changeEdit, cancelEdit, submit, cancel, close, navigate, setSort }: {
   readonly view: ImportView
   readonly page: ReturnType<typeof importPage>
   readonly sort: { readonly key: string; readonly direction: 'asc' | 'desc' }
   readonly sheet: number
   readonly header: number
+  readonly groupColumn: number
+  readonly planSelection: readonly number[]
+  readonly selectPlan: (indices: readonly number[]) => void
+  readonly applyPlan: () => void
   readonly error: string
   readonly busy: boolean
   readonly editing: ImportRow | undefined
@@ -28,8 +35,15 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
   readonly t: WorkbenchT
   readonly file: (file: File) => void
   readonly layout: () => void
+  readonly applyGroup: () => void
+  readonly selectGroup: (column: number) => void
   readonly mapping: (key: string, column: number) => void
   readonly selectLayout: (key: 'sheet' | 'header', value: number) => void
+  readonly changeStep: (index: number) => void
+  readonly moveStep: (index: number, direction: 'up' | 'down') => void
+  readonly includeRow: (row: ImportRow, included: boolean) => void
+  readonly allowCachedFormulas: boolean
+  readonly changeCachedFormulas: (value: boolean) => void
   readonly edit: (row: ImportRow) => void
   readonly saveEdit: () => void
   readonly changeEdit: (key: string, value: string) => void
@@ -40,22 +54,36 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
   readonly navigate: (page: number) => void
   readonly setSort: (key: string) => void
 }) {
-  const lockedRange = view.counts.success > 0 || view.counts.uncertain > 0
+  const lockedRange = view.steps?.some(step => step.success > 0 || step.uncertain > 0)
+    ?? (view.counts.success > 0 || view.counts.uncertain > 0)
   const processing = busy || view.running
-  const complete = view.total > 0 && view.counts.success === view.total
+  const selected = view.selected ?? view.total
+  const complete = selected > 0 && view.counts.success === selected
+  const workflowComplete = view.steps?.every(step => step.selected > 0 && step.success === step.selected) ?? complete
+  const stepCount = view.steps?.length ?? 0
+  const prerequisite = view.steps?.slice(0, view.activeStep ?? 0).some(step => step.selected === 0 || step.success !== step.selected) ?? false
   const failures = importFailureReasons(view.rows)
-  const columns = [{ key: 'row', label: t('batch.row'), width: 96 }, ...view.fields.map(def => ({ key: def.key, label: def.label + (def.required ? ' *' : ''), width: 160 })),
+  const columns = [{ key: 'row', label: t('batch.row'), width: 96 },
+    { key: 'included', label: t('batch.included'), sortable: false, width: 100 },
+    ...view.fields.map(def => ({ key: def.key, label: def.label + (def.required ? ' *' : ''), width: 160 })),
     { key: 'state', label: t('batch.state'), sortable: false }, { key: 'error', label: t('batch.error'), sortable: false, width: 220 }]
   const labels = { pending: 'batch.pending', success: 'batch.success', failed: 'batch.failed', uncertain: 'batch.uncertain', sending: 'batch.sending' } as const
   const rows = page.rows.map((row) => {
     const content = importContent(view, row)
     const problems = page.problems.get(row.id)
-    const explanation = problems?.includes('duplicate') ? t('batch.duplicate') : problems?.length
-      ? t('batch.invalid', { fields: problems.map(key => view.fields.find(def => def.key === key)?.label ?? key).join(', ') })
-      : row.error === 'uncertain' ? t('batch.uncertain') : row.error === 'access' ? t('batch.error.access')
-        : row.error ? importFailureDetail(row.error) || t('batch.failureUnknown') : ''
+    let explanation = ''
+    if (problems?.includes('group')) explanation = t('batch.groupMissing')
+    else if (problems?.includes('groupDuplicate')) explanation = t('batch.groupDuplicate')
+    else if (problems?.includes('duplicate')) explanation = t('batch.duplicate')
+    else if (problems?.length) explanation = t('batch.invalid', {
+      fields: problems.map(key => view.fields.find(def => def.key === key)?.label ?? key).join(', '),
+    })
+    else if (row.error === 'uncertain') explanation = t('batch.uncertain')
+    else if (row.error === 'access') explanation = t('batch.error.access')
+    else if (row.error) explanation = importFailureDetail(row.error) || t('batch.failureUnknown')
     return { key: row.id, cells: { ...Object.fromEntries(view.fields.map(def => [def.key, def.options?.find(option => option.value === content[def.key])?.label ?? content[def.key]])),
-      row: row.sourceRow, state: t(labels[row.state]), error: explanation } }
+      row: row.sourceRow, included: t(row.included === false ? 'batch.excluded' : 'batch.included'),
+      state: t(labels[row.state]), error: explanation } }
   })
   return <BusinessFormModal open title={`${t('batch.title')} · ${view.title}`} maxWidth={batchTemplate.maxWidthCssPx} contentClassName={local.content ?? ''} closeLabel={t('batch.close')}
     onClose={processing ? () => {} : close} footer={<div className={shared.businessModuleActions}>
@@ -63,14 +91,45 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
         <Button size="sm" variant="outline" disabled={processing} onClick={cancelEdit}>{t('batch.back')}</Button>
         <Button size="sm" variant="primary" disabled={processing} onClick={saveEdit}>{t('batch.save')}</Button>
       </> : <>
-        <Button size="sm" variant="outline" disabled={processing} onClick={close}>{t(complete ? 'batch.finish' : 'batch.close')}</Button>
+        <Button size="sm" variant="outline" disabled={processing} onClick={close}>{t(workflowComplete ? 'batch.finish' : 'batch.close')}</Button>
         {view.running ? <Button size="sm" variant="outline" disabled={busy} onClick={cancel}>{t('batch.cancel')}</Button>
-          : !complete && <Button size="sm" variant="primary" disabled={processing || !view.rows.some(row => row.state === 'pending' || row.state === 'failed') || page.problems.size > 0}
+          : !complete && <Button size="sm" variant="primary" disabled={processing || prerequisite || view.fields.length === 0 || !view.rows.some(row => row.included !== false && (row.state === 'pending' || row.state === 'failed')) || page.problems.size > 0}
             onClick={submit}>{t('batch.confirm')}</Button>}
       </>}
     </div>}>
+    {view.steps && <div className={local.steps} role="tablist" aria-label={t('batch.steps')}>
+      {view.steps.map((step, index) => <div className={local.step} key={`${step.title}:${index}`}>
+        <Button size="sm" variant={index === view.activeStep ? 'primary' : 'outline'} role="tab"
+          aria-selected={index === view.activeStep} disabled={processing} onClick={() => { changeStep(index) }}>
+          {index + 1}. {step.title} · {step.success}/{step.selected}
+        </Button>
+        <Button size="sm" variant="outline" disabled={processing || lockedRange || index === 0} aria-label={`${t('batch.moveUp')} ${step.title}`}
+          onClick={() => { moveStep(index, 'up') }}>↑</Button>
+        <Button size="sm" variant="outline" disabled={processing || lockedRange || index === stepCount - 1} aria-label={`${t('batch.moveDown')} ${step.title}`}
+          onClick={() => { moveStep(index, 'down') }}>↓</Button>
+      </div>)}
+    </div>}
+    {prerequisite && <p role="status">{t('batch.prerequisite')}</p>}
+    {view.steps && <p>{t('batch.manualLink')}</p>}
+    {view.plan && view.plan.length > 0 && !lockedRange && <section className={local.plan} aria-label={t('batch.planTitle')}>
+      <strong>{t('batch.planTitle')}</strong>
+      <p>{t('batch.planHint')}</p>
+      {view.plan.map((candidate, index) => <label key={`${candidate.title}:${index}`} className={local.planRow}>
+        <input type="checkbox" checked={planSelection.includes(index)} disabled={processing}
+          onChange={(event) => { selectPlan(event.currentTarget.checked
+            ? [...planSelection, index] : planSelection.filter(value => value !== index)) }} />
+        <span>{candidate.title} · {candidate.sheet} · {t('batch.planHeader', { row: candidate.header })}</span>
+        <small>{t('batch.planMatched', { fields: candidate.matched.join('、') })}</small>
+        {candidate.missing.length > 0 && <small>{t('batch.planMissing', { fields: candidate.missing.join('、') })}</small>}
+        {candidate.references.length > 0 && <small>{t('batch.planReferences', { fields: candidate.references.join('、') })}</small>}
+      </label>)}
+      <Button size="sm" variant="outline" disabled={processing || planSelection.length === 0 || planSelection.length > 8}
+        onClick={applyPlan}>{t('batch.planApply')}</Button>
+    </section>}
     <p>{t('batch.readOnly')}</p>
-    <p role="status">{t('batch.summary', { total: view.total, success: view.counts.success, last: view.lastSuccess,
+    {view.formulaCount ? <p role="status">{t('batch.cachedFormulaCount', { count: view.formulaCount })}</p> : null}
+    <p>{t('batch.scope', { total: view.total, selected, excluded: view.total - selected })}</p>
+    <p role="status">{t('batch.summary', { total: selected, success: view.counts.success, last: view.lastSuccess,
       failed: view.counts.failed, uncertain: view.counts.uncertain, pending: view.counts.pending })}</p>
     {complete && <p role="status">{t('batch.completed')}</p>}
     {error && <p className={shared.businessModuleFormError} role="alert">{error}</p>}
@@ -80,6 +139,8 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
     </div>}
     {editing ? <DynamicRecordFields fields={view.fields} content={edits} invalid={[]} disabled={processing} t={t} change={changeEdit} /> : <>
       <div className={`${css.recordForm} ${local.controls}`}>
+        <label><input type="checkbox" checked={allowCachedFormulas} disabled={processing || lockedRange}
+          onChange={(event) => { changeCachedFormulas(event.currentTarget.checked) }} />{t('batch.allowCachedFormulas')}</label>
         <label><span>{t('batch.file')}</span><input type="file" data-modal-autofocus accept=".xlsx,.xls,.csv" disabled={processing || lockedRange}
           onChange={(event) => { const selected = event.currentTarget.files?.[0]; if (selected) file(selected); event.currentTarget.value = '' }} /></label>
         <span>{view.fileName || t('batch.noFile')}</span>
@@ -93,9 +154,19 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
         </>}
       </div>
       <p>{t('batch.noDuplicateCheck')}</p>
+      {view.columns.length > 0 && <div className={`${css.recordForm} ${local.controls}`}>
+        <label><span>{t('batch.groupColumn')}</span><select value={groupColumn} disabled={processing || lockedRange}
+          onChange={(event) => { selectGroup(Number(event.currentTarget.value)) }}>
+          <option value={-1}>{t('batch.groupChoose')}</option>
+          {view.columns.map((name, index) => <option key={index} value={index}>{index + 1}: {name}</option>)}
+        </select></label>
+        <Button size="sm" variant="outline" disabled={processing || lockedRange || groupColumn < 0}
+          onClick={applyGroup}>{t('batch.groupApply')}</Button>
+        {view.groupColumn !== undefined && <span>{t('batch.groupApplied')}</span>}
+      </div>}
       {page.problems.size > 0 && <p role="alert">{t('batch.validation', { count: page.problems.size })}</p>}
       {view.columns.length > 0 && <div className={local.tableArea}><ArchiveTable columns={columns} rows={rows} sort={sort} onSort={setSort} actionsLabel={t('batch.actions')}
-        headerRow={<tr className={local.mapping}><td />{view.fields.map(def => <td key={def.key}>
+        headerRow={<tr className={local.mapping}><td /><td />{view.fields.map(def => <td key={def.key}>
           <select aria-label={def.label} title={def.label} value={view.mapping[def.key] ?? -1} disabled={processing}
             onChange={(event) => { mapping(def.key, Number(event.currentTarget.value)) }}>
             <option value={-1}>{t('batch.unmapped')}</option>
@@ -103,10 +174,15 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
           </select></td>)}<td /><td /><td className={table.actionCell} /></tr>}
         renderActions={(key) => {
           const row = page.rows.find(row => row.id === key)
-          return row && <Tooltip label={t('batch.edit')} side="top" portal>
+          return row && <><Tooltip label={t(row.included === false ? 'batch.include' : 'batch.exclude')} side="top" portal>
+            <Button size="sm" variant="outline" disabled={processing || row.state === 'uncertain' || row.state === 'sending'}
+              onClick={() => { includeRow(row, row.included === false) }}>
+              {t(row.included === false ? 'batch.include' : 'batch.exclude')}
+            </Button>
+          </Tooltip><Tooltip label={t('batch.edit')} side="top" portal>
             <Button size="sm" variant="toolbar" icon={<IconEditOutlineRegular size={16} />} aria-label={t('batch.edit')}
               disabled={processing || row.state === 'uncertain' || row.state === 'sending'} onClick={() => { edit(row) }} />
-          </Tooltip>
+          </Tooltip></>
         }} /></div>}
       <div className={shared.businessModuleActions}>
         <Button size="sm" variant="outline" disabled={page.page === 1} onClick={() => { navigate(page.page - 1) }}>{t('batch.previous')}</Button>

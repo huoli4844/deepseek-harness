@@ -9,7 +9,7 @@ import css from './IntegrationStatusDialog.module.css'
 
 /** 把宿主返回的 ISO 时间显示为本地时刻。 */
 function checkedTime(value: string | null): string {
-  return value === null ? '' : new Date(value).toLocaleTimeString(undefined, { hour12: false })
+  return value === null ? '' : new Date(value).toLocaleTimeString(undefined, { hour12: false, timeZone: 'Asia/Shanghai' })
 }
 
 export interface IntegrationStatusDialogProps {
@@ -18,8 +18,9 @@ export interface IntegrationStatusDialogProps {
   readonly t: PropsLocale<'yuanshu.workbench'>['t']
   readonly snapshot: IntegrationSnapshot | null
   readonly testing: IntegrationTarget | null
+  readonly syncing: boolean
   readonly failed: boolean
-  readonly onTest: (target: IntegrationTarget) => void
+  readonly onTest: (target: IntegrationTarget, sync?: boolean) => void
 }
 
 /**
@@ -27,7 +28,7 @@ export interface IntegrationStatusDialogProps {
  * @param props - 开关、文案、快照、进行中的测试项与手动测试回调。
  */
 export function IntegrationStatusDialog({
-  open, onClose, t, snapshot, testing, failed, onTest,
+  open, onClose, t, snapshot, testing, syncing, failed, onTest,
 }: IntegrationStatusDialogProps) {
   const knowledge = snapshot?.knowledge
   const api = snapshot?.api
@@ -47,7 +48,7 @@ export function IntegrationStatusDialog({
         : <><span aria-hidden> · </span>{t('sync.errorDetail', { detail })}</>}
     </p>
   }
-  return <Modal open={open} title={t('sync.title')} closeLabel={t('close')} onClose={onClose}>
+  return <Modal maxWidth={520} open={open} title={t('sync.title')} closeLabel={t('close')} onClose={onClose}>
     <div className={css.list}>
       <section className={css.row}>
         <div className={css.head}>
@@ -57,14 +58,18 @@ export function IntegrationStatusDialog({
           <div className={css.actions}>
             <Button variant="outline" disabled={testing !== null}
               onClick={() => { onTest('knowledge') }}>
-              {testing === 'knowledge' ? t('sync.testing') : t('sync.test')}
+              {!syncing && testing === 'knowledge' ? t('sync.testing') : t('sync.test')}
+            </Button>
+            <Button variant="outline" disabled={testing !== null}
+              onClick={() => { onTest('knowledge', true) }}>
+              {syncing && testing === 'knowledge' ? t('sync.syncing') : t('sync.now')}
             </Button>
           </div>
         </div>
         <p className={css.meta}>
           {t('sync.lastCheck')} {lastCheck(knowledge?.checkedAt)}
           <span aria-hidden> · </span>
-          {t('sync.tools', { count: String(knowledge?.tools ?? 0) })}
+          {t('sync.tools', { count: String(knowledge?.tools ?? '—') })}
         </p>
         {failure(knowledge?.connected, knowledge?.errorCode, knowledge?.error)}
       </section>
@@ -77,16 +82,20 @@ export function IntegrationStatusDialog({
           <div className={css.actions}>
             <Button variant="outline" disabled={testing !== null}
               onClick={() => { onTest('api') }}>
-              {testing === 'api' ? t('sync.testing') : t('sync.test')}
+              {!syncing && testing === 'api' ? t('sync.testing') : t('sync.test')}
+            </Button>
+            <Button variant="outline" disabled={testing !== null}
+              onClick={() => { onTest('api', true) }}>
+              {syncing && testing === 'api' ? t('sync.syncing') : t('sync.now')}
             </Button>
           </div>
         </div>
         <p className={css.meta}>
           {t('sync.lastCheck')} {lastCheck(api?.checkedAt)}
           <span aria-hidden> · </span>
-          {t('sync.interfaces', { count: String(api?.operations ?? 0) })}
+          {t('sync.interfaces', { count: String(api?.operations ?? '—') })}
           <span aria-hidden> · </span>
-          {t('sync.paths', { count: String(api?.paths ?? 0) })}
+          {t('sync.paths', { count: String(api?.paths ?? '—') })}
         </p>
         {failure(api?.connected, api?.errorCode, api?.error)}
       </section>

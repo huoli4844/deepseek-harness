@@ -168,6 +168,7 @@ async function readBody(req: IncomingMessage): Promise<string | undefined> {
 export function registerIntegrationStatus(scope: Context, options: {
   readonly api: string
   readonly server: string
+  readonly refreshCatalog?: () => Promise<{ paths: number; operations: number }>
 }): void {
   let knowledge: KnowledgeState | undefined
   let api: ApiState | undefined
@@ -238,9 +239,14 @@ export function registerIntegrationStatus(scope: Context, options: {
     }
   }
 
-  const testApi = async (sync = true): Promise<void> => {
+  const testApi = async (sync = true, manual = false): Promise<void> => {
     const at = Date.now()
     try {
+      if (manual && options.refreshCatalog) {
+        const counts = await options.refreshCatalog()
+        api = { ok: true, ...counts, checkedAt: Date.now() }
+        return
+      }
       const response = await fetch(`${options.api}/openapi.json`, { signal: AbortSignal.timeout(swaggerTimeoutMs) })
       if (!response.ok) {
         api = {
@@ -350,7 +356,7 @@ export function registerIntegrationStatus(scope: Context, options: {
         if (target === 'knowledge') {
           if (sync) await testKnowledge()
           else checkKnowledge()
-        } else await testApi(sync)
+        } else await testApi(sync, sync)
         send(res, 200, snapshot())
       },
     }), sync ? 'yuanshu: integration status sync' : 'yuanshu: integration status test')

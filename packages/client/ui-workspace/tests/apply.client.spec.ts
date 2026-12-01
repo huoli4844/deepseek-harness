@@ -72,6 +72,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
   ctx.provide('uiConversation', {})
   const status = provideSessionStatus(ctx)
   await ctx.plugin(SlotRegistry).await()
+  vi.spyOn(ctx.slots, 'registerFactory')
   const accessSource = vi.fn((_kind: string, _id: string, _action: string): HostObservable<boolean> => ALLOWED)
   const stopGuard = vi.fn()
   const whenResourceAccess = vi.fn((): () => void => stopGuard)
@@ -207,8 +208,8 @@ function entry(slots: SlotRegistry, key: RowListName, id: string): StoredEntry {
 }
 
 /** An entry's injected face; the shipped factories ignore the positional store actions. */
-function faceOf(registration: StoredEntry): object {
-  if (registration.inject === undefined) throw new Error(`entry ${String(registration.options.id)} declares no inject face`)
+function faceOf(registration: Pick<StoredEntry, 'inject'>): object {
+  if (registration.inject === undefined) throw new Error('registration declares no inject face')
   return registration.inject()
 }
 
@@ -227,9 +228,16 @@ function sessionMenuActions(ctx: Context) {
   }
 }
 
+/** 列表注册已移至共享工厂，测试直接检查工厂的注入与状态声明。 */
+function browserDefinition(slots: SlotRegistry): StoredEntry {
+  const call = vi.mocked(slots.registerFactory).mock.calls.find(([options]) => options.name === 'workspace.browser')
+  if (!call) throw new Error('workspace browser factory is not registered')
+  return { ...call[0], component: call[1], options: {} }
+}
+
 /** The viewing-store instance the browser's declared handle hands the renderer. */
 function viewInstance(slots: SlotRegistry) {
-  const browser = slots.entries('sidebar.workspaces')[0]!
+  const browser = browserDefinition(slots)
   if (browser.store === undefined) throw new Error('the browser entry declares no viewing store')
   return (browser.store as WorkspaceViewStoreHandle).create()
 }
@@ -294,10 +302,10 @@ describe('ui-workspace apply', () => {
     const before = await bench()
     declare(before.slots, 'sidebar.workspaces')
     await before.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
-    expect(before.slots.entries('sidebar.workspaces')[0]!.component).toBe(WorkspaceBrowser)
+    expect(browserDefinition(before.slots).component).toBe(WorkspaceBrowser)
     // Copy rides the standard locale seat: the entry declares the namespace
     // and apply registered both dictionaries.
-    expect(before.slots.entries('sidebar.workspaces')[0]!.locale).toBe('workspace')
+    expect(browserDefinition(before.slots).locale).toBe('workspace')
     expect(before.locale.bind('workspace')('session.new')).toBe('新会话')
 
     const after = await bench()
@@ -337,7 +345,7 @@ describe('ui-workspace apply', () => {
       ['workspace.row-toast', undefined, RowActionToast, undefined],
     ])
     // Only archive notice entries share the browser's viewing store.
-    const browser = b.slots.entries('sidebar.workspaces')[0]!
+    const browser = browserDefinition(b.slots)
     expect(browser.store).toBeDefined()
     expect(viewInstance(b.slots)).toBe(viewInstance(b.slots))
     const rowToastEntry = entry(b.slots, 'shell.overlay', 'workspace.row-toast')
@@ -423,7 +431,7 @@ describe('ui-workspace apply', () => {
     }, SidebarDeclarationOwner)
     await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
     b.setSessions(sessionState([{ ...summary('source', 1), retainedBy: { mainView: 1 } }]))
-    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+    const browser = faceOf(browserDefinition(b.slots)) as WorkspaceBrowserInjected
     const toast = faceOf(entry(b.slots, 'shell.overlay', 'workspace.row-toast')) as RowToastInjected
     const warning = vi.spyOn(console, 'warn').mockImplementation(() => {})
     onTestFinished(() => { warning.mockRestore() })
@@ -634,7 +642,7 @@ describe('ui-workspace apply', () => {
     await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
     const unarchiveSession = vi.spyOn(b.ctx.uiWorkspace, 'unarchiveSession').mockResolvedValue(undefined)
     const toast = faceOf(entry(b.slots, 'shell.overlay', 'workspace.row-toast')) as RowToastInjected
-    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+    const browser = faceOf(browserDefinition(b.slots)) as WorkspaceBrowserInjected
     const view = viewInstance(b.slots)
 
     // The browser raises the not-openable notice into the same entry, and the source notifies.
@@ -712,7 +720,7 @@ describe('ui-workspace apply', () => {
 
     // The browser raises the same rename request from a title double-click,
     // restores from its search results, and carries none of the row verbs itself.
-    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+    const browser = faceOf(browserDefinition(b.slots)) as WorkspaceBrowserInjected
     browser.requestSessionRename('session' as never, 'Row title')
     expect(dialog.hooks.renameRequest.getSnapshot()).toEqual({ sessionId: 'session', currentTitle: 'Row title' })
     for (const verb of ['forkSession', 'archiveSession', 'pinSession', 'unpinSession', 'renameSession', 'undoArchive', 'showArchived']) {
@@ -874,7 +882,7 @@ describe('ui-workspace apply', () => {
     await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
     const startSession = vi.spyOn(b.ctx.uiWorkspace, 'startSession').mockImplementation(() => undefined)
 
-    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+    const browser = faceOf(browserDefinition(b.slots)) as WorkspaceBrowserInjected
     // The browser share delegates to the shared Session navigation action.
     browser.startSession('ws' as never)
     expect(startSession).toHaveBeenLastCalledWith('ws', undefined)
@@ -909,7 +917,7 @@ describe('ui-workspace apply', () => {
     expect(b.slots.spec('sidebar.workspaces.directoryFlow')).toMatchObject({ kind: 'single' })
     expect(b.slots.spec('conversation.hero.workspace.directoryFlow')).toMatchObject({ kind: 'single' })
 
-    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+    const browser = faceOf(browserDefinition(b.slots)) as WorkspaceBrowserInjected
     const picker = faceOf(b.slots.entries('conversation.hero.workspace')[0]!) as WorkspacePickerInjected
     expect(browser.hooks.directoryFlow.getSnapshot()).toBe(false)
     expect(browser.hooks.hostInfo.getSnapshot()).toMatchObject({ home: undefined })
@@ -940,7 +948,7 @@ describe('ui-workspace apply', () => {
     expect(b.slots.spec('workspace.picker.directoryFlow')).toEqual({ kind: 'single', scope: 'root' })
     // The hole is independent of the hero and sidebar declarations, which stay absent here.
     expect(b.slots.spec('conversation.hero.workspace.directoryFlow')).toBeUndefined()
-    expect(b.slots.spec('sidebar.workspaces.directoryFlow')).toBeUndefined()
+    expect(b.slots.spec('sidebar.workspaces.directoryFlow')).toEqual({ kind: 'single', scope: 'root' })
     // Registry-contribution disposal proof: the definition and its hole leave with the fiber.
     await fiber.dispose()
     expect(b.slots.snapshot('factory:workspace.picker')).toEqual([])
@@ -955,7 +963,7 @@ describe('ui-workspace apply', () => {
     }) as never)
     declare(b.slots, 'sidebar.workspaces')
     await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
-    const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+    const browser = faceOf(browserDefinition(b.slots)) as WorkspaceBrowserInjected
     await expect(browser.searchSessions('needle', new AbortController().signal))
       .rejects.toThrow('index unavailable')
   })
@@ -1049,7 +1057,7 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   declare(b.slots, 'sidebar.workspaces')
   const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
   await fiber.await()
-  const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+  const browser = faceOf(browserDefinition(b.slots)) as WorkspaceBrowserInjected
   const target = { kind: 'workspace' as const, value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } }
   const menu = b.ctx.contextMenus.resolve(target)
   await menu.ready

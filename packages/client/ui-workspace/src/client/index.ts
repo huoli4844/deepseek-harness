@@ -61,6 +61,7 @@ import { PinSessionRowButton } from './session-actions/PinSession.tsx'
 import { SessionRenameDialog } from './session-actions/RenameSession.tsx'
 import { RowActionToast } from './session-actions/RowActionToast.tsx'
 import { registerToasts } from './toast/register.ts'
+import { WorkspaceBrowserEntry } from './rows/WorkspaceBrowserEntry.tsx'
 import { WorkspacePicker, WorkspacePickerFactory } from './WorkspacePicker.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type WorkspaceKey } from './locales.ts'
 
@@ -377,9 +378,10 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   })
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.
-  ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(
+  ctx.slots.registerFactory(
     {
-      name: 'sidebar.workspaces',
+      name: 'workspace.browser',
+      scope: 'root',
       children: {
         'sidebar.workspaces.directoryFlow': { kind: 'single', scope: 'root' },
         'sidebar.workspaces.session.row.action': { kind: 'list', scope: 'root' },
@@ -392,6 +394,9 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
       locale: NS,
     },
     WorkspaceBrowser,
+  )
+  ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(
+    { name: 'sidebar.workspaces' }, WorkspaceBrowserEntry,
   ))
   ctx.slots.inject('contextMenu.content', () => ctx.slots.register({
     name: 'contextMenu.content', key: 'session',

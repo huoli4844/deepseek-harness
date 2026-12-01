@@ -185,3 +185,7 @@ Settings separates local agent management from the **YuanShu platform agents** t
 The top-bar Web button requests a single-use console SSO ticket using the current employee and tenant, then opens the returned URL in the system browser on Desktop. Failures show a message without opening the unsigned-in home page; requests are not cached and repeated clicks are blocked while pending and during a short cooldown.
 
 The synced badge indicates a matching platform code and does not block uploading again. Upload and synced indicators remain visible together. Version uploads retain the backend conflict rules for changed content under an existing version.
+
+The workspace control above the assistant composer opens a management dialog with a workspace and session tree. It supports switching, creation and renaming, reuses the Host directory flow, blocks repeated actions while pending and keeps the dialog open on failure.
+
+Workspace management renders the native Harness workspace.browser factory, including search, view options, context menus and row actions. The composer entry shows only the current session’s workspace name, without an icon or dropdown arrow.

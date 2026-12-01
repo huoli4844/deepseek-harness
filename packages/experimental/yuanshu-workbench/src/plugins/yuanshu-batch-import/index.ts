@@ -24,14 +24,33 @@ export function registerBatchImports(ctx: Context, forms: BusinessForms, lookup:
   const output = { schema: { type: 'string' as const }, render: (_args: unknown, value: string) => [{ type: 'text' as const, text: value }] }
   ctx.tools.register(defineTool({
     name: 'business_open_batch_import',
-    description: 'Open the A2UI read-only-source Excel/CSV batch import workflow for a backend create target. The human selects a file, reviews editable column mapping and paginated rows, and confirms the batch. This tool never writes business data. Multiple targets require clarification.',
-    parameters: { target: { type: 'string', required: true } }, output,
+    description: 'Open a read-only spreadsheet analysis draft with no target, or an import workflow for explicit targets. Upload the file, inspect the breakdown and have the human select business objects and order in A2UI. This tool never writes business data.',
+    parameters: { target: { type: 'string' }, targets: { type: 'array', items: { type: 'string' } } }, output,
     async execute(args, exec) {
       const agent = exec.agent
       if (!agent || agent.session.header.origin === 'subagent') throw new Error('A verified main session is required')
       const lease = forms.require(agent.id)
       if (lease.session !== agent.session) throw new Error('Invalid session owner')
-      return JSON.stringify(await runtime.open(lease, args.target))
+      return JSON.stringify(await runtime.openTargets(lease, args.targets?.length ? args.targets : args.target ? [args.target] : []))
+    },
+  }))
+  ctx.tools.register(defineTool({
+    name: 'business_batch_import_analyze',
+    description: 'Read the uploaded spreadsheet breakdown preview. Returns authorized candidate business objects, worksheet/header locations, matched and missing required fields. Read-only: verify relationships and existing records with authorized MCP and backend read capabilities before proposing an order. A candidate is not proof that its business meaning or prerequisites are correct.',
+    parameters: { id: { type: 'string', required: true } }, output,
+    async execute(args, exec) {
+      const agent = exec.agent
+      if (!agent || agent.session.header.origin === 'subagent') throw new Error('A verified main session is required')
+      const lease = forms.require(agent.id)
+      if (lease.session !== agent.session) throw new Error('Invalid session owner')
+      const job = await runtime.get(lease, args.id)
+      await runtime.authorize(lease, job.action)
+      return JSON.stringify({ id: job.view.id, fileName: job.view.fileName,
+        sheets: job.sheets.map(sheet => ({ name: sheet.name, rows: sheet.rows.length,
+          merges: sheet.merges?.length ?? 0, formulas: sheet.formulaCells?.length ?? 0,
+          headerPreview: sheet.rows.slice(0, 3).map(row => row.filter(Boolean).slice(0, 40).map(value => value.slice(0, 80))) })),
+        candidates: job.view.plan ?? [],
+        next: 'Check actual business meaning, existing related records, permissions and missing required data; ask the human to select targets and order in A2UI.' })
     },
   }))
   ctx.tools.register(defineTool({
@@ -44,8 +63,12 @@ export function registerBatchImports(ctx: Context, forms: BusinessForms, lookup:
       const lease = forms.require(agent.id)
       if (lease.session !== agent.session) throw new Error('Invalid session owner')
       const view = args.resume ? await runtime.resume(lease, args.id) : runtime.view(await runtime.get(lease, args.id))
+      const completed = view.steps?.every(step => step.selected > 0 && step.success === step.selected)
+        ?? (view.counts.success === view.selected && (view.selected ?? 0) > 0)
       return JSON.stringify({ id: view.id, counts: view.counts, total: view.total, running: view.running,
-        remaining: view.rows.length, status: view.counts.success === view.total && view.total > 0 ? 'completed' : 'awaiting-human-review' })
+        steps: view.steps, activeStep: view.activeStep,
+        remaining: view.rows.filter(row => row.included !== false).length,
+        status: completed ? 'completed' : 'awaiting-human-review' })
     },
   }))
 }

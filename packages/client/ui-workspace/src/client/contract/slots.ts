@@ -231,6 +231,24 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 
   interface SlotFactoryMap {
+    /** 原生工作区列表的可复用界面，侧栏和管理弹窗共享行操作与目录选择。 */
+    'workspace.browser': {
+      scope: 'root'
+      props: Pick<PropsRuntime<'sidebar.workspaces'>, 'wide' | 'expandSidebar'>
+        & Partial<Pick<PropsRuntime<'sidebar.workspaces'>, 'useSectionScroller'>>
+        & { embedded?: boolean; onOpen?: (id: SessionId) => void; onStart?: (id: WorkspaceId) => void }
+      inject: WorkspaceBrowserInjected
+      store: WorkspaceViewStoreHandle
+      locale: 'workspace'
+      children: {
+        'sidebar.workspaces.directoryFlow': { kind: 'single'; scope: 'root' }
+        'sidebar.workspaces.session.row.action': { kind: 'list'; scope: 'root' }
+        'sidebar.session.row.leading': { kind: 'list'; scope: 'root'; inline: true }
+        'sidebar.session.row.trailing': { kind: 'list'; scope: 'root'; inline: true }
+        'sidebar.session.row.hover': { kind: 'list'; scope: 'root' }
+      }
+    }
+
     /**
      * The blank-session hero's Workspace picker for another plugin's surface:
      * a menu of the existing Workspaces plus "Add workspace…", which runs the
@@ -531,7 +549,9 @@ export type RowToastProps =
 
 /** Full browser props: shell owner share + viewing store + injected actions + the locale seat. */
 export type WorkspaceBrowserProps =
-  PropsRuntime<'sidebar.workspaces'>
+  Omit<PropsRuntime<'sidebar.workspaces'>, 'useSectionScroller'>
+  & Partial<Pick<PropsRuntime<'sidebar.workspaces'>, 'useSectionScroller'>>
+  & { embedded?: boolean; onOpen?: (id: SessionId) => void; onStart?: (id: WorkspaceId) => void }
   & PropsRenderFactories
   & PropsRenderSlots<
     | 'sidebar.workspaces.directoryFlow'

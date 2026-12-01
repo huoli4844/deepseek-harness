@@ -26,6 +26,7 @@ import { AgentScreen } from '../modules/agent/AgentScreen.tsx'
 import { VersionsScreen } from '../modules/versions/VersionsScreen.tsx'
 import { GroupsScreen } from '../modules/groups/GroupsScreen.tsx'
 import { AiAssistantScreen } from '../modules/ai-assistant/AiAssistantScreen.tsx'
+import { BusinessAnalysisScreen } from '../modules/business-analysis/BusinessAnalysisScreen.tsx'
 import { NotificationsScreen } from '../modules/notifications/NotificationsScreen.tsx'
 import { TodosCard } from '../modules/todos/TodosCard.tsx'
 import { ReportTasks } from '../modules/business-forms/index.ts'
@@ -179,6 +180,7 @@ const navIcons: Record<string, typeof IconLayersOutlineRegular> = {
   profile: IconUserOutlineRegular,
   assistant: IconNewChatOutlineRegular,
   dashboard: IconDataOutlineRegular,
+  'business-analysis': IconGaugeOutlineRegular,
   priorities: IconPinOutlineRegular,
   tasks: IconChecklistOutlineRegular,
   calendar: IconClockOutlineRegular,
@@ -212,21 +214,17 @@ export function Workbench(props: WorkbenchProps) {
     actions,
     onReturn,
     openAssistant,
-    openWorkspace,
     openSession,
     createWorkspaceSession,
-    renameWorkspace,
     renderSlot,
     renderFactorySlot,
     SessionProvider,
     doclib,
     settings,
     useWorkspaces,
-    useSessions,
   } = props
   const state = props.useStore(s => s)
   const workspaceSnapshot = useWorkspaces(workspaceState => workspaceState)
-  const sessionSnapshot = useSessions(sessionsState => sessionsState)
   useEffect(() => {
     // 待办事项已并入「我的任务」；旧持久化状态落到 assistant 时迁移过去。
     if (state.view === 'assistant') actions.navigate('tasks')
@@ -314,6 +312,7 @@ export function Workbench(props: WorkbenchProps) {
   // 数据同步状态：顶栏图标弹窗读取，定时六十分钟刷新；测试成功才更新同步时间。
   const [integrationOpen, setIntegrationOpen] = useState(false)
   const [integration, setIntegration] = useState<IntegrationSnapshot | null>(null)
+  const [syncing, setSyncing] = useState(false)
   const [integrationTesting, setIntegrationTesting] = useState<IntegrationTarget | null>(null)
   const [integrationFailed, setIntegrationFailed] = useState(false)
   const [syncAt, setSyncAt] = useState(() => new Date())
@@ -363,9 +362,10 @@ export function Workbench(props: WorkbenchProps) {
   }, [])
 
   /** 手动测试一项接入；只有成功回执才刷新顶栏同步时间。 */
-  const runIntegrationTest = (target: IntegrationTarget) => {
+  const runIntegrationTest = (target: IntegrationTarget, sync = false) => {
+    setSyncing(sync)
     setIntegrationTesting(target)
-    void testIntegration(target).then((snapshot) => {
+    void testIntegration(target, sync).then((snapshot) => {
       setIntegration(snapshot)
       setIntegrationFailed(false)
       const succeeded = target === 'knowledge' ? snapshot.knowledge.connected : snapshot.api.connected
@@ -464,7 +464,8 @@ export function Workbench(props: WorkbenchProps) {
         ? t('versions.pageTitle')
         : view === 'personal-pages' ? t('personalPages.nav')
           : view === 'ai-assistant' ? t('module.aiAssistant')
-            : t(view === 'team' ? 'nav.groups' : menuLabelFor(view) ?? 'nav.assistant')
+            : view === 'business-analysis' ? t('module.businessAnalysis')
+              : t(view === 'team' ? 'nav.groups' : menuLabelFor(view) ?? 'nav.assistant')
   // 菜单按岗位画像组装：公共项恒定，业务应用随岗位原型、置顶与隐藏变化。
   const menuSections = menuForRole(role)
   const startAssistantSession = (prompt?: string, sessionKey: string = role) => {
@@ -1075,6 +1076,8 @@ export function Workbench(props: WorkbenchProps) {
                 </>
               ) : view === 'position-operations' ? (
                 <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation} />
+              ) : view === 'business-analysis' ? (
+                <BusinessAnalysisScreen t={t} />
               ) : liveHome ? (
                 view === 'assistant' ? (
                   <>
@@ -1225,22 +1228,14 @@ export function Workbench(props: WorkbenchProps) {
             ) : assistantReference !== undefined ? (
               <div className={shell.railSession}>
                 <AssistantWorkspaceProvider control={
-                  <RailWorkspaceTree t={t} workspaces={workspaceSnapshot} sessions={sessionSnapshot}
+                  <RailWorkspaceTree t={t} workspaces={workspaceSnapshot} currentSessionId={assistantReference.sessionId}
                     createSession={workspaceId => createWorkspaceSession(workspaceId).then(() => undefined)}
-                    openWorkspace={workspaceId => openWorkspace(workspaceId).then((reference) => {
-                      // 右栏内切换：展示该工作区最近会话或新建会话，不触发宿主面板跳转。
-                      if (reference !== undefined) setAssistantReference(reference)
-                      setAssistantError(false)
-                      setAssistantLoading(false)
-                      return undefined
-                    })}
                     openSession={sessionId => openSession(sessionId).then((reference) => {
                       setAssistantReference(reference)
                       setAssistantError(false)
                       setAssistantLoading(false)
-                      return undefined
                     })}
-                    renameWorkspace={renameWorkspace} renderFactorySlot={renderFactorySlot} />
+                    renderFactorySlot={renderFactorySlot} />
                 }>
                   <SessionProvider session={assistantReference}>
                     {renderSlot('yuanshu.assistant.conversation', {})}
@@ -1384,7 +1379,7 @@ export function Workbench(props: WorkbenchProps) {
             onClose={() => { setIntegrationOpen(false) }}
             t={t}
             snapshot={integration}
-            testing={integrationTesting}
+            syncing={syncing} testing={integrationTesting}
             failed={integrationFailed}
             onTest={runIntegrationTest}
           />
