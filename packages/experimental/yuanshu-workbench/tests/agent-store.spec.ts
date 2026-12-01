@@ -109,3 +109,15 @@ it('宿主预设生成带入口和一致 manifest 的可复现 ZIP', () => {
   })
   expect(new TextDecoder().decode(files['preset.patch.yml'])).toContain('plugins:\n          - id: persona')
 })
+
+
+it('未发布智能体从明细读取可下载版本，排除已撤回版本', async () => {
+  const fetchMock = vi.fn(async (url: URL) => Response.json({ code: 200, data: String(url).includes('?')
+    ? { items: [{ code: 'agent-a', name: '助手', latest_version: null }], total: 1 }
+    : { versions: [{ version: 'v1', status: 'uploaded' }, { version: 'v2', status: 'withdrawn' }] },
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  const rows = await listAgentPackages({ api: 'https://backend.test', authorization: 'Bearer test' })
+  expect(rows[0]?.versions).toEqual(['v1'])
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})

@@ -18,6 +18,26 @@ export function importPage(view: ImportView, page: number, sort: { readonly key:
     pageNumbers: Array.from({ length: Math.min(10, pages - start + 1) }, (_, index) => start + index),
     problems: importProblems(view, view.rows) }
 }
+/** 只展示安全的业务错误文本，内部诊断仍保留在宿主日志。 */
+export function importFailureDetail(detail: string | undefined): string {
+  if (!detail || detail.length > 500 || /[<>\p{Cc}]/u.test(detail)
+    || /(?:https?:\/\/|\bbearer\b|\bSQLSTATE\b|\bpanic:)/iu.test(detail)) return ''
+  return detail
+}
+/** 将相同的后端失败原因归并，优先显示行号与可安全展示的服务端说明。 */
+export function importFailureReasons(rows: ImportView['rows']) {
+  const grouped = new Map<string, { count: number; rows: number[] }>()
+  for (const row of rows) {
+    if (row.state !== 'failed') continue
+    const reason = importFailureDetail(row.error)
+    const group = grouped.get(reason) ?? { count: 0, rows: [] }
+    group.count++
+    if (group.rows.length < 5) group.rows.push(row.sourceRow)
+    grouped.set(reason, group)
+  }
+  return [...grouped.entries()].map(([reason, value]) => ({ reason, ...value }))
+    .sort((left, right) => right.count - left.count || left.reason.localeCompare(right.reason))
+}
 /** 错误码本地化，屏蔽原始接口诊断。 */
 export function importErrorKey(error: unknown): keyof typeof batchImportZh {
   const key = error instanceof ImportError ? error.key : ''

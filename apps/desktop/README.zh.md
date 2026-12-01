@@ -413,3 +413,5 @@ node apps/desktop/node_modules/pnpm/bin/pnpm.mjs --dir apps/desktop run test:upd
 ## 开发备注
 
 上线前 CDN 与容量决策见[桌面更新提案](../../.agents/notes/proposed/feature/2026-09-08-desktop-update-policy-and-installation.zh.md#cdn-and-capacity-qualification)。
+
+元枢桌面安装包默认携带并启用工作台、资料库和技能市场包；打包时校验工作台技能正文与业务资源。已有桌面配置自动补齐缺失的元枢包条目，保留用户依赖与补丁。安装版默认进入元枢登录页，不要求先登录 DeepSeek；旧欢迎页仅供显式诊断开关使用。

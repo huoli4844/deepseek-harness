@@ -71,6 +71,7 @@ export function buildApiUrl(entry: ApiCatalogEntry, params: Readonly<Record<stri
     const encoded = encodeParam(param, raw)
     if (!encoded.ok) throw new ApiQueryError(400, encoded.reason)
     if (param.in === 'path') {
+      if (raw === '.' || raw === '..' || /[\p{Cc}/\\?#]/u.test(raw)) throw new ApiQueryError(400, `路径参数 ${param.name} 无效`)
       const pair = encoded.pairs[0]
       if (encoded.pairs.length !== 1 || pair === undefined) throw new ApiQueryError(400, `路径参数 ${param.name} 只能有一个值`)
       path = path.replace(`{${param.name}}`, encodeURIComponent(pair[1]))

@@ -534,6 +534,23 @@ afterEach(async () => {
 })
 
 describe('desktop main startup', () => {
+  it('安装版默认打开元枢登录页，不展示 DeepSeek 欢迎窗口', async () => {
+    vi.stubEnv('DSH_DESKTOP_WEB_LOGIN', undefined)
+    harness.app.isPackaged = true
+    await import('../src/main.ts')
+    await harness.preparing.promise
+    harness.prepared.resolve()
+    await harness.hostStarted.promise
+    harness.hosts[0]!.fetch.mockResolvedValue(Response.json({
+      loggedIn: false, hasApiKey: false, writable: true, localePreference: null, themePreference: 'system',
+    }))
+    harness.hosts[0]!.ready.resolve()
+    await vi.waitFor(() => {
+      expect(harness.windows[0]!.urls).toContain('http://127.0.0.1:3080/login')
+    })
+    expect(harness.windows).toHaveLength(1)
+  })
+
   it.each([true, false])('selects the package manager before Host startup (packaged=%s)', async (packaged) => {
     harness.app.isPackaged = packaged
     await readyForUpdate()

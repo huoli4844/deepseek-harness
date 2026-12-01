@@ -7,7 +7,9 @@ const creationTitle = /^(?:创建|新增|新建|添加)\s*(?:少仕\s*)?(.+)$/u
 export function openApiCreateTitle(operation: unknown): string | undefined {
   const summary = field(operation, 'summary')
   if (typeof summary !== 'string') return
-  return creationTitle.exec(summary.split(' / ')[0]?.trim() ?? '')?.[1]?.trim()
+  const title = summary.split(' / ')[0]?.trim() ?? ''
+  return creationTitle.exec(title)?.[1]?.trim()
+    ?? (field(field(operation, 'x-a2ui'), 'action') === 'create' ? title : undefined)
 }
 
 function resolveSchema(schema: unknown, schemas: unknown): unknown {

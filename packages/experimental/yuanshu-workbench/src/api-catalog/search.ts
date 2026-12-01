@@ -7,6 +7,7 @@ export interface ApiSearchOptions {
   readonly tag?: string
   /** 返回条数上限，默认 8，最多 20。 */
   readonly limit?: number
+  readonly offset?: number
 }
 
 /** 默认返回条数。 */
@@ -24,15 +25,16 @@ const MAX_LIMIT = 20
 export function searchApiCatalog(catalog: readonly ApiCatalogEntry[], query: string,
   options: ApiSearchOptions = {}): readonly ApiCatalogEntry[] {
   const limit = Math.min(Math.max(options.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT)
+  const offset = Number.isSafeInteger(options.offset) ? Math.max(0, options.offset ?? 0) : 0
   const tag = options.tag?.trim().toLowerCase()
   const scoped = tag === undefined || tag === '' ? catalog : catalog.filter(entry => entry.tag.toLowerCase() === tag)
   const tokens = tokenize(query)
-  if (tokens.length === 0) return scoped.slice(0, limit)
+  if (tokens.length === 0) return scoped.slice(offset, offset + limit)
   const normalized = query.trim().toLowerCase()
   const scored = scoped.map(entry => ({ entry, score: scoreEntry(entry, tokens, normalized) }))
     .filter(item => item.score > 0)
   scored.sort((left, right) => right.score - left.score || left.entry.path.localeCompare(right.entry.path))
-  return scored.slice(0, limit).map(item => item.entry)
+  return scored.slice(offset, offset + limit).map(item => item.entry)
 }
 
 /**

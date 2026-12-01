@@ -1,5 +1,6 @@
 /** Electron shell: desktop project ownership, custom protocol, windows, and lifecycle. */
 
+import { usesYuanshuDesktopLogin } from './yuanshu-product.ts'
 import { installFileActions } from './file-actions.ts'
 import { configurationFailure, channelSaveFailure, configurationMessage } from './update-configuration.ts'
 import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
@@ -279,7 +280,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
   // through argv because the Host origin is not known this early; the preload's
   // http documents are additionally verified against the origin on every IPC call
   // (`allowWebLoginSender`).
-  const webLoginMode = process.env.DSH_DESKTOP_WEB_LOGIN === '1'
+  const webLoginMode = usesYuanshuDesktopLogin(app.isPackaged, process.env)
   const window = new BrowserWindow({
     width: 1280,
     height: 820,
@@ -529,7 +530,7 @@ async function main(): Promise<void> {
   // Web-login mode: the workspace entry is the Host's web login page (same
   // page as browser deployments); the preload stays origin-gated, so the
   // client boots through its plain web path with session-cookie auth.
-  const webLogin = process.env.DSH_DESKTOP_WEB_LOGIN === '1'
+  const webLogin = usesYuanshuDesktopLogin(app.isPackaged, process.env)
   const entryUrl = (): string => webLogin && hostUrl !== undefined ? new URL('login', hostUrl).href : applicationUrl
   let hostUrl: string | undefined
   let hostCookie: string | undefined

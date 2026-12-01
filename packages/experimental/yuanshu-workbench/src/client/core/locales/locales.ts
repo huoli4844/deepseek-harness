@@ -1,3 +1,4 @@
+import { consoleSsoEn, consoleSsoZh } from '../../modules/console-sso/console-sso-locales.ts'
 import { batchImportEn, batchImportZh } from '../../modules/batch-import/batch-import-locales.ts'
 import { projectDocumentEn, projectDocumentZh } from '../../modules/project-document/project-document-locales.ts'
 /** Typed workbench copy; Chinese and English share one key set. */
@@ -51,6 +52,7 @@ import { feedbackEn, feedbackZh } from '../../modules/feedback/feedback-locales.
 
 /** English workbench labels and shared chart vocabulary. */
 export const en = {
+  ...consoleSsoEn,
   ...batchImportEn,
   ...projectDocumentEn,
   ...feedbackEn,
@@ -102,6 +104,7 @@ export const en = {
 
 /** Chinese copy; the key set mirrors `en` exactly. */
 export const zh: Record<keyof typeof en, string> = {
+  ...consoleSsoZh,
   ...batchImportZh,
   ...projectDocumentZh,
   ...feedbackZh,

@@ -1,4 +1,4 @@
-/** 智能体设置容器：展示宿主 preset、本机可管理包和后台包，并编排上传下载与卸载。 */
+/** 智能体设置容器：展示宿主 preset 与本机可管理包，编排上传与卸载，通过后台清单核对同步状态。 */
 import { useEffect, useState } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -25,7 +25,7 @@ export interface AgentSettingsSource {
   readonly uninstallLocalAgent?: (code: string) => Promise<void>
 }
 
-/** 设置页的本机与后台智能体清单。 */
+/** 设置页的宿主与本机智能体清单。 */
 export function AgentSettingsPanel({ source, t }: {
   readonly source: AgentSettingsSource | undefined
   readonly t: PropsLocale<'yuanshu.workbench'>['t']
@@ -34,7 +34,6 @@ export function AgentSettingsPanel({ source, t }: {
   const [presetsError, setPresetsError] = useState(false)
   const [local, setLocal] = useState<readonly LocalAgentEntry[]>()
   const [remote, setRemote] = useState<readonly RemoteAgentEntry[]>()
-  const [remoteError, setRemoteError] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState<string>()
 
@@ -49,12 +48,9 @@ export function AgentSettingsPanel({ source, t }: {
       (rows) => { if (active) setLocal(rows) },
       (error: unknown) => { console.error('[yuanshu-workbench] 读取本机智能体包失败', error) },
     )
-    void (source.loadRemoteAgents?.() ?? Promise.resolve([])).then(
+    void source.loadRemoteAgents?.().then(
       (rows) => { if (active) setRemote(rows) },
-      (error: unknown) => {
-        console.error('[yuanshu-workbench] 读取后台智能体失败', error)
-        if (active) setRemoteError(error instanceof Error ? error.message : t('settings.agentRemoteFailed'))
-      },
+      (error: unknown) => { console.error('[yuanshu-workbench] 核对智能体同步状态失败', error) },
     )
     return () => { active = false }
   }, [source])
@@ -64,6 +60,7 @@ export function AgentSettingsPanel({ source, t }: {
     setNotice(undefined)
     try {
       await run()
+      if (source?.loadRemoteAgents !== undefined) setRemote(await source.loadRemoteAgents())
       if (refresh !== undefined) await refresh()
       setNotice(t('settings.agentActionDone'))
     } catch (error) {
@@ -83,13 +80,13 @@ export function AgentSettingsPanel({ source, t }: {
               {presets.map(agent => <li key={agent.id} className={css.card}>
                 <div className={css.cardTop}>
                   <strong className={css.name} title={agent.name?.trim() || agent.id}>{agent.name?.trim() || agent.id}</strong>
+                  {remote?.some(row => row.code === agent.id) === true
+                    ? <span className={css.synced}>{t('settings.agentSynced')}</span> : null}
                   <Button size="sm" variant="ghost" disabled={busy || agent.broken !== undefined || source.uploadPresetAgent === undefined}
                     onClick={() => {
                       const upload = source.uploadPresetAgent
                       if (upload === undefined) return
-                      void act(() => upload(agent.id), async () => {
-                        setRemote(await (source.loadRemoteAgents?.() ?? Promise.resolve([])))
-                      })
+                      void act(() => upload(agent.id))
                     }}>{t('settings.agentUpload')}</Button>
                 </div>
                 <div className={css.badges}>
@@ -109,12 +106,12 @@ export function AgentSettingsPanel({ source, t }: {
           {local.map(agent => <li key={agent.code} className={css.card}>
             <div className={css.cardTop}>
               <strong className={css.name} title={agent.name}>{agent.name}</strong>
+              {remote?.some(row => row.code === agent.code) === true
+                ? <span className={css.synced}>{t('settings.agentSynced')}</span> : null}
               <Button size="sm" variant="ghost" disabled={busy || source.uploadLocalAgent === undefined} onClick={() => {
                 const upload = source.uploadLocalAgent
                 if (upload === undefined) return
-                void act(() => upload(agent.code), async () => {
-                  setRemote(await (source.loadRemoteAgents?.() ?? Promise.resolve([])))
-                })
+                void act(() => upload(agent.code))
               }}>{t('settings.agentUpload')}</Button>
             </div>
             <div className={css.badges}><span className={css.badge}>{agent.version}</span></div>
@@ -132,22 +129,6 @@ export function AgentSettingsPanel({ source, t }: {
             </div>
           </li>)}</ul>
       </> : null}
-      <h4 className={css.title}>{t('settings.agentRemote')}</h4>
-      {remoteError !== undefined ? <p className={css.hint}>{remoteError}</p>
-        : remote === undefined ? <p className={css.hint}>{t('settings.loading')}</p>
-          : remote.length === 0 ? <p className={css.hint}>{t('settings.agentRemoteEmpty')}</p> : <ul className={css.list}>
-            {remote.map(agent => <li key={agent.code} className={css.card}>
-              <div className={css.cardHead}><strong className={css.name} title={agent.name}>{agent.name}</strong>
-                {agent.latestVersion === undefined ? null : <span className={css.badge}>{agent.latestVersion}</span>}</div>
-              <p className={css.description}>{agent.description}</p><code className={css.id}>{agent.code}</code>
-              {agent.latestVersion === undefined ? null : <div className={css.actions}><Button size="sm" variant="outline"
-                disabled={busy || source.downloadRemoteAgent === undefined}
-                onClick={() => {
-                  const download = source.downloadRemoteAgent
-                  if (download !== undefined) void act(() => download(agent.code, agent.latestVersion ?? ''))
-                }}>
-                {t('settings.agentDownload')}</Button></div>}
-            </li>)}</ul>}
       {notice === undefined ? null : <p className={css.hint}>{notice}</p>}
     </>}
   </section>

@@ -1,6 +1,7 @@
 /** 智能体设置页的中英文文案，独立于工作台外壳文案。 */
 export const agentSettingsEn = {
   'settings.tab.agents': 'Agents',
+  'settings.tab.platformAgents': 'YuanShu platform agents',
   'settings.agents': 'Installed agents',
   'settings.agentsHint': 'Agent presets registered on this device, including ones that failed to load.',
   'settings.agentsEmpty': 'No agent presets are registered on this device',
@@ -19,7 +20,11 @@ export const agentSettingsEn = {
   'settings.agentRemoteEmpty': 'No agent packages on the server',
   'settings.agentRemoteFailed': 'Unable to read server agents',
   'settings.agentDownload': 'Download',
+  'settings.agentDownloading': 'Downloading…',
   'settings.agentUpload': 'Upload',
+  'settings.agentSynced': 'Synced',
+  'settings.agentNoPackage': 'No downloadable package',
+  'settings.agentVersion': 'Package version',
   'settings.agentUninstall': 'Uninstall',
   'settings.agentUninstallConfirm': 'Uninstall local agent package "{name}"?',
   'settings.agentActionDone': 'Done',
@@ -29,6 +34,7 @@ export const agentSettingsEn = {
 /** 与英文文案逐项对应的中文文案。 */
 export const agentSettingsZh: Record<keyof typeof agentSettingsEn, string> = {
   'settings.tab.agents': '智能体',
+  'settings.tab.platformAgents': '元枢平台智能体',
   'settings.agents': '本机已注册智能体',
   'settings.agentsHint': '显示当前宿主注册的智能体，包含加载失败的项目。',
   'settings.agentsEmpty': '本机没有已注册的智能体',
@@ -47,7 +53,11 @@ export const agentSettingsZh: Record<keyof typeof agentSettingsEn, string> = {
   'settings.agentRemoteEmpty': '后台暂无智能体包',
   'settings.agentRemoteFailed': '无法读取后台智能体',
   'settings.agentDownload': '下载',
+  'settings.agentDownloading': '下载中…',
   'settings.agentUpload': '上传',
+  'settings.agentSynced': '已同步',
+  'settings.agentNoPackage': '暂无可下载的版本包',
+  'settings.agentVersion': '智能体包版本',
   'settings.agentUninstall': '卸载',
   'settings.agentUninstallConfirm': '确定卸载本机智能体包「{name}」？',
   'settings.agentActionDone': '操作完成',

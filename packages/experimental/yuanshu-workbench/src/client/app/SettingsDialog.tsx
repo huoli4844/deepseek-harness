@@ -11,6 +11,7 @@ import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/cl
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SkillPackageEntry } from './skill-store-api.ts'
 import { AgentSettingsPanel, type AgentSettingsSource, type InstalledAgentEntry } from './AgentSettingsPanel.tsx'
+import { PlatformAgentSettingsPanel } from './PlatformAgentSettingsPanel.tsx'
 import { PersonalPageSettingsPanel } from '../modules/personal-pages/index.ts'
 import css from './SettingsDialog.module.css'
 
@@ -91,8 +92,8 @@ type CreatePermissionMode = 'enforce' | 'bypass'
 /** 业务设置里权限校验的候选选项：不控制在前，作为测试期默认展示顺序。 */
 const PERMISSION_MODES: readonly CreatePermissionMode[] = ['bypass', 'enforce']
 const PLUGINS_PER_PAGE = 8
-type SettingsTab = 'appearance' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'personalPages'
-const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'personalPages']
+type SettingsTab = 'appearance' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages'
+const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalPages']
 
 /**
  * 分页条：上一页、下一页、最多 10 个页码，并按每 10 页一组切换。
@@ -490,6 +491,7 @@ export function SettingsDialog({
             </section>
           ) : null}
           {tab === 'agents' ? <AgentSettingsPanel source={source} t={t} /> : null}
+          {tab === 'platformAgents' ? <PlatformAgentSettingsPanel source={source} t={t} /> : null}
           {tab === 'skills' ? (
             <section className={css.section}>
               <h3 className={css.sectionTitle}>{t('settings.skills')}</h3>

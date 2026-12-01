@@ -6,7 +6,7 @@ import { BusinessFormModal } from '../../shared/BusinessFormModal.tsx'
 import { ArchiveTable } from '../../shared/ArchiveTable.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { importContent, type ImportRow, type ImportView } from '../../../business-forms/batch-import.ts'
-import type { importPage } from './viewmodel.ts'
+import { importFailureDetail, importFailureReasons, type importPage } from './viewmodel.ts'
 import { DynamicRecordFields } from '../business-forms/DynamicRecordFields.tsx'
 import css from '../business-modules/equipment-ledger.module.css'
 import shared from '../business-modules/business-modules.module.css'
@@ -43,6 +43,7 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
   const lockedRange = view.counts.success > 0 || view.counts.uncertain > 0
   const processing = busy || view.running
   const complete = view.total > 0 && view.counts.success === view.total
+  const failures = importFailureReasons(view.rows)
   const columns = [{ key: 'row', label: t('batch.row'), width: 96 }, ...view.fields.map(def => ({ key: def.key, label: def.label + (def.required ? ' *' : ''), width: 160 })),
     { key: 'state', label: t('batch.state'), sortable: false }, { key: 'error', label: t('batch.error'), sortable: false, width: 220 }]
   const labels = { pending: 'batch.pending', success: 'batch.success', failed: 'batch.failed', uncertain: 'batch.uncertain', sending: 'batch.sending' } as const
@@ -51,7 +52,8 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
     const problems = page.problems.get(row.id)
     const explanation = problems?.includes('duplicate') ? t('batch.duplicate') : problems?.length
       ? t('batch.invalid', { fields: problems.map(key => view.fields.find(def => def.key === key)?.label ?? key).join(', ') })
-      : row.error === 'uncertain' ? t('batch.uncertain') : row.error === 'access' ? t('batch.error.access') : row.error ?? ''
+      : row.error === 'uncertain' ? t('batch.uncertain') : row.error === 'access' ? t('batch.error.access')
+        : row.error ? importFailureDetail(row.error) || t('batch.failureUnknown') : ''
     return { key: row.id, cells: { ...Object.fromEntries(view.fields.map(def => [def.key, def.options?.find(option => option.value === content[def.key])?.label ?? content[def.key]])),
       row: row.sourceRow, state: t(labels[row.state]), error: explanation } }
   })
@@ -72,6 +74,10 @@ export function ImportDialog({ view, page, sort, sheet, header, error, busy, edi
       failed: view.counts.failed, uncertain: view.counts.uncertain, pending: view.counts.pending })}</p>
     {complete && <p role="status">{t('batch.completed')}</p>}
     {error && <p className={shared.businessModuleFormError} role="alert">{error}</p>}
+    {failures.length > 0 && <div className={shared.businessModuleFormError} role="alert">
+      <strong>{t('batch.failureSummary')}</strong>
+      {failures.map(failure => <p key={failure.reason}>{t('batch.failureCount', { count: failure.count })}：{failure.reason || t('batch.failureUnknown')}（{t('batch.failureRows', { rows: failure.rows.join('、') })}）</p>)}
+    </div>}
     {editing ? <DynamicRecordFields fields={view.fields} content={edits} invalid={[]} disabled={processing} t={t} change={changeEdit} /> : <>
       <div className={`${css.recordForm} ${local.controls}`}>
         <label><span>{t('batch.file')}</span><input type="file" data-modal-autofocus accept=".xlsx,.xls,.csv" disabled={processing || lockedRange}

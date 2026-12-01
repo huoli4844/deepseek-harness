@@ -1,4 +1,5 @@
 /** 管理会话中的运行时表单与人工提交。不向模型暴露写入、凭证或执行地址。 */
+import { bindOperationPath, parsePathValues } from '../../business-forms/operation-path.ts'
 import { randomUUID } from 'node:crypto'
 import { dynamicPayload, dynamicPrefill, type DynamicDraft } from '../../business-forms/dynamic-record.ts'
 import { field } from '../../business-forms/model.ts'
@@ -15,7 +16,7 @@ interface EntryState {
   writing: boolean
 }
 type Entry = EntryState & (
-  | { readonly mode: 'live'; readonly action: DynamicCreate }
+  | { readonly mode: 'live'; readonly action: DynamicCreate; readonly pathValues: Readonly<Record<string, string>> }
   | { readonly mode: 'preview'; readonly action: CreatePreview }
 )
 
@@ -45,8 +46,9 @@ export function createDynamicRegistry(forms: BusinessForms, lookup: ReturnType<t
     return entry && (entry.writing || Date.now() - entry.at < 30 * 60_000) ? entry : undefined
   }
 
-  async function send(action: DynamicCreate, values: object, credential: Credential, signal: AbortSignal): Promise<string> {
-    const endpoint = new URL(action.path, api)
+  async function send(action: DynamicCreate, pathValues: Readonly<Record<string, string>>, values: object,
+    credential: Credential, signal: AbortSignal): Promise<string> {
+    const endpoint = new URL(bindOperationPath(action.path, pathValues), api)
     const response = await fetch(endpoint, {
       method: 'POST', redirect: 'error', signal: AbortSignal.any([signal, lifetime, AbortSignal.timeout(20_000)]),
       headers: { authorization: credential.authorization, 'X-Active-Tenant': credential.tenant, 'content-type': 'application/json' },
@@ -83,9 +85,14 @@ export function createDynamicRegistry(forms: BusinessForms, lookup: ReturnType<t
       const entry = pending(session)
       if (entry && entry.draft.id === id && !entry.writing) drafts.delete(session)
     },
-    open(session: string, action: DynamicCreate, input: unknown) {
+    open(session: string, action: DynamicCreate, input: unknown, pathParams?: unknown) {
       if (previewEnabled) throw new ReportRequestError(403)
-      drafts.set(session, { ...state(session, action, input), action, mode: 'live' })
+      const pathValues = parsePathValues(action.path, action.pathParams ?? [], pathParams)
+      const entry = state(session, action, input)
+      const scope = Object.entries(pathValues).map(([key, value]) => `${key}=${value}`).join(' · ')
+      if (scope.length + entry.draft.title.length > 120) throw new ReportRequestError(422)
+      drafts.set(session, { ...entry, draft: { ...entry.draft, title: scope ? `${entry.draft.title} · ${scope}` : entry.draft.title },
+        action, pathValues, mode: 'live' })
     },
     openPreview(session: string, action: CreatePreview, input: unknown) {
       if (!previewEnabled) throw new ReportRequestError(403)
@@ -116,7 +123,7 @@ export function createDynamicRegistry(forms: BusinessForms, lookup: ReturnType<t
         if (result !== 'permission_granted') throw new ReportRequestError(403)
         signal.throwIfAborted()
         dispatched = true
-        const receipt = await send(entry.action, payload, credential, signal)
+        const receipt = await send(entry.action, entry.pathValues, payload, credential, signal)
         entry.draft = { ...entry.draft, receipt }
         return { receipt }
       } catch (error) {

@@ -1,8 +1,8 @@
 /** 数据卡片查询代理：只转发数据目录登记过的只读 GET 接口，注入员工凭证并裁剪响应。 */
 import type { Context } from '@deepseek-ai/cordis'
-import { API_CATALOG } from './api-catalog/catalog.generated.ts'
+import type { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
+import type { EmployeeAccessStore } from './employee-access.ts'
 import { buildApiUrl, ApiQueryError } from './api-catalog/query.ts'
-import type { ApiCatalogEntry } from './api-catalog/model.ts'
 
 /** 路由前缀。 */
 const BASE = '/yuanshu-workbench/data-query'
@@ -12,15 +12,6 @@ const MAX_LIMIT = 50
 
 /** 响应体字符上限，防止超大对象拖垮页面。 */
 const MAX_RESPONSE_CHARS = 200_000
-
-/**
- * 按路径精确匹配目录条目；草稿必须保存目录原始路径（可含 {name} 占位符）。
- * @param path - 请求指定的后台路径。
- * @returns 匹配的目录条目；未登记时返回 undefined。
- */
-function matchCatalogEntry(path: string): ApiCatalogEntry | undefined {
-  return API_CATALOG.find(entry => entry.path === path)
-}
 
 /**
  * 裁剪后台 data：分页结构保留 total 与前 limit 条，裸数组同理，其余原样返回。
@@ -64,7 +55,8 @@ function upstreamError(status: number, json: unknown): string {
  * @param scope - 已注入 webServer 的上下文。
  * @param api - 后台服务地址。
  */
-export function registerDataQueryRoute(scope: Context, api: string): void {
+export function registerDataQueryRoute(scope: Context, api: string,
+  lookup: Pick<ReturnType<typeof createSwaggerLookup>, 'reads'>, access?: Pick<EmployeeAccessStore, 'read'>): void {
   scope.effect(() => scope.webServer.register({
     kind: 'prefix',
     path: BASE,
@@ -90,11 +82,19 @@ export function registerDataQueryRoute(scope: Context, api: string): void {
           send(400, { error: '缺少接口路径' })
           return
         }
-        const entry = matchCatalogEntry(target)
+        const catalog = await lookup.reads()
+        if (!catalog) { send(503, { error: '实时接口目录暂不可用' }); return }
+        const entry = catalog.find(entry => entry.path === target)
         if (entry === undefined) {
           send(404, { error: '接口不在只读数据目录中' })
           return
         }
+        const activeTenant = req.headers['x-active-tenant']
+        if (typeof activeTenant !== 'string' || !access || !entry.permission) {
+          send(403, { error: '读取权限无法核实' }); return
+        }
+        const employee = await access.read(authorization, activeTenant)
+        if (!employee.permissions?.includes(entry.permission)) { send(403, { error: '没有该数据的读取权限' }); return }
         const limit = Math.min(Math.max(Number(incoming.searchParams.get('limit') ?? '20') || 20, 1), MAX_LIMIT)
         // 模型常附加分页等目录未声明的参数：直接忽略而不是拒绝，避免卡片无谓失败。
         const declared = new Set(entry.params.map(param => param.name))

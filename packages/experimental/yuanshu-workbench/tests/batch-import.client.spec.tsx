@@ -50,6 +50,13 @@ it('导入中禁止重复提交及源范围修改，仍可停止后续调度', (
   expect(actions.cancel).toHaveBeenCalledOnce()
 })
 
+it('将整批失败的具体原因和示例源行号集中显示', () => {
+  show({ ...view, rows: [{ ...view.rows[0]!, state: 'failed', error: '字典取值未启用' }],
+    counts: { ...view.counts, pending: 0, failed: 1 } })
+  expect(screen.getByRole('alert').textContent).toContain('字典取值未启用')
+  expect(screen.getByRole('alert').textContent).toContain('源行号：2')
+})
+
 it('全量排序在分页前执行，第十一页页码组至多十页，成功记录不在待处理表格中', () => {
   const rows = Array.from({ length: 401 }, (_, index) => ({ ...view.rows[0]!, id: String(index), sourceRow: index + 2, cells: [String(index), '名称'] }))
   const page = importPage({ ...view, rows }, 11, sort)

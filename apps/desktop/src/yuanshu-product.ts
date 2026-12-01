@@ -1,0 +1,14 @@
+/** 元枢桌面发行配置：统一默认业务包和登录入口策略，不依赖 Electron 或网络服务。 */
+
+/** 安装版必带并默认启用的元枢业务包。 */
+export const YUANSHU_DESKTOP_BUNDLES = [
+  '@deepseek-ai/dsh-yuanshu-doclib',
+  '@deepseek-ai/dsh-yuanshu-workbench',
+  '@deepseek-ai/dsh-yuanshu-skills',
+] as const
+
+/** 安装版默认使用元枢登录；显式环境开关仅用于开发和旧入口回归诊断。 */
+export function usesYuanshuDesktopLogin(packaged: boolean, environment: NodeJS.ProcessEnv): boolean {
+  const override = environment.DSH_DESKTOP_WEB_LOGIN
+  return override === undefined ? packaged : override !== '0'
+}

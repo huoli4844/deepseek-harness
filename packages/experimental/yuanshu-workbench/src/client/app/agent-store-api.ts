@@ -6,6 +6,7 @@ export interface RemoteAgentEntry {
   readonly code: string
   readonly name: string
   readonly description: string
+  readonly versions?: readonly string[]
   readonly latestVersion?: string
   readonly status?: string
 }

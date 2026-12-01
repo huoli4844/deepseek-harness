@@ -62,7 +62,7 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
         const result = await checkActionAccess(forms, lease, access, action.permission)
         if (result !== 'permission_granted') return JSON.stringify({ state: result, object: action.title })
         return JSON.stringify({ state: 'form_ready', object: action.title, open_form: 'business_open_dynamic_create',
-          operation_id: action.operationId, fields: action.fields.map(item => item.key),
+          operation_id: action.operationId, path_parameters: action.pathParams ?? [], fields: action.fields.map(item => item.key),
           required: action.fields.filter(item => item.required).map(item => item.key), field_guide: action.fields })
       }
       const discovered = await lookup.findCreate(target)
@@ -73,7 +73,7 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
   ctx.tools.register(defineTool({
     name: 'business_find_service_operations',
     description: '按业务关键词或 HTTP 方法查询云端服务目录，例如“项目 POST”。结果为接口文档，实际办理能力与员工权限需要分别核实。',
-    parameters: { query: { type: 'string', required: true } },
+    parameters: { query: { type: 'string', required: true }, offset: { type: 'integer' }, limit: { type: 'integer' } },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute(args, exec) {
       const agent = exec.agent
@@ -83,12 +83,12 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       const query = args.query.trim()
       if (!query || query.length > 128) throw new Error('请提供具体业务关键词')
       const lease = forms.require(agent.id)
-      const result = await lookup.search(query)
+      const result = await lookup.search(query, args.offset, args.limit)
       forms.browser(agent.id, lease.credential)
       if (!result.operations) return JSON.stringify(result)
       const operations = await Promise.all(result.operations.map(async ({ permission, ...summary }) => {
         return { ...summary, permission_state: await checkActionAccess(forms, lease, access, permission,
-          summary.method !== 'DELETE' && summary.method !== 'PUT' && summary.method !== 'PATCH') }
+          false) }
       }))
       return JSON.stringify({ ...result, operations })
     },
@@ -97,7 +97,8 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
     name: 'business_open_dynamic_create',
     description: '用能力查询返回的 operation_id 和字段打开新增复核表单。只预填，不执行保存。',
     parameters: { operation_id: { type: 'string', required: true },
-      content: { type: 'object', required: true, additionalProperties: true } },
+      content: { type: 'object', required: true, additionalProperties: true },
+      path_params: { type: 'object', additionalProperties: true } },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute(args, exec) {
       const agent = exec.agent
@@ -117,9 +118,32 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       if (result !== 'permission_granted') throw createAccessError(result)
       if (!action) throw new Error('登记动作暂不可用')
       if (dynamic.pending(agent.id)) return '当前会话已有一张待核对表单。'
-      dynamic.open(agent.id, action, args.content)
+      dynamic.open(agent.id, action, args.content, args.path_params)
       return '已打开业务复核表单，等待本人核对和保存。'
     },
   }))
-  return { ...dynamic, changes }
+  ctx.tools.register(defineTool({
+    name: 'business_describe_service_operation',
+    description: 'Inspect one exact operationId from the live service catalog. Reports declared parameters, supported request fields, permission and concrete form limitations. Documentation is not authorization or execution.',
+    parameters: { operation_id: { type: 'string', required: true } },
+    output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
+    async execute(args, exec) {
+      const agent = exec.agent
+      if (!agent || agent.session.header.origin === 'subagent') throw new Error('需要已绑定主会话')
+      const lease = forms.require(agent.id)
+      if (lease.session !== agent.session) throw new Error('会话归属不一致')
+      const operation = await lookup.operation(args.operation_id)
+      if (!operation) return JSON.stringify({ state: 'not_found_or_catalog_unavailable' })
+      const permission = await checkActionAccess(forms, lease, access, operation.permission, false)
+      const create = await lookup.dynamicOperation(args.operation_id)
+      const fields = await lookup.operationFields(args.operation_id)
+      return JSON.stringify({ ...operation, permission_state: permission, fields: fields ?? [],
+        create_form_supported: Boolean(create),
+        limitations: [...(!operation.permission ? ['permission_mapping_missing'] : []),
+          ...(operation.params === undefined ? ['unsupported_or_missing_parameters'] : []),
+          ...(fields?.some(def => def.unsupported) ? ['unsupported_fields_present'] : []),
+          ...(!create && operation.method === 'POST' ? ['create_contract_or_request_or_receipt_not_supported'] : [])] })
+    },
+  }))
+  return { ...dynamic, changes, lookup }
 }

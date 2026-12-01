@@ -12,6 +12,7 @@
 .name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; }
 .badge, .broken { padding: 1px 8px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-fill-selected); color: var(--dsw-alias-brand-primary); font-size: 11px; }
 .broken { background: var(--dsw-alias-bg-layer-1); color: var(--dsw-alias-label-secondary); }
+.synced { flex: none; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent); color: var(--dsw-alias-state-success-primary); font-size: 11px; }
 .id { color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
 .description { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .actions { display: flex; gap: 8px; margin-top: 4px; }

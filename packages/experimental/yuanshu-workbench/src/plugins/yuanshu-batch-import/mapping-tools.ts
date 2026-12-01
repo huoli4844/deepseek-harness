@@ -44,7 +44,7 @@ export function registerImportMappingTools(ctx: Context, runtime: BatchImports):
       const job = await runtime.get(lease, args.id)
       await runtime.authorize(lease, job.action)
       if (job.view.rows.some(row => row.state !== 'pending')) throw new ImportError(409, 'locked')
-      const view = await runtime.update(lease, args.id, { action: 'mapping', mapping: args.mapping, revision: args.revision })
+      const view = await runtime.update(lease, args.id, { action: 'suggest', mapping: args.mapping, revision: args.revision })
       return JSON.stringify({ id: view.id, revision: view.revision, status: 'awaiting-human-mapping-review' })
     },
   }))

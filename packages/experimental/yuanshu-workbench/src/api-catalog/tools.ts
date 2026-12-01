@@ -2,7 +2,9 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import { defineTool } from '@deepseek-ai/dsh-tools'
-import { API_CATALOG } from './catalog.generated.ts'
+import type { createSwaggerLookup } from '../plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
+import type { EmployeeAccessStore } from '../employee-access.ts'
+import { checkActionAccess } from '../plugins/yuanshu-equipment-intake/action-access.ts'
 import { DEFAULT_QUERY_LIMIT, MAX_QUERY_LIMIT } from './model.ts'
 import { ApiQueryError, queryApi } from './query.ts'
 import { apiEntriesToWire, searchApiCatalog } from './search.ts'
@@ -14,7 +16,8 @@ import type { BusinessForms } from '../plugins/yuanshu-business-forms/index.ts'
  * @param forms - 已校验账号租约的表单运行时，用于取得当前员工凭证。
  * @param api - 后台业务服务地址。
  */
-export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: string): void {
+export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: string,
+  lookup: ReturnType<typeof createSwaggerLookup>, access?: EmployeeAccessStore): void {
   ctx.tools.register(defineTool({
     name: 'yuanshu_api_search',
     description: '在公司只读接口目录中检索可查询的数据。先调用它找到准确接口，再用 yuanshu_api_query 查询。'
@@ -23,18 +26,29 @@ export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: s
       query: { type: 'string', required: true, description: '要查什么，用业务词描述，例如「客户」「供应商」「质量记录」。' },
       tag: { type: 'string', description: '模块名，用于按业务模块收窄；通常省略。' },
       limit: { type: 'number', description: '返回条目数，默认 8，最多 20。' },
+      offset: { type: 'integer', description: '从零开始的目录偏移，用于继续读取。' },
     },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
-    execute(args, exec) {
-      assertMainSession(exec.agent)
-      const entries = searchApiCatalog(API_CATALOG, args.query, {
+    async execute(args, exec) {
+      const agent = assertMainSession(exec.agent)
+      const lease = forms.require(agent.id)
+      if (lease.session !== agent.session) throw new Error('需要已绑定企业账号的工作台会话')
+      const catalog = await lookup.reads()
+      if (!catalog) throw new Error('实时接口目录暂不可用，请稍后重试')
+      const entries = searchApiCatalog(catalog, args.query, {
         ...(args.tag === undefined ? {} : { tag: args.tag }),
         ...(args.limit === undefined ? {} : { limit: args.limit }),
+        ...(args.offset === undefined ? {} : { offset: args.offset }),
       })
       const payload = entries.length === 0
         ? { count: 0, hits: [], hint: '目录中没有匹配的只读查询接口。请如实告知员工当前无法查询这类数据，不要猜测或编造结果。' }
         : { count: entries.length, hits: apiEntriesToWire(entries) }
-      return Promise.resolve(JSON.stringify(payload))
+      const permissions = await Promise.all(entries.map(async entry => ({ path: entry.path,
+        permission_state: await checkActionAccess(forms, lease, access,
+          catalog.find(item => item.path === entry.path)?.permission, false) })))
+      const size = Math.min(20, Math.max(1, args.limit ?? 8)), offset = Math.max(0, args.offset ?? 0)
+      return JSON.stringify({ ...payload, source: 'live-openapi', offset,
+        next_offset: entries.length === size ? offset + size : null, permissions })
     },
   }))
 
@@ -54,10 +68,15 @@ export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: s
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
     async execute(args, exec) {
       const agent = assertMainSession(exec.agent)
-      const entry = API_CATALOG.find(item => item.path === args.path)
+      const catalog = await lookup.reads()
+      if (!catalog) throw new Error('实时接口目录暂不可用，请稍后重试')
+      const entry = catalog.find(item => item.path === args.path)
       if (entry === undefined) throw new Error('该路径不在只读查询目录中，请先调用 yuanshu_api_search 找到准确路径')
       const lease = forms.require(agent.id)
       if (lease.session !== agent.session) throw new Error('需要已绑定企业账号的工作台会话')
+      if (await checkActionAccess(forms, lease, access, entry.permission, false) !== 'permission_granted') {
+        throw new Error('当前读取动作权限被拒绝或无法核实，未执行查询')
+      }
       const limit = Math.min(Math.max(args.limit ?? DEFAULT_QUERY_LIMIT, 1), MAX_QUERY_LIMIT)
       const params = toParamRecord(args.params)
       const started = Date.now()

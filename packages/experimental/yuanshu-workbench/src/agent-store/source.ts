@@ -6,6 +6,7 @@ export interface AgentPackageSummary {
   readonly code: string
   readonly name: string
   readonly description: string
+  readonly versions?: readonly string[]
   readonly latestVersion?: string
   readonly status?: string
 }
@@ -72,13 +73,31 @@ export async function listAgentPackages(auth: AgentStoreAuth): Promise<AgentPack
         code: row.code,
         name: row.name,
         description: typeof row.description === 'string' ? row.description : '',
-        ...(typeof row.latest_version === 'string' ? { latestVersion: row.latest_version } : {}),
+        ...(typeof row.latest_version === 'string' && row.latest_version.trim() !== ''
+          ? { latestVersion: row.latest_version }
+          : { versions: await listPackageVersions(auth, row.code) }),
         ...(typeof row.status === 'string' ? { status: row.status } : {}),
       })
     }
     if (pageData.items.length < 100 || (typeof pageData.total === 'number' && result.length >= pageData.total)) return result
   }
   throw new AgentStoreError(502, '后台智能体清单超过可读取范围')
+}
+
+/** 未发布包没有 latest_version，需从明细读取已上传且未撤回的版本。 */
+async function listPackageVersions(auth: AgentStoreAuth, code: string): Promise<string[]> {
+  const response = await fetch(new URL(`${BASE}/${encodeURIComponent(code)}`, auth.api), {
+    headers: headers(auth), redirect: 'error', signal: AbortSignal.timeout(20_000),
+  })
+  const data = await jsonResponse(response)
+  if (typeof data !== 'object' || data === null || !('versions' in data) || !Array.isArray(data.versions)) {
+    throw new AgentStoreError(502, '后台智能体版本响应格式不正确')
+  }
+  return data.versions.flatMap((row: unknown) => {
+    if (typeof row !== 'object' || row === null || !('version' in row) || typeof row.version !== 'string'
+      || row.version.trim() === '' || !('status' in row) || !['uploaded', 'published'].includes(String(row.status))) return []
+    return [row.version]
+  })
 }
 
 /** 从后台下载指定版本的 ZIP 文件。 */

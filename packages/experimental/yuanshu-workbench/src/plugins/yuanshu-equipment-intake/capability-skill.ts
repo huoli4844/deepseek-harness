@@ -29,13 +29,13 @@ export function registerBusinessSkill(ctx: Context, skill: BundledSkill): void {
 }
 
 const createCapabilityGuidance = '宿主绑定：新增时先调用 business_find_create_target 核对该对象的新增权限和能力，传业务名称或云端目录声明的别名。'
-  + '查询、导出、新增、编辑、删除、提交、审批等涉及业务数据的动作都先验权。非新增用 business_find_service_operations 按对象与方法查找，只有匹配到具体动作且 permission_state 为 permission_granted 才能继续。仍须使用工作台支持的已授权动作。'
+  + '查询、导出、新增、编辑、删除、提交、审批等涉及业务数据的动作都先验权。非新增用 business_find_service_operations 按对象与方法查找，遵循 next_offset 读取后续页，必要时用 business_describe_service_operation 核对准确动作。只有匹配到具体动作且 permission_state 为 permission_granted 才能继续。仍须使用工作台支持的已授权动作。'
   + '询问整体新增能力时，先查询实时服务目录并按具体业务核对，不根据数据库表数量推断可办理的业务。'
   + '名称不明时，可用已获授权的只读目录核对对象名称。'
   + '只有 form_ready 表示宿主已确认当前员工的新增权限且表单可用。此时才用 fields、required、options 和 field_guide 准备资料。'
   + 'preview_ready 表示宿主开启了联调预览，可以用测试资料打开预览表单并模拟保存。说明不会写入业务数据，不报告为实际办理成功。'
   + 'permission_denied 表示未获授权，permission_unverified 表示无法核实。两种情况均停止办理，不查询业务记录、下载模板、查重、预填或调用其他入口。权限树只用于核对动作编码和映射。'
-  + '若返回 operation_id，原样传给 open_form，并将已知字段放入 content，字段值用文本。本人确认后的请求仍由后台鉴权。'
+  + '若返回 operation_id，原样传给 open_form，并将已知字段放入 content，字段值用文本。path_parameters 是父项目等路径参数定义，传入 path_params；不能塞进 content 或猜测父项目。本人确认后的请求仍由后台鉴权。'
   + 'documented 表示目录已发现新增接口，但当前对话动态表单未就绪；按 reason 逐字解释缺少的字段、权限、回执或路径支持。此状态只描述对话动态表单，不代表工作台独立业务页面未接入。不得声称没有任何表单或要求用户批准源码接入，除非已核实独立页面也不存在且用户明确要求开发。仅知道数据库表或未匹配到表单时，不推断该业务只读，也不声称存在未核实的专用表单。'
   + 'ambiguous 时请员工确认对象，unknown 表示现有目录无法确认，catalog_unavailable 表示暂时无法检查云端目录。能力查询只报告结果。'
 
@@ -56,12 +56,12 @@ export function registerBusinessRecordSkills(ctx: Context, skills: {
   registerBusinessSkill(ctx, {
     name: 'yuanshu-business-record-edit', description: '核对唯一记录和修改字段，打开人工复核表单；由本人确认后保存。',
     path: skills.edit, rank: 580,
-    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 PUT/PATCH 动作和当前员工权限，再用只读查询核实唯一记录 ID。将 operation_id、record_id 和已知的 changes 传给 business_open_record_change。该工具只打开编辑复核表单，不能执行写入。只有本人在表单中点击“确认修改”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
+    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 PUT/PATCH 动作和当前员工权限，使用 business_describe_service_operation 查看父路径参数，再用只读查询核实唯一记录 ID。将 operation_id、文本 record_id、父参数 path_params 和已知的 changes 传给 business_open_record_change。该工具只打开编辑复核表单，不能执行写入。只有本人在表单中点击“确认修改”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
   })
   registerBusinessSkill(ctx, {
     name: 'yuanshu-business-record-delete', description: '核对唯一记录，打开独立删除确认界面；由本人确认后执行。',
     path: skills.delete, rank: 580,
-    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 DELETE 动作和当前员工权限，再用只读查询核实唯一记录 ID。将 operation_id、record_id 和空 changes 对象传给 business_open_record_change。该工具只打开独立删除确认界面，不能执行删除。只有本人针对所显示的具体记录点击“确认删除”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
+    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 DELETE 动作和当前员工权限，再用只读查询核实唯一记录 ID。将 operation_id、文本 record_id、父参数 path_params 和空 changes 对象传给 business_open_record_change。该工具只打开独立删除确认界面，不能执行删除。只有本人针对所显示的具体记录点击“确认删除”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
   })
   registerBusinessSkill(ctx, {
     name: 'yuanshu-business-capabilities', description: '查询指定业务的新建、编辑或删除能力及所需条件。',

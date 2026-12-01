@@ -138,7 +138,7 @@ The manifest declares both `dsh.bundle.patch` and `dsh.client`. The patch insert
 <a id="model-experience"></a>
 ## Model Experience
 
-The conversation registers two host tools. `yuanshu_api_search` searches a build-time read-only API catalog (894 GET operations at present) by business term and returns paths, summaries and parameters; `yuanshu_api_query` queries one catalog path with the signed-in employee's credential and active tenant, bounding returned rows and output length. Tool declarations and the catalog are fixed when the plugin loads. The employee token stays inside the host and never reaches model context or tool results. The catalog is generated from the Swagger snapshot by the [generator script](scripts/generate-api-catalog.mjs); rerun it when the backend contract changes.
+The conversation searches the current cloud OpenAPI JSON GET catalog with `yuanshu_api_search` and executes authorized reads with `yuanshu_api_query`. Read tools, action discovery, forms and data cards share the login-refreshed five-minute catalog cache; execution never falls back to the generated snapshot. Search supports offsets. Missing permission mappings, unsupported parameters and special transports are reported explicitly. `business_describe_service_operation` describes exact operation parameters and supported fields. Create forms bind declared parent path parameters; edit/delete support parent parameters, text or numeric IDs and PATCH, while retaining supported-field and authorized sibling-list requirements. Writes require human A2UI confirmation. Discovery does not prove authorization or successful integration.
 
 #### KV Cache effect
 
@@ -179,3 +179,9 @@ This package is an experimental plugin prototype on `dev`, intended for interfac
 To enable live work, configure the workbench MCP entry with the employee endpoint, OAuth client ID, and YuanShu cloud API base URL (`apiUrl`). The Host verifies the signed-in employee and tenant before reading workbench data. It retains only the verified employee and tenant IDs until the profile expires or the MCP connection generation changes; each workbench projection uses YuanShu authorization. Business-data routes and personal task/calendar REST calls use the cloud API base URL configured by `YUANSHU_REMOTE_API_URL`. For each tenant that uses automatic connection, allow the registered DSH client in YuanShu’s `client_mcp.preauthorized_clients`. When the signed-in user opens Today’s work, DSH obtains a read-only grant for the selected tenant.
 
 Register the exact DSH callback on the YuanShu OAuth client. On a Host advertised as `http://127.0.0.1:3080`, the callback is `http://127.0.0.1:3080/mcp/oauth/callback/56a411dab576919cbca52fcfee03f1a34ff9b37d4858c71c781c9005942ac59f`.
+
+Settings separates local agent management from the **YuanShu platform agents** tab, immediately after platform skill packages. The platform tab lists server agent packages and downloads available uploaded or published versions. Local agents whose codes appear in the platform directory show a synced state; successful uploads refresh that state.
+
+The top-bar Web button requests a single-use console SSO ticket using the current employee and tenant, then opens the returned URL in the system browser on Desktop. Failures show a message without opening the unsigned-in home page; requests are not cached and repeated clicks are blocked while pending and during a short cooldown.
+
+The synced badge indicates a matching platform code and does not block uploading again. Upload and synced indicators remain visible together. Version uploads retain the backend conflict rules for changed content under an existing version.

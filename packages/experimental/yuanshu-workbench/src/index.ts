@@ -33,9 +33,9 @@ import { TodoStore } from './todos/store.ts'
 import { registerTodoTools } from './todos/tools.ts'
 import { registerPersonalPageRoutes } from './personal-pages/routes.ts'
 import { PersonalPageStore } from './personal-pages/store.ts'
-import { registerDataQueryRoute } from './data-query-proxy.ts'
 import { registerSkillStoreRoutes } from './skill-store/routes.ts'
 import { registerAgentStoreRoutes } from './agent-store/routes.ts'
+import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
 import { registerFeedbackRoutes } from './feedback/routes.ts'
 import z from '@deepseek-ai/schemastery'
 
@@ -378,15 +378,13 @@ export function apply(ctx: Context, config: Config): void {
     // 个人页配置：按账号落在本机固定目录，浏览器清空数据不丢失。
     registerPersonalPageRoutes(scope, new PersonalPageStore())
     scope.logger.info('yuanshu: personal page routes registered')
-    // 个人页数据卡片：按只读数据目录代理后台查询。
-    registerDataQueryRoute(scope, config.data.apiUrl.replace(/\/+$/u, ''))
-    scope.logger.info('yuanshu: data query routes registered')
     // 技能包：从元枢后台读取清单，支持下载、本机安装与上传。
     registerSkillStoreRoutes(scope, {
       api: config.data.apiUrl.replace(/\/+$/u, ''),
       bundledSkillsRoot: fileURLToPath(new URL('../skills', import.meta.url)),
     })
     scope.logger.info('yuanshu: skill store routes registered')
+    registerConsoleSsoRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
     registerFeedbackRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {
@@ -448,7 +446,7 @@ export function apply(ctx: Context, config: Config): void {
       path: fileURLToPath(new URL('../skills/yuanshu-api-query/SKILL.md', import.meta.url)),
       rank: 575,
       guidance: '员工要查公司业务数据且工作台没有对应固定页面时，先把问题拆成业务对象与筛选条件，调用 yuanshu_api_search 检索目录；'
-        + '命中多个时按业务对象与模块选择最接近的一条，必要时向员工确认。再调用 yuanshu_api_query，path 原样使用检索结果，参数只用目录声明的名称，缺少必填条件先询问员工。'
+        + '命中多个时按业务对象与模块选择最接近的一条，必要时向员工确认。再调用 yuanshu_api_query，检索遵循 next_offset，目录来自当前云端且不回退静态快照。path 原样使用检索结果，参数只用目录声明的名称，缺少必填条件先询问员工。'
         + '只读查询，不修改、不导出；查不到对应能力时如实说明无法查询，不编造数据。结果被裁剪时告知还有更多数据并请员工补充条件。',
     })
   })

@@ -45,14 +45,70 @@ export interface ImportView {
 export class ImportError extends Error {
   constructor(readonly status: number, readonly key: string) { super(key) }
 }
-/** 以字段说明与表头唯一匹配给出建议，歧义时留空。 */
+const mappingConcepts: Readonly<Record<string, readonly string[]>> = {
+  identifier: ['code', '编码', '编号', '代码', 'number', 'no', 'id'],
+  name: ['name', '名称', '名字'],
+  type: ['type', '类型'],
+  category: ['category', '类别', '分类', '品类', '行业大类', '行业类别'],
+  address: ['address', '地址'],
+  contact: ['contact', '联系人'],
+  phone: ['phone', '电话', '手机'],
+  email: ['email', '邮箱', '电子邮件'],
+}
+
+function normalizedName(value: string): string {
+  return value.normalize('NFKC').replace(/[\s_*（）()：:·-]/gu, '').toLowerCase()
+}
+
+function concepts(value: string): readonly string[] {
+  const normalized = normalizedName(value)
+  return Object.entries(mappingConcepts).flatMap(([concept, words]) => words.some((word) => {
+    const term = normalizedName(word)
+    return /^[a-z]+$/u.test(term) ? new RegExp(`(?:^|[^a-z])${term}(?:$|[^a-z])`, 'u').test(normalized) : normalized.includes(term)
+  }) ? [concept] : [])
+}
+
+/** 以字段名称和通用业务同义词匹配表头；来源列或字段有歧义时留空。 */
 export function suggestMapping(fields: readonly DynamicField[], columns: readonly string[]): Record<string, number> {
-  const normalize = (value: string) => value.normalize('NFKC').replace(/[\s_*（）()：:]/gu, '').toLowerCase()
-  return Object.fromEntries(fields.map((def) => {
-    const matches = columns.flatMap((column, index) =>
-      [def.key, def.label].some(name => normalize(name) === normalize(column)) ? [index] : [])
-    return [def.key, matches.length === 1 ? matches[0] ?? -1 : -1]
-  }))
+  const mapping = Object.fromEntries(fields.map(def => [def.key, -1]))
+  const used = new Set<number>()
+  const candidates = fields.flatMap((def) => {
+    const labels = [def.key, def.label, def.description ?? '']
+    return columns.flatMap((column, index) => {
+      if (columns.filter(candidate => normalizedName(candidate) === normalizedName(column)).length > 1) return []
+      const exact = labels.some(label => normalizedName(label) === normalizedName(column))
+      if (exact) return [{ key: def.key, index, score: 100 }]
+      const fieldConcepts = new Set(labels.flatMap(concepts)), columnConcepts = concepts(column)
+      const overlap = columnConcepts.filter(concept => fieldConcepts.has(concept)).length
+      return overlap ? [{ key: def.key, index, score: overlap * 10 + (fieldConcepts.size === 1 ? 2 : 0) }] : []
+    })
+  }).sort((left, right) => right.score - left.score || left.key.localeCompare(right.key) || left.index - right.index)
+  const selected = new Set<string>()
+  for (const candidate of candidates) {
+    if (selected.has(candidate.key) || used.has(candidate.index)) continue
+    const tiedField = candidates.some(other => other.key === candidate.key
+      && other.index !== candidate.index && !used.has(other.index) && other.score === candidate.score)
+    const tiedColumn = candidates.some(other => other.index === candidate.index
+      && other.key !== candidate.key && !selected.has(other.key) && other.score === candidate.score)
+    if (tiedField || tiedColumn) continue
+    mapping[candidate.key] = candidate.index
+    selected.add(candidate.key)
+    used.add(candidate.index)
+  }
+  return mapping
+}
+
+/** 合并模型建议时保留确定的自动匹配，并阻止不同目标字段复用同一来源列。 */
+export function mergeMappingSuggestions(fields: readonly DynamicField[], columns: readonly string[], raw: unknown): Record<string, number> {
+  const suggestions = parseMapping(fields, columns, raw)
+  const mapping = suggestMapping(fields, columns)
+  const used = new Set(Object.values(mapping).filter(index => index >= 0))
+  for (const def of fields) {
+    if ((mapping[def.key] ?? -1) >= 0) continue
+    const index = suggestions[def.key] ?? -1
+    if (index >= 0 && !used.has(index)) { mapping[def.key] = index; used.add(index) }
+  }
+  return mapping
 }
 /** 只转换选中来源列与失败行编辑值，不修改来源单元格。 */
 export function importContent(view: Pick<ImportView, 'fields' | 'mapping'>, row: ImportRow): Record<string, string> {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 验证当前岗位菜单、业务页面与原生对话入口；不依赖真实后台。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, within, waitFor } from '@testing-library/react'
 
 // 资料库的构建产物依赖浏览器模块加载器，外壳测试用轻量替身隔离它。
 vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
@@ -47,13 +47,17 @@ it('数据同步面板只提供测试连接操作', async () => {
   expect(screen.getAllByRole('button', { name: '测试连接' })).toHaveLength(2)
 })
 
-it('顶栏 Web 入口用浏览器图标打开元枢系统首页', async () => {
+it('顶栏 Web 入口用浏览器图标申请票据并打开免登录地址', async () => {
   const open = vi.spyOn(window, 'open').mockImplementation(() => null)
+  const url = 'https://backend.test/api/v1/auth/console-sso?ticket=test-only'
+  localStorage.setItem('workbench-client-token', 'test-only')
+  localStorage.setItem('yuanshu-active-tenant', '7')
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: { url } })))
   await bench()
   const button = screen.getByRole('button', { name: '打开元枢 Web 平台' })
   expect(button.querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-globe-outline-regular')
   fireEvent.click(button)
-  expect(open).toHaveBeenCalledWith('http://8.148.158.251:3000/', '_blank', 'noopener,noreferrer')
+  await waitFor(() => { expect(open).toHaveBeenCalledWith(url, '_blank', 'noopener,noreferrer') })
   expect(screen.queryByRole('button', { name: '消息通知' })).toBeNull()
 })
 

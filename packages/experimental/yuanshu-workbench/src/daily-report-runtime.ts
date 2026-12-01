@@ -7,6 +7,7 @@ import type {} from '@deepseek-ai/dsh-session-query'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { registerDataQueryRoute } from './data-query-proxy.ts'
 import { PersonalPageDrafts } from './personal-page-drafts.ts'
 import { registerProjectDocuments } from './plugins/yuanshu-project-document/index.ts'
 import { registerDailyTools } from './daily-report-tools.ts'
@@ -19,7 +20,6 @@ import { registerEmployeeAccessTool } from './employee-access-tool.ts'
 import { registerApiQueryTools } from './api-catalog/tools.ts'
 import type { EmployeeAccessStore } from './employee-access.ts'
 import { registerProjectReports } from './plugins/yuanshu-project-reports/index.ts'
-import { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 
 /** 以现有包内独立模块启用场景，插件卸载时自动撤销工具、路由与临时凭证。 */
 export function applyDailyReport(ctx: Context, api: string, skillPath: string,
@@ -34,14 +34,13 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
     const equipment = registerEquipmentIntake(scope, forms, businessSkills, api, access)
     const personalPages = new PersonalPageDrafts()
     personalPages.register(scope, forms)
-    const swaggerLifetime = new AbortController()
-    scope.effect(() => () => { swaggerLifetime.abort() }, 'daily-report: close swagger lookup')
-    const projectReports = registerProjectReports(scope, forms, records, api, access,
-      createSwaggerLookup(api, swaggerLifetime.signal))
+    const lookup = equipment.lookup
+    registerDataQueryRoute(scope, api, lookup, access)
+    const projectReports = registerProjectReports(scope, forms, records, api, access, lookup)
     registerDailyRoutes(scope, records, forms, journal, equipment, api, onApiError, personalPages, projectReports)
     registerDailyTools(scope, forms, journal)
     registerProjectDocuments(scope, forms, api, fileURLToPath(new URL('../skills/yuanshu-project-document/SKILL.md', import.meta.url)), access)
-    registerApiQueryTools(scope, forms, api)
+    registerApiQueryTools(scope, forms, api, lookup, access)
     if (access) registerEmployeeAccessTool(scope, forms, access)
     registerWorkReportSkill(scope, skillPath)
   })

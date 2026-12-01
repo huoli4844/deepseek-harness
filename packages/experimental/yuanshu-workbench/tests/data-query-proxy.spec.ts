@@ -10,10 +10,14 @@ function setup() {
     logger: { warn: () => { }, info: () => { } },
     webServer: { register: (route: { handler: (req: unknown, res: unknown) => Promise<void> }) => { routes.push(route) } },
   }
-  registerDataQueryRoute(scope as never, 'https://backend.test')
+  registerDataQueryRoute(scope as never, 'https://backend.test', {
+    reads: async () => [{ path: '/api/v1/apps/shaoshi/projects/{code}/tasks', operationId: 'listTasks',
+      summary: '项目任务', tag: 'projects', permission: 'tasks.read', fields: [],
+      params: [{ name: 'code', in: 'path', required: true, type: 'string', description: '' }] }],
+  }, { read: async () => ({ userId: 8, tenantId: '7', roles: [], permissions: ['tasks.read'] }) })
   const route = routes[0]!
   return {
-    ask: async (url: string, headers: Record<string, string> = { authorization: 'Bearer t', 'sec-fetch-site': 'same-origin' }) => {
+    ask: async (url: string, headers: Record<string, string> = { authorization: 'Bearer t', 'sec-fetch-site': 'same-origin', 'x-active-tenant': '7' }) => {
       let status = 0
       let body: string | undefined
       await route.handler(

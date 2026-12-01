@@ -413,3 +413,5 @@ The account provider’s `embeddedPageDist` configuration adds a `dist` query pa
 ## Dev Note
 
 Pre-launch CDN and capacity decisions are tracked in the [Desktop update proposal](../../.agents/notes/proposed/feature/2026-09-08-desktop-update-policy-and-installation.md#cdn-and-capacity-qualification).
+
+YuanShu Desktop installers carry and enable the workbench, document library and skills market bundles. Workbench skills and client chunks are verified before packaging. Existing Desktop profiles receive missing YuanShu bundle entries without replacing user dependencies or patches. Installed applications open the YuanShu sign-in page by default; the DeepSeek welcome remains available only through an explicit diagnostic override.

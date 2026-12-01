@@ -16,6 +16,7 @@
     "src/holiday-calendar.ts",
     "src/header-metrics.ts",
     "src/identity-proxy.ts",
+    "src/console-sso/**/*.ts",
     "src/index.ts",
     "src/integration-status.ts",
     "src/master-data-proxy.ts",

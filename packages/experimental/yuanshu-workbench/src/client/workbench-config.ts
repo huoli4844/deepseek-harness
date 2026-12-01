@@ -4,4 +4,4 @@
  * 元枢工作台的产品版本号，工作台左上角标题直接展示该值。
  * 这是版本的唯一来源：改这里即可，无需改动其他文件。
  */
-export const workbenchVersion = '0.0.7'
+export const workbenchVersion = '0.0.8'

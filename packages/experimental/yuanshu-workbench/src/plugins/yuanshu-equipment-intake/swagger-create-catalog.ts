@@ -1,4 +1,5 @@
 /** 发现业务应用公开的新增契约。目录仅供查询，不能授予写入权限或注册路由。 */
+import { parseLiveReads, operationParams } from '../../api-catalog/live.ts'
 import { openApiCreateTitle } from './openapi-create-action.ts'
 import { parseCreatePreviews, parseDynamicCreates, parseOperationForms } from './dynamic-catalog.ts'
 import { field } from '../../business-forms/model.ts'
@@ -30,7 +31,7 @@ function parseOperations(doc: unknown) {
     const permission = typeof declared === 'string' && /^[\w.:-]{1,256}$/u.test(declared) ? declared : undefined
     const a2ui = field(operation, 'x-a2ui')
     const render = field(a2ui, 'render'), action = field(a2ui, 'action')
-    return [{ permission, path, method: method.toUpperCase(), summary: typeof summary === 'string' ? summary.slice(0, 200) : '',
+    return [{ permission, params: operationParams(doc, entry, operation), path, method: method.toUpperCase(), summary: typeof summary === 'string' ? summary.slice(0, 200) : '',
       render: typeof render === 'string' ? render : undefined,
       action: typeof action === 'string' ? action : undefined,
       operationId: typeof id === 'string' ? id.slice(0, 160) : '' }]
@@ -83,6 +84,7 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
     readonly creates: readonly CreateOperation[]
     readonly operations: ReturnType<typeof parseOperations>
     readonly forms: ReturnType<typeof parseOperationForms>
+    readonly reads: ReturnType<typeof parseLiveReads>
   }
   let cache: { readonly until: number; readonly catalog: Catalog } | undefined
   let pending: Promise<Catalog> | undefined
@@ -95,7 +97,7 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
     if (!response.ok) throw new Error('无法读取 Swagger')
     const doc: unknown = await response.json()
     const catalog = { dynamic: parseDynamicCreates(doc), previews: previewEnabled ? parseCreatePreviews(doc) : [],
-      creates: parseSwaggerCreates(doc), operations: parseOperations(doc), forms: parseOperationForms(doc) }
+      creates: parseSwaggerCreates(doc), operations: parseOperations(doc), forms: parseOperationForms(doc), reads: parseLiveReads(doc) }
     cache = { until: Date.now() + 300_000, catalog }
     return catalog
   }
@@ -119,6 +121,7 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
     async operations() {
       return (await read(false))?.operations
     },
+    async reads() { return (await read(false))?.reads },
     async refresh() {
       return (await read(true))?.operations.length
     },
@@ -150,7 +153,7 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
       const catalog = await read(false)
       return catalog ? findSwaggerCreate(catalog.creates, target) : { state: 'catalog_unavailable' }
     },
-    async search(query: string) {
+    async search(query: string, offset = 0, limit = 12) {
       const catalog = await read(false)
       if (!catalog) return { state: 'catalog_unavailable' }
       const words = normalize(query).split(/\s+/u)
@@ -158,7 +161,10 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
         const text = normalize(`${operation.method} ${operation.summary} ${operation.path} ${operation.operationId}`)
         return words.every(word => text.includes(word))
       })
-      return { state: 'documented', operations: matches.slice(0, 12), total: matches.length }
+      const start = Number.isSafeInteger(offset) ? Math.max(0, offset) : 0
+      const size = Number.isSafeInteger(limit) ? Math.max(1, Math.min(20, limit)) : 12
+      return { state: 'documented', operations: matches.slice(start, start + size), total: matches.length, offset: start,
+        next_offset: start + size < matches.length ? start + size : null }
     },
   }
 }

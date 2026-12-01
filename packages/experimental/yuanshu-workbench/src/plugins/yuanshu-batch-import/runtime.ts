@@ -4,7 +4,7 @@ import type { FormLease, BusinessForms } from '../yuanshu-business-forms/index.t
 import type { EmployeeAccessStore } from '../../employee-access.ts'
 import type { createSwaggerLookup } from '../yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { checkActionAccess } from '../yuanshu-equipment-intake/action-access.ts'
-import { ImportError, suggestMapping, parseMapping, type ImportRow, type ImportView } from '../../business-forms/batch-import.ts'
+import { ImportError, mergeMappingSuggestions, suggestMapping, parseMapping, type ImportRow, type ImportView } from '../../business-forms/batch-import.ts'
 import { dynamicPrefill } from '../../business-forms/dynamic-record.ts'
 import { field } from '../../business-forms/model.ts'
 import { parseImportFile } from './file.ts'
@@ -75,6 +75,7 @@ export class BatchImports {
     if (actions.length !== 1) return { status: actions.length ? 'ambiguous' : 'unsupported', candidates: actions.map(action => action.title) }
     const action = actions[0]
     if (!action) throw new ImportError(404, 'missing')
+    if (action.pathParams?.length) throw new ImportError(422, 'pathParametersRequired')
     await this.authorize(lease, action)
     await this.load(lease)
     if ([...this.jobs.values()].filter(job => job.owner === this.owner(lease) && !job.view.dismissed).length >= 10) throw new ImportError(409, 'busy')
@@ -114,8 +115,9 @@ export class BatchImports {
         if (!Number.isInteger(sheet)) throw new ImportError(400, 'layout')
         return this.persist(lease, this.layout(job, sheet, header))
       }
-      const mapping = action === 'mapping' ? parseMapping(job.view.fields, job.view.columns, field(raw, 'mapping')) : job.view.mapping
-      if (action !== 'mapping' && action !== 'edit') throw new ImportError(400, 'invalid')
+      const mapping = action === 'mapping' ? parseMapping(job.view.fields, job.view.columns, field(raw, 'mapping'))
+        : action === 'suggest' ? mergeMappingSuggestions(job.view.fields, job.view.columns, field(raw, 'mapping')) : job.view.mapping
+      if (action !== 'mapping' && action !== 'suggest' && action !== 'edit') throw new ImportError(400, 'invalid')
       const rowId = field(raw, 'row_id'), content = field(raw, 'content')
       if (action === 'edit' && (!content || typeof content !== 'object' || Array.isArray(content)
         || Object.entries(content).some(([key, value]) => !job.view.fields.some(def => def.key === key)
@@ -127,7 +129,8 @@ export class BatchImports {
         if (row.state !== 'pending' && row.state !== 'failed') return row
         if (action === 'edit' && row.id !== rowId) return row
         const { error: _error, ...rest } = row
-        return { ...rest, state: 'pending', overrides: action === 'mapping' ? {} : row.id === rowId ? dynamicPrefill(job.view.fields, content) : row.overrides }
+        return { ...rest, state: 'pending', overrides: action === 'mapping' || action === 'suggest'
+          ? {} : row.id === rowId ? dynamicPrefill(job.view.fields, content) : row.overrides }
       })
       return this.persist(lease, { ...job, view: { ...job.view, rows, mapping, revision: job.view.revision + 1 } })
     })

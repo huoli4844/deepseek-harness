@@ -65,3 +65,10 @@ it('响应按条数裁剪并标记截断', () => {
   expect(JSON.parse(trimApiResponse({ items: [1, 2], total: 9 }, 50))).toEqual({ total: 9, returned: 2, truncated: false, items: [1, 2] })
   expect(trimApiResponse(null, 10)).toBe('null')
 })
+
+it('路径参数不能利用目录穿越或斜杠转到其他资源', () => {
+  const entry = { path: '/api/v1/projects/{code}', summary: '项目', tag: 'projects', fields: [],
+    params: [{ name: 'code', in: 'path' as const, type: 'string', required: true, description: '' }] }
+  expect(() => buildApiUrl(entry, { code: '..' })).toThrow('无效')
+  expect(() => buildApiUrl(entry, { code: '../customers' })).toThrow('无效')
+})

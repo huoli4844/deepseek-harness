@@ -17,6 +17,7 @@ import { FilesScreen } from '../modules/files/FilesScreen.tsx'
 import { WorkHomeScreen } from '../modules/work-home/WorkHomeScreen.tsx'
 import { DashboardScreen } from '../modules/dashboard/DashboardScreen.tsx'
 import { HeaderMetricsContainer } from '../modules/header-metrics/HeaderMetricsContainer.tsx'
+import { OpenConsoleButton } from '../modules/console-sso/index.ts'
 import { FloatingFeedback } from '../modules/feedback/index.ts'
 import { ProjectOpsScreen } from '../modules/project-ops/ProjectOpsScreen.tsx'
 import { ProjectSop } from '../modules/project-sop/ProjectSop.tsx'
@@ -782,15 +783,7 @@ export function Workbench(props: WorkbenchProps) {
             <HeaderMetricsContainer key={`${identity.user.userId ?? 'demo'}:${identity.fetchedAt ?? ''}`}
               live={liveHome} t={t} />
             <div className={shell.headerMeta}>
-              <button
-                type="button"
-                className={shell.iconButton}
-                aria-label={t('header.openWeb')}
-                title={t('header.openWeb')}
-                onClick={() => { window.open('http://8.148.158.251:3000/', '_blank', 'noopener,noreferrer') }}
-              >
-                <IconGlobeOutlineRegular size={16} />
-              </button>
+              <OpenConsoleButton t={t} className={shell.iconButton} />
               <button
                 type="button"
                 className={shell.aiToggle}

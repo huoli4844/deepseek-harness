@@ -1,4 +1,7 @@
 /** 解析云端 Swagger 的工作台新建声明，不进行授权或网络写入。 */
+import { normalizeFormSchema } from './form-schema.ts'
+import { operationParams } from '../../api-catalog/live.ts'
+import type { ApiParam } from '../../api-catalog/model.ts'
 import { openApiCreateAction, openApiCreateTitle } from './openapi-create-action.ts'
 import { field } from '../../business-forms/model.ts'
 import { validDynamicKey, type DynamicField } from '../../business-forms/dynamic-record.ts'
@@ -9,6 +12,7 @@ export interface CreatePreview {
   readonly title: string
   readonly aliases: readonly string[]
   readonly fields: readonly DynamicField[]
+  readonly pathParams?: readonly ApiParam[]
 }
 
 /** 经过检查的后端写入动作。仅留在宿主内存。 */
@@ -18,7 +22,7 @@ export interface DynamicCreate extends CreatePreview {
   readonly receiptField: string
 }
 
-const pathPattern = /^\/api\/v1\/apps\/(?:shaoshi|deepseek-harness)(?:\/[a-zA-Z0-9_-]+)+$/u
+const pathPattern = /^\/api\/v1(?:\/(?:[a-zA-Z0-9_-]+|\{[\w-]+\}))+$/u
 const supportedSchemaKeys = new Set(['type', 'title', 'description', 'enum', 'format', 'nullable', 'maxLength', 'minimum', 'maximum', 'default', 'example', 'examples', 'x-enum-labels', 'x-widget'])
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -43,6 +47,7 @@ function optionsFor(schema: Record<string, unknown>, type: DynamicField['type'])
 
 function parseField(key: string, schema: unknown, required: boolean): DynamicField | undefined {
   if (!validDynamicKey(key) || !record(schema)) return
+  if (schema.readOnly === true) return { key, label: typeof schema.title === 'string' ? schema.title : key, type: 'string', required: false, unsupported: true }
   const description = typeof schema.description === 'string' ? schema.description.split(' / ')[0]?.trim() : undefined
   const label = (typeof schema.title === 'string' ? schema.title.trim() : '') || description || key
   if (label.length > 160) return
@@ -54,7 +59,8 @@ function parseField(key: string, schema: unknown, required: boolean): DynamicFie
 }
 
 function parseSupportedField(key: string, label: string, schema: Record<string, unknown>, required: boolean): DynamicField | undefined {
-  if (Object.keys(schema).some(key => !supportedSchemaKeys.has(key))) return
+  if (Object.keys(schema).some(key => !supportedSchemaKeys.has(key)
+    && !key.startsWith('x-') && !['readOnly', 'writeOnly', 'deprecated', '$comment'].includes(key))) return
   const { type, format, maxLength, minimum, maximum, nullable } = schema
   const widget = schema['x-widget']
   if (widget !== undefined && (typeof widget !== 'string'
@@ -83,10 +89,8 @@ function jsonSchema(node: unknown) {
 }
 
 function fieldsFor(schema: unknown, schemas: unknown) {
-  const ref = field(schema, '$ref')
-  const local = typeof ref === 'string' ? /^#\/(?:components\/schemas|definitions)\/([\w.-]+)$/u.exec(ref)?.[1] : undefined
-  const resolved = local ? field(schemas, local) : schema
-  if (!record(resolved) || (typeof ref === 'string' && (!local || !record(schema) || Object.keys(schema).length !== 1))) return
+  const resolved = normalizeFormSchema(schema, schemas)
+  if (!record(resolved)) return
   if (Object.keys(resolved).some(key => !['type', 'title', 'description', 'properties', 'required', 'additionalProperties', 'x-a2ui'].includes(key))) return
   const properties = field(resolved, 'properties'), required = Object.hasOwn(resolved, 'required') ? field(resolved, 'required') : []
   if (field(resolved, 'type') !== 'object' || !record(properties) || !Array.isArray(required)) return
@@ -103,13 +107,13 @@ function fieldsFor(schema: unknown, schemas: unknown) {
   return fields
 }
 
-function requestFields(item: unknown, post: unknown, schemas: unknown) {
-  if (field(item, 'parameters') !== undefined) return
+function requestFields(_item: unknown, post: unknown, schemas: unknown) {
+
   const rawParameters = field(post, 'parameters')
   const parameters: readonly unknown[] | undefined = Array.isArray(rawParameters) ? rawParameters : undefined
   const requestBody = field(post, 'requestBody')
   const body = requestBody ?? (parameters?.length === 1 && field(parameters[0], 'in') === 'body' ? parameters[0] : undefined)
-  if (requestBody !== undefined && rawParameters !== undefined && parameters?.length !== 0) return
+  if (parameters?.some(param => !['path', 'query', 'header'].includes(String(field(param, 'in'))))) return
   return fieldsFor(jsonSchema(body), schemas)
 }
 
@@ -175,9 +179,12 @@ export function parseDynamicCreates(doc: unknown): readonly DynamicCreate[] {
       || typeof permission !== 'string' || !/^[\w.:-]{1,256}$/u.test(permission)
       || !Array.isArray(aliases) || aliases.length > 32 || !aliases.every(alias => typeof alias === 'string' && alias.trim() && alias.length <= 128)) continue
     const fields = requestFields(item, post, schemas)
+    const params = operationParams(doc, item, post)
+    if (!params || params.some(param => param.in !== 'path' && param.required)
+      || [...path.matchAll(/\{([^}]+)\}/gu)].some(match => !params.some(param => param.name === match[1]))) continue
     if (fields) actions.push({ operationId, path, title,
       aliases: [title, ...aliases.filter((alias: unknown): alias is string => typeof alias === 'string')],
-      permission, fields, receiptField })
+      permission, fields, receiptField, ...(params.some(param => param.in === 'path') ? { pathParams: params.filter(param => param.in === 'path') } : {}) })
   }
   return uniqueOperations(actions)
 }

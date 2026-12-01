@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync as readDirectories, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { YUANSHU_DESKTOP_BUNDLES } from '../src/yuanshu-product.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DESKTOP_HOST_RUNTIME_FILES, DESKTOP_PACKAGES_DIR } from '../src/core-package-set.ts'
@@ -142,7 +143,9 @@ it('copies no macOS tarball into the Windows package set', () => {
   onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   const inputs = join(root, 'inputs')
   mkdirSync(inputs)
-  for (const [name, entry] of targetManifests()) {
+  const manifests = targetManifests()
+  for (const name of YUANSHU_DESKTOP_BUNDLES) manifests.set(name, packed(name))
+  for (const [name, entry] of manifests) {
     const stem = name.replace('@deepseek-ai/', '')
     const folder = join(root, stem, 'package')
     mkdirSync(folder, { recursive: true })
@@ -151,6 +154,19 @@ it('copies no macOS tarball into the Windows package set', () => {
       for (const file of DESKTOP_HOST_RUNTIME_FILES) {
         mkdirSync(join(folder, file, '..'), { recursive: true })
         writeFileSync(join(folder, file), '')
+      }
+    }
+    if (YUANSHU_DESKTOP_BUNDLES.some(bundle => bundle === name)) {
+      const assets = ['lib/index.js', 'lib/client.js', 'dsh/cordis.patch.yml']
+      if (name === '@deepseek-ai/dsh-yuanshu-workbench') {
+        const root = new URL('../../../packages/experimental/yuanshu-workbench/skills/', import.meta.url)
+        for (const entry of readDirectories(root, { withFileTypes: true })) {
+          if (entry.isDirectory() && existsSync(new URL(`${entry.name}/SKILL.md`, root))) assets.push(`skills/${entry.name}/SKILL.md`)
+        }
+      }
+      for (const asset of assets) {
+        mkdirSync(join(folder, asset, '..'), { recursive: true })
+        writeFileSync(join(folder, asset), '')
       }
     }
     execFileSync('tar', ['-czf', join(inputs, `${stem}.tgz`), '-C', join(folder, '..'), 'package'])
