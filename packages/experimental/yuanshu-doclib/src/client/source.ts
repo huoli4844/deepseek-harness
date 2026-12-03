@@ -65,7 +65,7 @@ function parsePage(value: unknown): DoclibDocumentPage {
 }
 
 /** 统一请求：同源代理路径 + 员工 token + 活跃租户；401 映射为登录类别。 */
-async function request(path: string, signal: AbortSignal, accept = 'application/json'): Promise<unknown> {
+export async function request(path: string, signal: AbortSignal, accept = 'application/json'): Promise<unknown> {
   const token = localStorage.getItem('workbench-client-token')
   if (!token) throw Object.assign(new Error('YuanShu login required'), { status: 401, kind: 'missingToken' })
   const headers = new Headers({
@@ -80,7 +80,10 @@ async function request(path: string, signal: AbortSignal, accept = 'application/
       kind: response.status === 401 ? 'login' : 'failed',
     })
   }
-  return field(await response.json(), 'data')
+  const envelope: unknown = await response.json()
+  const code = field(envelope, 'code')
+  if (typeof code === 'number' && code !== 200 && code !== 0) throw Object.assign(new Error('upstream'), { status: code })
+  return field(envelope, 'data')
 }
 
 /** 请求错误类别：401 映射为登录提示，其余归为加载失败。 */
@@ -99,10 +102,10 @@ export async function fetchCollections(signal: AbortSignal): Promise<readonly Do
 /** 按集合与关键字分页读取文档列表。 */
 export async function fetchDocuments(query: DoclibQuery, signal: AbortSignal): Promise<DoclibDocumentPage> {
   const params = new URLSearchParams({
-    collection_id: query.collectionId,
     page: String(query.page),
     page_size: String(query.pageSize),
   })
+  if (query.collectionId) params.set('collection_id', query.collectionId)
   if (query.keyword !== '') params.set('keyword', query.keyword)
   return parsePage(await request(`documents?${params.toString()}`, signal))
 }

@@ -8,6 +8,10 @@
   "include": [
     "src/client",
     "src/client/ontology/default-model.json",
+    "src/client/ontology/editor/default-source.json",
+    "src/client/ontology/editor/read-operations.json",
+    "src/client/ontology/editor/form-fields.json",
+    "src/client/ontology/editor/field-labels.json",
     "src/css-modules.d.ts"
   ],
   "references": [

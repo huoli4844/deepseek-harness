@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-api-workspace-files'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
+import { pipeline } from 'node:stream/promises'
 import { doclibProxyRoute } from './doclib-proxy.ts'
 import { handleOfficePreview, OFFICE_PREVIEW_PATH } from './office-preview.ts'
 import { handlePreviewWindow, PREVIEW_WINDOW_PATH } from './preview-window.ts'
@@ -122,6 +123,16 @@ async function proxyDoclibRequest(
     ...(decision.type === 'upload' ? { duplex: 'half' } : {}),
   }
   const response = await fetch(remote, init)
+  if (decision.type === 'download' && response.ok && response.body !== null) {
+    res.writeHead(response.status, {
+      'cache-control': 'no-store',
+      'content-type': response.headers.get('content-type') ?? 'application/octet-stream',
+      'content-disposition': response.headers.get('content-disposition') ?? 'attachment',
+      'x-content-type-options': 'nosniff',
+    })
+    await pipeline(Readable.fromWeb(response.body as import('node:stream/web').ReadableStream), res, { signal })
+    return
+  }
   if (decision.type === 'preview') {
     // 原文预览：透传上游字节流与内容类型，客户端据此构造本地预览。
     const bytes = await response.arrayBuffer()
@@ -192,7 +203,7 @@ export function apply(ctx: Context, config: Config): void {
           })
           return
         }
-        const isUpload = pathname === '/yuanshu-doclib/files/upload'
+        const isUpload = pathname === '/yuanshu-doclib/files/upload' || pathname === '/yuanshu-doclib/drive/upload'
         const lifetime = new AbortController()
         const close = () => { lifetime.abort() }
         res.once('close', close)

@@ -2,6 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 
 export { DoclibWorkbench } from './DoclibWorkbench.tsx'
+export { OutputSyncMount } from './drive/use-output-sync.ts'
 export type { DoclibPanelProps } from './DoclibWorkbench.tsx'
 export { en, zh } from './locales.ts'
 

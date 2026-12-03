@@ -1,5 +1,6 @@
 /** 发现业务应用公开的新增契约。目录仅供查询，不能授予写入权限或注册路由。 */
 import { parseLiveReads, operationParams } from '../../api-catalog/live.ts'
+import { projectDeletePath } from './project-delete-preview.ts'
 import { openApiCreateTitle } from './openapi-create-action.ts'
 import { parseCreatePreviews, parseDynamicCreates, parseOperationForms } from './dynamic-catalog.ts'
 import { field } from '../../business-forms/model.ts'
@@ -79,6 +80,7 @@ export function findSwaggerCreate(operations: readonly CreateOperation[], target
 /** 同一个宿主合并目录请求，成功后短期复用；失败不等同于查无接口。 */
 export function createSwaggerLookup(api: string, signal: AbortSignal, previewEnabled = false) {
   interface Catalog {
+    readonly document: unknown
     readonly dynamic: ReturnType<typeof parseDynamicCreates>
     readonly previews: ReturnType<typeof parseCreatePreviews>
     readonly creates: readonly CreateOperation[]
@@ -96,7 +98,7 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
     })
     if (!response.ok) throw new Error('无法读取 Swagger')
     const doc: unknown = await response.json()
-    const catalog = { dynamic: parseDynamicCreates(doc), previews: previewEnabled ? parseCreatePreviews(doc) : [],
+    const catalog = { document: doc, dynamic: parseDynamicCreates(doc), previews: previewEnabled ? parseCreatePreviews(doc) : [],
       creates: parseSwaggerCreates(doc), operations: parseOperations(doc), forms: parseOperationForms(doc), reads: parseLiveReads(doc) }
     cache = { until: Date.now() + 300_000, catalog }
     return catalog
@@ -117,6 +119,8 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
   }
 
   return {
+    /** 与动作目录共用同一份在线契约缓存，供只读接口定义详情展示。 */
+    async document() { return (await read(false))?.document },
     /** 返回当前缓存的完整动作声明，供固定文件流程核对各请求的正式权限。 */
     async operations() {
       return (await read(false))?.operations
@@ -161,7 +165,10 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
       const words = normalize(query).split(/\s+/u)
       const matches = catalog.operations.filter((operation) => {
         const text = normalize(`${operation.method} ${operation.summary} ${operation.path} ${operation.operationId}`)
-        return words.every(word => text.includes(word))
+        const projectBatch = operation.path === projectDeletePath && operation.method === 'DELETE'
+          && operation.render === 'confirm' && operation.action === 'delete'
+        const searchable = projectBatch ? text + ' 批量删除项目 项目批量删除 项目批删 批删项目 batch delete projects' : text
+        return words.every(word => searchable.includes(word))
       })
       const start = Number.isSafeInteger(offset) ? Math.max(0, offset) : 0
       const size = Number.isSafeInteger(limit) ? Math.max(1, Math.min(20, limit)) : 12

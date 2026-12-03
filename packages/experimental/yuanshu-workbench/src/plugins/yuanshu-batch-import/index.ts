@@ -24,7 +24,7 @@ export function registerBatchImports(ctx: Context, forms: BusinessForms, lookup:
   const output = { schema: { type: 'string' as const }, render: (_args: unknown, value: string) => [{ type: 'text' as const, text: value }] }
   ctx.tools.register(defineTool({
     name: 'business_open_batch_import',
-    description: 'Open a read-only spreadsheet analysis draft with no target, or an import workflow for explicit targets. Upload the file, inspect the breakdown and have the human select business objects and order in A2UI. This tool never writes business data.',
+    description: 'Open a read-only spreadsheet analysis draft with no target, or an import workflow for explicit targets. Upload the file, inspect the breakdown and have the human select business objects and order in A2UI. For project deletion lists, including export and re-selection, open business_open_record_change instead. This tool never writes business data.',
     parameters: { target: { type: 'string' }, targets: { type: 'array', items: { type: 'string' } } }, output,
     async execute(args, exec) {
       const agent = exec.agent

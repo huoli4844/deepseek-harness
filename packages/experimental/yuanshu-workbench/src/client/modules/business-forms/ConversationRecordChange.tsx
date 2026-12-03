@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { createCredentialGuard, dismissRecordChange, pendingRecordChange } from './source.ts'
+import { BatchDeleteDialog } from './BatchDeleteDialog.tsx'
 import { RecordChangeDialog } from './RecordChangeDialog.tsx'
 
 /** 只向当前登录账号展示当前会话的记录变更界面。 */
@@ -29,5 +30,6 @@ export function ConversationRecordChange({ session, t }: { readonly session: str
     setDraft(undefined)
     void dismissRecordChange(session, draft.id, AbortSignal.timeout(5000)).catch(() => undefined)
   }
+  if (draft.rows) return <BatchDeleteDialog key={draft.id} draft={draft} session={session} t={t} onClose={close} />
   return <RecordChangeDialog key={draft.id} draft={draft} session={session} t={t} onClose={close} />
 }

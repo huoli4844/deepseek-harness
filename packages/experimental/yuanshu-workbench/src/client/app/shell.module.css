@@ -787,3 +787,25 @@
     left: 0;
   }
 }
+
+/* 浮动栏锚定到主内容所在的网格行，顶栏高度随窗口变化。 */
+.assistantRail[data-placement="floating"]:not(.railFullscreen) {
+  position:absolute;
+  grid-row:2;
+  grid-column:1 / -1;
+  inset:0 0 0 auto;
+  max-width:100%;
+  z-index:40;
+  box-shadow:-8px 0 22px color-mix(in srgb,var(--work-line) 50%,transparent);
+}
+
+@container (max-width:1180px) {
+  .assistantRail.railExpanded[data-placement="embedded"]:not(.railFullscreen) {
+    position:relative;
+    inset:auto;
+    grid-column:3;
+    max-width:55cqw;
+    z-index:auto;
+    box-shadow:none;
+  }
+}

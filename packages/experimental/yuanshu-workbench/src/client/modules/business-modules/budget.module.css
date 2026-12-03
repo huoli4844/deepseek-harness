@@ -12,3 +12,26 @@
 .trend meter { width: 100%; accent-color: var(--dsw-alias-brand-primary); }
 .trend li strong { text-align: right; }
 @media (max-width: 880px) { .screen { height: auto; } }
+.filters { display:flex; align-items:center; gap:12px; }
+.filters details { position:relative; }
+.filters summary,.filters button { cursor:pointer; }
+.options { position:absolute; z-index:2; display:grid; gap:6px; min-width:180px; max-height:240px; overflow:auto; padding:10px; background:var(--dsw-alias-bg-primary); border:1px solid var(--work-line); border-radius:var(--dsw-radius-md); }
+.options label { white-space:nowrap; }
+.figures { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:10px; margin:0; }
+.figures > div { padding:14px 10px; display:grid; gap:8px; border:1px solid var(--dsw-alias-border-l4); background:var(--dsw-alias-bg-primary); border-radius:var(--dsw-radius-md); }
+.filters { padding:10px; border:1px solid var(--work-line); border-radius:var(--dsw-radius-md); background:var(--dsw-alias-bg-layer-1); }
+.filters summary,.filters input[type=date],.filters button { font:inherit; color:inherit; background:var(--dsw-alias-bg-primary); border:1px solid var(--dsw-alias-border-l4); padding:5px 8px; border-radius:var(--dsw-radius-sm); }
+.plot, .categoryPlot { display:block; width:100%; height:190px; }
+.plot text, .categoryPlot text { fill:var(--dsw-alias-label-secondary); font-size:10px; }
+.plot rect { cursor:pointer; }
+.detail { border-top:1px solid var(--work-line); margin-top:12px; padding-top:12px; }
+.legend { display:flex; flex-wrap:wrap; gap:8px; }
+.legend span { display:inline-flex; align-items:center; gap:6px; padding:4px 8px; background:var(--dsw-alias-bg-secondary); border-radius:var(--dsw-radius-sm); font-size:12px; }
+.legend i { width:8px; height:8px; border-radius:50%; }
+.plotBox { position:relative; }
+.plotTip { position:absolute; top:8px; max-width:65%; padding:8px 12px; border:1px solid var(--dsw-alias-border-l4); border-radius:var(--dsw-radius-sm); background:var(--dsw-alias-bg-primary); color:var(--dsw-alias-label-primary); font-size:12px; pointer-events:none; display:grid; gap:3px; box-shadow:0 2px 6px var(--work-line); }
+.options input[type=search] { position:sticky; top:0; padding:6px; background:var(--dsw-alias-bg-primary); color:inherit; border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); }
+.categoryPlot { height:245px; }
+.categoryFilter { display:flex; flex-wrap:wrap; gap:6px 14px; border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); padding:8px; }
+.categoryFilter label { display:inline-flex; align-items:center; gap:4px; cursor:pointer; }
+.categoryFilter legend { color:var(--dsw-alias-label-secondary); }

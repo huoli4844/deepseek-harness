@@ -1,0 +1,32 @@
+/** 目录详情弹窗使用工作台 token；列表与定义分别滚动。 */
+.searchBar { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+.searchBar input { flex:1; min-width:0; height:32px; padding:0 10px; border:1px solid var(--dsw-alias-line-secondary);
+  border-radius:var(--dsw-radius-sm); background:var(--dsw-alias-bg-primary); color:var(--dsw-alias-label-primary); font-size:12px; }
+.searchBar span { color:var(--dsw-alias-label-secondary); font-size:11px; white-space:nowrap; }
+.layout { display:grid; grid-template-columns:minmax(220px, 32%) minmax(0, 1fr); gap:12px; height: min(580px, 65vh); min-height:0; }
+.items, .detail { min-height:0; border:1px solid var(--dsw-alias-line-secondary); border-radius:var(--dsw-radius-md);
+  background:var(--dsw-alias-bg-primary); }
+.items { display:flex; flex-direction:column; overflow:auto; }
+.detail { overflow:auto; padding:12px; }
+.item { display:flex; align-items:flex-start; gap:8px; width:100%; padding:10px;
+  border:0; border-bottom:1px solid var(--dsw-alias-line-secondary); background:transparent;
+  color:var(--dsw-alias-label-primary); text-align:left; cursor:pointer; }
+.item:hover, .item[data-selected='true'] { background:var(--dsw-alias-bg-secondary); }
+.itemNumber { flex:none; min-width:26px; color:var(--dsw-alias-label-secondary); font-size:11px; line-height:1.5; }
+.itemContent { display:flex; flex:1; min-width:0; flex-direction:column; gap:4px; }
+.itemTitle { width:100%; font-size:12px; font-weight:600; overflow-wrap:anywhere; }
+.itemSummary { width:100%; color:var(--dsw-alias-label-secondary); font-size:11px; line-height:1.4; overflow-wrap:anywhere; }
+.pagination { display:flex; align-items:center; justify-content:space-between; gap:6px; padding:8px;
+  margin-top:auto; border-top:1px solid var(--dsw-alias-line-secondary); font-size:11px; }
+.notice, .error { margin:12px; font-size:12px; color:var(--dsw-alias-label-secondary); }
+.error { color:var(--dsw-alias-state-error-primary); }
+.definition header { padding-bottom:10px; border-bottom:1px solid var(--dsw-alias-line-secondary); }
+.definition h2, .block h3 { margin:0 0 8px; font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+.definition p { margin:5px 0; font-size:12px; line-height:1.5; white-space:pre-wrap; overflow-wrap:anywhere; }
+.block { margin-top:12px; padding:10px; border:1px solid var(--dsw-alias-line-secondary); border-radius:var(--dsw-radius-sm); }
+.block pre { max-width:100%; margin:0; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere;
+  color:var(--dsw-alias-label-secondary); font-size:11px; line-height:1.5; }
+.metaGrid { display:grid; grid-template-columns:max-content minmax(0,1fr); gap:6px 10px; margin:12px 0 0; font-size:11px; }
+.metaGrid dt { color:var(--dsw-alias-label-secondary); }
+.metaGrid dd { margin:0; overflow-wrap:anywhere; }
+@media (max-width: 800px) { .layout { grid-template-columns:1fr; grid-template-rows:210px minmax(0,1fr); } }

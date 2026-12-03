@@ -1,4 +1,7 @@
 /** Native DSH main-panel and sidebar contribution; no document injection. */
+export { BusinessA2uiChart, businessChartCatalog } from './charts/catalog.tsx'
+export { chartSpecSchema, parseChartSpec } from './charts/model.ts'
+export type { ChartSpec } from './charts/model.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type { AgentPresetRow } from '@deepseek-ai/dsh-agent-preset-registry/types'
@@ -346,7 +349,7 @@ export function apply(ctx: Context): void {
                     headers: { authorization: `Bearer ${localStorage.getItem('workbench-client-token') ?? ''}` },
                   })
                   if (!response.ok) throw new Error(`create-permission-mode ${String(response.status)}`)
-                  return (await response.json() as { mode?: 'enforce' | 'bypass' }).mode ?? 'bypass'
+                  return (await response.json() as { mode?: 'enforce' | 'bypass' }).mode ?? 'enforce'
                 },
                 saveCreatePermissionMode: async (mode: 'enforce' | 'bypass') => {
                   const response = await fetch('/yuanshu-workbench/create-permission-mode', {

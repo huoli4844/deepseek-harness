@@ -59,9 +59,9 @@ export function registerBusinessRecordSkills(ctx: Context, skills: {
     guidance: '宿主绑定：先用 business_find_service_operations 核对具体 PUT/PATCH 动作和当前员工权限，使用 business_describe_service_operation 查看父路径参数，再用只读查询核实唯一记录 ID。将 operation_id、文本 record_id、父参数 path_params 和已知的 changes 传给 business_open_record_change。该工具只打开编辑复核表单，不能执行写入。只有本人在表单中点击“确认修改”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
   })
   registerBusinessSkill(ctx, {
-    name: 'yuanshu-business-record-delete', description: '核对唯一记录，打开独立删除确认界面；由本人确认后执行。',
+    name: 'yuanshu-business-record-delete', description: '核对单条记录或同表查询结果，打开可选记录的删除确认界面；由本人确认后执行。',
     path: skills.delete, rank: 580,
-    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 DELETE 动作和当前员工权限，再用只读查询核实唯一记录 ID。将 operation_id、文本 record_id、父参数 path_params 和空 changes 对象传给 business_open_record_change。该工具只打开独立删除确认界面，不能执行删除。只有本人针对所显示的具体记录点击“确认删除”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
+    guidance: '宿主绑定：先用 business_find_service_operations 核对具体 DELETE 动作和当前员工权限，再用只读查询核实记录 ID。项目按 code 定位。批量删除由工作台组合单项删除操作完成。搜索“批量删除 项目”无结果时以“项目 DELETE”复查。由当前员工和租户、用户时区的创建日期范围逐页核对准确项目编码，打开一张确认窗口；不得建议复制令牌运行外部脚本。要求先导出再选表批删时，逐页读取符合条件的项目编码，用 business_open_record_change 打开本次项目的删除复核窗口。窗口提供导出和重新选择 Excel 清单的按钮。员工提供 Excel 删除清单时读取其中的准确项目编码，以文本编码列表作为 record_ids，changes 传空对象，由宿主读取删除预览；禁止使用批量新增导入面板。其他批量删除先按用户条件逐页查询，将同一操作和父范围内的本次结果 ID 通过 record_ids 传入，不传 record_id。不得把部分分页声称为全部。单条删除将 operation_id、文本 record_id、父参数 path_params 和空 changes 对象传给 business_open_record_change。该工具只打开独立删除确认界面，不能执行删除。只有本人针对所显示的具体记录点击“确认删除”后，宿主才重新核对权限、记录和接口并提交。聊天确认不能替代按钮；工作台未返回成功状态时不得宣称已完成。入口不支持该业务时说明具体缺口。',
   })
   registerBusinessSkill(ctx, {
     name: 'yuanshu-business-capabilities', description: '查询指定业务的新建、编辑或删除能力及所需条件。',

@@ -1,0 +1,10 @@
+{
+  "templateId": "batch-delete",
+  "version": 1,
+  "component": "RecordSelection",
+  "pageSize": 10,
+  "maxWidthCssPx": 720,
+  "actions": ["select", "selectAll", "exportProjectList", "selectProjectFile", "confirmDelete", "dismiss"],
+  "initialSelection": "all-eligible",
+  "writes": "human-batch-confirmation-only"
+}

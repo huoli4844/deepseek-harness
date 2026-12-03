@@ -209,3 +209,20 @@ it('每步只发送纳入的行，分组选择不会写后台且可手工恢复�
   expect(f.writes()).toHaveLength(2)
   expect(f.runtime.view(await f.runtime.get(f.lease, f.id)).counts.success).toBe(2)
 })
+
+it('同名采购订单按批量导入范围选择通用动作，真正同范围冲突仍需选择', async () => {
+  const f = await setup()
+  const base = (await f.runtime.get(f.lease, f.id)).action
+  const general = { ...base, title: '采购订单', operationId: 'general' }
+  const project = { ...general, operationId: 'project', path: '/api/v1/apps/shaoshi/projects/{code}/purchase-orders' }
+  const matches = vi.spyOn(f.lookup, 'dynamicTargets').mockResolvedValue([project, general])
+  vi.spyOn(f.lookup, 'dynamicOperation').mockResolvedValue(general)
+  const opened = await f.runtime.open(f.lease, '采购订单')
+  if (!('id' in opened)) throw new Error('缺少批量导入草稿')
+  expect((await f.runtime.get(f.lease, opened.id)).action.operationId).toBe('general')
+  matches.mockResolvedValue([project])
+  await expect(f.runtime.open(f.lease, '采购订单')).rejects.toThrow('pathParametersRequired')
+  matches.mockResolvedValue([general, { ...general, operationId: 'another' }])
+  expect(await f.runtime.open(f.lease, '采购订单')).toMatchObject({ status: 'ambiguous' })
+  expect(f.writes()).toHaveLength(0)
+})

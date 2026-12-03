@@ -1,4 +1,5 @@
 /** 资料库文案：左侧分类栏、内容区表格、详情弹窗与状态提示。 */
+import { editorEn, editorZh } from './locales-ontology-editor.ts'
 import { filesEn, filesZh } from './locales-files.ts'
 import { previewEn, previewZh } from './locales-preview.ts'
 
@@ -6,6 +7,21 @@ import { previewEn, previewZh } from './locales-preview.ts'
 export const en = {
   'doclib.panel': 'Document Library',
   'doclib.tab.personal': 'Personal Files',
+  'doclib.tab.drive-personal': 'Personal Drive',
+  'doclib.tab.drive-public': 'Shared Drive',
+  'doclib.drive.path': 'Drive path',
+  'doclib.drive.actions': 'Actions',
+  'doclib.drive.error': 'Could not load drive files.',
+  'doclib.drive.downloaded': 'Download started',
+  'doclib.drive.downloadFailed': 'Download failed',
+  'doclib.drive.uploaded': 'Uploaded {count} file(s)',
+  'doclib.drive.uploadFailed': 'Upload failed after {count} file(s)',
+  'doclib.drive.total': '{total} files',
+  'doclib.drive.jump': 'Jump to page',
+  'doclib.drive.sync.idle': 'Waiting for workspace',
+  'doclib.drive.sync.syncing': 'Syncing workspace outputs…',
+  'doclib.drive.sync.ready': 'Workspace outputs synced',
+  'doclib.drive.sync.error': 'Output sync failed; will retry',
   'doclib.tab.projects': 'Project Folders',
   'doclib.tab.policies': 'Company Policies',
   'doclib.crumb.library': 'Document Library',
@@ -181,6 +197,7 @@ export const en = {
   'doclib.owl.reset': 'Fit entire diagram',
   'doclib.owl.none': 'No matching nodes in this model',
   'doclib.owl.noRelations': 'No declared relations',
+  ...editorEn,
   ...filesEn,
   ...previewEn,
 }
@@ -189,6 +206,21 @@ export const en = {
 export const zh: Record<keyof typeof en, string> = {
   'doclib.panel': '资料库',
   'doclib.tab.personal': '个人资料',
+  'doclib.tab.drive-personal': '个人网盘',
+  'doclib.tab.drive-public': '公共网盘',
+  'doclib.drive.path': '网盘路径',
+  'doclib.drive.actions': '操作',
+  'doclib.drive.error': '网盘文件加载失败',
+  'doclib.drive.downloaded': '已开始下载',
+  'doclib.drive.downloadFailed': '下载失败',
+  'doclib.drive.uploaded': '已上传 {count} 个文件',
+  'doclib.drive.uploadFailed': '已上传 {count} 个文件，后续上传失败',
+  'doclib.drive.total': '共 {total} 个文件',
+  'doclib.drive.jump': '跳转页码',
+  'doclib.drive.sync.idle': '等待工作区',
+  'doclib.drive.sync.syncing': '正在同步工作区产物…',
+  'doclib.drive.sync.ready': '工作区产物已同步',
+  'doclib.drive.sync.error': '产物同步失败，将自动重试',
   'doclib.tab.projects': '项目文件夹',
   'doclib.tab.policies': '公司制度文件',
   'doclib.crumb.library': '资料库',
@@ -364,6 +396,7 @@ export const zh: Record<keyof typeof en, string> = {
   'doclib.owl.reset': '适应画布',
   'doclib.owl.none': '当前模型没有相关节点',
   'doclib.owl.noRelations': '未声明关系',
+  ...editorZh,
   ...filesZh,
   ...previewZh,
 }

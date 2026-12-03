@@ -1,5 +1,5 @@
 /** 对照云端汇总与明细解析所选项目的财务数据，不依赖展示组件。 */
-import { requestProject } from './project-registration-api.ts'
+import { listRegistrationProjects, requestProject } from './project-registration-api.ts'
 import type { ProjectCost } from './budget-model.ts'
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -22,7 +22,18 @@ async function load(code: string, resource: 'budgets' | 'costs', signal: AbortSi
 /** 使用预算接口返回的项目汇总，预算版本和分项由服务端处理。 */
 export async function loadBudgets(code: string, signal: AbortSignal) {
   const { summary, items } = await load(code, 'budgets', signal)
-  return { amount: items.length ? cents(summary.budget_total) : null, committed: items.length ? cents(summary.committed_total) : null,
+  const categories = new Map<string, bigint>()
+  for (const item of items) {
+    if (!record(item) || item.budget_amount == null) break
+    const key = typeof item.category === 'string' ? item.category.trim() : ''
+    categories.set(key, (categories.get(key) ?? 0n) + cents(item.budget_amount))
+  }
+  const amount = items.length ? cents(summary.budget_total) : null
+  const reconciled = items.every(item => record(item) && item.budget_amount != null)
+    && [...categories.values()].reduce((total, v) => total + v, 0n) === amount
+  return { categories: reconciled ? categories : undefined,
+    amount: items.length ? cents(summary.budget_total) : null,
+    committed: items.length ? cents(summary.committed_total) : null,
     forecast: items.length ? cents(summary.forecast_total) : null }
 }
 
@@ -33,7 +44,32 @@ export async function loadCosts(code: string, signal: AbortSignal) {
     if (!record(item)) throw new Error('Invalid cost')
     const date = item.trans_date
     if (date != null && date !== '' && (typeof date !== 'string' || !/^\d{4}-(?:0[1-9]|1[0-2])-\d{2}/u.test(date))) throw new Error('Invalid cost date')
-    return { amount: cents(item.amount), month: typeof date === 'string' && date ? date.slice(0, 7) : null }
+    return { category: typeof item.cost_category === 'string' ? item.cost_category.trim() : '', amount: cents(item.amount), date: typeof date === 'string' && date ? date.slice(0, 10) : null, month: typeof date === 'string' && date ? date.slice(0, 7) : null }
   })
   return { amount: costs.length ? cents(summary.total) : null, costs }
+}
+
+/** 逐页读取当前账号的项目，并限制并行读取项目财务的数量。 */
+export async function loadBudgetPortfolio(signal: AbortSignal, onProjects?: (projects: readonly [string, string][]) => void) {
+  const projects = new Map<string, string>()
+  for (let page = 1; ; page++) {
+    const result = await listRegistrationProjects('', page, signal)
+    const before = projects.size
+    for (const row of result.items) projects.set(row.code, row.name)
+    onProjects?.([...projects.entries()])
+    if (projects.size >= result.total) break
+    if (projects.size === before) throw new Error('Incomplete project list')
+  }
+  const list = [...projects.entries()]
+  const rows = []
+  for (let i = 0; i < list.length; i += 4) {
+    signal.throwIfAborted()
+    const batch = await Promise.all(list.slice(i, i + 4).map(async ([code, name]) => {
+      const [budget, cost] = await Promise.allSettled([loadBudgets(code, signal), loadCosts(code, signal)])
+      return { code, name, budget: budget.status === 'fulfilled' ? budget.value : undefined,
+        cost: cost.status === 'fulfilled' ? cost.value : undefined }
+    }))
+    rows.push(...batch)
+  }
+  return rows
 }

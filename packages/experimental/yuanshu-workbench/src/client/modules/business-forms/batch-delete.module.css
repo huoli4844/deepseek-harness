@@ -1,0 +1,22 @@
+/* 高度由弹窗约束；列表独立滚动，底部分页和确认按钮始终可见。 */
+.content > :last-child {
+  min-height: 0;
+  overflow-y: auto;
+}
+.list {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.footer, .pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.footer {
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pager { margin-inline-end: auto; }

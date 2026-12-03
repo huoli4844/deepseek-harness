@@ -84,6 +84,14 @@ Deletion requires a second confirmation; rename, move, and copy enter the name o
 | Right-click preview source / properties | Open the in-app preview / document details |
 | Right-click copy name / copy directory | Write to the clipboard |
 
+### Personal and shared drive
+
+Employees can browse personal and shared drive folders using `GET /api/v1/drive/entries`, upload a selected file using `POST /api/v1/drive/upload`, and download using `GET /api/v1/drive/entries/{id}/download`. The Host forwards the current employee Bearer token and tenant. The shared drive is visible to authorized team members; server permissions decide whether an upload succeeds. The workbench conversation exposes list, download, and upload actions for the current employee. Downloads are saved under the active workspace `downloads` folder; uploads can only read files inside that workspace.
+
+Files in the active workspace root and its subfolders are watched and uploaded to the personal drive under `工作区产物/<workspace display title>-<path hash>/`, preserving their directory structure. Renaming a workspace renames the existing drive folder while retaining its contents; the path hash distinguishes workspaces with the same title. A 15-second scan covers disconnected watches and missed changes. Git metadata, dependency caches, and temporary files are skipped. Files formally delivered through `present` from within the active workspace are also copied into its `对话交付` folder. The drive API has no content replacement operation, so content hashes in filenames preserve updated versions and prevent duplicate uploads. The workbench must be running and the employee signed in. Storage or authorization failures are retried on later checks.
+
+Acceptance examples: an employee with drive access sees both spaces, downloads a selected file into the current workspace, and can attach a drive file to the active conversation. A file created in the workspace root or an ordinary subfolder triggers an upload; changing its content adds one distinct version, while rechecking unchanged content does not create another copy. A formally presented workspace file appears under `对话交付`. An employee without access receives the server's permission failure.
+
 ## Boundaries
 
 - The remote knowledge base only exposes upload, download, preview, and delete; the online rename and move APIs currently return 500, so the UI does not offer those two actions.
@@ -100,3 +108,11 @@ None, as this package renders Host data in the browser and adds nothing to model
 #### KV Cache effect
 
 None.
+
+### 本体节点的单条关联试查
+
+流程维护人员在「本体数据 → 数据关联」选定一个节点。从知识集合选择文档后，点击「读取条款原文」选择一个段落。宿主按员工身份读取 GET /api/v1/knowledge-bases/documents/{id} 及其 /reading 子资源。保存时将段落定位、租户、SHA-256 和文档更新时间写入当前 OWL。再次测试会提示正文变化、文档更新或读取权限问题。缺少可识别正文时可保留文档级关联。
+
+受控文档版本能力使用 GET /api/v1/apps/shaoshi/controlled-documents/{id}/versions。映射目标可选当前节点或其参数，返回字段可选版本总数或列表。测试时可手动输入 ID，也可按文件编号通过 GET /api/v1/apps/shaoshi/controlled-documents 分页搜索，核对编号和名称后选定一份文档，再点击「测试此关联」查看版本结果。试查使用当前租户和员工权限，业务样例仅在当前面板显示。
+
+在流程节点的「数据关联」中，先选「办理前准备的输入」或「本步应交付的输出」中的具体参数，再选接口、知识库成果文件或少仕业务表单字段。保存后重开 OWL 可继续维护。表单字段按 Swagger 请求契约核对，实际填报状态需要对应的业务记录。模型声明了唯一的顺序调用位置时，面板也会提示直接相邻的办理步骤。

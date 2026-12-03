@@ -71,3 +71,5 @@ The [project document template](project-document.v1.json) defines the selector/e
 ## Batch import
 
 The [batch import template](batch-import.v1.json) declares the restricted `ImportTable` component: target-field headers, source-column selectors, paginated copy previews, per-row copy edits, progress, and one human confirmation per run. The [surface definition](../batch-import.ts) is verified before rendering with the existing platform modal and archive table. The model cannot submit rows. The [owning module](../../plugins/yuanshu-batch-import/README.md) documents read-only source protection, permissions, sequential backend writes, partial success, cancellation and recovery.
+
+The [batch delete template](batch-delete.v1.json) presents the verified results of a same-resource query. All eligible records start selected. Employees can deselect any or all of them. For project previews, employees can export the reviewed rows and use an edited Excel file to replace their selection by project code. An invalid file clears the selection. Human confirmation dispatches the selected record drafts sequentially and stops at the first failure.

@@ -21,6 +21,7 @@ export interface IntegrationStatusDialogProps {
   readonly syncing: boolean
   readonly failed: boolean
   readonly onTest: (target: IntegrationTarget, sync?: boolean) => void
+  readonly onDetails: (target: IntegrationTarget) => void
 }
 
 /**
@@ -28,7 +29,7 @@ export interface IntegrationStatusDialogProps {
  * @param props - 开关、文案、快照、进行中的测试项与手动测试回调。
  */
 export function IntegrationStatusDialog({
-  open, onClose, t, snapshot, testing, syncing, failed, onTest,
+  open, onClose, t, snapshot, testing, syncing, failed, onTest, onDetails,
 }: IntegrationStatusDialogProps) {
   const knowledge = snapshot?.knowledge
   const api = snapshot?.api
@@ -64,6 +65,7 @@ export function IntegrationStatusDialog({
               onClick={() => { onTest('knowledge', true) }}>
               {syncing && testing === 'knowledge' ? t('sync.syncing') : t('sync.now')}
             </Button>
+            <Button variant="outline" onClick={() => { onDetails('knowledge') }}>{t('sync.details')}</Button>
           </div>
         </div>
         <p className={css.meta}>
@@ -88,6 +90,7 @@ export function IntegrationStatusDialog({
               onClick={() => { onTest('api', true) }}>
               {syncing && testing === 'api' ? t('sync.syncing') : t('sync.now')}
             </Button>
+            <Button variant="outline" onClick={() => { onDetails('api') }}>{t('sync.details')}</Button>
           </div>
         </div>
         <p className={css.meta}>

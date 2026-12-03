@@ -6,6 +6,7 @@ import { cleanup, fireEvent, screen, within, waitFor } from '@testing-library/re
 // 资料库的构建产物依赖浏览器模块加载器，外壳测试用轻量替身隔离它。
 vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
   DoclibWorkbench: () => null,
+  OutputSyncMount: () => null,
   en: {},
   zh: {},
 }))
@@ -91,9 +92,9 @@ async function bench() {
   return { selectPanel, startSession }
 }
 
-it('在知识中心下方打开统一个人页入口', async () => {
+it('在资料中心下方打开统一个人页入口', async () => {
   await bench()
-  const knowledge = screen.getByRole('button', { name: '知识中心' })
+  const knowledge = screen.getByRole('button', { name: '资料中心' })
   const personal = screen.getByRole('button', { name: '我的页面' })
   expect(knowledge.nextElementSibling).toBe(personal)
   fireEvent.click(personal)
@@ -362,4 +363,51 @@ it('默认进入任务页，业务入口不显示旧演示收件箱', async () =
   expect(screen.queryByRole('region', { name: '建议优先处理' })).toBeNull()
   fireEvent.click(within(screen.getByRole('navigation')).getByRole('button', { name: '我的任务' }))
   expect(screen.getByRole('heading', { name: '我的待办' })).toBeDefined()
+})
+
+it('问答布局保存到本机，进入资料中心收起后可由右边缘唤出', async () => {
+  await bench()
+  fireEvent.click(screen.getByRole('button', { name: '工作台设置' }))
+  fireEvent.click(screen.getByRole('button', { name: '悬浮在页面右侧' }))
+  fireEvent.click(screen.getByLabelText('进入资料中心时收起问答面板'))
+  fireEvent.click(screen.getByLabelText('鼠标移到工作台右边缘时展开问答面板'))
+  cleanup()
+  await bench()
+  const rail = screen.getByRole('complementary', { name: '智能问答' })
+  expect(rail.getAttribute('data-placement')).toBe('floating')
+  fireEvent.click(screen.getByRole('button', { name: '资料中心' }))
+  const toggle = screen.getByRole('button', { name: '显示或隐藏智能问答' })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  const root = rail.closest('[data-theme]')!
+  vi.spyOn(root, 'getBoundingClientRect').mockReturnValue({ right: 1200 } as DOMRect)
+  fireEvent.mouseMove(root, { clientX: 1100 })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.mouseMove(root, { clientX: 1198 })
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+})
+
+it('自动收起偏好恢复后，鼠标和焦点都离开才收起', async () => {
+  await bench()
+  fireEvent.click(screen.getByRole('button', { name: '工作台设置' }))
+  const preference = screen.getByRole('checkbox', { name: zh['settings.assistant.hideOnLeave'] })
+  expect((preference as HTMLInputElement).checked).toBe(false)
+  fireEvent.click(preference)
+  cleanup()
+  await bench()
+  const rail = screen.getByRole('complementary', { name: '智能问答' })
+  const toggle = screen.getByRole('button', { name: '显示或隐藏智能问答' })
+  const control = within(rail).getAllByRole('button')[0]!
+  fireEvent.mouseEnter(rail)
+  control.focus()
+  fireEvent.mouseLeave(rail)
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  fireEvent.blur(control, { relatedTarget: toggle })
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  fireEvent.click(toggle)
+  toggle.focus()
+  fireEvent.mouseEnter(rail)
+  fireEvent.mouseLeave(rail)
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
 })

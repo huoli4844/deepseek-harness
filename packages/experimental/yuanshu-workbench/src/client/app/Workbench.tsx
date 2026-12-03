@@ -103,6 +103,8 @@ import {
   SettingsDialog, type WorkbenchSettingsSource, type WorkbenchTextSize, type WorkbenchTheme,
 } from './SettingsDialog.tsx'
 import { IntegrationStatusDialog } from './IntegrationStatusDialog.tsx'
+import { IntegrationCatalogDialog } from './IntegrationCatalogDialog.tsx'
+import { readAppearancePreferences, saveAppearancePreferences } from './appearance-preferences.ts'
 import { fetchIntegrationStatus, probeIntegration, testIntegration, type IntegrationSnapshot, type IntegrationTarget } from './integration-api.ts'
 import { useHostTheme } from './use-host-theme.ts'
 import { WorkMethodsScreen } from '../modules/work-methods/WorkMethodsScreen.tsx'
@@ -119,7 +121,8 @@ import {
   WorkHoursScreen,
   MeetingRoomsScreen,
 } from '../modules/business-modules/index.ts'
-import { DoclibWorkbench } from '@deepseek-ai/dsh-yuanshu-doclib/client'
+import { useAssistantPreferences } from './assistant-preferences.ts'
+import { DoclibWorkbench, OutputSyncMount } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { DoclibPanelProps } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import css from './Workbench.module.css'
 import shell from './shell.module.css'
@@ -297,6 +300,8 @@ export function Workbench(props: WorkbenchProps) {
   const [selectedVersion, setSelectedVersion] = useState(0)
   const [feedback, setFeedback] = useState('')
   // 右栏宽屏常驻；窄屏默认收起，由顶栏开关以抽屉形式唤出。
+  const assistant = useAssistantPreferences()
+  const { placement, openOnEdge, closeOnKnowledge } = assistant.preferences
   const [assistantRailOpen, setAssistantRailOpen] = useState(true)
   const [assistantExpanded, setAssistantExpanded] = useState(false)
   const [assistantReference, setAssistantReference] = useState<SessionReference>()
@@ -304,6 +309,13 @@ export function Workbench(props: WorkbenchProps) {
   const [assistantError, setAssistantError] = useState(false)
   const [assistantTab, setAssistantTab] = useState<'chat' | 'risk' | 'advice'>('chat')
   const [assistantFull, setAssistantFull] = useState(false)
+  useEffect(() => {
+    if (state.view === 'doclib' && closeOnKnowledge) {
+      setAssistantRailOpen(false)
+      setAssistantExpanded(false)
+      setAssistantFull(false)
+    }
+  }, [state.view, closeOnKnowledge])
   const [assistantWidth, setAssistantWidth] = useState(320)
   const [resizingRail, setResizingRail] = useState(false)
   // 主区总宽：用于判断内容页是否被挤到 150px 以下（是则整页隐藏）。
@@ -311,17 +323,19 @@ export function Workbench(props: WorkbenchProps) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   // 数据同步状态：顶栏图标弹窗读取，定时六十分钟刷新；测试成功才更新同步时间。
   const [integrationOpen, setIntegrationOpen] = useState(false)
+  const [integrationDetails, setIntegrationDetails] = useState<IntegrationTarget | null>(null)
   const [integration, setIntegration] = useState<IntegrationSnapshot | null>(null)
   const [syncing, setSyncing] = useState(false)
   const [integrationTesting, setIntegrationTesting] = useState<IntegrationTarget | null>(null)
   const [integrationFailed, setIntegrationFailed] = useState(false)
   const [syncAt, setSyncAt] = useState(() => new Date())
   const syncTime = syncAt.toLocaleTimeString(undefined, { hour12: false })
-  const [theme, setTheme] = useState<WorkbenchTheme>('system')
+  const [theme, setTheme] = useState<WorkbenchTheme>(() => readAppearancePreferences().theme)
   // 跟随系统时以宿主（DeepSeek Harness）当前解析后的主题为准，宿主切主题即时同步。
   const hostTheme = useHostTheme()
   const resolvedTheme = theme === 'system' ? hostTheme : theme
-  const [textSize, setTextSize] = useState<WorkbenchTextSize>('normal')
+  const [textSize, setTextSize] = useState<WorkbenchTextSize>(() => readAppearancePreferences().textSize)
+  useEffect(() => { saveAppearancePreferences({ theme, textSize }) }, [theme, textSize])
   // 顶栏时钟：本组件内部定时刷新，不订阅任何外部状态。
   const [now, setNow] = useState(() => new Date())
   const clockTime = now.toLocaleTimeString(undefined, { hour12: false })
@@ -556,7 +570,7 @@ export function Workbench(props: WorkbenchProps) {
   const beginNavResize = (event: ReactPointerEvent): void => {
     event.preventDefault()
     const root = rootRef.current
-    const rail = root?.querySelector<HTMLElement>(`.${shell.assistantRail}`)?.offsetWidth ?? 0
+    const rail = placement === 'floating' ? 0 : root?.querySelector<HTMLElement>(`.${shell.assistantRail}`)?.offsetWidth ?? 0
     const navMaxWidth = (root?.clientWidth ?? 0) - rail - 64
     // 菜单栏最宽 200px：在内容区可用宽度和上限之间取小，避免拖得过宽挤压工作区。
     resizeStart.current = { x: event.clientX, width: navMinimized ? 64 : navWidth, max: Math.min(200, Math.max(184, navMaxWidth)) }
@@ -592,13 +606,28 @@ export function Workbench(props: WorkbenchProps) {
   }, [])
   const navIconOnly = navMinimized || navWidth < 100
   const navEffective = navMinimized ? 64 : navWidth
-  const railEffective = assistantRailOpen && !assistantFull ? assistantWidth : 0
+  const narrowRail = rootWidth > 0 && rootWidth <= 1180
+  const railVisible = assistantRailOpen && (!narrowRail || assistantExpanded || assistantFull)
+  const dockedWidth = narrowRail ? Math.min(assistantWidth, rootWidth * 0.55) : assistantWidth
+  const pointerInAssistant = useRef(false)
+  useEffect(() => {
+    if (!railVisible) pointerInAssistant.current = false
+  }, [railVisible])
+  const closeAssistantRail = () => {
+    pointerInAssistant.current = false
+    setAssistantRailOpen(false)
+    setAssistantExpanded(false)
+    setAssistantFull(false)
+  }
+  const autoHideAssistant = assistant.preferences.hideOnLeave && railVisible && !resizingRail
+  const railEffective = railVisible && !assistantFull && placement === 'embedded' ? dockedWidth : 0
   // 窄窗口（≤900px）时菜单栏是抽屉浮层，不占内容宽度。
   const navConsumed = rootWidth > 0 && rootWidth <= 900 ? 0 : navEffective
   const contentHidden = rootWidth > 0 && rootWidth - navConsumed - railEffective < 150
   const toggleAssistantRail = () => {
-    setAssistantExpanded(value => !value)
-    setAssistantRailOpen(true)
+    setAssistantExpanded(!railVisible)
+    setAssistantRailOpen(!railVisible)
+    setAssistantFull(false)
   }
   // 点击顶栏时间：交给系统日历协议；桌面端 window-open 处理器会转成 openExternal。
   const openSystemCalendar = () => {
@@ -760,9 +789,19 @@ export function Workbench(props: WorkbenchProps) {
   const panel = (
     <Modal open headless title={t('panel')} onClose={onReturn} className={`${css.surface}`} backdropBlur={false}>
       <WorkbenchPageContext.Provider value={page}>
+        {doclib !== undefined && <OutputSyncMount sessions={doclib.sessions} remote={doclib.remote}
+          workspaces={doclib.workspaces} activeSessionId={assistantReference?.sessionId} />}
         <div
           ref={rootRef}
           className={[css.root, appearanceClasses].join(' ')}
+          onMouseMove={!openOnEdge || railVisible || settingsOpen ? undefined : (event) => {
+            if (event.buttons || !event.currentTarget.contains(event.target as Node)) return
+            const distance = event.currentTarget.getBoundingClientRect().right - event.clientX
+            if (distance >= 0 && distance <= 8) {
+              setAssistantRailOpen(true)
+              setAssistantExpanded(true)
+            }
+          }}
           data-theme={resolvedTheme}
           style={{
             '--dsh-chat-font-size': TEXT_SIZE_VARS[textSize].chat,
@@ -788,13 +827,10 @@ export function Workbench(props: WorkbenchProps) {
               <button
                 type="button"
                 className={shell.aiToggle}
-                aria-pressed={assistantRailOpen}
+                aria-pressed={railVisible}
                 aria-label={t('header.aiToggle')}
                 title={t('header.aiToggle')}
-                onClick={() => {
-                  setAssistantRailOpen(!assistantRailOpen)
-                  setAssistantFull(false)
-                }}
+                onClick={toggleAssistantRail}
               >
                 <IconSparkleRegular size={14} />
                 <span>{t('header.ai')}</span>
@@ -1149,6 +1185,16 @@ export function Workbench(props: WorkbenchProps) {
           {/* 右侧常驻智能问答栏：宽屏一直显示，窄屏由顶栏开关以抽屉形式唤出。 */}
           <aside
             className={`${shell.assistantRail} ${assistantRailOpen ? '' : shell.railCollapsed} ${assistantExpanded ? shell.railExpanded : ''} ${assistantFull ? shell.railFullscreen : ''}`}
+            onMouseEnter={() => { pointerInAssistant.current = true }}
+            onMouseLeave={(event) => {
+              pointerInAssistant.current = false
+              if (autoHideAssistant && !event.currentTarget.contains(document.activeElement)) closeAssistantRail()
+            }}
+            onBlur={(event) => {
+              const focusInside = event.currentTarget.contains(event.relatedTarget)
+              if (autoHideAssistant && !pointerInAssistant.current && !focusInside) closeAssistantRail()
+            }}
+            data-placement={placement}
             aria-label={t('conversation.railTitle')}
             style={assistantFull ? undefined : { width: assistantWidth }}
           >
@@ -1192,7 +1238,7 @@ export function Workbench(props: WorkbenchProps) {
                 type="button"
                 className={shell.railClose}
                 aria-label={t('conversation.collapse')}
-                onClick={() => { setAssistantRailOpen(false); setAssistantExpanded(false); setAssistantFull(false) }}
+                onClick={closeAssistantRail}
               >×</button>
             </div>
             {assistantTab === 'risk' ? (
@@ -1382,9 +1428,13 @@ export function Workbench(props: WorkbenchProps) {
             syncing={syncing} testing={integrationTesting}
             failed={integrationFailed}
             onTest={runIntegrationTest}
+            onDetails={(target) => { setIntegrationOpen(false); setIntegrationDetails(target) }}
           />
+          <IntegrationCatalogDialog target={integrationDetails}
+            onClose={() => { setIntegrationDetails(null); setIntegrationOpen(true) }} t={t} />
           <FloatingFeedback t={t} pageTitle={title} pagePath={`/yuanshu-workbench/${view}`} />
           <SettingsDialog
+            assistant={assistant}
             open={settingsOpen}
             onClose={() => { setSettingsOpen(false) }}
             t={t}

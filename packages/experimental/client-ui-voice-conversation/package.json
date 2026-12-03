@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-client-ui-voice-conversation",
   "description": "Continuous hands-free voice conversation: always-on microphone, utterance segmentation, auto-send, and spoken replies",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "publishConfig": {
     "access": "public"
   },

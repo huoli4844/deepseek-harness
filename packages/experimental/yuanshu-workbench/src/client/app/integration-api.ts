@@ -58,3 +58,38 @@ export async function testIntegration(target: IntegrationTarget, sync = false): 
 export async function probeIntegration(): Promise<IntegrationSnapshot> {
   return readSnapshot(await fetch(PROBE_PATH, { method: 'POST', headers: headers(false) }))
 }
+
+/** 详情列表中的 MCP 工具或 HTTP 操作。 */
+export interface CatalogItem {
+  readonly name?: string
+  readonly summary: string
+  readonly method?: string
+  readonly path?: string
+  readonly operationId?: string
+  readonly tag?: string
+}
+
+/** 已筛选的目录页。 */
+export interface CatalogPage {
+  readonly total: number
+  readonly items: readonly CatalogItem[]
+}
+
+/** 按当前登录身份从宿主读取实时目录页，不把凭据传给后台详情内容。 */
+export async function fetchIntegrationCatalog(target: IntegrationTarget, search: string, offset: number): Promise<CatalogPage> {
+  const params = new URLSearchParams({ target, q: search, offset: String(offset) })
+  const response = await fetch(`${STATUS_PATH}/catalog?${params}`, { headers: headers(false) })
+  if (!response.ok) throw new Error(`catalog ${String(response.status)}`)
+  return await response.json() as CatalogPage
+}
+
+/** 读取单项正式定义，界面以分区和缩进格式展示。 */
+export async function fetchIntegrationDefinition(target: IntegrationTarget, item: CatalogItem): Promise<Record<string, unknown>> {
+  const params = new URLSearchParams({ target })
+  if (target === 'knowledge') params.set('name', item.name ?? '')
+  else { params.set('path', item.path ?? ''); params.set('method', item.method ?? '') }
+  const response = await fetch(`${STATUS_PATH}/definition?${params}`, { headers: headers(false) })
+  if (!response.ok) throw new Error(`definition ${String(response.status)}`)
+  const data = await response.json() as { definition: Record<string, unknown> }
+  return data.definition
+}

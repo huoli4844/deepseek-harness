@@ -66,14 +66,17 @@ build_workbench() {
     echo "请手动执行：cd $ROOT && corepack pnpm install" >&2
     exit 1
   fi
-  echo "编译工作台宿主和客户端 @deepseek-ai/dsh-yuanshu-workbench ……"
   mkdir -p "$(dirname "$BUILD_LOG")"
-  if ! ( cd "$CLIENT_PKG" && "$TSC_BIN" -p tsconfig.host.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
-    echo "错误：工作台编译失败，最后 20 行日志：" >&2
-    tail -20 "$BUILD_LOG" >&2
-    echo "完整编译日志：$BUILD_LOG" >&2
-    exit 1
-  fi
+  local pkg
+  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$CLIENT_PKG"; do
+    echo "编译 ${pkg##*/} 宿主和客户端 ……"
+    if ! ( cd "$pkg" && "$TSC_BIN" -b tsconfig.host.json tsconfig.client.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+      echo "错误：${pkg##*/} 编译失败，最后 20 行日志：" >&2
+      tail -20 "$BUILD_LOG" >&2
+      echo "完整编译日志：$BUILD_LOG" >&2
+      exit 1
+    fi
+  done
 }
 
 # 结束任何占用 3080 监听端口的进程：先 TERM，仍监听则 KILL。

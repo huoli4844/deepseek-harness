@@ -1,4 +1,5 @@
 /** 业务登记宿主：只为已绑定会话打开预填表单，不提供模型写入能力。 */
+import { projectDeletePath } from './project-delete-preview.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { registerBatchImports } from '../yuanshu-batch-import/index.ts'
 import { defineTool } from '@deepseek-ai/dsh-tools'
@@ -10,6 +11,7 @@ import { createDynamicRegistry } from './dynamic-registry.ts'
 import { checkActionAccess, createAccessError } from './action-access.ts'
 import { registerSwaggerLogin } from './swagger-login-route.ts'
 import { createRecordChangeRegistry } from './record-change-registry.ts'
+import { registerDeleteReviewGuidance } from './delete-review-guidance.ts'
 import { registerRecordChangeTools } from './record-change-tools.ts'
 
 /** 注册从云端目录发现的业务登记表单；客户端不得替另一会话读取或关闭。 */
@@ -29,6 +31,7 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
   const changes = createRecordChangeRegistry(forms, lookup, api, access)
   registerBusinessRecordSkills(ctx, skills)
   registerRecordChangeTools(ctx, forms, changes)
+  registerDeleteReviewGuidance(ctx)
   ctx.tools.register(defineTool({
     name: 'business_find_create_target',
     description: '根据业务对象名称或已核实的表名，查询新增表单是否就绪，或后台是否有新增契约。请传入对象名称，省略新建等动词。此工具只查询能力。',
@@ -56,7 +59,14 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       }
       const actions = await lookup.dynamicTargets(target)
       forms.browser(agent.id, lease.credential)
-      if (actions && actions.length > 1) return JSON.stringify({ state: 'ambiguous', candidates: actions.map(action => action.title) })
+      if (actions && actions.length > 1) {
+        const choices = actions.map((action) => {
+          const scope = action.path.includes('/projects/{code}/') ? '指定项目下的'
+            : action.pathParams?.length ? `需指定 ${action.pathParams.map(param => param.name).join('、')} 的` : '通用'
+          return { label: scope + action.title, operation_id: action.operationId, path_parameters: action.pathParams ?? [] }
+        })
+        return JSON.stringify({ state: 'ambiguous', candidates: choices.map(item => item.label), choices })
+      }
       const [action] = actions ?? []
       if (action) {
         const result = await checkActionAccess(forms, lease, access, action.permission)
@@ -87,7 +97,10 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       forms.browser(agent.id, lease.credential)
       if (!result.operations) return JSON.stringify(result)
       const operations = await Promise.all(result.operations.map(async ({ permission, ...summary }) => {
-        return { ...summary, permission_state: await checkActionAccess(forms, lease, access, permission,
+        const workflow = summary.path === projectDeletePath && summary.method === 'DELETE'
+          && summary.render === 'confirm' && summary.action === 'delete'
+          ? { batch_review: '权限通过后，按当前租户、登录人及请求日期通过已授权只读查询取得全部匹配项目编码。将编码列表作为 record_ids、changes 为空对象，调用 business_open_record_change。多个项目共用一次人工确认，宿主逐项提交。' } : {}
+        return { ...summary, ...workflow, permission_state: await checkActionAccess(forms, lease, access, permission,
           false) }
       }))
       return JSON.stringify({ ...result, operations })

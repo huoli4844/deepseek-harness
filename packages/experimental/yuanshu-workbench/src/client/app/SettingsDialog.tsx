@@ -13,6 +13,9 @@ import type { SkillPackageEntry } from './skill-store-api.ts'
 import { AgentSettingsPanel, type AgentSettingsSource, type InstalledAgentEntry } from './AgentSettingsPanel.tsx'
 import { PlatformAgentSettingsPanel } from './PlatformAgentSettingsPanel.tsx'
 import { PersonalPageSettingsPanel } from '../modules/personal-pages/index.ts'
+import { AssistantPanelSettings } from './AssistantPanelSettings.tsx'
+import type { useAssistantPreferences } from './assistant-preferences.ts'
+import appearance from './workbench-appearance.module.css'
 import css from './SettingsDialog.module.css'
 
 export type WorkbenchTheme = 'dark' | 'light' | 'system'
@@ -66,6 +69,7 @@ export interface WorkbenchSettingsSource extends AgentSettingsSource {
 }
 
 interface SettingsDialogProps {
+  readonly assistant?: ReturnType<typeof useAssistantPreferences>
   readonly open: boolean
   readonly onClose: () => void
   readonly t: PropsLocale<'yuanshu.workbench'>['t']
@@ -159,7 +163,7 @@ function isPlatformSkill(name: string): boolean {
  * @returns the dialog element.
  */
 export function SettingsDialog({
-  open, onClose, t, theme, onTheme, resolvedTheme, textSize, onTextSize, source, sessionId,
+  open, onClose, t, theme, onTheme, resolvedTheme, textSize, onTextSize, source, sessionId, assistant,
 }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>('appearance')
   const [plugins, setPlugins] = useState<readonly InstalledPluginEntry[]>()
@@ -347,10 +351,10 @@ export function SettingsDialog({
   return (
     <Modal
       open={open}
-      className={`${css.dialog ?? ''} ${(resolvedTheme === 'light' ? css.light : css.dark) ?? ''}`}
+      className={`${appearance[textSize]} ${css.dialog ?? ''} ${(resolvedTheme === 'light' ? css.light : css.dark) ?? ''}`}
       title={t('settings.title')}
       closeLabel={t('settings.close')}
-      footer={<Button onClick={onClose}>{t('settings.close')}</Button>}
+      footer={<Button className={css.footerButton} onClick={onClose}>{t('settings.close')}</Button>}
       onClose={onClose}
     >
       <div className={css.layout}>
@@ -397,6 +401,7 @@ export function SettingsDialog({
                   ))}
                 </div>
               </section>
+              {assistant && <AssistantPanelSettings {...assistant} t={t} />}
             </>
           ) : null}
           {tab === 'business' ? (

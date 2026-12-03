@@ -39,6 +39,7 @@ import type {} from '@deepseek-ai/cordis-plugin-loader'
 
 export type { McpManagedServerEntry, McpServerRegistration } from './entry.ts'
 export type { McpManagedServerStatus, McpManagedServerView } from './types.ts'
+export type { McpCatalogTool } from '@deepseek-ai/dsh-mcp-client'
 
 /** Manager configuration with live server entries. */
 export interface Config {
@@ -222,6 +223,11 @@ export default class McpServerManager extends TypertRemoteService {
     const instance = this.instances.get(server)?.instance
     if (instance === undefined) throw new Error('MCP server connection unavailable')
     return instance.refreshCatalog()
+  }
+
+  /** 读取指定 MCP 服务当前连接的工具定义，供只读目录展示。 */
+  catalogTools(server: string): readonly import('@deepseek-ai/dsh-mcp-client').McpCatalogTool[] {
+    return this.instances.get(server)?.instance?.catalogTools() ?? []
   }
 
   /**

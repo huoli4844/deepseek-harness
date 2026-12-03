@@ -24,6 +24,7 @@ import { loadOperatingOverview } from './operating-overview.ts'
 import { parseCreatePermissionMode, readCreatePermissionMode, writeCreatePermissionMode } from './create-permission-mode.ts'
 import type { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { registerIntegrationStatus } from './integration-status.ts'
+import { registerIntegrationCatalog } from './integration-catalog.ts'
 import { proxyIdentityRequest } from './identity-proxy.ts'
 import { proxyContractList } from './contract-proxy.ts'
 import { organizationProxyRoute, ORGANIZATION_ROUTES as ORGANIZATION_PROXY_ROUTES } from './organization-proxy.ts'
@@ -402,6 +403,16 @@ export function apply(ctx: Context, config: Config): void {
   })
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
+      name: 'yuanshu-drive-files',
+      description: '查询个人或公共网盘，并在当前对话工作区上传或下载指定文件。',
+      path: fileURLToPath(new URL('../skills/yuanshu-drive-files/SKILL.md', import.meta.url)),
+      rank: 580,
+      guidance: '员工请求网盘文件时，先用 yuanshu_drive_list 定位空间与目录。下载使用 yuanshu_drive_download，上传使用 yuanshu_drive_upload。'
+        + '公共网盘上传须确认本人明确指定公共空间；找不到文件时不要猜测编号或名称。',
+    })
+  })
+  ctx.inject(['skills'], (scope) => {
+    registerBusinessSkill(scope, {
       name: 'yuanshu-batch-import',
       description: '只读 Excel/CSV 源文件，匹配业务字段，通过 A2UI 批量复核并修正失败行后重试。',
       path: fileURLToPath(new URL('../skills/yuanshu-batch-import/SKILL.md', import.meta.url)),
@@ -486,6 +497,7 @@ export function apply(ctx: Context, config: Config): void {
         if (!operations) throw new Error('Swagger catalog unavailable')
         return { paths: new Set(operations.map(item => item.path)).size, operations: operations.length }
       } })
+    registerIntegrationCatalog(scope, name, mcp.apiUrl.replace(/\/+$/u, ''), () => catalog)
     scope.on('webserver/index-inject', (table) => {
       table.push({ kind: 'global', name: '__DSH_YUANSHU_HOME__', value: true })
     })

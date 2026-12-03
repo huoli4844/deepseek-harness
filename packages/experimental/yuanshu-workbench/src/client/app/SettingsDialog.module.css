@@ -5,6 +5,10 @@
    弹窗根节点把工作台令牌映射到 ui-theme 的 --dsw-yuanshu-* 调色板，
    dark/light 只声明 color-scheme，light-dark() 据此解析出对应主题取值。 */
 .dialog {
+  --settings-title: clamp(11px, calc(13px * var(--work-font-scale, 1)), 13px);
+  --settings-body: clamp(11px, calc(12px * var(--work-font-scale, 1)), 13px);
+  --settings-note: clamp(11px, calc(11px * var(--work-font-scale, 1)), 12px);
+  font-size: var(--settings-body);
   width: min(760px, calc(100vw - 32px));
   border: 0.5px solid var(--dsw-alias-line-secondary);
   background: var(--dsw-alias-bg-layer-2);
@@ -21,6 +25,13 @@
   --dsw-alias-brand-primary: var(--dsw-yuanshu-brand-primary);
   --dsw-alias-fill-selected: var(--dsw-yuanshu-fill-selected);
   --dsw-alias-interactive-bg-hover: var(--dsw-yuanshu-interactive-bg-hover);
+}
+.dialog h2 {
+  font-size: var(--settings-title);
+  font-weight: 600;
+}
+.dialog .footerButton {
+  font-size: var(--settings-body);
 }
 .dark {
   color-scheme: dark;
@@ -53,7 +64,7 @@
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--settings-title);
   text-align: start;
   cursor: pointer;
 }
@@ -85,7 +96,7 @@
 }
 .sectionTitle {
   margin: 0;
-  font-size: 11px;
+  font-size: var(--settings-title);
   font-weight: 600;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -106,7 +117,7 @@
   background: var(--dsw-alias-bg-secondary);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--settings-body);
   cursor: pointer;
 }
 @media (hover: hover) {
@@ -128,7 +139,7 @@
 }
 .skillGroupTitle {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--settings-body);
   font-weight: 600;
   color: var(--dsw-alias-label-primary);
 }
@@ -157,7 +168,7 @@
   background: transparent;
   color: var(--dsw-alias-label-secondary);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--settings-note);
   cursor: pointer;
 }
 @media (hover: hover) {
@@ -177,12 +188,12 @@
 }
 .pagerStatus {
   margin-inline-start: 4px;
-  font-size: 11px;
+  font-size: var(--settings-note);
   color: var(--dsw-alias-label-secondary);
 }
 .code {
   font-family: var(--ds-font-family-code, monospace);
-  font-size: 11px;
+  font-size: var(--settings-note);
   color: var(--dsw-alias-label-primary);
   word-break: break-all;
 }
@@ -204,7 +215,7 @@
   border: 0.5px solid var(--dsw-alias-line-secondary);
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-secondary);
-  font-size: 12px;
+  font-size: var(--settings-body);
 }
 /* 技能卡片内的上传按钮固定宽度，名称过长时只压缩名称。 */
 .pluginCard button {
@@ -224,7 +235,7 @@
 }
 .pluginVersion {
   flex: none;
-  font-size: 11px;
+  font-size: var(--settings-note);
   color: var(--dsw-alias-label-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -234,7 +245,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   corner-shape: round;
-  font-size: 11px;
+  font-size: var(--settings-note);
 }
 .pluginOn {
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
@@ -246,7 +257,7 @@
 }
 .hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--settings-body);
   color: var(--dsw-alias-label-secondary);
 }
 /* 技能包页签：标题与上传按钮同排，上传入口用隐藏 input 承载系统文件选择框。 */
@@ -284,7 +295,7 @@
 }
 .packageDesc {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--settings-body);
   line-height: 1.5;
   color: var(--dsw-alias-label-secondary);
   display: -webkit-box;
@@ -299,13 +310,13 @@
 }
 .notice {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--settings-body);
   color: var(--dsw-alias-brand-primary);
 }
 /* 失败提示用错误色，成功提示保持品牌色，便于区分。 */
 .noticeError {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--settings-body);
   color: var(--dsw-alias-state-error-primary);
 }
 /* 远端已存在同名技能包时的绿色「已同步」标记。 */
@@ -314,7 +325,9 @@
   padding: 1px 7px;
   border-radius: 999px;
   corner-shape: round;
-  font-size: 11px;
+  font-size: var(--settings-note);
   background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
   color: var(--dsw-alias-state-success-primary);
 }
+
+.assistantCheck { font-size:var(--settings-body); font-weight:400; display:flex; align-items:center; gap:8px; margin-block-start:8px; }

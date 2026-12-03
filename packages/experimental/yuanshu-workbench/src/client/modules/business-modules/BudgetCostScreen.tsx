@@ -1,66 +1,86 @@
-/** 编排项目选择和两个只读财务面板，不在界面中计算业务金额。 */
-import { useEffect, useState } from 'react'
-import { Button, IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+/** 编排多项目与交易日期筛选，图表使用当前员工授权的财务数据。 */
+import { useEffect, useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
-import { RegistrationProjectPicker } from './RegistrationProjectPicker.tsx'
-import type { RegistrationProject } from './project-registration-model.ts'
-import { loadBudgets, loadCosts } from './budget-api.ts'
-import { costSummary, financeAmount } from './budget-viewmodel.ts'
+import { loadBudgetPortfolio } from './budget-api.ts'
+import { budgetFigures, financeAmount } from './budget-viewmodel.ts'
+import { BudgetCharts } from './BudgetCharts.tsx'
 import css from './budget.module.css'
 
-function useFinance<T>(project: string | undefined, revision: number, read: (code: string, signal: AbortSignal) => Promise<T>) {
-  const [result, setResult] = useState<{ code: string; revision: number; value?: T; failed?: boolean }>()
-  useEffect(() => {
-    if (!project) return
-    const controller = new AbortController()
-    void read(project, controller.signal).then((value) => {
-      if (!controller.signal.aborted) setResult({ code: project, revision, value })
-    }, () => {
-      if (!controller.signal.aborted) setResult({ code: project, revision, failed: true })
-    })
-    return () => { controller.abort() }
-  }, [project, revision, read])
-  return result?.code === project && result?.revision === revision ? result : undefined
-}
-
-async function cost(code: string, signal: AbortSignal) {
-  const result = await loadCosts(code, signal)
-  return { amount: result.amount, ...costSummary(result.costs) }
-}
-
-/** 展示所选项目的预算余额和按交易月归集的成本。 */
+/** 默认选择全部项目，按选定项目汇总累计指标，按日期显示期间成本。 */
 export function BudgetCostScreen({ t }: { readonly t: WorkbenchT }) {
-  const [project, select] = useState<RegistrationProject>()
-  const [revision, setRevision] = useState(0)
-  const budgets = useFinance(project?.code, revision, loadBudgets)
-  const costs = useFinance(project?.code, revision, cost)
-  const planned = budgets?.value?.amount, actual = costs?.value?.amount
-  const months = costs?.value?.months ?? []
-  const peak = months.reduce((max, [, value]) => Math.max(max, Math.abs(Number(value))), 1)
+  const [rows, setRows] = useState<Awaited<ReturnType<typeof loadBudgetPortfolio>>>()
+  const [projects, setProjects] = useState<readonly [string, string][]>([])
+  const picker = useRef<HTMLDetailsElement>(null)
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    const closeOutside = (event: Event) => {
+      if (picker.current?.open && event.target instanceof Node && !picker.current.contains(event.target)) picker.current.open = false
+    }
+    document.addEventListener('pointerdown', closeOutside, true)
+    document.addEventListener('click', closeOutside, true)
+    return () => {
+      document.removeEventListener('pointerdown', closeOutside, true)
+      document.removeEventListener('click', closeOutside, true)
+    }
+  }, [])
+  const matches = projects.filter(([code, name]) => (code + ' ' + name).toLowerCase().includes(query.trim().toLowerCase()))
+  const [month, selectMonth] = useState('')
+  const [failed, setFailed] = useState(false), [revision, retry] = useState(0)
+  const [excluded, exclude] = useState<readonly string[]>([])
+  const [start, setStart] = useState(''), [end, setEnd] = useState('')
+  useEffect(() => {
+    const controller = new AbortController()
+    setProjects([]); setRows(undefined); setFailed(false)
+    void loadBudgetPortfolio(controller.signal, (list) => {
+      if (!controller.signal.aborted) setProjects(list)
+    }).then((data) => { if (!controller.signal.aborted) setRows(data) },
+      () => { if (!controller.signal.aborted) setFailed(true) })
+    return () => controller.abort()
+  }, [revision])
+  const selected = (rows ?? []).filter(row => !excluded.includes(row.code))
+  const figures = budgetFigures(selected, start, end)
+  const invalid = !!(start && end && start > end)
+  const months = figures.trend.months
+  const chosen = months.some(([key]) => key === month) ? month : months.at(-1)?.[0]
   return <div className={css.screen}>
-    <RegistrationProjectPicker compact initialSelection selected={project} onSelect={select} disabled={false} t={t} />
-    <section className={css.panel}>
-      <h2>{t('budget.stats')}</h2>
+    <div className={css.filters}>
+      <details ref={picker} onToggle={(e) => { if (!e.currentTarget.open) setQuery('') }}
+        onKeyDown={(e) => { if (e.key === 'Escape' && picker.current) { picker.current.open = false; picker.current.querySelector('summary')?.focus() } }}>
+        <summary>{t('budget.projects')} · {projects.filter(([code]) => !excluded.includes(code)).length}/{projects.length}</summary>
+        <div className={css.options}>
+          <input type="search" aria-label={t('budget.search')} placeholder={t('budget.search')} value={query}
+            onChange={e => setQuery(e.target.value)} />
+          {!matches.length && <small>{t('budget.empty')}</small>}
+          <label><input type="checkbox" checked={projects.length > 0 && projects.every(([code]) => !excluded.includes(code))}
+            onChange={e => exclude(e.target.checked ? [] : projects.map(([code]) => code))} />{t('budget.all')}</label>
+          {matches.map(([code, name]) => <label key={code}><input type="checkbox" checked={!excluded.includes(code)}
+            onChange={() => exclude(old => old.includes(code) ? old.filter(item => item !== code) : [...old, code])} />
+          {name} · {code}</label>)}
+        </div>
+      </details>
+      <label>{t('budget.start')} <input type="date" value={start} max={end || undefined} onChange={e => setStart(e.target.value)} /></label>
+      <label>{t('budget.end')} <input type="date" value={end} min={start || undefined} onChange={e => setEnd(e.target.value)} /></label>
+      <button type="button" onClick={() => { exclude([]); setStart(''); setEnd('') }}>{t('budget.reset')}</button>
+    </div>
+    {(failed || figures.costFailed || figures.budgetFailed) && <div role="alert">
+      {failed || figures.budgetFailed ? t('budget.budgetError') : ''} {failed || figures.costFailed ? t('budget.costError') : ''}
+      <button onClick={() => retry(n => n + 1)}>{t('registration.retry')}</button></div>}
+    {!rows && !failed && <small role="status">{t('registration.loading')}</small>}
+    {rows && !selected.length && <small>{t(rows.length ? 'budget.select' : 'budget.empty')}</small>}
+    <section className={css.panel}><h2>{t('budget.cumulative')}</h2>
       <div className={css.figures}>{([
-        ['budget.amount', planned], ['budget.committed', budgets?.value?.committed], ['budget.forecast', budgets?.value?.forecast], ['budget.actual', actual],
-        ['budget.balance', planned != null && actual != null ? planned - actual : null],
-      ] as const).map(([label, value]) => <div key={label}><span>{t(label)}</span><strong>{financeAmount(value)}</strong></div>)}</div>
-      {!project ? <small>{t('budget.select')}</small> : !budgets || !costs ? <small role="status">{t('registration.loading')}</small> : null}
-      {budgets?.value?.amount === null && <small>{t('budget.amount')} · {t('budget.empty')}</small>}
-      {costs?.value?.amount === null && <small>{t('budget.actual')} · {t('budget.empty')}</small>}
-      {(budgets?.failed || costs?.failed) && <div role="alert">
-        {budgets?.failed && t('budget.budgetError')} {costs?.failed && t('budget.costError')}
-        <Button size="sm" variant="outline" icon={<IconRefreshOutlineRegular />} title={t('registration.retry')} aria-label={t('registration.retry')}
-          onClick={() => { setRevision(n => n + 1) }} />
-      </div>}
+        ['budget.amount', figures.planned], ['budget.committed', figures.committed], ['budget.forecast', figures.forecast],
+        ['budget.actual', figures.actual], ['budget.balance', figures.balance],
+      ] as const).map(([key, value]) => <div key={key}><span>{t(key)}</span><strong>{financeAmount(value)}</strong></div>)}</div>
     </section>
-    <section className={css.trend}>
-      <h2>{t('budget.trend')}</h2>
-      {months.length ? <ol>{months.map(([month, value]) => <li key={month}>
-        <time>{month}</time><meter aria-hidden="true" min={0} max={peak} value={Math.abs(Number(value))} />
-        <strong>{financeAmount(value)}</strong>
-      </li>)}</ol> : <small>{t(!project ? 'budget.select' : costs?.failed ? 'budget.costError' : !costs ? 'registration.loading' : 'budget.noMonths')}</small>}
-      {costs?.value?.undatedCount ? <small>{t('budget.undated', { count: costs.value.undatedCount, amount: financeAmount(costs.value.undatedAmount) })}</small> : null}
+    <section className={css.trend}><h2>{t('budget.trend')}</h2>
+      {invalid ? <small role="alert">{t('budget.invalid')}</small> : <>
+        {(start || end) && <p>{t('budget.period')} · {financeAmount(figures.period)}</p>}
+        <BudgetCharts rows={selected} months={months} chosen={chosen} selectMonth={selectMonth} start={start} end={end} t={t} />
+        {!months.length && rows && <small>{t(figures.costFailed ? 'budget.costError' : 'budget.noMonths')}</small>}
+        {!!figures.undated.undatedCount && <small>{t(start || end ? 'budget.excluded' : 'budget.undated',
+          { count: figures.undated.undatedCount, amount: financeAmount(figures.undated.undatedAmount) })}</small>}
+      </>}
     </section>
   </div>
 }

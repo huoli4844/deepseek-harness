@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-skills",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "description": "YuanShu skills market panel browsing and installing enterprise skills",
   "type": "module",
   "main": "lib/index.js",

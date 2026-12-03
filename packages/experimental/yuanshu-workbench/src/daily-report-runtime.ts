@@ -17,6 +17,8 @@ import { WorkRecords } from './plugins/yuanshu-work-records/index.ts'
 import { WorkJournal } from './plugins/yuanshu-work-journal/index.ts'
 import { registerEquipmentIntake } from './plugins/yuanshu-equipment-intake/index.ts'
 import { registerEmployeeAccessTool } from './employee-access-tool.ts'
+import { registerDriveTools } from './drive-tools.ts'
+import { registerPresentedDriveSync } from './presented-drive-sync.ts'
 import { registerApiQueryTools } from './api-catalog/tools.ts'
 import type { EmployeeAccessStore } from './employee-access.ts'
 import { registerProjectReports } from './plugins/yuanshu-project-reports/index.ts'
@@ -44,6 +46,8 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
     const projectReports = registerProjectReports(scope, forms, records, api, access, lookup)
     registerDailyRoutes(scope, records, forms, journal, equipment, api, onApiError, personalPages, projectReports)
     registerDailyTools(scope, forms, journal)
+    registerDriveTools(scope, forms, api)
+    registerPresentedDriveSync(scope, forms, api)
     registerProjectDocuments(scope, forms, api, fileURLToPath(new URL('../skills/yuanshu-project-document/SKILL.md', import.meta.url)), access)
     registerApiQueryTools(scope, forms, api, lookup, access)
     if (access) registerEmployeeAccessTool(scope, forms, access)

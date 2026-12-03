@@ -7,13 +7,13 @@ import css from '../doclib.module.css'
 import treeCss from './DoclibRail.module.css'
 
 /** 左侧导航的分类顺序。 */
-const TAB_ORDER: readonly DoclibTab[] = ['personal', 'projects', 'policies', 'ontology']
+const TAB_ORDER: readonly DoclibTab[] = ['personal', 'drive-personal', 'drive-public', 'projects', 'policies', 'ontology']
 
 /** 分类图标：文件夹、图层、制度手册，均为内联 SVG，不引入额外依赖。 */
 function RailGlyph({ tab }: { readonly tab: DoclibTab }) {
   const common = { width: 15, height: 15, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 }
   if (tab === 'ontology') return <svg {...common} aria-hidden="true"><path d="M8 5v3M3 11V8h10v3"/><rect x="6" y="1" width="4" height="4"/><rect x="1" y="11" width="4" height="4"/><rect x="11" y="11" width="4" height="4"/></svg>
-  if (tab === 'personal') {
+  if (tab === 'personal' || tab === 'drive-personal' || tab === 'drive-public') {
     return <svg {...common} aria-hidden="true">
       <path d="M1.8 4.2a1 1 0 0 1 1-1h3l1.2 1.4h5.2a1 1 0 0 1 1 1v6.2a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" />
     </svg>
@@ -110,6 +110,7 @@ function DirectoryList(props: {
  * @param props - 当前分类、知识库集合与目录状态、存储设置入口。
  */
 export function DoclibRail(props: {
+  readonly treeRef?: (element: HTMLDivElement | null) => void
   readonly active: DoclibTab
   readonly t: DoclibT
   readonly workspaceRoot: string | undefined
@@ -143,7 +144,8 @@ export function DoclibRail(props: {
       </button>)}
     </nav>
     <div className={css.railSections}>
-      {active !== 'ontology' && <section className={css.railSection}>
+      {active === 'ontology' && <div className={css.railSection} ref={props.treeRef} />}
+      {active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
         <div className={css.railSectionHead}>
           {active === 'personal' ? t('doclib.rail.workspace') : t('doclib.rail.collections')}
         </div>
@@ -174,7 +176,7 @@ export function DoclibRail(props: {
             loading={props.collectionsLoading} error={props.collectionsError} t={t}
             onSelect={props.onSelectCollection} />}
       </section>}
-      {active !== 'personal' && active !== 'ontology' && <section className={css.railSection}>
+      {active !== 'personal' && active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
         <div className={css.railSectionHead}>{t('doclib.rail.directories')}</div>
         <DirectoryList directories={props.directories} directory={props.directory}
           loading={props.indexLoading} collapsed={props.collapsedDirectories} t={t}

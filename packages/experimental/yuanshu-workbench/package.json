@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-workbench",
-  "version": "0.2.3-alpha.2",
+  "version": "0.2.3-alpha.3",
   "description": "Opt-in Shaoshi role workbench backed by YuanShu cloud services",
   "type": "module",
   "main": "lib/index.js",
@@ -74,15 +74,16 @@
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-mcp-account": "workspace:*",
     "@deepseek-ai/dsh-mcp-manager": "workspace:*",
-    "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-session-query": "workspace:*",
-    "@deepseek-ai/dsh-session-projection": "workspace:*",
-    "@deepseek-ai/dsh-skill": "workspace:*",
     "@deepseek-ai/dsh-scope": "workspace:*",
+    "@deepseek-ai/dsh-session": "workspace:*",
+    "@deepseek-ai/dsh-session-projection": "workspace:*",
+    "@deepseek-ai/dsh-session-query": "workspace:*",
+    "@deepseek-ai/dsh-skill": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "@deepseek-ai/dsh-util-crypto": "workspace:*",
     "@deepseek-ai/dsh-util-values": "workspace:*",
-    "react": "^19.3.1"
+    "react": "^19.3.1",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "files": [
     "lib/index.js",
@@ -103,9 +104,12 @@
     "directory": "packages/experimental/yuanshu-workbench"
   },
   "dependencies": {
+    "@a2ui/react": "0.17.0",
+    "@a2ui/web_core": "0.17.0",
     "@deepseek-ai/dsh-yuanshu-doclib": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
+    "echarts": "^6.1.0",
     "fflate": "^0.8.2",
-    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+    "zod": "^3.25.76"
   }
 }

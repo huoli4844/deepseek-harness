@@ -51,7 +51,7 @@ export function parseOntology(xml: string): Ontology {
   const flowNodes: OntologyNode[] = flows.map((e) => {
     const control = nested(e, process, 'composedOf')[0]?.firstElementChild
     const refs = nested(e, process, 'process').flatMap(c => flowIds.get(resource(c)) ?? [])
-    return { label: label(e), children: refs, ...readParameters(e, resources, labels), kind: control?.localName ?? 'Process', relations: [], ...(control ? { control: readControl(control, flowIds) } : {}) }
+    return { iri: about(e), label: label(e), children: refs, ...readParameters(e, resources, labels), kind: control?.localName ?? 'Process', relations: [], ...(control ? { control: readControl(control, flowIds) } : {}) }
   })
   if (!classNodes.length && !flowNodes.length) throw new Error('No supported OWL resources')
   return { classes: classNodes, flows: flowNodes, objects: entries.filter(e => typed(e, owl, 'ObjectProperty')).length,

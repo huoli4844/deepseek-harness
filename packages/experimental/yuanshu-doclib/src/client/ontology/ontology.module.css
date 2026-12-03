@@ -4,10 +4,16 @@
 .toolbar button,.panel header button,.tools button { background:var(--dsw-alias-bg-layer-2); border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); padding:4px 8px; }
 .toolbar button[aria-pressed] { background:transparent; border-color:transparent; border-radius:0; }
 .toolbar button[aria-pressed=true] { border-bottom-color:var(--work-accent); font-weight:600; }
-.stats { margin-inline-start:auto; display:flex; gap:5px; flex-wrap:wrap; }
+.toolbar { gap:4px; padding:4px 0 8px; margin-bottom:8px; overflow-wrap:anywhere; }
+.toolbar > span { flex-basis:100%; font-size:11px; color:var(--work-muted); }
+.toolbar .openFile { display:inline-flex; align-items:center; justify-content:center; margin-inline-start:auto; }
+.stats { display:flex; justify-content:flex-end; gap:5px; flex-wrap:wrap; padding:8px; border-bottom:1px solid var(--work-line); }
 .stats span { border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); padding:3px 5px; font-size:11px; }
 .body { display:flex; flex:1; min-height:0; }
 .sidebar { flex:0 0 clamp(145px,20%,240px); overflow:auto; padding:8px; border-right:1px solid var(--work-line); }
+.railTree { min-width:0; padding:4px; font-size:12px; color:var(--work-text); }
+.railTree button { font:inherit; color:inherit; cursor:pointer; }
+.railTree .row button:last-child { white-space:normal; overflow-wrap:anywhere; }
 .tree,.tree ul { list-style:none; padding:0; margin:4px 0; }
 .tree ul { padding-inline-start:12px; }
 .row { display:grid; grid-template-columns:16px minmax(0,1fr); align-items:center; border-radius:var(--dsw-radius-sm); }
@@ -67,3 +73,11 @@ button.flowBox { border-style:double; border-width:3px; }
 .edgeLabel { font:11px sans-serif; fill:var(--dsw-alias-label-primary); stroke:var(--dsw-alias-bg-layer-2); stroke-width:5px; paint-order:stroke; }
 
 .canvas:active { cursor:grabbing; }
+.editForm fieldset { display:grid; gap:8px; min-width:0; margin:0; padding:6px; border:0; }
+.editForm label { display:grid; gap:4px; }
+.editForm input,.editForm select,.editForm textarea { box-sizing:border-box; width:100%; min-width:0; font:inherit; color:inherit; background:var(--dsw-alias-bg-layer-2); border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); padding:5px; }
+.editForm textarea { min-height:70px; }
+.parameters button { font:inherit; margin:3px; border:1px solid var(--work-line); background:var(--dsw-alias-bg-layer-2); border-radius:var(--dsw-radius-sm); padding:3px 6px; }
+
+.parameters button.linkControl { margin-inline-start:auto; display:inline-flex; align-items:center; }
+.linkSummary { flex-basis:100%; overflow-wrap:anywhere; }

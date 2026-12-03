@@ -3,17 +3,19 @@ import { bindOperationPath, parsePathValues } from '../../business-forms/operati
 import { randomUUID } from 'node:crypto'
 import { dynamicPayload, type DynamicField } from '../../business-forms/dynamic-record.ts'
 import { field } from '../../business-forms/model.ts'
-import type { RecordChangeDraft } from '../../business-forms/record-change.ts'
+import { batchDeleteSurface, type RecordChangeDraft } from '../../business-forms/record-change.ts'
 import { ReportRequestError, type Credential } from '../yuanshu-work-records/index.ts'
 import type { BusinessForms } from '../yuanshu-business-forms/index.ts'
 import type { EmployeeAccessStore } from '../../employee-access.ts'
 import { checkActionAccess } from './action-access.ts'
 import type { createSwaggerLookup } from './swagger-create-catalog.ts'
 
+import { projectDeletePath, parseProjectPreview } from './project-delete-preview.ts'
+
 type Lookup = ReturnType<typeof createSwaggerLookup>
 type Operation = NonNullable<Awaited<ReturnType<Lookup['operation']>>>
 interface Entry {
-  readonly draft: RecordChangeDraft
+  draft: RecordChangeDraft
   readonly action: Operation
   readonly list: Operation
   readonly recordId: number | string
@@ -21,6 +23,7 @@ interface Entry {
   readonly listPath: string
   readonly snapshot: string
   readonly at: number
+  readonly previewToken?: string
   writing: boolean
 }
 const pathPattern = /^\/api\/v1(?:\/(?:[\w-]+|\{[\w-]+\}))+\/\{id\}$/u
@@ -54,9 +57,9 @@ async function call(api: string, path: string, method: string, credential: Crede
 }
 
 /** 逐页查找指定 ID，必须恰好找到一条；接口没有详情路由时仍能核对目标。 */
-async function findRecord(api: string, path: string, id: number | string, credential: Credential,
-  signal: AbortSignal): Promise<Record<string, unknown>> {
-  let found: Record<string, unknown> | undefined
+async function findRecords(api: string, path: string, ids: readonly string[], credential: Credential,
+  signal: AbortSignal): Promise<Record<string, unknown>[]> {
+  const wanted = new Set(ids), found = new Map<string, Record<string, unknown>>()
   let seen = 0
   for (let page = 1; page <= 100; page += 1) {
     const separator = path.includes('?') ? '&' : '?'
@@ -64,16 +67,19 @@ async function findRecord(api: string, path: string, id: number | string, creden
     const data = field(body, 'data'), rows = field(data, 'items') ?? field(data, 'list')
     if (!Array.isArray(rows)) throw new ReportRequestError(502)
     for (const item of rows) {
-      if (record(item) && String(item.id) === String(id)) {
-        if (found) throw new ReportRequestError(409)
-        found = item
+      if (record(item) && wanted.has(String(item.id))) {
+        if (found.has(String(item.id))) throw new ReportRequestError(409)
+        found.set(String(item.id), item)
       }
     }
     seen += rows.length
     const total = field(data, 'total')
     if (rows.length === 0 || (typeof total === 'number' && seen >= total)) {
-      if (!found) throw new ReportRequestError(404)
-      return found
+      return ids.map((id) => {
+        const row = found.get(id)
+        if (!row) throw new ReportRequestError(404)
+        return row
+      })
     }
   }
   throw new ReportRequestError(409)
@@ -117,29 +123,41 @@ function editPayload(fields: readonly DynamicField[], content: unknown,
 /** 建立编辑和删除暂存区；写入入口只能由受保护的人工路由调用。 */
 export function createRecordChangeRegistry(forms: BusinessForms, lookup: Lookup, api: string,
   access?: Pick<EmployeeAccessStore, 'read'>) {
-  const drafts = new Map<string, Entry>()
+  const drafts = new Map<string, { id: string; entries: Entry[]; batch: boolean }>()
   const pending = (session: string) => {
     const entry = drafts.get(session)
-    if (entry && (entry.writing || Date.now() - entry.at < 30 * 60_000)) return entry
+    if (entry && (entry.entries.some(row => row.writing) || Date.now() - (entry.entries[0]?.at ?? 0) < 30 * 60_000)) return entry
     drafts.delete(session)
     return undefined
   }
   return {
-    pending: (session: string) => pending(session)?.draft,
+    pending(session: string): RecordChangeDraft | undefined {
+      const group = pending(session)
+      const first = group?.entries[0]?.draft
+      if (!group || !first || !group.batch) return first
+      const rows = group.entries.map(({ draft }) => ({
+        ...(draft.projectCode ? { projectCode: draft.projectCode, projectName: draft.projectName ?? '' } : {}),
+        ...(draft.projectId ? { projectId: draft.projectId } : {}),
+        id: draft.id, target: draft.target, blocked: draft.blocked, impact: draft.impact,
+        completed: !!draft.completed, uncertain: !!draft.uncertain,
+      }))
+      return { ...first, completed: false, uncertain: false, id: group.id, surface: batchDeleteSurface(group.id), rows }
+    },
     dismiss(session: string, id: unknown) {
       const entry = pending(session)
-      if (entry && entry.draft.id === id && !entry.writing) drafts.delete(session)
+      if (entry && entry.id === id && !entry.entries.some(row => row.writing)) drafts.delete(session)
     },
-    async open(session: string, operationId: string, recordId: number | string, changes: unknown,
+    async open(session: string, operationId: string, recordId: number | string | readonly string[], changes: unknown,
       signal: AbortSignal, pathParams?: unknown) {
       if (pending(session)) throw new ReportRequestError(409)
       const action = await lookup.operation(operationId)
-      if (!action || !pathPattern.test(action.path)
+      const project = action?.method === 'DELETE' && action.path === projectDeletePath
+      if (!action || !(project || pathPattern.test(action.path))
         || !((action.method === 'DELETE' && action.render === 'confirm' && action.action === 'delete')
           || ((action.method === 'PUT' || action.method === 'PATCH')
             && action.render === 'form' && action.action === 'update')))
         throw new ReportRequestError(404)
-      const listTemplate = action.path.slice(0, -5)
+      const listTemplate = project ? projectDeletePath + '/delete-preview' : action.path.slice(0, -5)
       const list = await lookup.listOperation(listTemplate)
       if (!list || !list.permission || !action.permission) throw new ReportRequestError(404)
       const lease = forms.require(session)
@@ -147,29 +165,66 @@ export function createRecordChangeRegistry(forms: BusinessForms, lookup: Lookup,
       const idParam = params.find(param => param.name === 'id' && param.in === 'path')
         ?? { name: 'id', in: 'path' as const, type: 'integer', required: true, description: '' }
       const parentParams = params.filter(param => param.name !== 'id')
-      const parentValues = parsePathValues(listTemplate, parentParams, pathParams)
-      const pathValues = parsePathValues(action.path, [...parentParams, idParam], { ...parentValues, id: recordId })
-      const listPath = bindOperationPath(listTemplate, parentValues)
+      const parentValues = parsePathValues(project ? '' : listTemplate, parentParams, pathParams)
+      const listPath = project ? listTemplate : bindOperationPath(listTemplate, parentValues)
       if (await checkActionAccess(forms, lease, access, action.permission, false) !== 'permission_granted'
         || await checkActionAccess(forms, lease, access, list.permission, false) !== 'permission_granted') throw new ReportRequestError(403)
       const fields = action.method === 'DELETE' ? [] : await lookup.operationFields(operationId)
       if (action.method !== 'DELETE' && (!fields?.length || fields.some(def => def.unsupported))) throw new ReportRequestError(422)
-      const original = await findRecord(api, listPath, recordId, lease.credential, signal)
+      const listInput = typeof recordId === 'object'
+      const ids = listInput ? recordId : [String(recordId)]
+      const batch = ids.length > 1
+      if (!ids.length || ids.some(id => typeof id !== 'string' || !id.trim()) || new Set(ids).size !== ids.length
+        || (listInput && action.method !== 'DELETE')) throw new ReportRequestError(400)
+      if (project) {
+        const entries: Entry[] = []
+        // 分组读取预览，保持清单顺序，所有预览完成后才发布一个确认窗口。
+        for (let offset = 0; offset < ids.length; offset += 4) {
+          const chunk = await Promise.all(ids.slice(offset, offset + 4).map(async (code): Promise<Entry> => {
+            const pathValues = parsePathValues(action.path, params, { code })
+            const body = await call(api, bindOperationPath(listPath, pathValues), 'GET', lease.credential, signal)
+            const preview = parseProjectPreview(body, code)
+            const draft: RecordChangeDraft = { id: randomUUID(), kind: 'delete', title: action.summary.split(' / ')[0] ?? '',
+              projectCode: code, projectName: preview.name, ...preview.identity,
+              target: [code, preview.name].join(' · ').slice(0, 300), impact: preview.impact, blocked: preview.blocked,
+              fields: [], original: {}, content: {} }
+            return { draft, previewToken: preview.token, action, list, recordId: code, pathValues,
+              listPath, snapshot: '', at: Date.now(), writing: false }
+          }))
+          entries.push(...chunk)
+        }
+        forms.browser(session, lease.credential)
+        if (pending(session)) throw new ReportRequestError(409)
+        const first = entries[0]
+        if (!first) throw new ReportRequestError(400)
+        drafts.set(session, { id: batch ? randomUUID() : first.draft.id, entries, batch })
+        return first.draft
+      }
+      const records = await findRecords(api, listPath, ids, lease.credential, signal)
       forms.browser(session, lease.credential)
-      const draft: RecordChangeDraft = { id: randomUUID(), kind: action.method === 'DELETE' ? 'delete' : 'edit',
-        title: action.summary.split(' / ')[0] ?? '',
-        target: [targetLabel(original, recordId), ...Object.entries(parentValues).map(([key, value]) => `${key}=${value}`)].join(' · ').slice(0, 300),
-        fields: fields ?? [], original: existingContent(fields ?? [], original, {}),
-        content: existingContent(fields ?? [], original, changes) }
-      drafts.set(session, { draft, action, list, recordId, pathValues, listPath, snapshot: JSON.stringify(original),
-        at: Date.now(), writing: false })
+      if (pending(session)) throw new ReportRequestError(409)
+      const entries = records.map((original): Entry => {
+        const recordId = String(original.id)
+        const pathValues = parsePathValues(action.path, [...parentParams, idParam], { ...parentValues, id: recordId })
+        const draft: RecordChangeDraft = { id: randomUUID(), kind: action.method === 'DELETE' ? 'delete' : 'edit',
+          title: action.summary.split(' / ')[0] ?? '',
+          target: [targetLabel(original, recordId), ...Object.entries(parentValues).map(([key, value]) => `${key}=${value}`)].join(' · ').slice(0, 300),
+          fields: fields ?? [], original: existingContent(fields ?? [], original, {}),
+          content: existingContent(fields ?? [], original, changes) }
+        return { draft, action, list, recordId, pathValues, listPath, snapshot: JSON.stringify(original), at: Date.now(), writing: false }
+      })
+      const draft = entries[0]?.draft
+      if (!draft) throw new ReportRequestError(404)
+      drafts.set(session, { id: batch ? randomUUID() : draft.id, entries, batch })
       return draft
     },
     async submit(session: string, credential: Credential, input: unknown, signal: AbortSignal) {
-      const entry = pending(session)
-      if (!entry || entry.draft.id !== field(input, 'id')) throw new ReportRequestError(404)
+      const group = pending(session)
+      const entry = group?.entries.find(row => row.draft.id === field(input, 'id'))
+      if (!entry) throw new ReportRequestError(404)
       forms.browser(session, credential)
-      if (entry.writing || entry.draft.uncertain) throw new ReportRequestError(409)
+      if (group?.entries.some(row => row.writing) || entry.draft.uncertain) throw new ReportRequestError(409)
+      if (entry.draft.blocked) throw new ReportRequestError(409)
       if (entry.draft.completed) return { completed: true }
       const content = field(input, 'content')
       if (entry.draft.kind === 'edit' && !record(content)) throw new ReportRequestError(400)
@@ -192,16 +247,19 @@ export function createRecordChangeRegistry(forms: BusinessForms, lookup: Lookup,
         const lease = forms.browser(session, credential)
         if (await checkActionAccess(forms, lease, access, action.permission, false) !== 'permission_granted'
           || await checkActionAccess(forms, lease, access, entry.list.permission, false) !== 'permission_granted') throw new ReportRequestError(403)
-        const current = await findRecord(api, entry.listPath, entry.recordId, credential, signal)
-        if (JSON.stringify(current) !== entry.snapshot) throw new ReportRequestError(412)
+        if (entry.previewToken === undefined) {
+          const [current] = await findRecords(api, entry.listPath, [String(entry.recordId)], credential, signal)
+          if (JSON.stringify(current) !== entry.snapshot) throw new ReportRequestError(412)
+        }
         signal.throwIfAborted()
         dispatched = true
-        await call(api, bindOperationPath(action.path, entry.pathValues), action.method, credential, signal, values?.payload)
-        drafts.set(session, { ...entry, draft: { ...entry.draft, completed: true }, writing: false })
+        await call(api, bindOperationPath(action.path, entry.pathValues), action.method, credential, signal,
+          entry.previewToken === undefined ? values?.payload : { preview_token: entry.previewToken })
+        entry.draft = { ...entry.draft, completed: true }
         return { completed: true }
       } catch (error) {
         if (dispatched && !(error instanceof ReportRequestError && definiteRejection.has(error.status))) {
-          drafts.set(session, { ...entry, draft: { ...entry.draft, uncertain: true }, writing: false })
+          entry.draft = { ...entry.draft, uncertain: true }
           throw new ReportRequestError(502)
         }
         throw error

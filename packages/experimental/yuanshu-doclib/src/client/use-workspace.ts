@@ -79,6 +79,10 @@ export function useWorkspaceBrowser(
     () => workspaces?.list.getSnapshot(),
   )
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | undefined>(undefined)
+  const selectWorkspace = useCallback((workspaceId: string) => {
+    setSelectedWorkspaceId(workspaceId)
+    window.dispatchEvent(new CustomEvent('yuanshu-doclib-workspace-selected', { detail: workspaceId }))
+  }, [])
   const workspace = useMemo(
     () => currentWorkspace(state, workspaces, selectedWorkspaceId),
     [state, workspaces, selectedWorkspaceId, workspaceState],
@@ -170,7 +174,7 @@ export function useWorkspaceBrowser(
     workspaceTitle: workspace?.title,
     workspaceId: workspace?.workspaceId,
     workspaceOptions: options,
-    selectWorkspace: setSelectedWorkspaceId,
+    selectWorkspace,
     path,
     entries,
     loading: root !== undefined && (current === undefined || current.status === 'loading'),

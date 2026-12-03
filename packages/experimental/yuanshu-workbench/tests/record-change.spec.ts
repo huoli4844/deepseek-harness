@@ -103,3 +103,48 @@ it('权限撤回或记录被外部修改时拒绝写入', async () => {
   await expect(f.registry.submit(f.session, credential, { id: draft.id }, signal)).rejects.toMatchObject({ status: 412 })
   expect(f.writes()).toHaveLength(0)
 })
+
+it('清单只有一个目标时生成单条确认草稿，回执可重复读取', async () => {
+  const f = fixture()
+  await expect(f.registry.open(f.session, 'deleteCustomer', ['41', '42'], {}, signal)).rejects.toMatchObject({ status: 404 })
+  await f.registry.open(f.session, 'deleteCustomer', ['41'], {}, signal)
+  const group = f.registry.pending(f.session)
+  expect(group?.rows).toBeUndefined()
+  const row = group
+  expect(row?.target).toContain('C-41')
+  expect(f.writes()).toHaveLength(0)
+  await f.registry.submit(f.session, credential, { id: row?.id }, signal)
+  await f.registry.submit(f.session, credential, { id: row?.id }, signal)
+  expect(f.registry.pending(f.session)?.completed).toBe(true)
+  expect(f.writes()).toHaveLength(1)
+})
+
+it('项目清单先逐项预览，阻止项不能提交，人工确认只使用对应项目的预览凭证', async () => {
+  const f = fixture()
+  const project = '/api/v1/apps/shaoshi/projects/{code}'
+  const action = { ...catalog.paths[detailPath]?.delete, operationId: 'deleteProject', summary: '删除项目',
+    'x-yuanshu-workbench-permission': 'customers:delete', 'x-a2ui': { render: 'confirm', action: 'delete' },
+    parameters: [{ name: 'code', in: 'path', required: true, schema: { type: 'string' } }] }
+  f.request.mockImplementation(async (url, init) => {
+    const path = url instanceof URL ? url.href : typeof url === 'string' ? url : url.url
+    if (path.endsWith('/openapi.json')) return Response.json({ paths: { [project]: { delete: action },
+      [project + '/delete-preview']: { get: { operationId: 'previewProject', summary: '影响范围', 'x-yuanshu-workbench-permission': 'customers:list' } } } })
+    if (path.endsWith('/delete-preview') && init?.method === 'GET') {
+      const code = path.split('/').at(-2) ?? ''
+      return Response.json({ code: 200, data: { project_code: code, project_name: '项目', token: 'proof-' + code,
+        blocked: code === 'B', items: [], retained_resources: ['保留主数据'], total: 0 } })
+    }
+    if (path.endsWith('/projects/A') && init?.method === 'DELETE' && init.body === '{"preview_token":"proof-A"}') return Response.json({ code: 200 })
+    throw new Error('请求未匹配')
+  })
+  const codes = ['A', 'B', ...Array.from({ length: 138 }, (_, index) => 'TEST-' + String(index))]
+  await f.registry.open(f.session, 'deleteProject', codes, {}, signal)
+  const review = f.registry.pending(f.session)
+  expect(review?.rows?.map(row => row.projectCode)).toEqual(codes)
+  expect(JSON.stringify(review)).not.toContain('proof-')
+  expect(review?.rows?.[1]?.blocked).toBe(true)
+  await expect(f.registry.submit(f.session, credential, { id: review?.rows?.[1]?.id }, signal)).rejects.toMatchObject({ status: 409 })
+  expect(f.writes()).toHaveLength(0)
+  await expect(f.registry.submit(f.session, credential, { id: review?.rows?.[0]?.id }, signal)).resolves.toEqual({ completed: true })
+  expect(f.writes()).toHaveLength(1)
+})

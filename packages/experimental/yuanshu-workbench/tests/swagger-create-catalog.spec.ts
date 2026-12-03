@@ -110,3 +110,15 @@ it('必填字段无法渲染时不生成提交表单', async () => {
   const lookup = createSwaggerLookup('https://workbench.test', new AbortController().signal)
   await expect(lookup.operationFields('postApiV1AppsShaoshiProjectsCodeReports')).resolves.toBeUndefined()
 })
+
+it('按员工原话搜索批量删除项目可以发现工作台复用的单项删除操作', async () => {
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({ paths: {
+    '/api/v1/apps/shaoshi/projects/{code}': { delete: { summary: '确认删除少仕项目', operationId: 'deleteProject',
+      'x-a2ui': { render: 'confirm', action: 'delete' } } },
+    '/api/v1/apps/shaoshi/projects/{code}/reports/{id}': { delete: { summary: '删除项目报告' } },
+  } })))
+  const lookup = createSwaggerLookup('https://workbench.test', new AbortController().signal)
+  for (const query of ['批量删除 项目', '批量删除项目', '项目批量删除']) {
+    await expect(lookup.search(query)).resolves.toMatchObject({ total: 1, operations: [{ operationId: 'deleteProject' }] })
+  }
+})

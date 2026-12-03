@@ -1,0 +1,2661 @@
+{
+ "postApiV1AppsShaoshiArrivals": {
+  "name": "创建到货单",
+  "fields": [
+   "arrived_date",
+   "arrived_qty",
+   "batch_no",
+   "material_id",
+   "material_name",
+   "po_id",
+   "po_item_id",
+   "remark",
+   "serial_no",
+   "supplier_id",
+   "unit_cost",
+   "warehouse"
+  ]
+ },
+ "putApiV1AppsShaoshiArrivalsId": {
+  "name": "更新到货单",
+  "fields": [
+   "arrived_date",
+   "arrived_qty",
+   "batch_no",
+   "remark",
+   "serial_no",
+   "warehouse"
+  ]
+ },
+ "postApiV1AppsShaoshiArrivalsIdReceive": {
+  "name": "收货到货单",
+  "fields": [
+   "location",
+   "received_at",
+   "received_qty",
+   "warehouse"
+  ]
+ },
+ "postApiV1AppsShaoshiArrivalsIdSettlementPayment": {
+  "name": "触发到货单结算付款",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "payment_stage",
+   "payment_type",
+   "ratio",
+   "remark"
+  ]
+ },
+ "postApiV1AppsShaoshiComparisons": {
+  "name": "创建对比",
+  "fields": [
+   "comparison_type",
+   "pr_id",
+   "quotation_ids",
+   "selected_reason",
+   "selected_supplier_id",
+   "status",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiComparisonsId": {
+  "name": "更新对比",
+  "fields": [
+   "comparison_type",
+   "pr_id",
+   "quotation_ids",
+   "selected_reason",
+   "selected_supplier_id",
+   "status",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiContracts": {
+  "name": "创建契约",
+  "fields": [
+   "attachment_url",
+   "contract_type",
+   "counterparty_id",
+   "counterparty_name",
+   "delivery_terms",
+   "effective_date",
+   "expiry_date",
+   "payment_terms",
+   "remark",
+   "signed_date",
+   "status",
+   "tax_amount",
+   "total_amount"
+  ]
+ },
+ "putApiV1AppsShaoshiContractsId": {
+  "name": "更新契约",
+  "fields": [
+   "attachment_url",
+   "contract_type",
+   "counterparty_id",
+   "counterparty_name",
+   "delivery_terms",
+   "effective_date",
+   "expiry_date",
+   "payment_terms",
+   "remark",
+   "signed_date",
+   "status",
+   "tax_amount",
+   "total_amount"
+  ]
+ },
+ "postApiV1AppsShaoshiControlPlans": {
+  "name": "创建控制计划",
+  "fields": [
+   "code",
+   "items",
+   "material_id",
+   "plan_name",
+   "plan_type",
+   "project_id",
+   "source_document_id",
+   "status",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiControlPlansId": {
+  "name": "更新控制计划",
+  "fields": [
+   "code",
+   "items",
+   "material_id",
+   "plan_name",
+   "plan_type",
+   "project_id",
+   "source_document_id",
+   "status",
+   "version"
+  ]
+ },
+ "postApiV1AppsShaoshiControlledDocumentVersionsIdDecision": {
+  "name": "决策受控文档版本",
+  "fields": [
+   "comment",
+   "decision",
+   "step"
+  ]
+ },
+ "postApiV1AppsShaoshiControlledDocuments": {
+  "name": "创建受控文档",
+  "fields": [
+   "category",
+   "code",
+   "doc_type",
+   "effective_date",
+   "file_size",
+   "mime_type",
+   "name",
+   "owner_user_id",
+   "remark",
+   "sha256",
+   "source_bucket",
+   "source_etag",
+   "source_object_key",
+   "source_uri",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiControlledDocumentsId": {
+  "name": "更新受控文档",
+  "fields": [
+   "category",
+   "code",
+   "doc_type",
+   "effective_date",
+   "file_size",
+   "mime_type",
+   "name",
+   "owner_user_id",
+   "remark",
+   "sha256",
+   "source_bucket",
+   "source_etag",
+   "source_object_key",
+   "source_uri",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiControlledDocumentsIdVersions": {
+  "name": "创建受控文档版本",
+  "fields": [
+   "change_summary",
+   "file_size",
+   "file_uri",
+   "revision_no",
+   "sha256",
+   "source_etag",
+   "version"
+  ]
+ },
+ "postApiV1AppsShaoshiCustomers": {
+  "name": "创建客户",
+  "fields": [
+   "address",
+   "code",
+   "contact_email",
+   "contact_person",
+   "contact_phone",
+   "credit_limit",
+   "industry",
+   "level",
+   "name",
+   "owner_user_id",
+   "remark",
+   "short_name",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiCustomersId": {
+  "name": "更新客户",
+  "fields": [
+   "address",
+   "code",
+   "contact_email",
+   "contact_person",
+   "contact_phone",
+   "credit_limit",
+   "industry",
+   "level",
+   "name",
+   "owner_user_id",
+   "remark",
+   "short_name",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiDeliveryFollowupsId": {
+  "name": "更新交付跟进",
+  "fields": [
+   "confirmed_delivery",
+   "contact_name",
+   "content",
+   "followup_date",
+   "method",
+   "new_risk_level",
+   "next_followup_date",
+   "po_item_id",
+   "supplier_response"
+  ]
+ },
+ "putApiV1AppsShaoshiInspectionItemsId": {
+  "name": "更新巡检条目",
+  "fields": [
+   "actual_result",
+   "inspection_tool",
+   "is_qualified",
+   "item_name",
+   "item_seq",
+   "remark",
+   "sample_qty",
+   "standard_value",
+   "tolerance",
+   "unit"
+  ]
+ },
+ "postApiV1AppsShaoshiInspectionPlans": {
+  "name": "创建巡检计划",
+  "fields": [
+   "aql_value",
+   "code",
+   "engineering_doc_id",
+   "inspection_type",
+   "items",
+   "material_id",
+   "owner_user_id",
+   "plan_name",
+   "sampling_method",
+   "status",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiInspectionPlansId": {
+  "name": "更新巡检计划",
+  "fields": [
+   "aql_value",
+   "code",
+   "engineering_doc_id",
+   "inspection_type",
+   "items",
+   "material_id",
+   "owner_user_id",
+   "plan_name",
+   "sampling_method",
+   "status",
+   "version"
+  ]
+ },
+ "postApiV1AppsShaoshiInspections": {
+  "name": "创建巡检",
+  "fields": [
+   "arrival_id",
+   "conclusion",
+   "defective_qty",
+   "drawing_ref",
+   "inspected_at",
+   "inspected_qty",
+   "inspection_plan_id",
+   "inspection_type",
+   "material_id",
+   "qualified_qty",
+   "quality_review",
+   "remark",
+   "sample_qty",
+   "status",
+   "technical_review"
+  ]
+ },
+ "putApiV1AppsShaoshiInspectionsId": {
+  "name": "更新巡检",
+  "fields": [
+   "arrival_id",
+   "conclusion",
+   "defective_qty",
+   "drawing_ref",
+   "inspected_at",
+   "inspected_qty",
+   "inspection_plan_id",
+   "inspection_type",
+   "material_id",
+   "qualified_qty",
+   "quality_review",
+   "remark",
+   "sample_qty",
+   "status",
+   "technical_review"
+  ]
+ },
+ "postApiV1AppsShaoshiInspectionsIdItems": {
+  "name": "创建巡检条目",
+  "fields": [
+   "actual_result",
+   "inspection_tool",
+   "is_qualified",
+   "item_name",
+   "item_seq",
+   "remark",
+   "sample_qty",
+   "standard_value",
+   "tolerance",
+   "unit"
+  ]
+ },
+ "postApiV1AppsShaoshiInventoryInitial": {
+  "name": "创建初始库存",
+  "fields": [
+   "items",
+   "remark",
+   "warehouse"
+  ]
+ },
+ "postApiV1AppsShaoshiInvoiceTransfers": {
+  "name": "创建少仕发票转移",
+  "fields": [
+   "from_user_id",
+   "invoice_id",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id",
+   "to_user_id",
+   "transfer_channel"
+  ]
+ },
+ "putApiV1AppsShaoshiInvoiceTransfersId": {
+  "name": "更新少仕发票转移",
+  "fields": [
+   "from_user_id",
+   "invoice_id",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id",
+   "to_user_id",
+   "transfer_channel"
+  ]
+ },
+ "postApiV1AppsShaoshiInvoices": {
+  "name": "创建发票",
+  "fields": [
+   "attachment_url",
+   "contract_id",
+   "counterparty_id",
+   "invoice_amount",
+   "invoice_date",
+   "invoice_no",
+   "invoice_type",
+   "items_json",
+   "paid_amount",
+   "payment_request_id",
+   "po_id",
+   "tax_amount",
+   "tax_rate",
+   "total_amount"
+  ]
+ },
+ "putApiV1AppsShaoshiInvoicesId": {
+  "name": "更新发票",
+  "fields": [
+   "attachment_url",
+   "contract_id",
+   "counterparty_id",
+   "invoice_amount",
+   "invoice_date",
+   "invoice_no",
+   "invoice_type",
+   "items_json",
+   "paid_amount",
+   "payment_request_id",
+   "po_id",
+   "tax_amount",
+   "tax_rate",
+   "total_amount"
+  ]
+ },
+ "postApiV1AppsShaoshiMaterialCategories": {
+  "name": "创建物料分类",
+  "fields": [
+   "code",
+   "description",
+   "name",
+   "parent_id"
+  ]
+ },
+ "putApiV1AppsShaoshiMaterialCategoriesId": {
+  "name": "更新物料分类",
+  "fields": [
+   "code",
+   "description",
+   "name",
+   "parent_id"
+  ]
+ },
+ "postApiV1AppsShaoshiMaterials": {
+  "name": "创建物料",
+  "fields": [
+   "brand",
+   "category_code",
+   "code",
+   "critical_level",
+   "drawing_no",
+   "lead_time_days",
+   "material_type",
+   "model",
+   "name",
+   "number_inputs",
+   "number_rule",
+   "price_suggested",
+   "remark",
+   "safety_stock",
+   "spec",
+   "status",
+   "unit",
+   "unit_id"
+  ]
+ },
+ "putApiV1AppsShaoshiMaterialsId": {
+  "name": "更新物料",
+  "fields": [
+   "brand",
+   "category_code",
+   "code",
+   "critical_level",
+   "drawing_no",
+   "lead_time_days",
+   "material_type",
+   "model",
+   "name",
+   "number_inputs",
+   "number_rule",
+   "price_suggested",
+   "remark",
+   "safety_stock",
+   "spec",
+   "status",
+   "unit",
+   "unit_id"
+  ]
+ },
+ "postApiV1AppsShaoshiNcmOrders": {
+  "name": "创建不合格品订单",
+  "fields": [
+   "deadline",
+   "defect_description",
+   "defect_type",
+   "defective_qty",
+   "disposition",
+   "disposition_qty",
+   "exception_id",
+   "handler_user_id",
+   "inspection_id",
+   "items",
+   "material_id",
+   "po_id",
+   "remark",
+   "rework_cost",
+   "scrap_cost",
+   "seller_chargeback",
+   "severity",
+   "status",
+   "supplier_id",
+   "total_qty"
+  ]
+ },
+ "putApiV1AppsShaoshiNcmOrdersId": {
+  "name": "更新不合格品订单",
+  "fields": [
+   "deadline",
+   "defect_description",
+   "defect_type",
+   "defective_qty",
+   "disposition",
+   "disposition_qty",
+   "exception_id",
+   "handler_user_id",
+   "inspection_id",
+   "items",
+   "material_id",
+   "po_id",
+   "remark",
+   "rework_cost",
+   "scrap_cost",
+   "seller_chargeback",
+   "severity",
+   "status",
+   "supplier_id",
+   "total_qty"
+  ]
+ },
+ "postApiV1AppsShaoshiPaymentRequests": {
+  "name": "创建付款申请",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "contract_id",
+   "invoice_amount",
+   "invoice_no",
+   "paid_amount",
+   "payment_date",
+   "payment_stage",
+   "payment_type",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "putApiV1AppsShaoshiPaymentRequestsId": {
+  "name": "更新付款申请",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "contract_id",
+   "invoice_amount",
+   "invoice_no",
+   "paid_amount",
+   "payment_date",
+   "payment_stage",
+   "payment_type",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectFolderImport": {
+  "name": "导入项目文件夹",
+  "fields": [
+   "analysis_snapshot",
+   "batch_id",
+   "mode",
+   "prefix",
+   "records",
+   "source_snapshot"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectFolderImportAnalyze": {
+  "name": "分析项目文件夹",
+  "fields": [
+   "analysis_snapshot",
+   "batch_id",
+   "mode",
+   "prefix",
+   "records",
+   "source_snapshot"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectFolderImportBatchesIdCandidatesReview": {
+  "name": "评审文件夹候选",
+  "fields": [
+   "decisions"
+  ]
+ },
+ "postApiV1AppsShaoshiProjects": {
+  "name": "创建少仕项目",
+  "fields": [
+   "actual_end_date",
+   "actual_start_date",
+   "budget_amount",
+   "code",
+   "contract_amount",
+   "customer_id",
+   "department_id",
+   "deputy_user_id",
+   "description",
+   "end_date",
+   "goals",
+   "manager_user_id",
+   "name",
+   "number_inputs",
+   "priority",
+   "progress_percent",
+   "project_type",
+   "risk_level",
+   "scope",
+   "stage",
+   "start_date",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCode": {
+  "name": "更新少仕项目",
+  "fields": [
+   "actual_end_date",
+   "actual_start_date",
+   "budget_amount",
+   "code",
+   "contract_amount",
+   "customer_id",
+   "department_id",
+   "deputy_user_id",
+   "description",
+   "end_date",
+   "goals",
+   "manager_user_id",
+   "name",
+   "number_inputs",
+   "priority",
+   "progress_percent",
+   "project_type",
+   "risk_level",
+   "scope",
+   "stage",
+   "start_date",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeAars": {
+  "name": "创建项目复盘报告",
+  "fields": [
+   "aar_type",
+   "facilitator_user_id",
+   "improvement_actions",
+   "improvement_task_ids",
+   "lessons_learned",
+   "meeting_date",
+   "new_knowledge_title",
+   "original_objectives",
+   "participant_ids",
+   "root_cause",
+   "status",
+   "trigger_event",
+   "what_didnt_work",
+   "what_happened",
+   "what_worked"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeAarsId": {
+  "name": "更新项目复盘报告",
+  "fields": [
+   "aar_type",
+   "facilitator_user_id",
+   "improvement_actions",
+   "improvement_task_ids",
+   "lessons_learned",
+   "meeting_date",
+   "new_knowledge_title",
+   "original_objectives",
+   "participant_ids",
+   "root_cause",
+   "status",
+   "trigger_event",
+   "what_didnt_work",
+   "what_happened",
+   "what_worked"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeAcceptances": {
+  "name": "创建验收",
+  "fields": [
+   "acceptance_date",
+   "acceptance_type",
+   "customer_signer",
+   "internal_signer",
+   "issues",
+   "items",
+   "rectification_due",
+   "remark",
+   "result",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeAcceptancesId": {
+  "name": "更新验收",
+  "fields": [
+   "acceptance_date",
+   "acceptance_type",
+   "customer_signer",
+   "internal_signer",
+   "issues",
+   "items",
+   "rectification_due",
+   "remark",
+   "result",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeArrivals": {
+  "name": "创建到货单",
+  "fields": [
+   "arrived_date",
+   "arrived_qty",
+   "batch_no",
+   "material_id",
+   "material_name",
+   "po_id",
+   "po_item_id",
+   "remark",
+   "serial_no",
+   "supplier_id",
+   "unit_cost",
+   "warehouse"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeArrivalsId": {
+  "name": "更新到货单",
+  "fields": [
+   "arrived_date",
+   "arrived_qty",
+   "batch_no",
+   "remark",
+   "serial_no",
+   "warehouse"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeArrivalsIdReceive": {
+  "name": "收货到货单",
+  "fields": [
+   "location",
+   "received_at",
+   "received_qty",
+   "warehouse"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeArrivalsIdSettlementPayment": {
+  "name": "触发到货单结算付款",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "payment_stage",
+   "payment_type",
+   "ratio",
+   "remark"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeBomItems": {
+  "name": "创建BOM条目",
+  "fields": [
+   "child_material_id",
+   "effective_from",
+   "effective_to",
+   "is_phantom",
+   "level",
+   "parent_material_id",
+   "position",
+   "quantity",
+   "remark",
+   "scrap_rate",
+   "unit"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeBomItemsId": {
+  "name": "更新BOM条目",
+  "fields": [
+   "child_material_id",
+   "effective_from",
+   "effective_to",
+   "is_phantom",
+   "level",
+   "parent_material_id",
+   "position",
+   "quantity",
+   "remark",
+   "scrap_rate",
+   "unit"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeBudgets": {
+  "name": "创建预算",
+  "fields": [
+   "budget_amount",
+   "budget_type",
+   "category",
+   "committed_amount",
+   "forecast_amount",
+   "remark"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeBudgetsId": {
+  "name": "更新预算",
+  "fields": [
+   "budget_amount",
+   "budget_type",
+   "category",
+   "committed_amount",
+   "forecast_amount",
+   "remark"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeChanges": {
+  "name": "创建项目变更",
+  "fields": [
+   "approver_user_id",
+   "change_type",
+   "description",
+   "impact_cost",
+   "impact_schedule_days",
+   "impact_scope",
+   "reason",
+   "status",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeChangesId": {
+  "name": "更新项目变更",
+  "fields": [
+   "approver_user_id",
+   "change_type",
+   "description",
+   "impact_cost",
+   "impact_schedule_days",
+   "impact_scope",
+   "reason",
+   "status",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeComparisons": {
+  "name": "创建对比",
+  "fields": [
+   "comparison_type",
+   "pr_id",
+   "quotation_ids",
+   "selected_reason",
+   "selected_supplier_id",
+   "status",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeComparisonsId": {
+  "name": "更新对比",
+  "fields": [
+   "comparison_type",
+   "pr_id",
+   "quotation_ids",
+   "selected_reason",
+   "selected_supplier_id",
+   "status",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeConfigBaselines": {
+  "name": "创建配置基线",
+  "fields": [
+   "approved_by",
+   "baseline_date",
+   "baseline_name",
+   "baseline_type",
+   "configuration_items",
+   "purpose",
+   "status",
+   "supersedes_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeConfigBaselinesId": {
+  "name": "更新配置基线",
+  "fields": [
+   "approved_by",
+   "baseline_date",
+   "baseline_name",
+   "baseline_type",
+   "configuration_items",
+   "purpose",
+   "status",
+   "supersedes_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeContracts": {
+  "name": "创建契约",
+  "fields": [
+   "attachment_url",
+   "contract_type",
+   "counterparty_id",
+   "counterparty_name",
+   "delivery_terms",
+   "effective_date",
+   "expiry_date",
+   "payment_terms",
+   "remark",
+   "signed_date",
+   "status",
+   "tax_amount",
+   "total_amount"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeContractsId": {
+  "name": "更新契约",
+  "fields": [
+   "attachment_url",
+   "contract_type",
+   "counterparty_id",
+   "counterparty_name",
+   "delivery_terms",
+   "effective_date",
+   "expiry_date",
+   "payment_terms",
+   "remark",
+   "signed_date",
+   "status",
+   "tax_amount",
+   "total_amount"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeCosts": {
+  "name": "创建成本",
+  "fields": [
+   "amount",
+   "cost_category",
+   "cost_detail",
+   "po_id",
+   "remark",
+   "source_ref",
+   "trans_date"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeCostsId": {
+  "name": "更新成本",
+  "fields": [
+   "amount",
+   "cost_category",
+   "cost_detail",
+   "po_id",
+   "remark",
+   "source_ref",
+   "trans_date"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeDeliveries": {
+  "name": "创建交付",
+  "fields": [
+   "acceptance_id",
+   "actual_date",
+   "attachment_url",
+   "customer_receiver",
+   "deliverables",
+   "delivery_type",
+   "planned_date",
+   "remark",
+   "shipment_id",
+   "signed_delivery_note_file_id",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeDeliveriesId": {
+  "name": "更新交付",
+  "fields": [
+   "acceptance_id",
+   "actual_date",
+   "attachment_url",
+   "customer_receiver",
+   "deliverables",
+   "delivery_type",
+   "planned_date",
+   "remark",
+   "shipment_id",
+   "signed_delivery_note_file_id",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeDeliveriesIdReviewAction": {
+  "name": "评审交付",
+  "fields": [
+   "file_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeDeliveryFollowupsId": {
+  "name": "更新交付跟进",
+  "fields": [
+   "confirmed_delivery",
+   "contact_name",
+   "content",
+   "followup_date",
+   "method",
+   "new_risk_level",
+   "next_followup_date",
+   "po_item_id",
+   "supplier_response"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeDesignReviews": {
+  "name": "创建设计评审",
+  "fields": [
+   "conclusion",
+   "doc_id",
+   "issues",
+   "minutes_url",
+   "presenter_user_id",
+   "requirement_id",
+   "review_date",
+   "review_dimensions",
+   "review_result",
+   "review_type",
+   "reviewer_ids",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeDesignReviewsId": {
+  "name": "更新设计评审",
+  "fields": [
+   "conclusion",
+   "doc_id",
+   "issues",
+   "minutes_url",
+   "presenter_user_id",
+   "requirement_id",
+   "review_date",
+   "review_dimensions",
+   "review_result",
+   "review_type",
+   "reviewer_ids",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeDocuments": {
+  "name": "创建文档",
+  "fields": [
+   "category",
+   "code",
+   "current_version",
+   "doc_type",
+   "effective_date",
+   "file_format",
+   "file_size",
+   "file_url",
+   "name",
+   "remark",
+   "source",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeDocumentsId": {
+  "name": "更新文档",
+  "fields": [
+   "category",
+   "code",
+   "current_version",
+   "doc_type",
+   "effective_date",
+   "file_format",
+   "file_size",
+   "file_url",
+   "name",
+   "remark",
+   "source",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeDocumentsIdReferences": {
+  "name": "新增文档引用",
+  "fields": [
+   "doc_name",
+   "file_format",
+   "file_size",
+   "file_url",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeDocumentsIdReferencesRefId": {
+  "name": "更新文档引用",
+  "fields": [
+   "doc_name",
+   "file_format",
+   "file_size",
+   "file_url",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeEngineeringChangeImpactsImpactID": {
+  "name": "更新少仕项目工程变更影响",
+  "fields": [
+   "affected_record_id",
+   "affected_record_type",
+   "decision",
+   "impact_area",
+   "impact_description",
+   "reviewer_user_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeEngineeringChangeVerificationsVerificationID": {
+  "name": "更新工程变更验证",
+  "fields": [
+   "change_item_id",
+   "evidence_doc_version_id",
+   "evidence_etag",
+   "evidence_key",
+   "evidence_sha256",
+   "owner_user_id",
+   "status",
+   "task",
+   "test_run_id",
+   "verification_result"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeEngineeringChanges": {
+  "name": "创建工程变更",
+  "fields": [
+   "change_description",
+   "change_type",
+   "coordinator_user_id",
+   "doc_id",
+   "impact_on_bom",
+   "impact_on_cost",
+   "impact_on_quality",
+   "impact_on_schedule_days",
+   "material_id",
+   "reason",
+   "requester_user_id",
+   "status",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeEngineeringChangesId": {
+  "name": "更新工程变更",
+  "fields": [
+   "change_description",
+   "change_type",
+   "coordinator_user_id",
+   "doc_id",
+   "impact_on_bom",
+   "impact_on_cost",
+   "impact_on_quality",
+   "impact_on_schedule_days",
+   "material_id",
+   "reason",
+   "requester_user_id",
+   "status",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeEngineeringChangesIdImpacts": {
+  "name": "创建工程变更影响",
+  "fields": [
+   "affected_record_id",
+   "affected_record_type",
+   "decision",
+   "impact_area",
+   "impact_description",
+   "reviewer_user_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeEngineeringChangesIdVerifications": {
+  "name": "创建工程变更验证",
+  "fields": [
+   "change_item_id",
+   "evidence_doc_version_id",
+   "evidence_etag",
+   "evidence_key",
+   "evidence_sha256",
+   "owner_user_id",
+   "status",
+   "task",
+   "test_run_id",
+   "verification_result"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeFmeas": {
+  "name": "创建FMEA",
+  "fields": [
+   "analysis",
+   "doc_id",
+   "fmea_type",
+   "material_id",
+   "owner_user_id",
+   "status",
+   "title",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeFmeasId": {
+  "name": "更新FMEA",
+  "fields": [
+   "analysis",
+   "doc_id",
+   "fmea_type",
+   "material_id",
+   "owner_user_id",
+   "status",
+   "title",
+   "version"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeGates": {
+  "name": "创建门禁",
+  "fields": [
+   "actual_date",
+   "blocker_issues",
+   "check_items",
+   "gate_code",
+   "gate_name",
+   "gate_seq",
+   "gate_status",
+   "planned_date",
+   "review_decision",
+   "review_minutes",
+   "reviewer_ids",
+   "score"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeGatesId": {
+  "name": "更新门禁",
+  "fields": [
+   "actual_date",
+   "blocker_issues",
+   "check_items",
+   "gate_code",
+   "gate_name",
+   "gate_seq",
+   "gate_status",
+   "planned_date",
+   "review_decision",
+   "review_minutes",
+   "reviewer_ids",
+   "score"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeInspectionItemsId": {
+  "name": "更新巡检条目",
+  "fields": [
+   "actual_result",
+   "inspection_tool",
+   "is_qualified",
+   "item_name",
+   "item_seq",
+   "remark",
+   "sample_qty",
+   "standard_value",
+   "tolerance",
+   "unit"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeInspections": {
+  "name": "创建巡检",
+  "fields": [
+   "arrival_id",
+   "conclusion",
+   "defective_qty",
+   "drawing_ref",
+   "inspected_at",
+   "inspected_qty",
+   "inspection_plan_id",
+   "inspection_type",
+   "material_id",
+   "qualified_qty",
+   "quality_review",
+   "remark",
+   "sample_qty",
+   "status",
+   "technical_review"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeInspectionsId": {
+  "name": "更新巡检",
+  "fields": [
+   "arrival_id",
+   "conclusion",
+   "defective_qty",
+   "drawing_ref",
+   "inspected_at",
+   "inspected_qty",
+   "inspection_plan_id",
+   "inspection_type",
+   "material_id",
+   "qualified_qty",
+   "quality_review",
+   "remark",
+   "sample_qty",
+   "status",
+   "technical_review"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeInspectionsIdItems": {
+  "name": "创建巡检条目",
+  "fields": [
+   "actual_result",
+   "inspection_tool",
+   "is_qualified",
+   "item_name",
+   "item_seq",
+   "remark",
+   "sample_qty",
+   "standard_value",
+   "tolerance",
+   "unit"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeInvoiceTransfers": {
+  "name": "创建少仕项目发票转移",
+  "fields": [
+   "from_user_id",
+   "invoice_id",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id",
+   "to_user_id",
+   "transfer_channel"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeInvoiceTransfersId": {
+  "name": "更新少仕项目发票转移",
+  "fields": [
+   "from_user_id",
+   "invoice_id",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id",
+   "to_user_id",
+   "transfer_channel"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeInvoices": {
+  "name": "创建发票",
+  "fields": [
+   "attachment_url",
+   "contract_id",
+   "counterparty_id",
+   "invoice_amount",
+   "invoice_date",
+   "invoice_no",
+   "invoice_type",
+   "items_json",
+   "paid_amount",
+   "payment_request_id",
+   "po_id",
+   "tax_amount",
+   "tax_rate",
+   "total_amount"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeInvoicesId": {
+  "name": "更新发票",
+  "fields": [
+   "attachment_url",
+   "contract_id",
+   "counterparty_id",
+   "invoice_amount",
+   "invoice_date",
+   "invoice_no",
+   "invoice_type",
+   "items_json",
+   "paid_amount",
+   "payment_request_id",
+   "po_id",
+   "tax_amount",
+   "tax_rate",
+   "total_amount"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeLaborHours": {
+  "name": "创建工时",
+  "fields": [
+   "description",
+   "hourly_rate",
+   "hours",
+   "status",
+   "task_id",
+   "user_id",
+   "work_date",
+   "work_type"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeLaborHoursId": {
+  "name": "更新工时",
+  "fields": [
+   "description",
+   "hourly_rate",
+   "hours",
+   "status",
+   "task_id",
+   "user_id",
+   "work_date",
+   "work_type"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeMembersId": {
+  "name": "保存项目成员",
+  "fields": [
+   "load_percent",
+   "raci",
+   "role_in_project"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeMilestones": {
+  "name": "创建里程碑",
+  "fields": [
+   "actual_date",
+   "code",
+   "description",
+   "duration_days",
+   "is_critical",
+   "milestone_type",
+   "name",
+   "owner_user_id",
+   "plan_date",
+   "progress_percent",
+   "sort_order",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeMilestonesId": {
+  "name": "更新里程碑",
+  "fields": [
+   "actual_date",
+   "code",
+   "description",
+   "duration_days",
+   "is_critical",
+   "milestone_type",
+   "name",
+   "owner_user_id",
+   "plan_date",
+   "progress_percent",
+   "sort_order",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeNcmOrders": {
+  "name": "创建不合格品订单",
+  "fields": [
+   "deadline",
+   "defect_description",
+   "defect_type",
+   "defective_qty",
+   "disposition",
+   "disposition_qty",
+   "exception_id",
+   "handler_user_id",
+   "inspection_id",
+   "items",
+   "material_id",
+   "po_id",
+   "remark",
+   "rework_cost",
+   "scrap_cost",
+   "seller_chargeback",
+   "severity",
+   "status",
+   "supplier_id",
+   "total_qty"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeNcmOrdersId": {
+  "name": "更新不合格品订单",
+  "fields": [
+   "deadline",
+   "defect_description",
+   "defect_type",
+   "defective_qty",
+   "disposition",
+   "disposition_qty",
+   "exception_id",
+   "handler_user_id",
+   "inspection_id",
+   "items",
+   "material_id",
+   "po_id",
+   "remark",
+   "rework_cost",
+   "scrap_cost",
+   "seller_chargeback",
+   "severity",
+   "status",
+   "supplier_id",
+   "total_qty"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodePaymentRequests": {
+  "name": "创建付款申请",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "contract_id",
+   "invoice_amount",
+   "invoice_no",
+   "paid_amount",
+   "payment_date",
+   "payment_stage",
+   "payment_type",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodePaymentRequestsId": {
+  "name": "更新付款申请",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "contract_id",
+   "invoice_amount",
+   "invoice_no",
+   "paid_amount",
+   "payment_date",
+   "payment_stage",
+   "payment_type",
+   "po_id",
+   "remark",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeProcessRoutes": {
+  "name": "创建流程路由",
+  "fields": [
+   "material_id",
+   "operations",
+   "route_name",
+   "status",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeProcessRoutesId": {
+  "name": "更新流程路由",
+  "fields": [
+   "material_id",
+   "operations",
+   "route_name",
+   "status",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeProductionPlanPublish": {
+  "name": "发布少仕项目生产计划",
+  "fields": [
+   "action",
+   "end",
+   "equipment_id",
+   "ids",
+   "minutes",
+   "start",
+   "version_id",
+   "workshop_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeProductionPlanSlots": {
+  "name": "新增少仕项目生产计划时段",
+  "fields": [
+   "action",
+   "end",
+   "equipment_id",
+   "ids",
+   "minutes",
+   "start",
+   "version_id",
+   "workshop_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeProductionPlanSlots": {
+  "name": "更新少仕项目生产计划时段",
+  "fields": [
+   "action",
+   "end",
+   "equipment_id",
+   "ids",
+   "minutes",
+   "start",
+   "version_id",
+   "workshop_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodePurchaseOrders": {
+  "name": "创建采购订单",
+  "fields": [
+   "incoterms",
+   "items",
+   "payment_terms",
+   "pr_id",
+   "promised_date",
+   "remark",
+   "sourcing_method",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodePurchaseOrdersId": {
+  "name": "更新采购订单",
+  "fields": [
+   "incoterms",
+   "items",
+   "payment_terms",
+   "pr_id",
+   "promised_date",
+   "remark",
+   "sourcing_method",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodePurchaseOrdersIdDelivery": {
+  "name": "确认采购订单交付",
+  "fields": [
+   "confirmed_delivery_date",
+   "remark",
+   "risk_level"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodePurchaseOrdersIdFollowups": {
+  "name": "创建交付跟进",
+  "fields": [
+   "confirmed_delivery",
+   "contact_name",
+   "content",
+   "followup_date",
+   "method",
+   "new_risk_level",
+   "next_followup_date",
+   "po_item_id",
+   "supplier_response"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodePurchaseOrdersIdPaymentRequests": {
+  "name": "触发采购订单付款",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "payment_stage",
+   "payment_type",
+   "ratio",
+   "remark"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeQualityExceptions": {
+  "name": "登记项目质量异常",
+  "fields": [
+   "category",
+   "correction_action",
+   "deadline",
+   "description",
+   "escalated_to",
+   "handler_user_id",
+   "inspection_id",
+   "material_id",
+   "po_id",
+   "preventive_action",
+   "root_cause",
+   "severity",
+   "status",
+   "supplier_id",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeQualityExceptionsId": {
+  "name": "更新质量异常",
+  "fields": [
+   "category",
+   "correction_action",
+   "deadline",
+   "description",
+   "escalated_to",
+   "handler_user_id",
+   "inspection_id",
+   "material_id",
+   "po_id",
+   "preventive_action",
+   "root_cause",
+   "severity",
+   "status",
+   "supplier_id",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeQuotations": {
+  "name": "创建报价单",
+  "fields": [
+   "lead_time_days",
+   "material_id",
+   "min_order_qty",
+   "po_item_id",
+   "pr_item_id",
+   "quality_score",
+   "quoted_date",
+   "remark",
+   "supplier_id",
+   "supplier_name",
+   "unit_price",
+   "validity_date"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeQuotationsId": {
+  "name": "更新报价单",
+  "fields": [
+   "lead_time_days",
+   "material_id",
+   "min_order_qty",
+   "po_item_id",
+   "pr_item_id",
+   "quality_score",
+   "quoted_date",
+   "remark",
+   "supplier_id",
+   "supplier_name",
+   "unit_price",
+   "validity_date"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeRdRequirements": {
+  "name": "创建研发需求",
+  "fields": [
+   "description",
+   "owner_user_id",
+   "parent_id",
+   "priority",
+   "requirement_type",
+   "source_type",
+   "status",
+   "target_date",
+   "title",
+   "version_no"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeRdRequirementsId": {
+  "name": "更新研发需求",
+  "fields": [
+   "description",
+   "owner_user_id",
+   "parent_id",
+   "priority",
+   "requirement_type",
+   "source_type",
+   "status",
+   "target_date",
+   "title",
+   "version_no"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeReports": {
+  "name": "创建项目报告",
+  "fields": [
+   "completed_work",
+   "issues_and_risks",
+   "key_metrics",
+   "need_support",
+   "period_end",
+   "period_start",
+   "planned_work",
+   "progress_summary",
+   "report_type",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeReportsId": {
+  "name": "更新项目报告",
+  "fields": [
+   "completed_work",
+   "issues_and_risks",
+   "key_metrics",
+   "need_support",
+   "period_end",
+   "period_start",
+   "planned_work",
+   "progress_summary",
+   "report_type",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeRequisitions": {
+  "name": "创建领用",
+  "fields": [
+   "budget_available",
+   "items",
+   "purpose",
+   "remark",
+   "required_date",
+   "status",
+   "urgency"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeRequisitionsId": {
+  "name": "更新领用",
+  "fields": [
+   "budget_available",
+   "items",
+   "purpose",
+   "remark",
+   "required_date",
+   "status",
+   "urgency"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeRequisitionsIdPushPurchaseOrder": {
+  "name": "创建Push领用采购订单",
+  "fields": [
+   "incoterms",
+   "items",
+   "payment_terms",
+   "promised_date",
+   "remark",
+   "sourcing_method",
+   "supplier_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeRisks": {
+  "name": "创建风险",
+  "fields": [
+   "category",
+   "deadline",
+   "description",
+   "escalated_to",
+   "handler_user_id",
+   "impact",
+   "likelihood",
+   "mitigation_plan",
+   "risk_code",
+   "risk_level",
+   "status",
+   "title",
+   "trigger_condition"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeRisksId": {
+  "name": "更新风险",
+  "fields": [
+   "category",
+   "deadline",
+   "description",
+   "escalated_to",
+   "handler_user_id",
+   "impact",
+   "likelihood",
+   "mitigation_plan",
+   "risk_code",
+   "risk_level",
+   "status",
+   "title",
+   "trigger_condition"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeServiceTickets": {
+  "name": "创建服务工单",
+  "fields": [
+   "contact_phone",
+   "cost_amount",
+   "description",
+   "due_at",
+   "handler_user_id",
+   "priority",
+   "reported_at",
+   "reported_by",
+   "resolution",
+   "satisfaction_score",
+   "status",
+   "ticket_type",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeServiceTicketsId": {
+  "name": "更新服务工单",
+  "fields": [
+   "contact_phone",
+   "cost_amount",
+   "description",
+   "due_at",
+   "handler_user_id",
+   "priority",
+   "reported_at",
+   "reported_by",
+   "resolution",
+   "satisfaction_score",
+   "status",
+   "ticket_type",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeSettlements": {
+  "name": "创建结算",
+  "fields": [
+   "approver_user_id",
+   "change_amount",
+   "deduction_amount",
+   "invoiced_amount",
+   "paid_amount",
+   "period_end",
+   "period_start",
+   "remark",
+   "retention_amount",
+   "settlement_amount",
+   "settlement_type",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeSettlementsId": {
+  "name": "更新结算",
+  "fields": [
+   "approver_user_id",
+   "change_amount",
+   "deduction_amount",
+   "invoiced_amount",
+   "paid_amount",
+   "period_end",
+   "period_start",
+   "remark",
+   "retention_amount",
+   "settlement_amount",
+   "settlement_type",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeStakeholders": {
+  "name": "创建项目干系人",
+  "fields": [
+   "communication_plan",
+   "concerns",
+   "engagement_level",
+   "external_name",
+   "external_org",
+   "external_title",
+   "influence_level",
+   "interest_level",
+   "last_contact_date",
+   "strategy",
+   "user_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeStakeholdersId": {
+  "name": "更新项目干系人",
+  "fields": [
+   "communication_plan",
+   "concerns",
+   "engagement_level",
+   "external_name",
+   "external_org",
+   "external_title",
+   "influence_level",
+   "interest_level",
+   "last_contact_date",
+   "strategy",
+   "user_id"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeTasks": {
+  "name": "创建项目任务",
+  "fields": [
+   "actual_end",
+   "actual_start",
+   "assignee_ids",
+   "code",
+   "deliverables",
+   "depends_on_ids",
+   "description",
+   "duration_hours",
+   "milestone_id",
+   "name",
+   "owner_user_id",
+   "plan_end",
+   "plan_start",
+   "priority",
+   "progress_percent",
+   "risk_level",
+   "status",
+   "task_type"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeTasksId": {
+  "name": "更新任务",
+  "fields": [
+   "actual_end",
+   "actual_start",
+   "assignee_ids",
+   "code",
+   "deliverables",
+   "depends_on_ids",
+   "description",
+   "duration_hours",
+   "milestone_id",
+   "name",
+   "owner_user_id",
+   "plan_end",
+   "plan_start",
+   "priority",
+   "progress_percent",
+   "risk_level",
+   "status",
+   "task_type"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeTechnicalRequirementMetricsId": {
+  "name": "更新需求指标",
+  "fields": [
+   "condition_text",
+   "lower_limit",
+   "metric_name",
+   "sample_rule",
+   "seq",
+   "status",
+   "target_text",
+   "target_value",
+   "unit",
+   "upper_limit"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeTechnicalRequirements": {
+  "name": "创建技术需求",
+  "fields": [
+   "code",
+   "criticality",
+   "name",
+   "owner_user_id",
+   "requirement_id",
+   "requirement_text",
+   "source",
+   "status",
+   "verification_method"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeTechnicalRequirementsId": {
+  "name": "更新技术需求",
+  "fields": [
+   "code",
+   "criticality",
+   "name",
+   "owner_user_id",
+   "requirement_id",
+   "requirement_text",
+   "source",
+   "status",
+   "verification_method"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeTechnicalRequirementsIdMetrics": {
+  "name": "创建需求指标",
+  "fields": [
+   "condition_text",
+   "lower_limit",
+   "metric_name",
+   "sample_rule",
+   "seq",
+   "status",
+   "target_text",
+   "target_value",
+   "unit",
+   "upper_limit"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeTestMeasurementsId": {
+  "name": "更新少仕项目测试计量",
+  "fields": [
+   "evidence_document_id",
+   "measured_at",
+   "measured_value",
+   "metric_id",
+   "remark",
+   "result",
+   "tester_user_id",
+   "unit",
+   "value_text"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeTestPlans": {
+  "name": "创建测试计划",
+  "fields": [
+   "code",
+   "conclusion",
+   "name",
+   "owner_user_id",
+   "planned_end",
+   "planned_start",
+   "source_doc_version_id",
+   "standard",
+   "status",
+   "technical_requirement_id",
+   "test_type",
+   "version"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeTestPlansId": {
+  "name": "更新测试计划",
+  "fields": [
+   "code",
+   "conclusion",
+   "name",
+   "owner_user_id",
+   "planned_end",
+   "planned_start",
+   "source_doc_version_id",
+   "standard",
+   "status",
+   "technical_requirement_id",
+   "test_type",
+   "version"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeTestPlansIdSamples": {
+  "name": "创建测试样品",
+  "fields": [
+   "batch_no",
+   "config_baseline_id",
+   "material_id",
+   "received_at",
+   "remark",
+   "sample_no",
+   "serial_no",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeTestRecords": {
+  "name": "创建测试记录",
+  "fields": [
+   "approved_by",
+   "conclusion",
+   "doc_id",
+   "remark",
+   "requirement_id",
+   "source_doc_version_id",
+   "test_condition",
+   "test_item",
+   "test_plan_id",
+   "test_result",
+   "test_standard",
+   "test_type",
+   "tested_at",
+   "tester_user_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeTestRecordsId": {
+  "name": "更新测试记录",
+  "fields": [
+   "approved_by",
+   "conclusion",
+   "doc_id",
+   "remark",
+   "requirement_id",
+   "source_doc_version_id",
+   "test_condition",
+   "test_item",
+   "test_plan_id",
+   "test_result",
+   "test_standard",
+   "test_type",
+   "tested_at",
+   "tester_user_id"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeTestSamplesId": {
+  "name": "更新测试样品",
+  "fields": [
+   "batch_no",
+   "config_baseline_id",
+   "material_id",
+   "received_at",
+   "remark",
+   "sample_no",
+   "serial_no",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeTestSamplesIdMeasurements": {
+  "name": "创建测试计量",
+  "fields": [
+   "evidence_document_id",
+   "measured_at",
+   "measured_value",
+   "metric_id",
+   "remark",
+   "result",
+   "tester_user_id",
+   "unit",
+   "value_text"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeWarranty": {
+  "name": "创建少仕项目质保",
+  "fields": [
+   "contact_user_id",
+   "coverage",
+   "end_date",
+   "response_hours",
+   "start_date",
+   "status",
+   "terms",
+   "warranty_type"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeWarranty": {
+  "name": "保存少仕项目质保",
+  "fields": [
+   "contact_user_id",
+   "coverage",
+   "end_date",
+   "response_hours",
+   "start_date",
+   "status",
+   "terms",
+   "warranty_type"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeWorkOrderStepsId": {
+  "name": "更新作业订单步骤",
+  "fields": [
+   "completed_qty",
+   "defective_qty",
+   "equipment_id",
+   "planned_end",
+   "planned_qty",
+   "planned_start",
+   "process_code",
+   "process_name",
+   "quality_check_status",
+   "remark",
+   "route_step_seq",
+   "runtime_min_per_unit",
+   "setup_duration_min",
+   "status",
+   "work_center",
+   "worker_ids"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeWorkOrders": {
+  "name": "创建作业订单",
+  "fields": [
+   "bom_parent_id",
+   "defective_qty",
+   "material_id",
+   "order_line_id",
+   "output_qty",
+   "plan_end",
+   "plan_start",
+   "process_route_id",
+   "process_type",
+   "production_instruction_id",
+   "progress_percent",
+   "qty",
+   "quality_result",
+   "remark",
+   "status",
+   "worker_ids",
+   "workshop"
+  ]
+ },
+ "putApiV1AppsShaoshiProjectsCodeWorkOrdersId": {
+  "name": "更新作业订单",
+  "fields": [
+   "bom_parent_id",
+   "defective_qty",
+   "material_id",
+   "order_line_id",
+   "output_qty",
+   "plan_end",
+   "plan_start",
+   "process_route_id",
+   "process_type",
+   "production_instruction_id",
+   "progress_percent",
+   "qty",
+   "quality_result",
+   "remark",
+   "status",
+   "worker_ids",
+   "workshop"
+  ]
+ },
+ "postApiV1AppsShaoshiProjectsCodeWorkOrdersIdSteps": {
+  "name": "创建作业订单步骤",
+  "fields": [
+   "completed_qty",
+   "defective_qty",
+   "equipment_id",
+   "planned_end",
+   "planned_qty",
+   "planned_start",
+   "process_code",
+   "process_name",
+   "quality_check_status",
+   "remark",
+   "route_step_seq",
+   "runtime_min_per_unit",
+   "setup_duration_min",
+   "status",
+   "work_center",
+   "worker_ids"
+  ]
+ },
+ "postApiV1AppsShaoshiPurchaseOrders": {
+  "name": "创建采购订单",
+  "fields": [
+   "incoterms",
+   "items",
+   "payment_terms",
+   "pr_id",
+   "promised_date",
+   "remark",
+   "sourcing_method",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "putApiV1AppsShaoshiPurchaseOrdersId": {
+  "name": "更新采购订单",
+  "fields": [
+   "incoterms",
+   "items",
+   "payment_terms",
+   "pr_id",
+   "promised_date",
+   "remark",
+   "sourcing_method",
+   "status",
+   "supplier_id"
+  ]
+ },
+ "putApiV1AppsShaoshiPurchaseOrdersIdDelivery": {
+  "name": "确认采购订单交付",
+  "fields": [
+   "confirmed_delivery_date",
+   "remark",
+   "risk_level"
+  ]
+ },
+ "postApiV1AppsShaoshiPurchaseOrdersIdFollowups": {
+  "name": "创建交付跟进",
+  "fields": [
+   "confirmed_delivery",
+   "contact_name",
+   "content",
+   "followup_date",
+   "method",
+   "new_risk_level",
+   "next_followup_date",
+   "po_item_id",
+   "supplier_response"
+  ]
+ },
+ "postApiV1AppsShaoshiPurchaseOrdersIdPaymentRequests": {
+  "name": "触发采购订单付款",
+  "fields": [
+   "apply_amount",
+   "approver_user_id",
+   "payment_stage",
+   "payment_type",
+   "ratio",
+   "remark"
+  ]
+ },
+ "postApiV1AppsShaoshiQualityExceptions": {
+  "name": "登记项目质量异常",
+  "fields": [
+   "category",
+   "correction_action",
+   "deadline",
+   "description",
+   "escalated_to",
+   "handler_user_id",
+   "inspection_id",
+   "material_id",
+   "po_id",
+   "preventive_action",
+   "root_cause",
+   "severity",
+   "status",
+   "supplier_id",
+   "title"
+  ]
+ },
+ "putApiV1AppsShaoshiQualityExceptionsId": {
+  "name": "更新质量异常",
+  "fields": [
+   "category",
+   "correction_action",
+   "deadline",
+   "description",
+   "escalated_to",
+   "handler_user_id",
+   "inspection_id",
+   "material_id",
+   "po_id",
+   "preventive_action",
+   "root_cause",
+   "severity",
+   "status",
+   "supplier_id",
+   "title"
+  ]
+ },
+ "postApiV1AppsShaoshiQuotations": {
+  "name": "创建报价单",
+  "fields": [
+   "lead_time_days",
+   "material_id",
+   "min_order_qty",
+   "po_item_id",
+   "pr_item_id",
+   "quality_score",
+   "quoted_date",
+   "remark",
+   "supplier_id",
+   "supplier_name",
+   "unit_price",
+   "validity_date"
+  ]
+ },
+ "putApiV1AppsShaoshiQuotationsId": {
+  "name": "更新报价单",
+  "fields": [
+   "lead_time_days",
+   "material_id",
+   "min_order_qty",
+   "po_item_id",
+   "pr_item_id",
+   "quality_score",
+   "quoted_date",
+   "remark",
+   "supplier_id",
+   "supplier_name",
+   "unit_price",
+   "validity_date"
+  ]
+ },
+ "postApiV1AppsShaoshiRequisitions": {
+  "name": "创建领用",
+  "fields": [
+   "budget_available",
+   "items",
+   "purpose",
+   "remark",
+   "required_date",
+   "status",
+   "urgency"
+  ]
+ },
+ "putApiV1AppsShaoshiRequisitionsId": {
+  "name": "更新领用",
+  "fields": [
+   "budget_available",
+   "items",
+   "purpose",
+   "remark",
+   "required_date",
+   "status",
+   "urgency"
+  ]
+ },
+ "postApiV1AppsShaoshiRequisitionsIdPushPurchaseOrder": {
+  "name": "创建Push领用采购订单",
+  "fields": [
+   "incoterms",
+   "items",
+   "payment_terms",
+   "promised_date",
+   "remark",
+   "sourcing_method",
+   "supplier_id"
+  ]
+ },
+ "postApiV1AppsShaoshiStockChecks": {
+  "name": "创建少仕库存检查",
+  "fields": [
+   "check_leader_id",
+   "check_type",
+   "checker_ids",
+   "planned_date",
+   "remark",
+   "warehouse"
+  ]
+ },
+ "putApiV1AppsShaoshiStockChecksId": {
+  "name": "更新少仕库存检查",
+  "fields": [
+   "check_leader_id",
+   "check_type",
+   "checker_ids",
+   "planned_date",
+   "remark",
+   "warehouse"
+  ]
+ },
+ "postApiV1AppsShaoshiStockChecksIdComplete": {
+  "name": "完成少仕库存检查",
+  "fields": [
+   "actual_date",
+   "differences",
+   "remark"
+  ]
+ },
+ "putApiV1AppsShaoshiSupplierBankAccountsId": {
+  "name": "更新供应商银行账号",
+  "fields": [
+   "account_name",
+   "account_no",
+   "account_type",
+   "bank_name",
+   "branch_name",
+   "currency",
+   "effective_from",
+   "effective_to",
+   "is_default",
+   "remark",
+   "status",
+   "taxpayer_no"
+  ]
+ },
+ "putApiV1AppsShaoshiSupplierContactsId": {
+  "name": "更新少仕供应商联系人",
+  "fields": [
+   "department",
+   "email",
+   "is_primary",
+   "mobile",
+   "name",
+   "phone",
+   "remark",
+   "responsibility",
+   "role",
+   "status"
+  ]
+ },
+ "putApiV1AppsShaoshiSupplierQualificationsId": {
+  "name": "更新供应商资质",
+  "fields": [
+   "cert_no",
+   "document_id",
+   "expire_date",
+   "file_key",
+   "file_name",
+   "file_url",
+   "issue_date",
+   "issuing_authority",
+   "qual_type",
+   "remark",
+   "review_status",
+   "reviewed_by",
+   "scope",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiSuppliers": {
+  "name": "创建供应商",
+  "fields": [
+   "address",
+   "admission_status",
+   "bank_info",
+   "category",
+   "code",
+   "contact_email",
+   "contact_person",
+   "contact_phone",
+   "name",
+   "owner_user_id",
+   "payment_terms",
+   "remark",
+   "short_name",
+   "status",
+   "supplier_type"
+  ]
+ },
+ "putApiV1AppsShaoshiSuppliersId": {
+  "name": "更新供应商",
+  "fields": [
+   "address",
+   "admission_status",
+   "bank_info",
+   "category",
+   "code",
+   "contact_email",
+   "contact_person",
+   "contact_phone",
+   "name",
+   "owner_user_id",
+   "payment_terms",
+   "remark",
+   "short_name",
+   "status",
+   "supplier_type"
+  ]
+ },
+ "postApiV1AppsShaoshiSuppliersIdBankAccounts": {
+  "name": "创建供应商银行账号",
+  "fields": [
+   "account_name",
+   "account_no",
+   "account_type",
+   "bank_name",
+   "branch_name",
+   "currency",
+   "effective_from",
+   "effective_to",
+   "is_default",
+   "remark",
+   "status",
+   "taxpayer_no"
+  ]
+ },
+ "postApiV1AppsShaoshiSuppliersIdContacts": {
+  "name": "创建供应商联系人",
+  "fields": [
+   "department",
+   "email",
+   "is_primary",
+   "mobile",
+   "name",
+   "phone",
+   "remark",
+   "responsibility",
+   "role",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiSuppliersIdQualifications": {
+  "name": "创建供应商资质",
+  "fields": [
+   "cert_no",
+   "document_id",
+   "expire_date",
+   "file_key",
+   "file_name",
+   "file_url",
+   "issue_date",
+   "issuing_authority",
+   "qual_type",
+   "remark",
+   "review_status",
+   "reviewed_by",
+   "scope",
+   "status"
+  ]
+ },
+ "postApiV1AppsShaoshiWorkbenchClearBusinessData": {
+  "name": "清空少仕工作台业务数据",
+  "fields": [
+   "confirm",
+   "preview_token",
+   "selected_tables"
+  ]
+ }
+}

@@ -25,7 +25,7 @@ export function RecordChangeDialog({ draft, session, t, onClose }: {
   const [sameAccount] = useState(createCredentialGuard)
   const inFlight = useRef(false)
   const changed = draft.fields.filter(def => content[def.key] !== draft.original[def.key])
-  const frozen = draft.uncertain === true || error === t('recordChange.uncertain') || error === t('recordChange.changed')
+  const frozen = draft.blocked === true || draft.uncertain === true || error === t('recordChange.uncertain') || error === t('recordChange.changed')
   const toneProps: { readonly tone?: 'warning' } = draft.kind === 'delete' ? { tone: 'warning' } : {}
 
   async function confirm(): Promise<void> {
@@ -63,7 +63,10 @@ export function RecordChangeDialog({ draft, session, t, onClose }: {
     </div>}>
     <p>{t('recordChange.target', { target: draft.target })}</p>
     {completed ? <p role="status">{t(draft.kind === 'delete' ? 'recordChange.deleted' : 'recordChange.saved')}</p> : <>
-      {draft.kind === 'delete' && <p>{t('recordChange.deleteWarning')}</p>}
+      {draft.kind === 'delete' && <>
+        <p>{t('recordChange.deleteWarning')}</p>
+        {draft.impact?.map((line, index) => <p key={index}>{line}</p>)}
+      </>}
       {draft.kind === 'edit' && <>
         <DynamicRecordFields fields={draft.fields} content={content} invalid={invalid} disabled={saving || frozen} t={t}
           change={(key, value) => { setContent(previous => ({ ...previous, [key]: value })) }} />

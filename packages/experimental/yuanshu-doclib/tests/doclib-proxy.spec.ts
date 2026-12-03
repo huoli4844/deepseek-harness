@@ -2,6 +2,12 @@
 import { expect, it } from 'vitest'
 import { doclibProxyRoute } from '../src/doclib-proxy.ts'
 
+it.each(['/yuanshu-doclib/documents/d-1/reading', '/yuanshu-doclib/controlled-documents/7/versions'])(
+  '试查路径 %s 只允许读取', (path) => {
+    expect(doclibProxyRoute(path, 'GET')?.type).toBe('read')
+    expect(doclibProxyRoute(path, 'POST')).toEqual({ type: 'method', allow: 'GET' })
+  })
+
 it('集合与文档列表走固定路由，详情与预览按 ID 转发', () => {
   expect(doclibProxyRoute('/yuanshu-doclib/collections', 'GET')).toEqual({
     type: 'read', remote: '/api/v1/knowledge-bases/collections',
@@ -59,4 +65,25 @@ it('未知路径、路径穿越与伪 ID 不映射', () => {
   expect(doclibProxyRoute('/yuanshu-doclib/documents/', 'GET')).toBeUndefined()
   expect(doclibProxyRoute('/yuanshu-doclib/files/file-42/download', 'GET')).toBeUndefined()
   expect(doclibProxyRoute('/yuanshu-doclib/files/..%2f/preview', 'GET')).toBeUndefined()
+})
+
+it('网盘代理显式映射目录、上传、建目录与流式下载，拒绝伪造编号', () => {
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/entries', 'GET')).toEqual({
+    type: 'read', remote: '/api/v1/drive/entries',
+  })
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/upload', 'POST')).toEqual({
+    type: 'upload', remote: '/api/v1/drive/upload',
+  })
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/folders', 'POST')).toEqual({
+    type: 'write', remote: '/api/v1/drive/folders',
+  })
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/42', 'PATCH')).toEqual({
+    type: 'write', remote: '/api/v1/drive/entries/42',
+  })
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/42', 'GET')).toEqual({ type: 'method', allow: 'PATCH' })
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/42/download', 'GET')).toEqual({
+    type: 'download', remote: '/api/v1/drive/entries/42/download',
+  })
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/42/download', 'POST')).toEqual({ type: 'method', allow: 'GET' })
+  expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/..%2Fsecret/download', 'GET')).toBeUndefined()
 })

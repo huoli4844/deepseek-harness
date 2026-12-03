@@ -132,6 +132,8 @@ export interface ConnectionHandle extends ServerContext {
   projectionReader(): (name: string, signal: AbortSignal) => Promise<unknown>
   /** 在当前连接刷新实际发布的工具目录。 */
   refreshCatalog(): Promise<readonly string[]>
+  /** 读取当前连接已发布的工具定义，不发起工具调用。 */
+  catalogTools(): readonly import('./host.ts').McpCatalogTool[]
   /**
    * Settles when the first connection attempt completes or the instance is disposed.
    * The supervisor applies its retry or credential-wait policy; the caller
@@ -569,6 +571,14 @@ export function startConnection(
   settling = Promise.resolve().then(connectGeneration)
 
   const handle: ConnectionHandle = {
+    catalogTools() {
+      const record = current
+      if (record?.connectedAt === undefined) return []
+      return record.listing.tools?.map(tool => ({ name: tool.name,
+        ...(tool.description === undefined ? {} : { description: tool.description }),
+        inputSchema: tool.inputSchema,
+        ...(tool.outputSchema === undefined ? {} : { outputSchema: tool.outputSchema }) })) ?? []
+    },
     async refreshCatalog() {
       const record = current
       if (record?.connectedAt === undefined) throw new McpToolError(`${label}: server is disconnected`, 'MCP_SERVER_UNAVAILABLE')

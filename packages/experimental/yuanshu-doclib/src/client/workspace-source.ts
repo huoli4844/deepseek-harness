@@ -160,7 +160,7 @@ export interface SessionsService {
 }
 
 /** 宿主 Remote 服务切片：资料库只调用 workspaceFiles.list。 */
-export type WorkspaceFilesRemote = Pick<ClientRemote, 'workspaceFiles'>
+export type WorkspaceFilesRemote = Pick<ClientRemote, 'workspaceFiles' | '$stream'>
 
 /**
  * 列出工作区内一个目录的直接子项。

@@ -12,6 +12,25 @@ afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
 })
+it('个人网盘文件打开预览窗口并从个人空间按需读取内容', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  const fetchMock = vi.fn<typeof fetch>(async (input) => {
+    const url = urlText(input)
+    if (url.includes('/drive/entries/42/download?area=personal')) {
+      return new Response('合同正文', { headers: { 'content-type': 'text/plain' } })
+    }
+    return Response.json({ code: 0, data: { path: [], entries: [
+      { id: 42, name: '合同.txt', kind: 'file', size_bytes: 12, updated_at: '2026-12-02T10:00:00+08:00' },
+    ], total: 1 } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
+  fireEvent.click(screen.getByRole('button', { name: '个人网盘' }))
+  fireEvent.click(await screen.findByRole('button', { name: '预览原文' }))
+  expect(await screen.findByRole('dialog', { name: '文件预览' })).toBeDefined()
+  expect(await screen.findByText('合同正文')).toBeDefined()
+  expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/drive/entries/42/download?area=personal'), expect.anything())
+})
 it('个人资料页签以表格浏览工作区，点击文件夹进入下一层', async () => {
   const remote = remoteStub()
   render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remote} />)
@@ -240,6 +259,7 @@ it('本地资料支持新建文件夹与查看属性，写操作走工作区路�
   await waitFor(() => { expect(screen.queryByRole('dialog', { name: '新建文件夹' })).toBeNull() })
   expect(dialog).toBeDefined()
 
+  await screen.findByText('README.md')
   fireEvent.contextMenu(rowOf('README.md'), { clientX: 12, clientY: 24 })
   fireEvent.click(screen.getByRole('menuitem', { name: '属性' }))
   const detail = await screen.findByRole('dialog', { name: '属性' })
@@ -337,4 +357,30 @@ it('勾选多份文档后可批量下载到本地', async () => {
   await waitFor(() => { expect(save).toHaveBeenCalledTimes(2) })
   expect(save.mock.calls.map(call => (call as unknown as [{ name: string }])[0].name))
     .toEqual(['quality.pdf', 'plan.docx'])
+})
+
+it('流程树位于本体菜单下，点击左树会切换右侧流程', async () => {
+  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
+  fireEvent.click(screen.getByRole('button', { name: '本体数据' }))
+  const rail = screen.getByRole('navigation').parentElement!
+  const next = await screen.findByTitle('S3 采购过程')
+  expect(rail.contains(next)).toBe(true)
+  const open = screen.getByRole('button', { name: t('doclib.owl.open') })
+  expect(rail.contains(open)).toBe(true)
+  for (const key of ['count', 'class', 'objects', 'data'] as const) {
+    expect(rail.contains(screen.getByText(t(`doclib.owl.${key}`), { selector: 'span' }))).toBe(false)
+  }
+  expect(open.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  expect(open.textContent).toBe('')
+  const input = rail.querySelector<HTMLInputElement>('input[type=file]')!
+  const picker = vi.spyOn(input, 'click')
+  fireEvent.click(open)
+  expect(picker).toHaveBeenCalledOnce()
+  expect(screen.getAllByRole('separator')).toHaveLength(1)
+  fireEvent.click(next)
+  expect(document.querySelector('section header strong')?.textContent).toBe('S3 采购过程')
+  fireEvent.click(screen.getByRole('button', { name: '类与关系' }))
+  expect(rail.contains(screen.getByText(t('doclib.owl.classTree')))).toBe(true)
+  fireEvent.click(screen.getByRole('button', { name: '个人资料' }))
+  expect(screen.queryByText(t('doclib.owl.classTree'))).toBeNull()
 })

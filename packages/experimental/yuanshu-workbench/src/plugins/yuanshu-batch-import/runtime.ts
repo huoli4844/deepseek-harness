@@ -93,9 +93,11 @@ export class BatchImports {
     for (const target of targets) {
       const matches = await this.lookup.dynamicTargets(target)
       if (!matches) throw new ImportError(503, 'catalog')
-      if (matches.length !== 1) return { status: matches.length ? 'ambiguous' : 'unsupported', target,
-        candidates: matches.map(action => action.title) }
-      const action = matches[0]
+      const eligible = matches.filter(action => !action.pathParams?.length && !action.path.includes('{'))
+      if (!eligible.length && matches.length) throw new ImportError(422, 'pathParametersRequired')
+      if (eligible.length !== 1) return { status: eligible.length ? 'ambiguous' : 'unsupported', target,
+        candidates: eligible.map(action => action.title), operations: eligible.map(action => action.operationId) }
+      const action = eligible[0]
       if (!action || action.pathParams?.length) throw new ImportError(422, 'pathParametersRequired')
       if (actions.some(existing => existing.operationId === action.operationId)) throw new ImportError(400, 'duplicate')
       await this.authorize(lease, action)

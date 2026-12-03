@@ -26,6 +26,9 @@ import { WorkspaceTable, type WorkspaceMenuTarget } from './components/Workspace
 import { DoclibDialogs, type DoclibDialog } from './components/DoclibDialogs.tsx'
 import { EntryDetailDialog } from './components/EntryDetailDialog.tsx'
 import { OntologyWorkbench } from './ontology/index.ts'
+import { DrivePanel } from './drive/DrivePanel.tsx'
+import { downloadDrive, type DriveArea, type DriveEntry } from './drive/source.ts'
+import { useDriveSyncStatus } from './drive/use-output-sync.ts'
 import css from './doclib.module.css'
 
 /** 左侧分类栏宽度：默认值、可拖范围与持久化键。 */
@@ -75,6 +78,7 @@ export interface DoclibPanelProps {
 export function DoclibWorkbench(props: DoclibPanelProps) {
   const { t, sessions, remote, fileActions, workspaces, fileDrag } = props
   const [tab, setTab] = useState<DoclibTab>('personal')
+  const [treeHost, setTreeHost] = useState<HTMLDivElement | null>(null)
   const [storageOpen, setStorageOpen] = useState(false)
   const [dialog, setDialog] = useState<DoclibDialog | undefined>(undefined)
   const [menu, setMenu] = useState<ContextMenuState | undefined>(undefined)
@@ -94,10 +98,13 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
   const projects = useKnowledgeTab(tab === 'projects')
   const policies = useKnowledgeTab(tab === 'policies')
   const browser = useWorkspaceBrowser(sessions, remote, workspaces)
+  const outputSync = useDriveSyncStatus()
   const kb = tab === 'projects' ? projects : tab === 'policies' ? policies : undefined
   const collectionName = kb?.currentCollection?.name ?? ''
   const scope = kb === undefined ? undefined : [collectionName, kb.directory].filter(part => part !== '').join(' / ')
-  const subtitle = kb === undefined
+  const driveArea = tab === 'drive-personal' ? 'personal' : tab === 'drive-public' ? 'public' : undefined
+  const subtitle = driveArea !== undefined ? t(`doclib.tab.${tab}`)
+    + (driveArea === 'personal' ? ` · ${t(`doclib.drive.sync.${outputSync}`)}` : '') : kb === undefined
     ? `${t('doclib.currentWorkspace')} · ${browser.root ?? '—'}`
     : `${scope || '—'} · ${t('doclib.total', { total: kb.total ?? 0 })}`
   // 类型统计基于当前页已加载文档，避免为统计额外拉取全量数据。
@@ -175,6 +182,20 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
       request: { name, mimeType: '', mode: previewMode(name, ''), size, load: () => loadLocalBytes(relative) },
       download: () => downloadWorkspaceEntry(fileActions, name, () => loadLocalBytes(relative)),
       details: () => { browser.showDetail(relative) },
+    })
+  }
+  const openDrivePreview = (item: DriveEntry, area: DriveArea) => {
+    setPreview({
+      request: {
+        name: item.name,
+        mimeType: '',
+        mode: previewMode(item.name, ''),
+        size: item.size,
+        updatedAt: item.updatedAt,
+        load: signal => downloadDrive(area, item.id, signal),
+      },
+      download: () => downloadWorkspaceEntry(fileActions, item.name,
+        signal => downloadDrive(area, item.id, signal)),
     })
   }
   const fileHandlers = createDoclibHandlers({ t, browser, kb, remote, fileActions, flash })
@@ -263,7 +284,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
 
   return <div className={css.shell} ref={shellRef}
     style={{ '--doclib-rail-width': `${railWidth}px` } as React.CSSProperties}>
-    <DoclibRail active={tab} t={t} workspaceRoot={browser.root}
+    <DoclibRail active={tab} treeRef={setTreeHost} t={t} workspaceRoot={browser.root}
       workspaceTitle={browser.workspaceTitle} workspaceId={browser.workspaceId}
       workspaceOptions={browser.workspaceOptions} onSelectWorkspace={browser.selectWorkspace}
       collections={kb?.collections ?? []} collectionId={kb?.collectionId ?? ''}
@@ -321,12 +342,13 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
         persistRailWidth()
       }} />
     <section className={css.main}>
-      {tab === 'ontology' ? <OntologyWorkbench t={t} /> :
+      {tab === 'ontology' ? <OntologyWorkbench t={t} treeHost={treeHost} /> :
         <header className={css.mainHead}>
           <h1 className={css.mainTitle}>{t(`doclib.tab.${tab}`)}</h1>
           <p className={css.mainSubtitle} title={subtitle}>{subtitle}</p>
         </header>}
-      {tab !== 'ontology' && (kb === undefined
+      {driveArea !== undefined ? <DrivePanel area={driveArea} t={t} fileActions={fileActions}
+        onPreview={openDrivePreview} /> : tab !== 'ontology' && (kb === undefined
         ? <WorkspaceTable browser={browser} t={t} fileDrag={fileDrag} dragFile={localDragFile}
           actions={{
             newFolder: () => { setDialog({ kind: 'newFolder' }) },

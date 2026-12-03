@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 用随包真实流程核对树图联动、文件解析及回环处理。 */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { ParameterPanel } from '../src/client/ontology/ParameterPanel.tsx'
 import { OntologyWorkbench } from '../src/client/ontology/index.ts'
@@ -20,7 +20,7 @@ it('默认打开检验过程，点击图可下钻，返回后可从左树切换'
   expect(heading()).toBe('检验进货和处理紧急放行')
   fireEvent.click(screen.getByRole('button', { name:/返回上一级/u }))
   expect(heading()).toBe('S4 检验过程')
-  fireEvent.click(within(screen.getByRole('complementary')).getByTitle('S3 采购过程'))
+  fireEvent.click(screen.getByTitle('S3 采购过程'))
   expect(heading()).toBe('S3 采购过程')
 })
 
@@ -44,7 +44,7 @@ it('S1 的新编文件分支保留判断、两次有序调用与有向连线', (
 it('类图可按 IRI 查找过程，类图与流程图均响应画布滚轮', () => {
   const page = render(<OntologyWorkbench t={t} />)
   const wheelZoom = () => {
-    const svg = page.container.querySelector('svg[aria-hidden=true]')
+    const svg = page.container.querySelector('section svg[aria-hidden=true]')
     const drawing = svg?.parentElement?.parentElement
     if (!drawing) throw new Error('缺少画布')
     fireEvent.wheel(drawing, { deltaY: -100 })
@@ -68,4 +68,15 @@ it('无参数节点只显示一条提示，切换节点后显示已声明的参�
   panel.rerender(<ParameterPanel node={{ ...node, inputs: [{ label: '工程更改输入', role: 'tool' }] }} close={() => {}} t={t} />)
   expect(screen.queryByText(t('doclib.owl.noParameters'))).toBeNull()
   expect(screen.getByText('工程更改输入')).toBeDefined()
+})
+
+it('默认预览中可直接编辑及打开数据关联', async () => {
+  render(<OntologyWorkbench t={t} />)
+  fireEvent.click(screen.getByRole('button', { name:/检验进货和处理紧急放行/u }))
+  expect(screen.getByRole('button', { name: '编辑节点' })).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: '数据关联' }))
+  expect(await screen.findByText(t('owlEdit.input'))).toBeDefined()
+  expect(screen.getByText(t('owlEdit.output'))).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: '编辑节点' }))
+  expect(screen.getByRole('button', { name: '添加输出' })).toBeDefined()
 })
