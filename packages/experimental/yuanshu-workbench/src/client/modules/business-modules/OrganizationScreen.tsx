@@ -1,5 +1,5 @@
 /** 组织架构页面：人员按部门归入左侧树，右侧展示所选成员画像与资料。 */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { OrganizationTree } from './OrganizationTree.tsx'
 import { OrganizationStatsPanel } from './OrganizationStatsPanel.tsx'
@@ -9,6 +9,7 @@ import type { DepartmentNode } from './organization-model.ts'
 import type { OrganizationRequestError } from './use-organization.ts'
 import { useOrganization, useOrganizationWrite } from './use-organization.ts'
 import { groupOrganizationMembers } from './organization-viewmodel.ts'
+import { loadMemberPositions, type MemberPosition } from './organization-portrait-api.ts'
 import css from './organization.module.css'
 
 /** 递归统计部门总数。 */
@@ -31,6 +32,16 @@ export function OrganizationScreen({ t }: { readonly t: WorkbenchT }) {
   const organization = useOrganization()
   const write = useOrganizationWrite(organization.retryTree)
   const [selectedId, setSelectedId] = useState<number>()
+  const [positions, setPositions] = useState<readonly MemberPosition[]>()
+  const [positionError, setPositionError] = useState(false)
+  useEffect(() => {
+    if (selectedId === undefined) return
+    const controller = new AbortController()
+    void loadMemberPositions(selectedId, controller.signal).then((items) => {
+      if (!controller.signal.aborted) { setPositions(items); setPositionError(false) }
+    }, () => { if (!controller.signal.aborted) { setPositions([]); setPositionError(true) } })
+    return () => { controller.abort() }
+  }, [selectedId])
   const tree = organization.tree
   const names = useMemo(() => {
     const map = new Map<number, string>()
@@ -54,9 +65,10 @@ export function OrganizationScreen({ t }: { readonly t: WorkbenchT }) {
               onClick={organization.retryTree}>{t('organization.retry')}</button>}
           </p>
           : <OrganizationTree nodes={tree.departments} groups={groups} selectedMemberId={selectedId}
-            t={t} onSelectMember={(member) => { setSelectedId(member.id) }} />}
+            t={t} onSelectMember={(member) => { setPositions(undefined); setPositionError(false); setSelectedId(member.id) }} />}
       </aside>
-      <OrganizationMemberProfile member={selected} department={departmentName} t={t} pending={write.pending}
+      <OrganizationMemberProfile member={selected} department={departmentName} positions={positions}
+        positionError={positionError} t={t} pending={write.pending}
         onEdit={write.startEdit} onDelete={write.startDelete} />
     </div>
     {write.outcome !== undefined && write.outcome.kind !== 'error' && <p className={css.writeNotice} role="status">

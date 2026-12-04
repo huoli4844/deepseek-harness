@@ -2,6 +2,7 @@
  * 经营总览仪表盘（导航项「dashboard」）：指标卡、趋势图、柱状图、管理层域、
  * 方法卡与日程速览。从 Workbench.tsx 抽离；共享状态经 useWorkbenchPage() 注入。
  */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { Button, Tag, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { managementDomains, roleFixtures } from '../../core/fixtures.ts'
 import { dashboardCharts } from './dashboard-data.ts'
@@ -60,11 +61,12 @@ export function DashboardScreen({ t }: { readonly t: WorkbenchT }) {
                 <h2>{t(`${role}.bars`)}</h2>
                 <small>{t('thisWeek')}</small>
               </div>
-              <div className={css.bars}>
+              <ChartHover><div className={css.bars}>
                 {fixture.bars.map((value, i) => (
                   <button
                     key={i}
                     className={css.barRow}
+                    data-chart-tip={`${t(`${role}.bar${i + 1}` as WorkbenchKey)} · ${value}%`}
                     onClick={() => { selectView('tasks') }}
                   >
                     <span>{t(`${role}.bar${i + 1}` as WorkbenchKey)}</span>
@@ -74,7 +76,7 @@ export function DashboardScreen({ t }: { readonly t: WorkbenchT }) {
                     </span>
                   </button>
                 ))}
-              </div>
+              </div></ChartHover>
             </section>
             <DashboardCharts t={t} charts={dashboardCharts[role]} tasks={fixture.tasks} onTask={openTask} />
           </div>
@@ -94,13 +96,13 @@ export function DashboardScreen({ t }: { readonly t: WorkbenchT }) {
                   <h3>{t(domain.label)}</h3>
                   <small>{t(`role.${domain.role}`)}</small>
                 </div>
-                <div className={css.companyProgress}>
+                <ChartHover><div className={css.companyProgress} data-chart-tip={`${t(domain.label)} · ${domain.progress}%`}>
                   <span>{t('percent', { value: domain.progress })}</span>
                   <div className={css.barTrack}>
                     <span style={{ width: `${domain.progress}%` }} />
                   </div>
                 </div>
-                <p>{t(domain.risk)}</p>
+                </ChartHover><p>{t(domain.risk)}</p>
                 <Button
                   size="sm"
                   onClick={() => {

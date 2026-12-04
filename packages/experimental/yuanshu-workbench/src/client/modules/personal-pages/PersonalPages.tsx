@@ -4,6 +4,7 @@ import { Button, IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-pri
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { renderPersonalWidget } from './personal-widgets.tsx'
 import { usePersonalPagesSession } from './session.ts'
+import { PersonalPageLayout } from './PersonalPageLayout.tsx'
 import css from './personal-pages.module.css'
 
 /** 统一呈现当前账号注册的页面，侧栏只保留一个入口。 */
@@ -26,17 +27,17 @@ export function PersonalPages({ t }: { readonly t: WorkbenchT }) {
           aria-pressed={item.id === page?.id} onClick={() => { setActive(item.id) }}>{item.name}</Button>)}
       </nav>
     </div>
-    {page ? <>
-      {page.widgets.map(widget => <section key={widget.id}>{renderPersonalWidget(widget, userId, t)}</section>)}
-    </> : pages.length > 0 ? <p>{t('personalPages.allHidden')}</p> : <div className={css.emptyCard}>
-      <div className={css.emptyIcon} aria-hidden="true"><IconLayersOutlineRegular size={22} /></div>
-      <h2 className={css.emptyTitle}>{t('personalPages.emptyTitle')}</h2>
-      <p className={css.emptyDesc}>{t('personalPages.emptyDesc')}</p>
-      <ol className={css.emptySteps}>
-        <li>{t('personalPages.emptyStep1')}</li>
-        <li>{t('personalPages.emptyStep2')}</li>
-        <li>{t('personalPages.emptyStep3')}</li>
-      </ol>
-    </div>}
+    {page ? <div className={css.pageContent}><PersonalPageLayout widgets={page.widgets} t={t}
+      renderWidget={widget => renderPersonalWidget(widget, userId, t)} /></div>
+      : pages.length > 0 ? <p>{t('personalPages.allHidden')}</p> : <div className={css.emptyCard}>
+        <div className={css.emptyIcon} aria-hidden="true"><IconLayersOutlineRegular size={22} /></div>
+        <h2 className={css.emptyTitle}>{t('personalPages.emptyTitle')}</h2>
+        <p className={css.emptyDesc}>{t('personalPages.emptyDesc')}</p>
+        <ol className={css.emptySteps}>
+          <li>{t('personalPages.emptyStep1')}</li>
+          <li>{t('personalPages.emptyStep2')}</li>
+          <li>{t('personalPages.emptyStep3')}</li>
+        </ol>
+      </div>}
   </section>
 }

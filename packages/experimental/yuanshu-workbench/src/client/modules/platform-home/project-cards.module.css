@@ -8,7 +8,7 @@
 /* 线上项目管理卡片横向排列，选中卡片驱动上方指标和下方详情。 */
 .homeProjectCards {
   display: flex;
-  gap: 10px;
+  gap: var(--dsw-space-3, 12px);
   margin-block: 0;
   padding: 0;
   list-style: none;
@@ -23,21 +23,21 @@
   flex: 0 0 clamp(235px, 28%, 320px);
   min-width: 235px;
   padding: 0;
-  border: 1px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
   scroll-snap-align: start;
 }
 .homeProjectCard:has(.homeProjectCardSelect[aria-pressed='true']) {
   border-color: var(--dsw-alias-brand-primary);
-  background: var(--dsw-alias-interactive-bg-active);
+  box-shadow: inset 0 3px var(--dsw-alias-brand-primary);
 }
 .fallback { padding: 12px 14px; }
 .homeProjectCardSelect {
   display: grid;
   gap: 8px;
   width: 100%;
-  padding: 12px 14px;
+  padding: var(--dsw-space-3, 12px);
   border: 0;
   border-radius: inherit;
   background: transparent;

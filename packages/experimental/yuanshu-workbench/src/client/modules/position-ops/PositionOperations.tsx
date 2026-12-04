@@ -1,4 +1,5 @@
 /** Evidence, decision and acceptance controls for a position operating scenario. */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { useId, useState, type ReactNode } from 'react'
 import { Button, Checkbox, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -96,9 +97,9 @@ export function PositionOperations({
             <h2 id={`${id}-metric`}>{t(signal.metric)}</h2>
             <Tag>{t('demoSample')}</Tag>
           </div>
-          <dl className={css.positionComparison}>
+          <ChartHover><dl className={css.positionComparison}>
             {measurements.map(({ label, value }) => (
-              <div key={label}>
+              <div key={label} data-chart-tip={`${t(label)} · ${t(`position.unit.${signal.unit}`, { value })}`}>
                 <dt>{t(label)}</dt>
                 <dd>{t(`position.unit.${signal.unit}`, { value })}</dd>
                 <div className={css.barTrack} aria-hidden="true">
@@ -106,7 +107,7 @@ export function PositionOperations({
                 </div>
               </div>
             ))}
-          </dl>
+          </dl></ChartHover>
           <dl className={css.methodFacts}>
             <dt>{t('position.source')}</dt><dd>{t(`position.${role}.source`)}</dd>
             <dt>{t('position.recipient')}</dt><dd>{t(`role.${signal.recipient}`)}</dd>

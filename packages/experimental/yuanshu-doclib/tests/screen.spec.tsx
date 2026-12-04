@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 验证资料库面板：左分类栏、工作区目录浏览与知识库文档表格、详情与预览。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import { DoclibWorkbench } from '../src/client/DoclibWorkbench.tsx'
 import { SESSION_ID, WORKSPACE_ROOT, remoteStub, rowOf, sessionsStub, t, urlText } from './support.client.ts'
@@ -26,7 +26,9 @@ it('个人网盘文件打开预览窗口并从个人空间按需读取内容', a
   vi.stubGlobal('fetch', fetchMock)
   render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
   fireEvent.click(screen.getByRole('button', { name: '个人网盘' }))
-  fireEvent.click(await screen.findByRole('button', { name: '预览原文' }))
+  const driveTable = await screen.findByRole('table')
+  expect(within(driveTable).queryByRole('columnheader', { name: '操作' })).toBeNull()
+  fireEvent.click(within(driveTable).getByRole('button', { name: '合同.txt' }))
   expect(await screen.findByRole('dialog', { name: '文件预览' })).toBeDefined()
   expect(await screen.findByText('合同正文')).toBeDefined()
   expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/drive/entries/42/download?area=personal'), expect.anything())
@@ -36,9 +38,11 @@ it('个人资料页签以表格浏览工作区，点击文件夹进入下一层'
   render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remote} />)
 
   expect(screen.getByRole('navigation', { name: '资料库' })).toBeDefined()
-  expect(screen.getByText(WORKSPACE_ROOT)).toBeDefined()
+  const tree = screen.getByRole('list', { name: '工作区' })
+  expect(within(tree).getByRole('button', { name: 'project' }).getAttribute('title')).toBe(WORKSPACE_ROOT)
+  expect(screen.queryByRole('combobox', { name: '工作区' })).toBeNull()
   expect(await screen.findByText('README.md')).toBeDefined()
-  expect(screen.getByRole('button', { name: 'docs' })).toBeDefined()
+  expect(within(tree).getByRole('button', { name: 'docs' })).toBeDefined()
   expect(remote.workspaceFiles.list).toHaveBeenCalledWith(SESSION_ID, WORKSPACE_ROOT, expect.anything())
 
   // 左右区域之间的分隔条支持键盘调整宽度，并持久化到本地。
@@ -58,11 +62,11 @@ it('个人资料页签以表格浏览工作区，点击文件夹进入下一层'
   expect(splitter.getAttribute('aria-valuenow')).toBe('292')
   expect(localStorage.getItem('yuanshu-doclib-rail-width')).toBe('292')
 
-  fireEvent.click(screen.getByRole('button', { name: 'docs' }))
+  fireEvent.click(await within(tree).findByRole('button', { name: 'docs' }))
   expect(await screen.findByText('方案.pdf')).toBeDefined()
   expect(remote.workspaceFiles.list).toHaveBeenCalledWith(SESSION_ID, `${WORKSPACE_ROOT}/docs`, expect.anything())
 
-  fireEvent.click(screen.getByRole('button', { name: '工作区' }))
+  fireEvent.click(within(tree).getByRole('button', { name: 'project' }))
   expect(await screen.findByText('README.md')).toBeDefined()
 })
 

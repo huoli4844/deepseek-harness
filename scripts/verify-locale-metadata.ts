@@ -1,9 +1,10 @@
-/** Check shipped-language coverage of package metadata and plugin templates without loading plugins. */
+/** 检查非元枢插件元数据的多语言完整性，不加载插件，不要求中文单语言插件补齐翻译。 */
 import { existsSync, globSync, readFileSync } from 'node:fs'
 import { basename, posix, join, resolve } from 'node:path'
 import { detailPath } from '../packages/util/plugin-detail/src/document.ts'
 import { PRODUCT_PACKAGE_POLICY } from './product-package-policy.ts'
 import { SHIPPED_LOCALE_IDS, localeTokens, hasInvisibleLocaleCharacters } from './shipped-locales.ts'
+import { isChineseOnlyYuanshuPackage } from './ui-language-policy.ts'
 import { collectConfigCatalog } from './gen-config-catalog.ts'
 
 /** Flatten metadata strings and reject values that cannot be translated. */
@@ -21,10 +22,10 @@ function strings(value: unknown, key = ''): Record<string, string> {
 export function localeMetadataProblems(root: string): string[] {
   const directories = new Set(globSync('packages/**/locale/**/*.json', {
     cwd: root, exclude: ['packages/**/node_modules/**', 'packages/**/lib/**', 'packages/**/tests/**'],
-  }).map(file => file.replaceAll('\\', '/')).filter(file => SHIPPED_LOCALE_IDS.some(language => basename(file) === `${language}.json`)).map(file => posix.dirname(file)))
+  }).map(file => file.replaceAll('\\', '/')).filter(file => !isChineseOnlyYuanshuPackage(file)).filter(file => SHIPPED_LOCALE_IDS.some(language => basename(file) === `${language}.json`)).map(file => posix.dirname(file)))
   for (const entry of collectConfigCatalog(root)) {
     const dir = entry.dir.replaceAll('\\', '/')
-    if (PRODUCT_PACKAGE_POLICY[dir]?.category === 'test') continue
+    if (isChineseOnlyYuanshuPackage(dir) || PRODUCT_PACKAGE_POLICY[dir]?.category === 'test') continue
     if (entry.kind !== 'config' && entry.kind !== 'no-config') continue
     const directory = `${dir}/locale`
     directories.add(directory)

@@ -52,8 +52,9 @@
   justify-content: space-between;
   gap: var(--dsw-space-2, 8px);
   padding: 6px 10px;
-  border: 0.5px solid var(--work-line);
+  border: 1px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md, 8px);
+  background: var(--dsw-alias-bg-primary);
 }
 
 .scroll {
@@ -61,6 +62,9 @@
   min-height: 0;
   overflow: auto;
 }
+
+/* 正式页面内容单独滚动，保留页面切换栏并防止明细撑破外壳。 */
+.pageContent { flex: 1 1 auto; min-height: 0; min-width: 0; overflow: auto; }
 
 .settingsRow {
   display: flex;
@@ -208,6 +212,8 @@
 
 .statTile {
   display: grid;
+  justify-items: center;
+  text-align: center;
   gap: 2px;
   padding: 10px 12px;
   border: 1px solid var(--work-line);
@@ -235,7 +241,7 @@
 
 .barRow {
   display: grid;
-  grid-template-columns: minmax(72px, max-content) 1fr max-content;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) max-content;
   align-items: center;
   gap: 8px;
 }

@@ -1,6 +1,7 @@
 /** 显示工时档案与填报弹窗，写入由弹窗容器管理。 */
 import { useEffect, useRef, useState } from 'react'
-import { Button, IconEditOutlineRegular, IconCheckOutlineRegular, Input, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconEditOutlineRegular, IconCheckOutlineRegular, Input, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveTable, type ArchiveSort } from '../../shared/ArchiveTable.tsx'
 import { formatBeijingDateTime } from '../../shared/beijing-time.ts'

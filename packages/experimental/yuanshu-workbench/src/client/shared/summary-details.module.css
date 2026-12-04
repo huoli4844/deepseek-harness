@@ -1,0 +1,5 @@
+/** 综合看板下钻统一使用内部表格滚动，总数及分页固定在表格下方。 */
+.dialog { width: min(72rem, 94vw); max-width: 94vw; }
+.body { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); min-height: 0; max-height: 65vh; }
+.table { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.total { display: flex; align-items: center; justify-content: center; gap: var(--dsw-space-3, 12px); padding: var(--dsw-space-2, 8px); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); font-size: 12px; }

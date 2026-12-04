@@ -8,6 +8,8 @@ interface BundledSkill {
   readonly path: string
   readonly rank: number
   readonly guidance: string
+  /** 随入口技能自动加载的配套流程，仍只包含员工可读的业务指引。 */
+  readonly supportingFiles?: readonly string[]
 }
 
 /** 注册随包技能，宿主可补充调用指引。 */
@@ -21,9 +23,11 @@ export function registerBusinessSkill(ctx: Context, skill: BundledSkill): void {
         rank, locator: path, invocation: { userInvocable: true, modelInvocable: true } }] }
     },
     async get(candidate, options) {
-      const raw = await readFile(path, { encoding: 'utf8', signal: options.signal })
+      const documents = await Promise.all([path, ...(skill.supportingFiles ?? [])]
+        .map(file => readFile(file, { encoding: 'utf8', signal: options.signal })))
       const { rank: _rank, locator: _locator, ...summary } = candidate
-      return { ...summary, content: raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '') + '\n\n' + guidance }
+      return { ...summary, content: documents.map(raw => raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, ''))
+        .join('\n\n') + '\n\n' + guidance }
     },
   }))
 }

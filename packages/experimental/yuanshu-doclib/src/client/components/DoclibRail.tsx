@@ -1,8 +1,9 @@
 /** 资料库左侧分类栏纯组件：分类导航、工作区路径或集合与目录树、存储设置。 */
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibCollection, DoclibDirectoryNode, DoclibTab, DoclibT } from '../model.ts'
-import type { WorkspaceOption } from '../workspace-source.ts'
+import type { WorkspaceBrowser } from '../use-workspace.ts'
 import { visibleDirectoryNodes } from '../viewmodel.ts'
+import { WorkspaceTree } from './WorkspaceTree.tsx'
 import css from '../doclib.module.css'
 import treeCss from './DoclibRail.module.css'
 
@@ -113,11 +114,7 @@ export function DoclibRail(props: {
   readonly treeRef?: (element: HTMLDivElement | null) => void
   readonly active: DoclibTab
   readonly t: DoclibT
-  readonly workspaceRoot: string | undefined
-  readonly workspaceTitle: string | undefined
-  readonly workspaceId: string | undefined
-  readonly workspaceOptions: readonly WorkspaceOption[]
-  readonly onSelectWorkspace: (workspaceId: string) => void
+  readonly browser: WorkspaceBrowser
   readonly collections: readonly DoclibCollection[]
   readonly collectionId: string
   readonly collectionsLoading: boolean
@@ -132,7 +129,7 @@ export function DoclibRail(props: {
   readonly onToggleDirectory: (path: string) => void
   readonly onOpenStorage: () => void
 }) {
-  const { active, t, workspaceRoot, collections, collectionId } = props
+  const { active, t, collections, collectionId } = props
   return <aside className={css.rail}>
     <nav className={css.railNav} aria-label={t('doclib.panel')}>
       {TAB_ORDER.map(tab => <button key={tab} type="button"
@@ -144,34 +141,15 @@ export function DoclibRail(props: {
       </button>)}
     </nav>
     <div className={css.railSections}>
-      {active === 'ontology' && <div className={css.railSection} ref={props.treeRef} />}
+      {(active === 'ontology' || active === 'drive-personal' || active === 'drive-public') &&
+        <div className={css.railSection} ref={props.treeRef} />}
       {active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
         <div className={css.railSectionHead}>
           {active === 'personal' ? t('doclib.rail.workspace') : t('doclib.rail.collections')}
         </div>
         {active === 'personal'
-          ? <div className={css.railPath}>
-            {props.workspaceOptions.length > 1 && props.workspaceId !== undefined
-              ? <select
-                className={css.railWorkspaceSelect}
-                value={props.workspaceId}
-                aria-label={t('doclib.rail.switchWorkspace')}
-                title={t('doclib.rail.switchWorkspace')}
-                onChange={(event) => { props.onSelectWorkspace(event.target.value) }}
-              >
-                {props.workspaceOptions.map(option => (
-                  <option key={option.workspaceId} value={option.workspaceId}>
-                    {option.title ?? t('doclib.rail.ungrouped')}
-                  </option>
-                ))}
-              </select>
-              : <strong className={css.railPathName}>
-                {props.workspaceTitle ?? t('doclib.rail.workspaceName')}
-              </strong>}
-            <Tooltip label={workspaceRoot ?? '—'} onlyWhenClipped portal>
-              <span className={css.railPathValue}>{workspaceRoot ?? '—'}</span>
-            </Tooltip>
-          </div>
+          ? <WorkspaceTree key={`${props.browser.workspaceId ?? ''}:${props.browser.root ?? ''}`}
+            browser={props.browser} t={t} />
           : <CollectionList collections={collections} collectionId={collectionId}
             loading={props.collectionsLoading} error={props.collectionsError} t={t}
             onSelect={props.onSelectCollection} />}

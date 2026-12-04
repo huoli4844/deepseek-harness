@@ -1,6 +1,7 @@
 /** 客户资源页面，读取元枢客户档案并提供受控的增删改操作。 */
 import { useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ArchiveListFooter } from './ArchiveListFooter.tsx'
 import { ArchiveSearchForm } from './ArchiveSearchForm.tsx'
@@ -106,7 +107,7 @@ export function CustomerResourcesScreen({ t }: { readonly t: WorkbenchT }) {
 
   return <div className={css.businessModulePage}>
     <section className={css.archiveCard}>
-      <ArchiveSearchForm resource="customer" t={t} ready={state === 'ready'} onCreate={openCreate}
+      <ArchiveSearchForm t={t} ready={state === 'ready'} onCreate={openCreate}
         onSearch={(filters) => { list.search(filters) }} />
       {state === 'loading' && <p role="status">{t('customer.loading')}</p>}
       {state === 'login' && <p role="alert">{t('customer.login')} <Button onClick={() => { list.reload(true) }}>{t('customer.retry')}</Button></p>}

@@ -78,24 +78,6 @@
 .chartHit:focus-visible {
   outline: none;
 }
-/* 悬停提示：跟随数据点，置于点上方。 */
-.chartTip {
-  position: absolute;
-  z-index: 2;
-  padding: 3px 8px;
-  border: 0.5px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-3, var(--dsw-alias-bg-layer-2));
-  color: var(--dsw-alias-label-primary);
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: nowrap;
-  transform: translate(-50%, calc(-100% - 6px));
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
-}
-
 /* 柱状图：横向排列的柱列，悬停整列显示提示。 */
 .barRow {
   display: flex;
@@ -142,33 +124,6 @@
 @media (hover: hover) {
   .barSlot:hover .bar {background: color-mix(in srgb, var(--dsw-alias-brand-primary) 78%, var(--work-accent));}
 }
-/* 柱顶悬停提示：默认隐藏，悬停整列时显示。 */
-.barTip {
-  position: absolute;
-  bottom: calc(100% - 12px);
-  left: 50%;
-  z-index: 2;
-  padding: 3px 8px;
-  border: 0.5px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-3, var(--dsw-alias-bg-layer-2));
-  color: var(--dsw-alias-label-primary);
-  font-size: 11px;
-  line-height: 1.4;
-  white-space: nowrap;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateX(-50%);
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
-  transition: opacity 0.12s ease;
-}
-@media (hover: hover) {
-  .barSlot:hover .barTip {visibility: visible;
-  opacity: 1;}
-}
-
 /* 图形主体 + 口径脚注。 */
 .chartFigureBody {
   display: grid;

@@ -40,6 +40,7 @@ export interface WorkspaceBrowser {
   readonly selected: ReadonlySet<string>
   readonly detail: WorkspaceEntryDetail | undefined
   readonly navigate: (path: string) => void
+  readonly listDirectories: (path: string, signal: AbortSignal) => Promise<readonly WorkspaceDirEntry[]>
   readonly refresh: () => void
   readonly setKeyword: (keyword: string) => void
   readonly setSort: (sort: SortState<WorkspaceSortField>) => void
@@ -144,6 +145,13 @@ export function useWorkspaceBrowser(
     ? undefined
     : { sessionId: String(sessionId), root }
 
+  const listDirectories = useCallback(async (relative: string, signal: AbortSignal) => {
+    if (root === undefined || sessionId === undefined) return []
+    const absolute = relative === '' ? root : `${root.replace(/\/+$/u, '')}/${relative}`
+    const items = await listWorkspaceDirectory(remote, sessionId, absolute, signal)
+    return items.filter(item => item.type === 'directory')
+  }, [remote, root, sessionId])
+
   const run = useCallback(async (action: (at: WorkspaceTarget) => Promise<void>): Promise<MutationOutcome> => {
     if (target === undefined || busyRef.current) return 'failed'
     busyRef.current = true
@@ -186,6 +194,7 @@ export function useWorkspaceBrowser(
     selected,
     detail,
     navigate,
+    listDirectories,
     refresh,
     setKeyword: setKeywordState,
     setSort,

@@ -1,4 +1,5 @@
 /** 合同统计：总量、到期与金额指标，以及类型/状态分布，数据来自全量合同聚合。 */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { ContractStatBucket, ContractStats } from './contract-viewmodel.ts'
 import { contractAmount, contractPercent, contractStatusLabel } from './contract-viewmodel.ts'
@@ -36,7 +37,7 @@ export function ContractStatsPanel({ stats, status, t }: {
   const statuses = stats.statuses.filter(bucket => bucket.key !== '')
   // 截断时后台总数大于已加载条数，条形比例按已加载合同计算。
   const loaded = types.reduce((sum, bucket) => sum + bucket.count, 0)
-  return <section className={css.stats} aria-label={t('contract.stats')}>
+  return <ChartHover><section className={css.stats} aria-label={t('contract.stats')}>
     <div className={css.statCards}>
       <div className={css.statCard}><b>{String(stats.total)}</b><span>{t('contract.statsTotal')}</span></div>
       <div className={css.statCard}><b>{String(stats.active)}</b><span>{t('contract.statsActive')}</span></div>
@@ -51,7 +52,7 @@ export function ContractStatsPanel({ stats, status, t }: {
     </div>
     <div className={css.statBars}>
       <h3>{t('contract.statsByType')}</h3>
-      {types.map(bucket => <div key={bucket.key} className={css.statBarRow}>
+      {types.map(bucket => <div key={bucket.key} data-chart-tip={`${typeLabel(bucket.key, t)} · ${bucket.count}`} className={css.statBarRow}>
         <span className={css.statBarLabel}>{typeLabel(bucket.key, t)}</span>
         <span className={css.statBarTrack}>
           <span className={css.statBarFill} style={{ inlineSize: share(bucket, loaded) }} />
@@ -69,5 +70,5 @@ export function ContractStatsPanel({ stats, status, t }: {
         </li>)}
       </ul>
     </div>
-  </section>
+  </section></ChartHover>
 }

@@ -27,6 +27,7 @@ import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { isChineseOnlyYuanshuPackage } from './ui-language-policy.ts'
 import { SHIPPED_LOCALE_IDS, localeTokens, hasInvisibleLocaleCharacters, type ShippedLocaleId } from './shipped-locales.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
@@ -42,7 +43,7 @@ function sourceFiles(): string[] {
   const packagesRoot = resolve(root, 'packages')
   for (const group of directories(packagesRoot)) {
     for (const pkg of directories(resolve(packagesRoot, group))) {
-      walk(resolve(packagesRoot, group, pkg, 'src'), files)
+      if (!isChineseOnlyYuanshuPackage(`packages/${group}/${pkg}`)) walk(resolve(packagesRoot, group, pkg, 'src'), files)
     }
   }
   return files.sort()

@@ -1,6 +1,5 @@
 /** 经营分析页双语文案。 */
 export const businessAnalysisEn = {
-  'businessAnalysis.boardScope': 'Current tenant · Authorized scope · CNY',
   'businessAnalysis.latest': 'Sales signed last month',
   'businessAnalysis.yuan': 'CNY',
   'businessAnalysis.utilization': 'Project budget used',
@@ -101,7 +100,6 @@ export const businessAnalysisEn = {
 
 /** 中文键集与英文保持一致。 */
 export const businessAnalysisZh: Record<keyof typeof businessAnalysisEn, string> = {
-  'businessAnalysis.boardScope': '当前租户 · 授权业务范围 · 金额单位元',
   'businessAnalysis.latest': '上月销售签约额',
   'businessAnalysis.yuan': '元',
   'businessAnalysis.utilization': '项目预算使用率',

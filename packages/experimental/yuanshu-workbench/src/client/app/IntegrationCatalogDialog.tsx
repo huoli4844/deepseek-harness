@@ -1,6 +1,7 @@
 /** 数据同步目录详情容器：分页检索并只读展示当前工具或接口定义。 */
 import { useEffect, useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../shared/BusinessFormModal.tsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { fetchIntegrationCatalog, fetchIntegrationDefinition } from './integration-api.ts'
 import type { CatalogItem, CatalogPage, IntegrationTarget } from './integration-api.ts'

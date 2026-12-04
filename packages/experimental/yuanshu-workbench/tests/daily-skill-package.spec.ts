@@ -7,8 +7,36 @@ import { Context } from '@deepseek-ai/cordis'
 import Skills from '@deepseek-ai/dsh-skill'
 import { registerWorkReportSkill } from '../src/daily-report-runtime.ts'
 import { registerBusinessRecordSkills } from '../src/plugins/yuanshu-equipment-intake/capability-skill.ts'
+import { registerPersonalPageSkills } from '../src/personal-pages/skills.ts'
 
 const packageRoot = resolve(import.meta.dirname, '..')
+
+it('个人页创建自动加载配套美化技能，两者可发现并随插件卸载', async () => {
+  const ctx = new Context()
+  try {
+    await ctx.plugin(Skills)
+    const design = resolve(packageRoot, 'skills/yuanshu-page-design/SKILL.md')
+    const owner = ctx.plugin({ inject: ['skills'], apply(scope: Context) {
+      registerPersonalPageSkills(scope, {
+        create: resolve(packageRoot, 'skills/yuanshu-custom-page-create/SKILL.md'), design,
+      })
+    } })
+    await owner.await()
+    const names = (await ctx.skills.list()).map(item => item.name)
+    expect(names).toContain('yuanshu-custom-page-create')
+    expect(names).toContain('yuanshu-page-design')
+    const designBody = (await readFile(design, 'utf8')).replace(/^---\n[\s\S]*?\n---\n/u, '')
+    for (const name of ['yuanshu-custom-page-create', 'yuanshu-page-design']) {
+      const loaded = await ctx.skills.get(name)
+      expect(loaded?.content).toContain(designBody)
+      expect(loaded?.invocation.modelInvocable).toBe(true)
+      expect(loaded?.invocation.userInvocable).toBe(true)
+    }
+    await owner.dispose()
+    expect(await ctx.skills.get('yuanshu-page-design')).toBeUndefined()
+    expect(await ctx.skills.get('yuanshu-custom-page-create')).toBeUndefined()
+  } finally { await ctx.fiber.dispose() }
+})
 
 async function files(directory: string): Promise<readonly string[]> {
   const entries = await readdir(directory, { withFileTypes: true })

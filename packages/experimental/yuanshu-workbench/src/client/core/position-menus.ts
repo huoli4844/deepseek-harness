@@ -18,26 +18,26 @@ function profile(
 }
 
 const MANAGEMENT_HIDDEN: readonly ViewId[] = [
-  'material-management', 'supplier-management', 'equipment-ledger', 'work-hours',
+  'equipment-ledger', 'work-hours',
 ]
 const TESTING_HIDDEN: readonly ViewId[] = [
-  'customer-resources', 'supplier-management', 'contract-management', 'budget-cost',
+  'customer-resources', 'contract-management',
 ]
 const ENGINEERING_HIDDEN: readonly ViewId[] = [
-  'customer-resources', 'supplier-management', 'equipment-ledger', 'contract-management', 'budget-cost',
+  'customer-resources', 'equipment-ledger', 'contract-management',
 ]
-const MARKET_HIDDEN: readonly ViewId[] = ['supplier-management', 'equipment-ledger', 'work-hours']
+const MARKET_HIDDEN: readonly ViewId[] = ['equipment-ledger', 'work-hours']
 const PROCUREMENT_HIDDEN: readonly ViewId[] = ['customer-resources', 'equipment-ledger', 'work-hours']
 const HR_HIDDEN: readonly ViewId[] = [
-  'customer-resources', 'material-management', 'supplier-management',
-  'equipment-ledger', 'contract-management', 'budget-cost',
+  'customer-resources',
+  'equipment-ledger', 'contract-management',
 ]
 const QUALITY_HIDDEN: readonly ViewId[] = [
-  'customer-resources', 'equipment-ledger', 'budget-cost', 'work-hours',
+  'customer-resources', 'equipment-ledger', 'work-hours',
 ]
 const SHOP_HIDDEN: readonly ViewId[] = [
-  'customer-resources', 'material-management', 'supplier-management',
-  'contract-management', 'budget-cost',
+  'customer-resources',
+  'contract-management',
 ]
 
 /** 十九个岗位的本地菜单画像；岗位只影响业务应用，公共项不在配置内。 */
@@ -51,19 +51,19 @@ export const POSITION_MENUS: Record<RoleId, PositionMenuProfile> = {
     'project-operations', 'customer-resources', 'contract-management',
   ]),
   testing: profile('professional', 'project-operations', [
-    'project-operations', 'material-management',
+    'project-operations',
   ], TESTING_HIDDEN),
   motor: profile('professional', 'project-operations', [
-    'project-operations', 'material-management', 'work-hours',
+    'project-operations', 'work-hours',
   ], ENGINEERING_HIDDEN),
   brake: profile('professional', 'project-operations', [
-    'project-operations', 'material-management', 'work-hours',
+    'project-operations', 'work-hours',
   ], ENGINEERING_HIDDEN),
   hardware: profile('professional', 'project-operations', [
-    'project-operations', 'material-management', 'work-hours',
+    'project-operations', 'work-hours',
   ], ENGINEERING_HIDDEN),
   firmware: profile('professional', 'project-operations', [
-    'project-operations', 'material-management', 'work-hours',
+    'project-operations', 'work-hours',
   ], ENGINEERING_HIDDEN),
   marketing: profile('professional', 'project-operations', [
     'project-operations', 'customer-resources', 'contract-management',
@@ -72,14 +72,14 @@ export const POSITION_MENUS: Record<RoleId, PositionMenuProfile> = {
     'project-operations', 'customer-resources', 'contract-management',
   ], MARKET_HIDDEN),
   procurement: profile('functional', 'dashboard', [
-    'supplier-management', 'material-management', 'contract-management', 'budget-cost',
+    'procurement-center', 'contract-management',
   ], PROCUREMENT_HIDDEN),
   hr: profile('functional', 'dashboard', ['work-hours'], HR_HIDDEN),
   quality: profile('functional', 'dashboard', [
-    'contract-management',
+    'quality-center', 'contract-management',
   ], QUALITY_HIDDEN),
   assurance: profile('functional', 'dashboard', [
-    'contract-management',
+    'quality-center', 'contract-management',
   ], QUALITY_HIDDEN),
   operator: profile('execution', 'dashboard', [
     'equipment-ledger', 'work-hours',

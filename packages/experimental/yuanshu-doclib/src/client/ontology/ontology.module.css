@@ -1,16 +1,17 @@
-.shell { display:flex; flex-direction:column; height:100%; min-height:0; color:var(--work-text); font-size:13px; }
+.shell { display:flex; flex-direction:column; height:100%; min-height:0; color:var(--dsw-alias-label-primary); background:var(--dsw-alias-bg-primary); font-size:13px; }
 .shell button { font:inherit; color:inherit; cursor:pointer; }
-.toolbar,.panel header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px; border-bottom:1px solid var(--work-line); }
-.toolbar button,.panel header button,.tools button { background:var(--dsw-alias-bg-layer-2); border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); padding:4px 8px; }
+.toolbar,.panel header { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:8px; border-bottom:1px solid var(--dsw-alias-border-l4); }
+.toolbar button,.panel header button,.tools button { background:var(--dsw-alias-bg-primary); border:1px solid var(--dsw-alias-border-l4); border-radius:var(--dsw-radius-sm); padding:4px 8px; }
 .toolbar button[aria-pressed] { background:transparent; border-color:transparent; border-radius:0; }
 .toolbar button[aria-pressed=true] { border-bottom-color:var(--work-accent); font-weight:600; }
 .toolbar { gap:4px; padding:4px 0 8px; margin-bottom:8px; overflow-wrap:anywhere; }
+.shell button:focus-visible,.search input:focus-visible,.editForm :is(input,select,textarea):focus-visible { outline:2px solid var(--dsw-alias-border-focus); outline-offset:1px; }
 .toolbar > span { flex-basis:100%; font-size:11px; color:var(--work-muted); }
 .toolbar .openFile { display:inline-flex; align-items:center; justify-content:center; margin-inline-start:auto; }
-.stats { display:flex; justify-content:flex-end; gap:5px; flex-wrap:wrap; padding:8px; border-bottom:1px solid var(--work-line); }
-.stats span { border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); padding:3px 5px; font-size:11px; }
+.stats { display:flex; justify-content:flex-end; gap:5px; flex-wrap:wrap; padding:8px; border-bottom:1px solid var(--dsw-alias-border-l4); }
+.stats span { border:1px solid var(--dsw-alias-border-l4); border-radius:var(--dsw-radius-sm); background:var(--dsw-alias-bg-secondary); padding:3px 5px; font-size:11px; }
 .body { display:flex; flex:1; min-height:0; }
-.sidebar { flex:0 0 clamp(145px,20%,240px); overflow:auto; padding:8px; border-right:1px solid var(--work-line); }
+.sidebar { flex:0 0 clamp(145px,20%,240px); overflow:auto; padding:8px; border-right:1px solid var(--dsw-alias-border-l4); background:var(--dsw-alias-bg-secondary); }
 .railTree { min-width:0; padding:4px; font-size:12px; color:var(--work-text); }
 .railTree button { font:inherit; color:inherit; cursor:pointer; }
 .railTree .row button:last-child { white-space:normal; overflow-wrap:anywhere; }
@@ -19,7 +20,7 @@
 .row { display:grid; grid-template-columns:16px minmax(0,1fr); align-items:center; border-radius:var(--dsw-radius-sm); }
 .row button { border:0; background:transparent; text-align:left; padding:5px 0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; }
 .row i { display:inline-block; width:9px; height:9px; margin-right:5px; border:1px solid var(--work-muted); border-radius:2px; }
-.row[data-selected=true],.row:hover { background:color-mix(in srgb,var(--work-accent) 9%,transparent); font-weight:600; }
+.row[data-selected=true],.row:hover { background:var(--dsw-alias-fill-selected); font-weight:600; }
 .panel { position:relative; flex:1; min-width:0; display:flex; flex-direction:column; }
 .panel header { justify-content:space-between; }
 .panel header button:disabled { opacity:.4; }
@@ -56,7 +57,7 @@ button.flowBox { border-style:double; border-width:3px; }
 .workspace .canvas { min-width:0; }
 .divider { flex:0 0 6px; touch-action:none; cursor:col-resize; }
 .divider:hover,.divider:focus-visible,.divider:active { background:var(--work-accent); }
-.parameters { flex:0 0 clamp(150px,28%,350px); min-width:0; border-left:1px solid var(--work-line); padding:10px; overflow:auto; overflow-wrap:anywhere; }
+.parameters { flex:0 0 clamp(150px,28%,350px); min-width:0; border-left:1px solid var(--dsw-alias-border-l4); background:var(--dsw-alias-bg-secondary); padding:10px; overflow:auto; overflow-wrap:anywhere; }
 .parameters section { margin:14px 0; }
 .parameter { margin-top:6px; display:flex; align-items:center; flex-wrap:wrap; gap:6px; padding:9px; border:1px solid var(--work-line); border-radius:var(--dsw-radius-sm); }
 .parameter small { background:var(--dsw-alias-bg-layer-2); color:var(--work-muted); }

@@ -10,6 +10,9 @@ const routePattern = new RegExp(
 
 /** 解析项目业务路径。未知路径返回空值，已知路径保留允许的方法供代理校验。 */
 export function projectProxyRoute(pathname: string): { readonly path: string; readonly methods: readonly string[] } | undefined {
+  if (pathname === '/yuanshu-workbench/dicts/ss_cost_category') {
+    return { path: '/api/v1/dicts/ss_cost_category', methods: ['GET'] }
+  }
   if (pathname === prefix) return { path: '/api/v1/apps/shaoshi/projects', methods: ['GET', 'POST'] }
   const daily = /^\/yuanshu-workbench\/daily-reports\/(calendar|\d{4}-\d{2}-\d{2})$/u.exec(pathname)
   if (daily) return { path: `/api/v1/apps/deepseek-harness/daily-reports/${daily[1]}`, methods: ['GET'] }

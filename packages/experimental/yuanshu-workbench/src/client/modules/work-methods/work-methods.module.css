@@ -1,14 +1,30 @@
-/** 工作方法页样式：链路切换按钮行居左，下方为当前链路视图。 */
+/** 工作方法页样式：链路选择与流程内容按工作台卡片层级呈现。 */
 
 .screen {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--dsw-space-3, 12px);
   min-height: 0;
 }
 
 .switcher {
-  display: inline-flex;
+  display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--dsw-space-1, 4px);
+  padding: var(--dsw-space-2, 8px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+}
+.switcher button {
+  min-height: 32px;
+  font-size: 12px;
+}
+.switcher button[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-brand-primary);
+}
+.switcher button:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
 }

@@ -1,3 +1,7 @@
+import { MaterialCenter } from '../modules/material-center/index.ts'
+import { FinanceCenter } from '../modules/finance-center/index.ts'
+import { QualityCenter } from '../modules/quality-center/index.ts'
+import { ProcurementCenter } from '../modules/procurement-center/index.ts'
 /**
  * Role-adapted dashboards and shared workspace rendered in a native DSH panel.
  *
@@ -8,6 +12,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { WorkbenchAppearanceContext } from './workbench-appearance.ts'
+import { WorkbenchModal } from '../shared/BusinessFormModal.tsx'
 import appearance from './workbench-appearance.module.css'
 import { PlatformHome } from '../modules/platform-home/PlatformHome.tsx'
 import { PersonalPages } from '../modules/personal-pages/index.ts'
@@ -41,7 +46,6 @@ import {
   IconLayersOutlineRegular,
   IconChecklistOutlineRegular,
   IconClockOutlineRegular,
-  IconArchiveOutlineRegular,
   IconPaperclipOutlineRegular,
   IconPanelLeftOutlineRegular,
   IconChevronLeftOutlineRegular,
@@ -66,7 +70,6 @@ import {
   IconPlanOutlineRegular,
   IconInspectOutlineRegular,
   IconGlobeOutlineRegular,
-  IconLinkOutlineRegular,
   IconDeliverDocRegular,
   IconCompareSplitOutlineRegular,
   IconAlarmClockOutlineRegular,
@@ -110,13 +113,10 @@ import { useHostTheme } from './use-host-theme.ts'
 import { WorkMethodsScreen } from '../modules/work-methods/WorkMethodsScreen.tsx'
 import {
   accessRoleOf,
-  BudgetCostScreen,
   ContractManagementScreen,
   CustomerResourcesScreen,
   EquipmentLedgerScreen,
-  MaterialManagementScreen,
   OrganizationScreen,
-  SupplierManagementScreen,
   WeeklyDailyReportsScreen,
   WorkHoursScreen,
   MeetingRoomsScreen,
@@ -193,11 +193,12 @@ const navIcons: Record<string, typeof IconLayersOutlineRegular> = {
   'project-operations': IconBranchOutlineRegular,
   'position-operations': IconInspectOutlineRegular,
   'customer-resources': IconGlobeOutlineRegular,
-  'material-management': IconArchiveOutlineRegular,
-  'supplier-management': IconLinkOutlineRegular,
+  'procurement-center': IconChecklistOutlineRegular,
+  'quality-center': IconChecklistOutlineRegular,
+  'material-center': IconChecklistOutlineRegular,
+  'finance-center': IconCompareSplitOutlineRegular,
   'equipment-ledger': IconSettingsOutlineRegular,
   'contract-management': IconDeliverDocRegular,
-  'budget-cost': IconCompareSplitOutlineRegular,
   'work-hours': IconAlarmClockOutlineRegular,
   'weekly-daily-reports': IconEditOutlineRegular,
   'meeting-rooms': IconMicrophoneOutlineRegular,
@@ -333,7 +334,7 @@ export function Workbench(props: WorkbenchProps) {
   const [theme, setTheme] = useState<WorkbenchTheme>(() => readAppearancePreferences().theme)
   // 跟随系统时以宿主（DeepSeek Harness）当前解析后的主题为准，宿主切主题即时同步。
   const hostTheme = useHostTheme()
-  const resolvedTheme = theme === 'system' ? hostTheme : theme
+  const resolvedTheme = theme === 'system' ? hostTheme : theme === 'dark' || theme === 'plum' ? 'dark' : 'light'
   const [textSize, setTextSize] = useState<WorkbenchTextSize>(() => readAppearancePreferences().textSize)
   useEffect(() => { saveAppearancePreferences({ theme, textSize }) }, [theme, textSize])
   // 顶栏时钟：本组件内部定时刷新，不订阅任何外部状态。
@@ -785,7 +786,8 @@ export function Workbench(props: WorkbenchProps) {
     projectChangeId, setProjectChangeId, projectFocusId, setProjectFocusId,
     decisionChoice, setDecisionChoice, acceptanceEvidence, setAcceptanceEvidence,
   }
-  const appearanceClasses = [appearance.theme, resolvedTheme === 'light' && appearance.light, appearance[textSize]].filter(Boolean).join(' ')
+  const appearanceClasses = [appearance.theme, resolvedTheme === 'light' && appearance.light,
+    appearance[theme], appearance[textSize]].filter(Boolean).join(' ')
   const panel = (
     <Modal open headless title={t('panel')} onClose={onReturn} className={`${css.surface}`} backdropBlur={false}>
       <WorkbenchPageContext.Provider value={page}>
@@ -1086,16 +1088,18 @@ export function Workbench(props: WorkbenchProps) {
                 <ProfileContainer model={identity} t={t} />
               ) : view === 'customer-resources' ? (
                 <CustomerResourcesScreen t={t} />
-              ) : view === 'material-management' ? (
-                <MaterialManagementScreen t={t} />
-              ) : view === 'supplier-management' ? (
-                <SupplierManagementScreen t={t} />
+              ) : view === 'procurement-center' ? (
+                <ProcurementCenter key={`${identity.user.userId ?? 'unknown'}:${identity.fetchedAt ?? ''}`} t={t} />
+              ) : view === 'material-center' ? (
+                <MaterialCenter key={`${identity.user.userId ?? 'unknown'}:${identity.fetchedAt ?? ''}`} t={t} />
+              ) : view === 'quality-center' ? (
+                <QualityCenter key={`${identity.user.userId ?? 'unknown'}:${identity.fetchedAt ?? ''}`} t={t} />
+              ) : view === 'finance-center' ? (
+                <FinanceCenter key={`${identity.user.userId ?? 'unknown'}:${identity.fetchedAt ?? ''}`} t={t} />
               ) : view === 'equipment-ledger' ? (
                 <EquipmentLedgerScreen t={t} />
               ) : view === 'contract-management' ? (
                 <ContractManagementScreen t={t} />
-              ) : view === 'budget-cost' ? (
-                <BudgetCostScreen t={t} />
               ) : view === 'work-hours' ? (
                 <WorkHoursScreen t={t} initial={laborLink} userId={identity.user.userId} />
               ) : view === 'weekly-daily-reports' ? (
@@ -1290,7 +1294,7 @@ export function Workbench(props: WorkbenchProps) {
               </div>
             ) : null}
           </aside>
-          <Modal
+          <WorkbenchModal
             open={dialog !== null}
             className={`${css.detailDialog}`}
             contentClassName={`${css.detailContent}`}
@@ -1419,7 +1423,7 @@ export function Workbench(props: WorkbenchProps) {
             ) : (
               <p>{t('files.intro')}</p>
             )}
-          </Modal>
+          </WorkbenchModal>
           <IntegrationStatusDialog
             open={integrationOpen}
             onClose={() => { setIntegrationOpen(false) }}

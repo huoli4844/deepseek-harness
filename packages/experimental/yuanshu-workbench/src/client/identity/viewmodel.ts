@@ -94,6 +94,15 @@ function profileField(
   }
 }
 
+/** 账号时间仅在带时区时转为北京时间；无时区值保留接口原文。 */
+function accountTime(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  if (!/(?:Z|[+-]\d{2}:\d{2})$/iu.test(value)) return value
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? undefined
+    : new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', dateStyle: 'medium' }).format(date)
+}
+
 /** 组装个人资料字段列表。 */
 function buildProfile(raw: RawIdentity): readonly ProfileEntryModel[] {
   const tier: IdentityFieldTier = raw.fallback.user ? 'demo' : 'live'
@@ -113,6 +122,7 @@ function buildProfile(raw: RawIdentity): readonly ProfileEntryModel[] {
       labelKey: 'profile.label.name',
       field: field(raw.user?.nickname, tier, userSource),
     },
+    { id: 'username', labelKey: 'profile.label.username', field: field(raw.user?.username, tier, userSource) },
     {
       id: 'id',
       labelKey: 'profile.label.id',
@@ -124,12 +134,15 @@ function buildProfile(raw: RawIdentity): readonly ProfileEntryModel[] {
       field: field(roleValue, roleTier, roleSource),
     },
     profileField(raw, 'employee_no', 'profile.label.employeeNo', 'employeeNo'),
+    { id: 'tenure', labelKey: 'profile.label.tenure', field: field<string>(undefined, 'missing', SOURCE.profile) },
+    { id: 'accountCreated', labelKey: 'profile.label.accountCreated',
+      field: field(accountTime(raw.user?.createdAt), raw.user?.createdAt ? tier : 'missing', userSource) },
     profileField(raw, 'department', 'profile.label.department', 'department'),
     profileField(raw, 'position', 'profile.label.position', 'position'),
     // 直属上级：接口可能以下划线 / 驼峰命名返回，数据层统一宽松取值后存入 profile。
     profileField(raw, 'supervisor', 'profile.label.supervisor', 'supervisor'),
-    profileField(raw, 'email', 'profile.label.email', 'email'),
-    profileField(raw, 'phone', 'profile.label.phone', 'phone'),
+    { id: 'email', labelKey: 'profile.label.email', field: field(raw.user?.email, raw.user?.email ? tier : 'missing', userSource) },
+    { id: 'phone', labelKey: 'profile.label.phone', field: field(raw.user?.phone, raw.user?.phone ? tier : 'missing', userSource) },
     profileField(raw, 'tenant', 'profile.label.tenant', 'tenant'),
   ]
 }

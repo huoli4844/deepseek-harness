@@ -56,14 +56,15 @@ const PERSONAL_ENTRIES: readonly MenuEntry[] = [
   { id: 'profile', label: 'nav.profile' },
 ]
 
-/** 岗位运营下的八个业务模块；是否显示由岗位画像的 hidden 决定。 */
+/** 岗位运营下的业务模块；是否显示由岗位画像的 hidden 决定。 */
 const POSITION_MODULE_ENTRIES: readonly MenuEntry[] = [
   { id: 'customer-resources', label: 'position.module.customer' },
-  { id: 'material-management', label: 'position.module.material' },
-  { id: 'supplier-management', label: 'position.module.supplier' },
+  { id: 'material-center', label: 'materialCenter.nav' },
+  { id: 'procurement-center', label: 'purchase.nav' },
+  { id: 'quality-center', label: 'quality.nav' },
+  { id: 'finance-center', label: 'finance.nav' },
   { id: 'equipment-ledger', label: 'position.module.equipment' },
   { id: 'contract-management', label: 'position.module.contract' },
-  { id: 'budget-cost', label: 'position.module.budget' },
   { id: 'work-hours', label: 'position.module.hours' },
 ]
 

@@ -5,17 +5,18 @@ import css from './business-modules.module.css'
 import { recordPageNumbers } from './record-list-viewmodel.ts'
 
 /** 显示分页状态、页码组以及前后翻页和指定页跳转。 */
-export function RecordPagination({ page, pageCount, canGoNext, resource, t, onPage }: {
+export function RecordPagination({ page, pageCount, canGoNext, resource, t, onPage, ariaLabel }: {
   readonly page: number
   readonly pageCount: number | undefined
   readonly canGoNext: boolean
-  readonly resource: 'customer' | 'supplier' | 'material' | 'labor' | 'equipment' | 'contract'
+  readonly resource: 'record' | 'customer' | 'labor' | 'equipment' | 'contract'
   readonly t: WorkbenchT
+  readonly ariaLabel?: string
   readonly onPage: (page: number) => void
 }) {
   const previous = t(`${resource}.previousPage`)
   const next = t(`${resource}.nextPage`)
-  return <nav className={css.businessModulePagination} aria-label={t(`${resource}.pagination`)}>
+  return <nav className={css.businessModulePagination} aria-label={ariaLabel ?? t(`${resource}.pagination`)}>
     <span aria-live="polite">{pageCount === undefined
       ? t(`${resource}.pageStatusUnknown`, { page })
       : t(`${resource}.pageStatus`, { page, pages: pageCount })}</span>

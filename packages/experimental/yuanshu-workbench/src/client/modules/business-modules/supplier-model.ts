@@ -37,12 +37,6 @@ export interface SupplierRecord {
   readonly businessTenantId: number | undefined
 }
 
-/** 新建或更新供应商的表单字段。 */
-export type SupplierDraft = Pick<SupplierRecord,
-  'code' | 'name' | 'shortName' | 'supplierType' | 'category' | 'contactPerson' |
-  'contactPhone' | 'contactEmail' | 'address' | 'admissionStatus' | 'status'
->
-
 /** 供应商列表接口的一页记录与分页总数。 */
 export interface SupplierPage {
   readonly items: readonly SupplierRecord[]
@@ -51,13 +45,3 @@ export interface SupplierPage {
   readonly page: number
   readonly pageSize: number
 }
-
-/** 全量供应商档案：统计使用的聚合来源，truncated 表示页数上限截断。 */
-export interface SupplierCatalog {
-  readonly items: readonly SupplierRecord[]
-  readonly total: number | undefined
-  readonly truncated: boolean
-}
-
-/** 供应商请求失败的分类。 */
-export type SupplierErrorKind = 'login' | 'denied' | 'failure'

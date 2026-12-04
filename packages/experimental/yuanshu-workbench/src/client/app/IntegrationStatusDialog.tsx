@@ -2,7 +2,8 @@
  * 数据同步状态弹窗：知识库 / 后台接口 / 消息中间件的接入状态与手动测试。
  * 只负责展示；状态读取、测试与定时刷新由工作台外壳持有。
  */
-import { Button, Checkbox, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../shared/BusinessFormModal.tsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { IntegrationSnapshot, IntegrationTarget } from './integration-api.ts'
 import css from './IntegrationStatusDialog.module.css'

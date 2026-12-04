@@ -1,0 +1,5 @@
+/** 下钻弹窗保持内层表格滚动，不改变主工作台或固定菜单的大小。 */
+.dialog { width: min(70rem,94vw); max-width: 94vw; }
+.body { display: flex; flex-direction: column; min-height: 0; gap: 0.5rem; max-height: 65vh; }
+.table { overflow: auto; min-height: 0; flex: 1 1 auto; }
+.total { display: flex; justify-content: center; gap: 0.75rem; font-size: 12px; padding: 0.5rem; background: var(--dsw-alias-bg-secondary); border-radius: var(--dsw-radius-sm); }

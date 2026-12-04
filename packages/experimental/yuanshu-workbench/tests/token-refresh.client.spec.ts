@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { installTokenRefreshFetch, refreshAccessToken, REFRESH_TOKEN_KEY } from '../src/client/token-refresh.ts'
+import { installTokenRefreshFetch, refreshAccessToken, REFRESH_TOKEN_KEY, sameRefreshedAccess } from '../src/client/token-refresh.ts'
+import { createCredentialGuard } from '../src/client/modules/business-forms/source.ts'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -25,6 +26,7 @@ function refreshResponse(): Response {
 
 describe('云端令牌静默刷新', () => {
   it('401 后轮换令牌并以新 Bearer 重放原请求', async () => {
+    localStorage.setItem('workbench-client-token', 'old-access')
     localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh')
     const { call, fetchMock } = setup()
     fetchMock.mockImplementation(async (input, init) => {
@@ -42,6 +44,8 @@ describe('云端令牌静默刷新', () => {
     expect(localStorage.getItem('workbench-client-token')).toBe('new-access')
     expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('new-refresh')
     expect(localStorage.getItem('yuanshu-token')).toBe('new-access')
+    expect(sameRefreshedAccess('old-access', 'new-access')).toBe(true)
+    expect(sameRefreshedAccess('another-account', 'new-access')).toBe(false)
   })
 
   it('附件上传遇到 401 时刷新令牌并重放同一份 FormData', async () => {
@@ -61,6 +65,20 @@ describe('云端令牌静默刷新', () => {
     expect(fetchMock.mock.calls).toHaveLength(3)
     expect(fetchMock.mock.calls[2]?.[1]?.body).toBe(form)
     expect(new Headers(fetchMock.mock.calls[2]?.[1]?.headers).get('authorization')).toBe('Bearer new-access')
+  })
+
+  it('日报账号校验允许同一登录的令牌轮换，仍拒绝手动切换凭证', async () => {
+    localStorage.setItem('workbench-client-token', 'before-refresh')
+    localStorage.setItem('yuanshu-active-tenant', 'tenant-a')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'refresh-before')
+    const guard = createCredentialGuard()
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({ data: {
+      access_token: 'after-refresh', refresh_token: 'refresh-after',
+    } })))
+    expect(await refreshAccessToken()).toBe(true)
+    expect(guard()).toBe(true)
+    localStorage.setItem('workbench-client-token', 'another-login')
+    expect(guard()).toBe(false)
   })
 
   it('刷新被拒绝时清除刷新令牌并返回原始 401', async () => {

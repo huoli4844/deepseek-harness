@@ -20,6 +20,8 @@ const MAX_RESPONSE_CHARS = 200_000
  * @returns 形状化后的数据。
  */
 function shapeData(data: unknown, limit: number): unknown {
+  // 业务详情也带 items 子表；只有带总数的分页集合才裁剪，不能丢掉订单头和税额。
+  if (typeof data === 'object' && data !== null && !Array.isArray(data) && 'id' in data && !('total' in data)) return data
   const rows = Array.isArray(data) ? data
     : typeof data === 'object' && data !== null && Array.isArray((data as { items?: unknown }).items)
       ? (data as { items: unknown[] }).items

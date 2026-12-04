@@ -8,6 +8,7 @@ import { fetchOrganizationMembers } from '../business-modules/organization-api.t
 import { BusinessFormModal } from '../../shared/BusinessFormModal.tsx'
 import type { PersonalPage, PersonalWidget } from './model.ts'
 import { renderPersonalWidget, WIDGET_LABELS } from './personal-widgets.tsx'
+import { PersonalPageLayout } from './PersonalPageLayout.tsx'
 import css from './personal-pages.module.css'
 
 /** 页面名称上限，超出部分直接不可输入。 */
@@ -64,7 +65,7 @@ function PreviewCard({ widget, userId, t, onCardReady }: {
   readonly onCardReady: (id: string, done: boolean) => void
 }) {
   const onReady = useCallback((done: boolean) => { onCardReady(widget.id, done) }, [onCardReady, widget.id])
-  return <section>{renderPersonalWidget(widget, userId, t, onReady)}</section>
+  return <>{renderPersonalWidget(widget, userId, t, onReady)}</>
 }
 
 /** 发布前显示员工亲自确认的切换按钮名称和实时预览；对话预填时自动进入构建预览。 */
@@ -118,7 +119,8 @@ export function PersonalPageEditor({ t, userId, initialName, initialWidgets, aut
         <span>{t('personalPages.building', { loaded: loaded, total: preview.widgets.length })}</span>
         <div className={css.buildingBar} />
       </div>}
-      {preview.widgets.map(widget => <PreviewCard key={widget.id} widget={widget} userId={userId} t={t} onCardReady={onCardReady} />)}
+      <PersonalPageLayout widgets={preview.widgets} t={t} renderWidget={widget =>
+        <PreviewCard widget={widget} userId={userId} t={t} onCardReady={onCardReady} />} />
     </> : <div className={css.fields}>
       <label>{t('personalPages.name')}<Input autoFocus maxLength={nameMaxLength} value={name}
         onChange={(event) => { setName(event.target.value) }} /></label>

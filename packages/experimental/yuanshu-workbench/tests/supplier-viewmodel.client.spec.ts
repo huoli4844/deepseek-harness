@@ -1,7 +1,7 @@
 /** 验证供应商列表解析、检索和分页口径。 */
 import { expect, it } from 'vitest'
 import { parseSupplierPage } from '../src/client/modules/business-modules/supplier-api.ts'
-import { errorState, supplierStats } from '../src/client/modules/business-modules/supplier-viewmodel.ts'
+import { supplierStats } from '../src/client/modules/business-modules/supplier-viewmodel.ts'
 
 it('读取总数和分页信息，缺失状态时保留空值', () => {
   const page = parseSupplierPage({
@@ -25,11 +25,6 @@ it('保留后台返回的供应商主档扩展字段和审计字段', () => {
     priceRating: 3.5, serviceRating: 5, totalScore: 4.25, ownerUserId: 12,
     remark: '备注', createdBy: 9, createdAt: '2026-11-12T13:11:39Z', updatedAt: '2026-11-13T13:11:39Z',
   })
-})
-
-it('区分无权限和普通请求错误', () => {
-  expect(errorState(Object.assign(new Error(), { kind: 'denied' }))).toBe('denied')
-  expect(errorState(new Error())).toBe('failure')
 })
 
 it('聚合供应商准入、停用、平均评分与分类前六项', () => {

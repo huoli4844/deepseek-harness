@@ -3,10 +3,10 @@
   --chart-muted: var(--dsw-alias-label-tertiary);
   --chart-line: var(--dsw-alias-border-l3);
   min-width: 0;
-  border: 0.5px solid var(--chart-line);
+  border: 1px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
-  padding: 18px;
-  background: var(--dsw-alias-bg-layer-1);
+  padding: var(--dsw-space-4, 16px);
+  background: var(--dsw-alias-bg-primary);
   display: flex;
   flex-direction: column;
 }
@@ -19,7 +19,7 @@
 }
 .heading h2 {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
 }
 .heading small {
   flex: none;

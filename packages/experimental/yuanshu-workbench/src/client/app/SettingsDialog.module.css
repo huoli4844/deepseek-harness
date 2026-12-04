@@ -1,7 +1,4 @@
 /* 设置弹窗通过 Modal 挂到 document.body，不能继承工作台根节点的主题令牌。
-   dark/light 两个类把工作台对应主题的令牌重新声明到弹窗根节点，
-   弹窗标题、按钮与表单控件才能跟随主题切换。 */
-/* 设置弹窗通过 Modal 挂到 document.body，不能继承工作台根节点的主题令牌。
    弹窗根节点把工作台令牌映射到 ui-theme 的 --dsw-yuanshu-* 调色板，
    dark/light 只声明 color-scheme，light-dark() 据此解析出对应主题取值。 */
 .dialog {
@@ -9,8 +6,9 @@
   --settings-body: clamp(11px, calc(12px * var(--work-font-scale, 1)), 13px);
   --settings-note: clamp(11px, calc(11px * var(--work-font-scale, 1)), 12px);
   font-size: var(--settings-body);
-  width: min(760px, calc(100vw - 32px));
-  border: 0.5px solid var(--dsw-alias-line-secondary);
+  width: min(880px, calc(100vw - 32px));
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
   /* 弹窗绘制在抬升面上，滚动条跟随 l2 抬升配色。 */
@@ -42,24 +40,29 @@
 /* 正文内部的双列布局：左侧页签固定宽度，右侧内容独立滚动。
    注意不能把该布局挂到 Modal 的 contentClassName 上，那里是标题与正文的纵向容器。 */
 .layout {
-  display: flex;
-  flex-direction: row;
-  gap: 0;
+  display: grid;
+  grid-template-columns: 172px minmax(0, 1fr);
+  gap: var(--dsw-space-4, 16px);
   width: 100%;
-  height: min(70vh, 520px);
+  height: min(72vh, 600px);
+  min-height: 320px;
 }
 .tabs {
   display: flex;
-  flex: 0 0 132px;
   flex-direction: column;
-  gap: 2px;
-  padding-inline-end: 10px;
-  border-inline-end: 0.5px solid var(--dsw-alias-line-secondary);
+  gap: var(--dsw-space-1, 4px);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--dsw-space-2, 8px);
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
 }
 .tab,
 .tabActive {
-  padding: 7px 10px;
-  border: 0;
+  min-height: 34px;
+  padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  border: 1px solid transparent;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: var(--dsw-alias-label-secondary);
@@ -75,45 +78,115 @@
   }
 }
 .tabActive {
-  background: var(--dsw-alias-fill-selected);
-  color: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-line-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-primary);
   font-weight: 600;
+  box-shadow: inset 3px 0 var(--dsw-alias-brand-primary);
 }
 .panel {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--dsw-space-3, 12px);
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding-inline-start: 14px;
+  padding: var(--dsw-space-1, 4px);
 }
 .section {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dsw-space-2, 8px);
 }
 .sectionTitle {
   margin: 0;
   font-size: var(--settings-title);
   font-weight: 600;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
+}
+.preferenceRow {
+  display: grid;
+  grid-template-columns: minmax(110px, 1fr) auto;
+  align-items: center;
+  min-height: 62px;
+  padding: var(--dsw-space-3, 12px) var(--dsw-space-4, 16px);
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-secondary);
+}
+.themePreference {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--dsw-space-3, 12px);
+}
+.businessSection {
+  padding: var(--dsw-space-4, 16px);
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-secondary);
+}
+.assistantSection {
+  padding: var(--dsw-space-4, 16px);
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-secondary);
 }
 .options {
   display: flex;
-  gap: 6px;
+  gap: var(--dsw-space-1, 4px);
   flex-wrap: wrap;
+}
+.themeOptions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--dsw-space-2, 8px);
+  width: 100%;
+}
+.themeOptions .themeOption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--dsw-space-1, 4px);
+  min-width: 0;
+  padding: var(--dsw-space-2, 8px);
+  white-space: nowrap;
+}
+.themePreview {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 30px;
+  overflow: hidden;
+  border: 1px solid var(--dsw-yuanshu-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-yuanshu-bg-base);
+}
+.themePreviewRail {
+  width: 25%;
+  border-right: 1px solid var(--dsw-yuanshu-border-l4);
+  background: var(--dsw-yuanshu-bg-secondary);
+}
+.themePreviewBody {
+  flex: 1;
+  margin: var(--dsw-space-1, 4px);
+  border: 1px solid var(--dsw-yuanshu-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-yuanshu-bg-primary);
+}
+.themePreviewAccent {
+  position: absolute;
+  left: 25%;
+  bottom: 0;
+  width: 30%;
+  height: 3px;
+  background: var(--dsw-yuanshu-brand-primary);
 }
 .option,
 .optionActive {
   min-width: 72px;
-  padding: 6px 12px;
-  border: 0.5px solid var(--dsw-alias-line-secondary);
-  border-radius: 999px;
-  corner-shape: round;
+  padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-secondary);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
@@ -130,6 +203,12 @@
   border-color: var(--dsw-alias-brand-primary);
   background: var(--dsw-alias-fill-selected);
   color: var(--dsw-alias-brand-primary);
+  font-weight: 600;
+}
+.dialog button:focus-visible,
+.dialog input:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
 }
 /* 技能按来源分组：元枢平台技能与通用技能分开展示。 */
 .skillGroup {
@@ -201,7 +280,7 @@
 .pluginGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--dsw-space-2, 8px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -211,8 +290,8 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 6px 8px;
-  border: 0.5px solid var(--dsw-alias-line-secondary);
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-line-secondary);
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-secondary);
   font-size: var(--settings-body);
@@ -282,9 +361,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 12px;
-  border: 0.5px solid var(--dsw-alias-line-secondary);
-  border-radius: var(--dsw-radius-sm);
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-secondary);
 }
 .packageHead {
@@ -330,4 +409,21 @@
   color: var(--dsw-alias-state-success-primary);
 }
 
-.assistantCheck { font-size:var(--settings-body); font-weight:400; display:flex; align-items:center; gap:8px; margin-block-start:8px; }
+.assistantCheck { font-size:var(--settings-body); font-weight:400; display:flex; align-items:center; gap:var(--dsw-space-2, 8px); margin-block-start:var(--dsw-space-2, 8px); }
+
+@media (max-width: 900px) {
+  .themeOptions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--dsw-space-2, 8px); }
+  .tabs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: var(--dsw-space-1, 4px); }
+  .tab, .tabActive { flex: none; min-height: 32px; white-space: nowrap; }
+  .tabActive { box-shadow: inset 0 -3px var(--dsw-alias-brand-primary); }
+  .preferenceRow { grid-template-columns: minmax(0, 1fr); }
+  .themePreference { grid-template-columns: minmax(0, 1fr); }
+  .themeOptions { width: 100%; }
+  .panel { padding: 0; }
+}
+@media (max-width: 480px) {
+  .themeOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

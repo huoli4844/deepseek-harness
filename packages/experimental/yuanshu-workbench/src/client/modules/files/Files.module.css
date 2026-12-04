@@ -3,7 +3,7 @@
 .layout {
   display: grid;
   grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
-  gap: 14px;
+  gap: var(--dsw-space-3, 12px);
   align-items: start;
 }
 
@@ -15,16 +15,18 @@
 
 .treePane,
 .previewPane {
-  padding: 12px;
-  border: 0.5px solid var(--dsw-alias-line-secondary);
-  border-radius: 8px;
+  padding: var(--dsw-space-4, 16px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
 }
 
 .paneTitle {
-  margin: 0 0 8px;
+  margin: 0 0 var(--dsw-space-3, 12px);
+  padding-bottom: var(--dsw-space-2, 8px);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
   font-size: 13px;
-  color: var(--dsw-alias-label-secondary);
+  color: var(--dsw-alias-label-primary);
 }
 
 .treeRoot,
@@ -41,7 +43,7 @@
   width: 100%;
   padding: 5px 8px;
   border: none;
-  border-radius: 5px;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: var(--dsw-alias-label-primary);
   font: inherit;
@@ -56,7 +58,9 @@
 
 .treeRowActive {
   background: var(--dsw-alias-fill-selected);
+  color: var(--dsw-alias-brand-primary);
 }
+.treeRow:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 
 .treeIcon {
   flex: none;
@@ -86,16 +90,17 @@
   gap: 12px;
   margin-bottom: 12px;
   padding: 8px 10px;
-  border: 0.5px solid var(--dsw-alias-line-secondary);
-  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
   font-size: 12px;
   color: var(--dsw-alias-label-secondary);
 }
 
 .excerpt {
   padding: 12px 14px;
-  border-radius: 6px;
-  background: var(--dsw-alias-bg-secondary);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-layer-1);
   font-size: 13px;
   line-height: 1.8;
   white-space: pre-wrap;

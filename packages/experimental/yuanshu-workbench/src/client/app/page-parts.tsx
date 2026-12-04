@@ -2,6 +2,7 @@
  * 多个菜单页面共用的展示部件：均从 `useWorkbenchPage()` 取上下文，不带业务 props。
  * 由 Workbench 外壳与各 Screen 组件复用（如仪表盘与今日工作都要渲染任务行）。
  */
+import { ChartHover } from '../shared/ChartHover.tsx'
 import { Button, Checkbox, Tag, IconChecklistOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { taskTitles } from '../core/fixtures.ts'
 import { roleMethods } from '../core/data/methodology-data.ts'
@@ -59,7 +60,7 @@ export function TrendChart(props: { readonly trend?: readonly number[]; readonly
       onClick={() => { selectView('tasks') }}
       aria-label={t('chart.detail')}
     >
-      <svg className={css.trend} viewBox="0 0 370 190" role="img" aria-label={t(titleKey)}>
+      <ChartHover><svg className={css.trend} viewBox="0 0 370 190" role="img" aria-label={t(titleKey)}>
         <title>{t(titleKey)}</title>
         {[40, 60, 80, 100].map(n => (
           <g key={n}>
@@ -82,7 +83,9 @@ export function TrendChart(props: { readonly trend?: readonly number[]; readonly
             </text>
           </g>
         ))}
-      </svg>
+        {trend.map((value, i) => <rect key={`hit-${i}`} x={2 + i * 60} y="15" width="60" height="150"
+          fill="transparent" data-chart-tip={`${t('trend.week', { value: i + 1 })} · ${value}%`} />)}
+      </svg></ChartHover>
     </button>
   )
 }

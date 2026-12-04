@@ -5,6 +5,7 @@ import { GridComponent, LegendComponent, TooltipComponent, VisualMapComponent } 
 import { CanvasRenderer } from 'echarts/renderers'
 import type { ChartSpec } from './model.ts'
 import { chartOptions } from './viewmodel.ts'
+import { chartPalette } from './palette.ts'
 
 echarts.use([BarChart, CustomChart, FunnelChart, HeatmapChart, LineChart, PieChart, SankeyChart,
   ScatterChart, TreemapChart, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent, CanvasRenderer])
@@ -13,8 +14,7 @@ echarts.use([BarChart, CustomChart, FunnelChart, HeatmapChart, LineChart, PieCha
 export function mountChart(element: HTMLDivElement, spec: ChartSpec): () => void {
   const instance = echarts.init(element, undefined, { renderer: 'canvas' })
   const styles = getComputedStyle(element)
-  const tokens = ['brand-primary', 'state-success-primary', 'state-warn-primary', 'state-error-primary', 'label-secondary']
-  const colors = tokens.map(token => styles.getPropertyValue(`--dsw-alias-${token}`).trim())
+  const colors = chartPalette(name => styles.getPropertyValue(name))
   instance.setOption({ color: colors, ...chartOptions(spec, colors) })
   const observer = new ResizeObserver(() => { instance.resize() })
   observer.observe(element)

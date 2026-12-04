@@ -89,6 +89,9 @@ export function parseMe(body: unknown): RawUser | undefined {
     nickname: text(data.nickname) ?? text(data.username) ?? `用户 ${id}`,
     roles,
     avatarUrl: avatarUrl(data.avatar) ?? avatarUrl(data.avatar_url) ?? avatarUrl(data.head_img),
+    email: text(data.email),
+    phone: text(data.phone),
+    createdAt: text(data.created_at),
   }
 }
 

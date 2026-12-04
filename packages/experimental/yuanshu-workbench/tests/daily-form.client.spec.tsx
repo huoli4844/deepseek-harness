@@ -98,6 +98,27 @@ it('切换登录凭证后不能把旧账号的草稿提交到新账号', async (
   expect(decisions).toHaveLength(0)
 })
 
+it('工作区切换后旧租约遇到 403 时重新绑定当前账号，不显示日报连接错误', async () => {
+  localStorage.setItem('workbench-client-token', 'test-only')
+  localStorage.setItem('yuanshu-active-tenant', '7')
+  let bindCount = 0, formCount = 0
+  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input) => {
+    if (typeof input !== 'string') throw new Error('测试预期同源路径')
+    if (input.includes('/bind?')) { bindCount++; return Response.json({ data: { bound: true } }) }
+    if (input.includes('/form?')) {
+      formCount++
+      return formCount === 1 ? new Response(null, { status: 403 })
+        : Response.json({ data: { form: null, surface: null } })
+    }
+    if (input.includes('/weekly-form?')) return Response.json({ data: { form: null, surface: null } })
+    throw new Error('未预期请求')
+  }))
+  render(<BusinessFormsContainer session="workspace-session" active t={t} />)
+  await waitFor(() => { expect(formCount).toBe(2) })
+  expect(bindCount).toBe(2)
+  expect(screen.queryByText('日报表单暂不可用，请检查连接后重试')).toBeNull()
+})
+
 it.each([200, 409])('首条消息等待会话绑定，接口返回 %s 后恢复输入', async (status) => {
   const { request } = source()
   const bind = Promise.withResolvers<Response>()

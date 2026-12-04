@@ -10,6 +10,9 @@ div.surface {
 }
 
 .root {
+  /* 工作台工具栏按钮沿用当前主题的卡片底色，避免宿主默认半透明深灰填充。 */
+  --dsw-alias-button-tool-bar-fill: var(--dsw-alias-bg-secondary);
+  --dsw-alias-button-tool-bar-hover: var(--dsw-alias-fill-hover);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   /* 第一列跟随内联 --nav-width：菜单栏拖宽时内容区起点同步右移，拖拽分隔条始终贴在交界处。
@@ -20,10 +23,7 @@ div.surface {
   min-width: 0;
   min-height: 0;
   color: var(--dsw-alias-label-primary);
-  background:
-    radial-gradient(1200px 520px at 78% -12%, color-mix(in srgb, var(--dsw-alias-brand-primary) 10%, transparent), transparent 62%),
-    radial-gradient(900px 480px at 8% 108%, color-mix(in srgb, var(--dsw-alias-bg-brand-strong) 10%, transparent), transparent 60%),
-    var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-bg-base);
   font-size: 13px;
   line-height: 1.6;
   container-type: inline-size;
@@ -112,9 +112,9 @@ div.surface {
   flex-direction: column;
   gap: 10px;
   padding: 12px 10px;
-  border-right: 0.5px solid var(--work-line);
+  border-right: 1px solid var(--dsw-alias-border-l4);
   overflow: hidden;
-  background: var(--dsw-alias-bg-layer-1);
+  background: var(--dsw-alias-bg-primary);
   /* 注意：侧栏不能设为 -webkit-app-region: drag ——
      Electron 拖拽区会吞掉滚轮事件，导致菜单栏经常无法滚动。 */
 }
@@ -188,10 +188,16 @@ div.surface {
   color: var(--dsw-alias-label-secondary);
   text-align: start;
 }
+@media (hover: hover) {
+  .navigation nav button:hover:not(.activeNav):not(.submenuActive) {
+    background: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
+}
 .navigation nav .activeNav {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--dsw-alias-fill-selected);
   color: var(--work-accent);
-  box-shadow: inset 2px 0 0 var(--work-accent);
+  box-shadow: inset 3px 0 0 var(--work-accent);
 }
 .navigation nav b {
   margin-inline-start: auto;
@@ -201,12 +207,10 @@ div.surface {
   font-size: 11px;
 }
 .navigation .groupLabel {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--work-muted);
   margin: 12px 8px 4px;
-  letter-spacing: 0.8px;
   font-weight: 600;
-  text-transform: uppercase;
 }
 .submenu {
   display: flex;
@@ -222,7 +226,7 @@ div.surface {
   font-size: calc(13px * var(--work-font-scale, 1));
 }
 .navigation nav .submenu .submenuActive {
-  background: var(--dsw-alias-interactive-bg-active);
+  background: var(--dsw-alias-fill-selected);
   color: var(--work-accent);
 }
 /* 底部一行：「返回」按钮 + 当前用户（头像/姓名/部门·岗位）紧靠在按钮右侧。 */
@@ -304,8 +308,8 @@ div.surface {
   gap: 14px;
   color: var(--work-muted);
   font-size: 11px;
-  border-bottom: 0.5px solid var(--work-line);
-  background: color-mix(in srgb, var(--dsw-alias-bg-primary) 92%, transparent);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
+  background: var(--dsw-alias-bg-primary);
   /* 拖拽面由宿主 base.css 统一声明：顶栏以 data-window-drag 标记登记进
      ui-theme app-region 门禁的 CHROME_ROWS 清单，行内按钮由通用豁免规则排除。 */
 }
@@ -342,7 +346,7 @@ div.surface {
   overflow-y: auto;
   min-width: 0;
   min-height: 0;
-  padding: 18px clamp(14px, 2cqw, 26px) 24px;
+  padding: var(--dsw-space-4, 16px) clamp(16px, 2cqw, 24px) var(--dsw-space-4, 16px);
   /* 内容区基准字号与侧栏菜单一致（13px × --work-font-scale），任何档位都不得超过菜单。 */
   font-size: 13px;
   /* 业务模块普遍写死 px 字号，用 zoom 让整个内容区跟着菜单一起缩放。 */
@@ -437,10 +441,10 @@ div.surface {
 }
 .card {
   min-width: 0;
-  border: 0.5px solid var(--work-line);
+  border: 1px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
-  padding: 18px;
-  background: var(--dsw-alias-bg-layer-1);
+  padding: var(--dsw-space-4, 16px);
+  background: var(--dsw-alias-bg-primary);
 }
 .personalForm {
   display: grid;

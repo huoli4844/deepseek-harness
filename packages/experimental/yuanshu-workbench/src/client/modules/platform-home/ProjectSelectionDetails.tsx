@@ -6,26 +6,8 @@ import { projectDetailView, projectResourceErrorKey } from './project-detail-vie
 import { ProjectDetailScreens } from './ProjectDetailScreens.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { ProjectCardData } from './ProjectCardList.tsx'
-import { projectAmount, projectDetailTabs, type ProjectDetailTab } from './project-selection-viewmodel.ts'
+import { projectDetailTabs, type ProjectDetailTab } from './project-selection-viewmodel.ts'
 import css from './project-selection.module.css'
-
-/** 选中项目的四格共有指标。 */
-export function ProjectSelectionMetrics({ t, card }: { readonly t: WorkbenchT; readonly card: ProjectCardData }) {
-  const values = [
-    { key: 'prj.card.contract', value: card.contractAmount, text: projectAmount(card.contractAmount) },
-    { key: 'prj.card.budget', value: card.budgetTotal ?? card.budgetAmount,
-      text: projectAmount(card.budgetTotal ?? card.budgetAmount) },
-    { key: 'prj.card.costExecution', value: card.actualTotal, text: projectAmount(card.actualTotal) },
-    { key: 'prj.card.progress', value: card.progressPercent,
-      text: card.progressPercent === undefined ? '— — —' : `${card.progressPercent}%` },
-  ] as const
-  return <section className={css.metrics} aria-label={t('prj.selection.metrics')}>
-    {values.map(item => <div className={css.metric} key={item.key}>
-      <small>{t(item.key)}</small><strong>{item.text}</strong>
-      {item.value === undefined && <small>{t('prj.detail.ready')} · {t('prj.detail.source')}</small>}
-    </div>)}
-  </section>
-}
 
 /** 当前项目的五页详情容器；切换项目时终止旧请求。 */
 export function ProjectSelectionDetails({ t, card, tab, onTabChange }: {

@@ -76,3 +76,13 @@ it('缺少鉴权或非同源请求被拒绝', async () => {
   expect((await ask('/yuanshu-workbench/data-query?path=%2Fapi%2Fv1%2Ftenants',
     { authorization: 'Bearer t', 'sec-fetch-site': 'cross-site' })).status).toBe(403)
 })
+
+it('业务详情包含items时保留订单头、税额及关联字段，不当作分页列表裁剪', async () => {
+  const detail = { id: 8, tax_amount: 13, supplier_id: 6, total_amount: 100, items: [{ id: 1, amount: 100 }] }
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 200, data: detail })))
+  const { ask } = setup()
+  const response = await ask('/yuanshu-workbench/data-query?path='
+    + encodeURIComponent('/api/v1/apps/shaoshi/projects/{code}/tasks') + '&code=EP01&limit=1')
+  expect(response.status).toBe(200)
+  expect(response.body).toEqual({ data: detail, labels: {} })
+})

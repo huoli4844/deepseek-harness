@@ -1,15 +1,9 @@
-/**
- * Reject product UI copy embedded directly in Client source.
- *
- * Locale dictionaries are the only source files allowed to own translated
- * text. Presentation code receives copy through its typed `t` seat or through
- * an already-localized prop. This check covers JSX text and copy-bearing
- * attributes, plus the common data/helper forms that feed them.
- */
+/** 检查 Harness 客户端硬编码文案；元枢业务插件按中文单语言规则豁免，不改变其他客户端的检查。 */
 
 import { globSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import ts from 'typescript'
+import { isChineseOnlyYuanshuPackage } from './ui-language-policy.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const MINIMUM_CLIENT_UI_SOURCES = 450
@@ -108,7 +102,7 @@ function looksLikeNaturalText(text: string): boolean {
  * @returns violations in source order.
  */
 export function findUiI18nViolations(file: string, sourceText: string): UiI18nViolation[] {
-  if (localeOwner(file)) return []
+  if (isChineseOnlyYuanshuPackage(file) || localeOwner(file)) return []
   const source = ts.createSourceFile(
     file,
     sourceText,
@@ -332,7 +326,7 @@ function sourceFiles(): string[] {
     ...globSync('apps/desktop/renderer/*.js', { cwd: root }),
   ])]
     .map(file => file.replaceAll('\\', '/'))
-    .filter(file => !file.endsWith('.d.ts'))
+    .filter(file => !file.endsWith('.d.ts') && !isChineseOnlyYuanshuPackage(file))
     .sort()
 }
 

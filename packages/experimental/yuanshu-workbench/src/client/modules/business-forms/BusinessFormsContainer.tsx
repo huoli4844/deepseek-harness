@@ -76,6 +76,17 @@ export function BusinessFormsContainer({ session, active, t, blocks, onNewChat }
     const schedule = (next: number) => {
       timer = setTimeout(() => { void poll() }, document.hidden ? 30_000 : next)
     }
+    /** 令牌刷新会使宿主旧租约失效；同一账号经后台重新绑定后只重读一次。 */
+    const readWithRenewal = async <T,>(read: () => Promise<T>): Promise<T> => {
+      try { return await read() }
+      catch (failure) {
+        if (!(failure instanceof BusinessFormError) || failure.status !== 403 || !sameAccount()) throw failure
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
+        account.current = await bindAssistantSession(session, signal)
+        renewed = Date.now()
+        return await read()
+      }
+    }
     const poll = async () => {
       try {
         if (!sameAccount()) { releaseComposer(); setView(undefined); setContent(undefined); setLoadError('daily.loadError'); return }
@@ -84,14 +95,14 @@ export function BusinessFormsContainer({ session, active, t, blocks, onNewChat }
           try { account.current = await bindAssistantSession(session, signal); renewed = Date.now() }
           finally { releaseComposer() }
         }
-        const value = await pendingForm(session, controller.signal)
+        const value = await readWithRenewal(() => pendingForm(session, controller.signal))
         if (controller.signal.aborted) return
         if (value && value.form.id !== displayed.current) {
           const next = formView(value.form, value.surface)
           displayed.current = next.form.id
           setView(next); setContent(next.content); setError(undefined); setNotice(undefined)
         }
-        const weeklyValue = await pendingWeeklyForm(session, controller.signal)
+        const weeklyValue = await readWithRenewal(() => pendingWeeklyForm(session, controller.signal))
         controller.signal.throwIfAborted()
         failures = 0
         setLoadError(undefined)

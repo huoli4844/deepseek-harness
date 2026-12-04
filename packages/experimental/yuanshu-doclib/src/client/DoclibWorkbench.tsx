@@ -284,9 +284,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
 
   return <div className={css.shell} ref={shellRef}
     style={{ '--doclib-rail-width': `${railWidth}px` } as React.CSSProperties}>
-    <DoclibRail active={tab} treeRef={setTreeHost} t={t} workspaceRoot={browser.root}
-      workspaceTitle={browser.workspaceTitle} workspaceId={browser.workspaceId}
-      workspaceOptions={browser.workspaceOptions} onSelectWorkspace={browser.selectWorkspace}
+    <DoclibRail active={tab} treeRef={setTreeHost} t={t} browser={browser}
       collections={kb?.collections ?? []} collectionId={kb?.collectionId ?? ''}
       collectionsLoading={kb !== undefined && kb.collections.length === 0 && kb.loading}
       collectionsError={kb?.error === 'failed' && kb.collections.length === 0}
@@ -347,7 +345,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
           <h1 className={css.mainTitle}>{t(`doclib.tab.${tab}`)}</h1>
           <p className={css.mainSubtitle} title={subtitle}>{subtitle}</p>
         </header>}
-      {driveArea !== undefined ? <DrivePanel area={driveArea} t={t} fileActions={fileActions}
+      {driveArea !== undefined ? <DrivePanel key={driveArea} area={driveArea} t={t} treeHost={treeHost} fileActions={fileActions}
         onPreview={openDrivePreview} /> : tab !== 'ontology' && (kb === undefined
         ? <WorkspaceTable browser={browser} t={t} fileDrag={fileDrag} dragFile={localDragFile}
           actions={{

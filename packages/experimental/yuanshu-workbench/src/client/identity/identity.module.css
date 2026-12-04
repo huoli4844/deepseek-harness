@@ -7,7 +7,7 @@
   --id-accent: var(--dsw-alias-brand-primary);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--dsw-space-3, 12px);
   min-width: 0;
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
@@ -68,22 +68,26 @@
 
 .columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
+  gap: var(--dsw-space-3, 12px);
   align-items: start;
 }
+.columns > :first-child { grid-row: span 2; }
 
 .section {
   min-width: 0;
-  padding: 16px;
-  border: 0.5px solid var(--id-line);
-  border-radius: 10px;
+  padding: var(--dsw-space-4, 16px);
+  border: 1px solid var(--id-line);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
 }
 
 .sectionTitle {
-  margin: 0 0 12px;
+  margin: 0 0 var(--dsw-space-2, 8px);
+  padding-bottom: var(--dsw-space-3, 12px);
+  border-bottom: 1px solid var(--id-line);
   font-size: 13px;
+  font-weight: 600;
 }
 
 .fieldGrid {
@@ -93,14 +97,14 @@
 
 .fieldLine {
   display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) auto;
-  gap: 10px;
+  grid-template-columns: 92px minmax(0, 1fr) auto;
+  gap: var(--dsw-space-3, 12px);
   align-items: baseline;
-  padding: 8px 0;
+  padding: var(--dsw-space-2, 8px) 0;
 }
 
 .fieldLine + .fieldLine {
-  border-top: 0.5px solid var(--id-line);
+  border-top: 1px solid var(--id-line);
 }
 
 .fieldLabel {
@@ -121,7 +125,7 @@
 
 .fieldTier {
   color: var(--id-muted);
-  font-size: 10px;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -152,9 +156,11 @@
   text-align: right;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
+  .columns { grid-template-columns: minmax(0, 1fr); }
+  .columns > :first-child { grid-row: auto; }
   .fieldLine {
-    grid-template-columns: 68px minmax(0, 1fr);
+    grid-template-columns: 88px minmax(0, 1fr);
   }
 
   .fieldTier {
@@ -165,10 +171,10 @@
 /* 岗位职责条目列表。 */
 .dutyList {
   margin: 0;
-  padding-left: 18px;
+  padding-left: var(--dsw-space-4, 16px);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--dsw-space-2, 8px);
   font-size: 13px;
   line-height: 1.7;
 }

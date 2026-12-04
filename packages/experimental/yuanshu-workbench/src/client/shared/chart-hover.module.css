@@ -1,0 +1,6 @@
+/** 提示脱离滚动容器，使用平台样式并禁止拦截图表点击。 */
+.boundary { display: contents; }
+.tip { position: fixed; z-index: 10000; pointer-events: none; max-width: min(24rem, calc(50vw - 1rem));
+  padding: 0.5rem 0.75rem; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font-size: 12px; line-height: 1.6;
+  white-space: pre-line; overflow-wrap: anywhere; }

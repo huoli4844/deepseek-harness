@@ -27,6 +27,9 @@ export interface RawUser {
   readonly roles: readonly RawRole[]
   /** 后台可能返回头像地址；当前契约未声明，按可选字段容忍。 */
   readonly avatarUrl: string | undefined
+  readonly email?: string | undefined
+  readonly phone?: string | undefined
+  readonly createdAt?: string | undefined
 }
 
 /** 后台角色摘要。 */

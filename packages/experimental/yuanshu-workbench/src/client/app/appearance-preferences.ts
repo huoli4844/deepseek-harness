@@ -17,7 +17,8 @@ export function readAppearancePreferences(storage: Pick<Storage, 'getItem'> = gl
     const parsed: unknown = JSON.parse(storage.getItem(key) ?? '{}')
     if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return defaults
     const value = parsed as Record<string, unknown>
-    const theme = value.theme === 'light' || value.theme === 'dark' || value.theme === 'system' ? value.theme : defaults.theme
+    const theme = value.theme === 'light' || value.theme === 'dark' || value.theme === 'system'
+      || value.theme === 'pine' || value.theme === 'sand' || value.theme === 'plum' ? value.theme : defaults.theme
     const textSize = value.textSize === 'small' || value.textSize === 'normal' || value.textSize === 'large'
       ? value.textSize : defaults.textSize
     return { theme, textSize }

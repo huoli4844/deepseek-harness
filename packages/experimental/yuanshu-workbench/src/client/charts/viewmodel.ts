@@ -10,14 +10,20 @@ function axisOption(spec: Extract<ChartSpec, { data: unknown }>, palette: readon
     legend: { top: 0, type: 'scroll' },
     xAxis: { type: 'category', data: spec.data.labels, axisLabel: { rotate: spec.data.labels.length > 8 ? 35 : 0 } },
     yAxis: { type: 'value', name: spec.unit },
-    series: spec.data.series.map((item, index) => ({
-      name: item.name, data: item.values,
-      type: spec.kind === 'combo' ? (spec.lineSeries.includes(item.name) ? 'line' : 'bar')
-        : spec.kind === 'bar' ? 'bar' : 'line',
-      stack: stacked || spec.kind === 'area' ? 'total' : undefined,
-      areaStyle: spec.kind === 'area' ? {} : undefined,
-      smooth: spec.kind !== 'bar', color: palette[index % palette.length],
-    })),
+    series: spec.data.series.map((item, index) => {
+      const type = spec.kind === 'combo' ? (spec.lineSeries.includes(item.name) ? 'line' : 'bar')
+        : spec.kind === 'bar' ? 'bar' : 'line'
+      const color = palette[index % palette.length]
+      return {
+        name: item.name, data: item.values, type,
+        stack: stacked || spec.kind === 'area' ? 'total' : undefined,
+        areaStyle: spec.kind === 'area' ? {} : undefined,
+        smooth: type === 'line', color,
+        ...(type === 'line' ? { lineStyle: { color, width: 2 }, itemStyle: { color },
+          emphasis: { focus: 'none', lineStyle: { color, width: 2 }, itemStyle: { color } },
+          showSymbol: true, z: 3 } : {}),
+      }
+    }),
   }
 }
 
@@ -73,7 +79,8 @@ export function chartOptions(spec: ChartSpec, palette: readonly string[]): EChar
   if (spec.kind === 'waterfall') return waterfall(spec, palette)
   if (spec.kind === 'gantt') return gantt(spec, palette)
   if (spec.kind === 'donut') return { tooltip: { trigger: 'item', confine: true }, legend: { type: 'scroll', bottom: 0 },
-    series: [{ type: 'pie', radius: ['48%', '72%'], center: ['50%', '45%'], data: spec.items, label: { formatter: '{b}' } }] }
+    series: [{ type: 'pie', radius: ['48%', '72%'], center: ['50%', '45%'], data: spec.items,
+      label: { show: false }, labelLine: { show: false } }] }
   if (spec.kind === 'funnel') return { tooltip: { trigger: 'item', confine: true },
     series: [{ type: 'funnel', top: 12, bottom: 12, left: '15%', width: '70%', sort: 'descending', data: spec.items }] }
   if (spec.kind === 'treemap') return { tooltip: { trigger: 'item', confine: true },

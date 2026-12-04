@@ -1,4 +1,5 @@
 /** 经营趋势按北京自然月展示，可对照任一有历史记录的年份与上一年。 */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { HISTORY_KEYS, type History, type MonthlyHistory } from './model.ts'
@@ -24,7 +25,7 @@ function Lines({ current, prior, title, year, compare }: {
   const high = Math.max(...values, 1), low = Math.min(...values, 0)
   const x = (i: number) => 54 + i * 28
   const y = (v: number) => 92 - (v - low) / (high - low) * 77
-  return <svg viewBox="0 0 380 116" className={css.plot} role="img" aria-label={title}>
+  return <ChartHover><svg viewBox="0 0 380 116" className={css.plot} role="img" aria-label={title}>
     {[high, (high + low) / 2, low].map(v => <g key={v}>
       <line x1="53" x2="362" y1={y(v)} y2={y(v)} stroke="var(--dsw-alias-border-l4)" />
       <text x="49" y={y(v) + 3} textAnchor="end">{Intl.NumberFormat(undefined, { notation: 'compact' }).format(v)}</text></g>)}
@@ -38,7 +39,9 @@ function Lines({ current, prior, title, year, compare }: {
         <circle cx={x(i)} cy={y(v)} r="3" fill="currentColor"><title>{line ? year : compare}-{i + 1} · {v.toLocaleString()}</title></circle></g>
       })}
     </g>)}
-  </svg>
+    {current.map((value, i) => <rect key={`hit-${i}`} x={40 + i * 28} y="10" width="28" height="88"
+      fill="transparent" tabIndex={0} data-chart-tip={`${year}-${String(i + 1).padStart(2, '0')} · ${value === null ? '— — —' : value.toLocaleString()}\n${compare}-${String(i + 1).padStart(2, '0')} · ${prior[i] == null ? '— — —' : prior[i].toLocaleString()}`} />)}
+  </svg></ChartHover>
 }
 
 /** 首屏直接展示授权经营数据的月度变化和同比。 */

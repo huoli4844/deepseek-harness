@@ -5,7 +5,7 @@ import css from './business-modules.module.css'
 
 /** 在分页控件前显示档案总数。 */
 export function ArchiveListFooter({ resource, t, archiveTotal, page, pageCount, canGoNext, ready, onPage }: {
-  readonly resource: 'customer' | 'supplier' | 'material' | 'labor' | 'equipment' | 'contract'
+  readonly resource: 'customer' | 'labor' | 'equipment' | 'contract'
   readonly t: WorkbenchT
   readonly archiveTotal: number | undefined
   readonly page: number

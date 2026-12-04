@@ -10,7 +10,7 @@
   --op-accent: var(--dsw-alias-brand-primary);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--dsw-space-4, 16px);
   min-width: 0;
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
@@ -21,11 +21,11 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px 24px;
-  padding: 10px 14px;
-  border: 0.5px solid var(--op-line);
-  border-radius: 8px;
+  padding: var(--dsw-space-3, 12px) var(--dsw-space-4, 16px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
   color: var(--op-soft);
-  background: var(--dsw-alias-bg-secondary);
+  background: var(--dsw-alias-bg-primary);
 }
 
 /* 时间范围切换器：靠右对齐，位于内容区右上角。 */
@@ -38,9 +38,8 @@
 .periodButton,
 .periodButtonActive {
   padding: 4px 14px;
-  border: 0.5px solid var(--op-line);
-  border-radius: 999px;
-  corner-shape: round;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
   color: var(--op-soft);
   background: transparent;
   font: inherit;
@@ -55,8 +54,8 @@
 
 .periodButtonActive {
   border-color: var(--op-accent);
-  color: var(--dsw-alias-label-primary-inverted);
-  background: var(--op-accent);
+  color: var(--op-accent);
+  background: var(--dsw-alias-fill-selected);
 }
 
 .section {
@@ -75,15 +74,15 @@
 }
 
 .kpiCard {
-  text-align: center;
-  justify-content: center;
-  align-items: center;
+  text-align: start;
+  justify-content: space-between;
+  align-items: flex-start;
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 16px;
-  border: 0.5px solid var(--op-line);
-  border-radius: 10px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
   color: inherit;
   font: inherit;

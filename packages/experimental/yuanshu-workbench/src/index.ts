@@ -37,6 +37,7 @@ import { TodoStore } from './todos/store.ts'
 import { registerTodoTools } from './todos/tools.ts'
 import { registerPersonalPageRoutes } from './personal-pages/routes.ts'
 import { PersonalPageStore } from './personal-pages/store.ts'
+import { registerPersonalPageSkills } from './personal-pages/skills.ts'
 import { registerSkillStoreRoutes } from './skill-store/routes.ts'
 import { registerAgentStoreRoutes } from './agent-store/routes.ts'
 import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
@@ -458,14 +459,9 @@ export function apply(ctx: Context, config: Config): void {
       rank: 585,
       guidance: '员工要整理待办、安排接下来要做的事或设置提醒时，先调用 yuanshu_todo_list 查看已有条目，按时间顺序复述清单并请本人确认；确认后逐条调用 yuanshu_todo_add，时间用带 +08:00 偏移的 ISO 8601，没有时间就不传。员工说做完了调用 yuanshu_todo_complete，要求取消调用 yuanshu_todo_remove。',
     })
-    registerBusinessSkill(scope, {
-      name: 'yuanshu-custom-page-create',
-      description: '引导员工确认名称并发布个人动态页面，从我的个人页按名称切换。',
-      path: fileURLToPath(new URL('../skills/yuanshu-custom-page-create/SKILL.md', import.meta.url)),
-      rank: 580,
-      guidance: '收到创建个人页面意图时调用 personal_pages_open_draft，页面内容由 widgets 自由组装：'
-        + '固定卡片（工时/人员概览）或 data-query 数据卡（path 来自 yuanshu_api_search 检索的只读接口）。'
-        + '请员工在对话弹窗内核对卡片数据、预览及发布。',
+    registerPersonalPageSkills(scope, {
+      create: fileURLToPath(new URL('../skills/yuanshu-custom-page-create/SKILL.md', import.meta.url)),
+      design: fileURLToPath(new URL('../skills/yuanshu-page-design/SKILL.md', import.meta.url)),
     })
     registerBusinessSkill(scope, {
       name: 'yuanshu-api-query',
@@ -1063,6 +1059,7 @@ export function apply(ctx: Context, config: Config): void {
       ['meeting-room-bookings', 'YuanShu meeting room booking API unavailable'],
       ['user-positions', 'YuanShu user position API unavailable'],
       ['projects', 'YuanShu project API unavailable'],
+      ['dicts', 'YuanShu dictionary API unavailable'],
       ['weekly-reports', 'YuanShu weekly report API unavailable'],
       ['daily-reports', 'YuanShu daily report API unavailable'],
     ] as const) {

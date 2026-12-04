@@ -5,6 +5,9 @@ export interface RegistrationProject {
   readonly id: number
   readonly code: string
   readonly name: string
+  readonly managerName?: string | undefined
+  readonly startDate?: string | undefined
+  readonly endDate?: string | undefined
 }
 
 /** 当前项目的可选工作事项。 */

@@ -5,7 +5,7 @@ import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { ProjectSop } from '../project-sop/ProjectSop.tsx'
 import { ProjectCardList } from './ProjectCardList.tsx'
 import type { ProjectCardData } from './ProjectCardList.tsx'
-import { ProjectSelectionDetails, ProjectSelectionMetrics } from './ProjectSelectionDetails.tsx'
+import { ProjectSelectionDetails } from './ProjectSelectionDetails.tsx'
 import { selectedProject, type ProjectDetailTab } from './project-selection-viewmodel.ts'
 import css from '../../app/Workbench.module.css'
 import cardCss from './project-cards.module.css'
@@ -196,7 +196,6 @@ export function PlatformHome({ t, onAnalyze, section }: PropsLocale<'yuanshu.wor
               <Button onClick={() => { setSelected(item) }}>{t(item.kind === 'risk' ? 'live.risk' : 'live.task')} · {item.title}</Button>
             </li>)}
           </ul>}
-        {project !== undefined && <ProjectSelectionMetrics t={t} card={project} />}
         {/* 项目管理分区优先渲染结构化项目卡（预算/成本/工时/节点）；聚合失败回退名称状态卡，其余分区保持纵向列表。 */}
         {state.home.projects !== undefined && state.home.projects.length > 0
           ? <ProjectCardList t={t} cards={state.home.projects} selectedCode={project?.code ?? ''}

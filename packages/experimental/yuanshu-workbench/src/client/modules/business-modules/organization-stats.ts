@@ -1,4 +1,4 @@
-/** 组织统计的纯计算函数：从成员原始字段汇总角色分布、年度入职/累计/离职曲线与在司时间分布。不依赖 React 与 fetch。 */
+/** 组织统计的纯计算函数：按账号创建时间汇总年度新增、累计与创建时长。不依赖 React 与 fetch。 */
 import type {
   OrganizationMonthlyPoint,
   OrganizationStats,
@@ -14,7 +14,7 @@ export interface MemberStatEntry {
   readonly active: boolean
 }
 
-/** 在司时间分段的固定顺序，供分布输出与图表轴使用。 */
+/** 账号创建时长分段的固定顺序，供分布输出与图表轴使用。 */
 export const tenureBuckets: readonly OrganizationTenureBucket[] = ['lt1', 'y1to3', 'y3to5', 'y5to10', 'gte10']
 
 /** 生成当前年份的 12 个月份键。 */
@@ -59,7 +59,7 @@ export function emptyStats(): OrganizationStats {
   }
 }
 
-/** 汇总角色分布、全年入职/累计/离职曲线与在司时间分布；未知入职月份仅计入累计基数。 */
+/** 汇总角色分布、全年账号新增与累计曲线、创建时长分布；未知创建月份仅计入累计基数。 */
 export function summarizeMembers(
   members: readonly MemberStatEntry[],
   roleCounts: ReadonlyMap<string, number>,
@@ -85,7 +85,7 @@ export function summarizeMembers(
     }
     return { month, joined, departed, total }
   })
-  // 在司时间分布只统计当前在职成员；离职成员的工龄已无业务意义。
+  // 创建时长分布只统计当前启用账号，避免把停用账号计入当前组织规模。
   const counts = new Map<OrganizationTenureBucket, number>()
   for (const member of members) {
     if (!member.active) continue

@@ -20,6 +20,9 @@ export interface OrganizationMember {
   readonly avatarUrl: string | undefined
   readonly email: string
   readonly phone: string
+  readonly tenantUsername: string
+  readonly createdAt: string
+  readonly updatedAt: string
   readonly departmentId: number
   readonly status: number
   readonly roles: readonly string[]
@@ -47,19 +50,19 @@ export interface OrganizationRoleCount {
   readonly count: number
 }
 
-/** 全年人员曲线的月度数据点。 */
+/** 全年账号曲线的月度数据点。 */
 export interface OrganizationMonthlyPoint {
   /** 月份，格式 YYYY-MM。 */
   readonly month: string
-  /** 当月新增（入职）人数。 */
+  /** 当月创建的账号数。 */
   readonly joined: number
-  /** 该月入职且当前已离职（停用）的人数。 */
+  /** 该月创建且当前已停用的账号数。 */
   readonly departed: number
   /** 截至当月月末的累计人员数。 */
   readonly total: number
 }
 
-/** 在司时间分布的分段；元枢无总工龄字段，按入职时间（created_at）计算。 */
+/** 账号创建时长分段；created_at 是账号时间，不能解释为入职时间。 */
 export type OrganizationTenureBucket = 'lt1' | 'y1to3' | 'y3to5' | 'y5to10' | 'gte10'
 
 /** 在司时间分布中的一项。 */

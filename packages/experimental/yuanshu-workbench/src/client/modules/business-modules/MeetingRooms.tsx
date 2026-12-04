@@ -5,8 +5,9 @@
 import { useState } from 'react'
 import {
   Button, IconEditOutlineRegular, IconSearchOutlineRegular, IconTrashOutlineRegular,
-  Input, Modal, SegmentedTabs, Tag,
+  Input, SegmentedTabs, Tag,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { BookingDraft, MeetingRoom, MeetingTab, RoomBooking, RoomDraft } from './meeting-model.ts'
 import { bookedCount, hourOccupied, roomTone, shortTime, timelineEnd, timelineStart } from './meeting-viewmodel.ts'

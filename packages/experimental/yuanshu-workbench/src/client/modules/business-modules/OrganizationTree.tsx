@@ -39,7 +39,9 @@ function TreeBranch({ nodes, groups, depth, collapsed, selectedMemberId, t, onTo
               ? `${css.memberNode} ${css.memberNodeSelected}` : css.memberNode}
             style={{ paddingInlineStart: `${(depth + 1) * 14 + 24}px` }}
             onClick={() => { onSelectMember(member) }}><OrganizationMemberAvatar key={member.avatarUrl} member={member} />
-              <span className={css.memberNodeName}>{member.nickname || member.username}</span></button>
+              <span className={css.memberNodeName}>{member.nickname || member.username}</span>
+              {member.roles.length > 0 && <span className={css.memberNodeRole} title={member.roles.join('、')}>
+                {member.roles.join('、')}</span>}</button>
           </li>)}
           {node.children.length > 0 && <TreeBranch nodes={node.children} groups={groups} depth={depth + 1}
             collapsed={collapsed} selectedMemberId={selectedMemberId} t={t}
@@ -85,7 +87,9 @@ export function OrganizationTree({ nodes, groups, selectedMemberId, t, onSelectM
           <button type="button" className={selectedMemberId === member.id
             ? `${css.memberNode} ${css.memberNodeSelected}` : css.memberNode}
           onClick={() => { onSelectMember(member) }}><OrganizationMemberAvatar key={member.avatarUrl} member={member} />
-            <span className={css.memberNodeName}>{member.nickname || member.username}</span></button>
+            <span className={css.memberNodeName}>{member.nickname || member.username}</span>
+            {member.roles.length > 0 && <span className={css.memberNodeRole} title={member.roles.join('、')}>
+              {member.roles.join('、')}</span>}</button>
         </li>)}
       </ul>}
     </li>

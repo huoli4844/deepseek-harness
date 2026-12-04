@@ -33,12 +33,16 @@ describe('identity source — response parsing', () => {
         nickname: '周伟',
         roles: [{ id: 1, name: '少仕项目管理', code: 'shaoshi_pm' }, { name: 'broken' }],
         avatar: '/avatar/52.png',
+        email: 'zhou@example.com', phone: '13800000000', created_at: '2026-01-01T00:00:00Z',
       },
     })
     expect(user?.id).toBe(52)
     expect(user?.nickname).toBe('周伟')
     expect(user?.roles).toHaveLength(1)
     expect(user?.avatarUrl).toBe('/avatar/52.png')
+    expect(user?.email).toBe('zhou@example.com')
+    expect(user?.phone).toBe('13800000000')
+    expect(user?.createdAt).toBe('2026-01-01T00:00:00Z')
   })
 
   it('ignores invalid user payloads and invalid avatar strings', () => {
@@ -75,6 +79,17 @@ describe('identity view model', () => {
     expect(email?.field.value).toBeUndefined()
     expect(email?.field.tier).toBe('missing')
     expect(vm.laborHours.total.value).toBe('32')
+  })
+
+  it('账号创建时间与入职时长分别标注，不能把账号时间充作入职日期', () => {
+    const live = liveIdentity()
+    if (!live.user) throw new Error('测试账号缺失')
+    const vm = buildIdentityViewModel({ ...live, user: {
+      ...live.user, createdAt: '2026-01-01T00:00:00Z', email: 'zhou@example.com',
+    } })
+    expect(vm.profile.find(entry => entry.id === 'accountCreated')?.field.value).toBe('2026年1月1日')
+    expect(vm.profile.find(entry => entry.id === 'tenure')?.field).toMatchObject({ value: undefined, tier: 'missing' })
+    expect(vm.profile.find(entry => entry.id === 'email')?.field.value).toBe('zhou@example.com')
   })
 
   it('marks demo fallback values so the UI cannot present them as live data', () => {

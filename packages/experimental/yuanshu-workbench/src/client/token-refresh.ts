@@ -40,6 +40,21 @@ function replayInit(init: RequestInit | undefined): RequestInit | undefined {
 }
 
 let refreshInFlight: Promise<boolean> | undefined
+const refreshedAccess = new Map<string, string>()
+
+/** 仅接受刷新接口实际轮换出的后继令牌，人工切换账号不会沿用原会话。 */
+export function sameRefreshedAccess(initial: string | null, current: string | null): boolean {
+  if (!initial || !current) return false
+  if (initial === current) return true
+  let token = initial
+  for (let index = 0; index < refreshedAccess.size; index++) {
+    const next = refreshedAccess.get(token)
+    if (!next) return false
+    if (next === current) return true
+    token = next
+  }
+  return false
+}
 
 /**
  * 用存储的 refresh_token 轮换新令牌。并发调用共享同一次请求（单飞）。
@@ -60,6 +75,7 @@ function startRefresh(): Promise<boolean> {
     try {
       const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY)
       if (!refreshToken) return false
+      const previousAccess = localStorage.getItem(ACCESS_TOKEN_KEY)
       const response = await fetch(REFRESH_PATH, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -78,9 +94,12 @@ function startRefresh(): Promise<boolean> {
       const access = typeof payload?.access_token === 'string' && payload.access_token !== '' ? payload.access_token : undefined
       const rotated = typeof payload?.refresh_token === 'string' && payload.refresh_token !== '' ? payload.refresh_token : undefined
       if (!access || !rotated) return false
+      if (localStorage.getItem(REFRESH_TOKEN_KEY) !== refreshToken
+        || localStorage.getItem(ACCESS_TOKEN_KEY) !== previousAccess) return false
       localStorage.setItem(ACCESS_TOKEN_KEY, access)
       localStorage.setItem(LEGACY_TOKEN_KEY, access)
       localStorage.setItem(REFRESH_TOKEN_KEY, rotated)
+      if (previousAccess && previousAccess !== access) refreshedAccess.set(previousAccess, access)
       return true
     } catch {
       return false

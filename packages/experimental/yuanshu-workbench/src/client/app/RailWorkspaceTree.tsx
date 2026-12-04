@@ -1,6 +1,7 @@
 /** 输入区当前工作区入口：弹窗直接挂载原生 Harness 列表工厂，不自建列表或操作栏。 */
 import { useRef, useState } from 'react'
-import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+
+import { WorkbenchModal as Modal } from '../shared/BusinessFormModal.tsx'
 import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
 import type { WorkspaceId, WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'

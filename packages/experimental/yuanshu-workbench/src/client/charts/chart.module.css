@@ -1,1 +1,1 @@
-.chart { width: 100%; min-height: 280px; height: 100%; outline-color: var(--dsw-alias-brand-primary); }
+.chart { width: 100%; min-height: var(--work-chart-min-height, 280px); height: 100%; outline-color: var(--dsw-alias-brand-primary); }

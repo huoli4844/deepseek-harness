@@ -20,6 +20,7 @@
   --dsw-alias-label-tertiary: var(--dsw-yuanshu-label-tertiary);
   --dsw-alias-label-invert: var(--dsw-yuanshu-label-invert);
   --dsw-alias-label-inverse: var(--dsw-yuanshu-label-inverse);
+  --dsw-alias-label-primary-inverted: var(--dsw-yuanshu-label-invert);
   --dsw-alias-text-tertiary: var(--dsw-yuanshu-text-tertiary);
   --dsw-alias-border-l3: var(--dsw-yuanshu-border-l3);
   --dsw-alias-border-l4: var(--dsw-yuanshu-border-l4);
@@ -64,6 +65,177 @@
 
 .theme.light {
   color-scheme: light;
+}
+.theme.dark {
+  color-scheme: dark;
+}
+
+/* 松绿：冷白档案面与深绿操作色，适合密集数据阅读。 */
+.theme.pine {
+  color-scheme: light;
+  --dsw-yuanshu-bg-base: #edf3ef;
+  --dsw-yuanshu-bg-primary: #ffffff;
+  --dsw-yuanshu-bg-secondary: #e8f0eb;
+  --dsw-yuanshu-bg-layer-1: #ffffff;
+  --dsw-yuanshu-bg-layer-2: #f4f8f5;
+  --dsw-yuanshu-bg-layer-3: #dcebe1;
+  --dsw-yuanshu-bg-module-platform: #ffffff;
+  --dsw-yuanshu-bg-inverse: #18372d;
+  --dsw-yuanshu-bg-brand-strong: #17684e;
+  --dsw-yuanshu-bg-brand-subtlest: #e2f2e9;
+  --dsw-yuanshu-label-primary: #17352b;
+  --dsw-yuanshu-label-secondary: #4b6659;
+  --dsw-yuanshu-label-tertiary: #687f72;
+  --dsw-yuanshu-label-invert: #ffffff;
+  --dsw-yuanshu-label-inverse: #ffffff;
+  --dsw-yuanshu-text-tertiary: #687f72;
+  --dsw-yuanshu-border-l3: #d5e2d9;
+  --dsw-yuanshu-border-l4: #c4d8ca;
+  --dsw-yuanshu-border-focus: #17684e;
+  --dsw-yuanshu-line-secondary: #e0eae3;
+  --dsw-yuanshu-brand-primary: #17684e;
+  --dsw-yuanshu-fill-selected: #dcefe3;
+  --dsw-yuanshu-fill-hover: #edf6f0;
+  --dsw-yuanshu-interactive-bg-hover: #edf6f0;
+  --dsw-yuanshu-interactive-bg-active: #dcefe3;
+  --dsw-yuanshu-state-success-primary: #14825e;
+  --dsw-yuanshu-state-warn-primary: #a8691c;
+  --dsw-yuanshu-state-error-primary: #c44a4a;
+  --dsw-yuanshu-state-info-primary: #326fa5;
+  --dsw-yuanshu-state-business-primary: #17684e;
+  --dsw-yuanshu-scrollbar-bg-l2: #d2e0d7;
+  --dsw-yuanshu-scrollbar-hover-l2: #a8c3b0;
+  --dsw-yuanshu-markdown-inline-code: #e8f1eb;
+  --dsw-yuanshu-markdown-code-block: #f4f8f5;
+  --dsw-yuanshu-markdown-code-block-banner: #e8f0eb;
+  --dsw-yuanshu-markdown-code-segment-selected: #dcefe3;
+  --dsw-yuanshu-markdown-code-segment-unselected: #f4f8f5;
+  --dsw-yuanshu-markdown-citation: #e8f1eb;
+  --dsw-yuanshu-markdown-placeholder: #f4f8f5;
+  --dsw-yuanshu-markdown-tag: #e8f1eb;
+  --dsw-yuanshu-specific-bubble: #e8f1eb;
+  --dsw-yuanshu-specific-bubble-highlight: #dcefe3;
+  --dsw-yuanshu-specific-input-major: #ffffff;
+  --dsw-yuanshu-specific-selector: #e8f0eb;
+  --dsw-yuanshu-specific-tip: #f4f8f5;
+  --dsw-yuanshu-text-strong: #17352b;
+  --dsw-yuanshu-text-body: #334e40;
+  --dsw-yuanshu-text-muted: #5b7465;
+  --dsw-yuanshu-work-line: #d5e2d9;
+  --dsw-yuanshu-work-muted: #5b7465;
+  --dsw-yuanshu-work-accent: #17684e;
+}
+
+/* 暖砂：中性纸面与棕金强调色，业务状态仍保留独立语义。 */
+.theme.sand {
+  color-scheme: light;
+  --dsw-yuanshu-bg-base: #f5f2ec;
+  --dsw-yuanshu-bg-primary: #fffefa;
+  --dsw-yuanshu-bg-secondary: #f0ebe1;
+  --dsw-yuanshu-bg-layer-1: #fffefa;
+  --dsw-yuanshu-bg-layer-2: #faf7f1;
+  --dsw-yuanshu-bg-layer-3: #eae1d3;
+  --dsw-yuanshu-bg-module-platform: #fffefa;
+  --dsw-yuanshu-bg-inverse: #34291e;
+  --dsw-yuanshu-bg-brand-strong: #965f2d;
+  --dsw-yuanshu-bg-brand-subtlest: #f3e6d5;
+  --dsw-yuanshu-label-primary: #332a21;
+  --dsw-yuanshu-label-secondary: #66574b;
+  --dsw-yuanshu-label-tertiary: #827266;
+  --dsw-yuanshu-label-invert: #ffffff;
+  --dsw-yuanshu-label-inverse: #ffffff;
+  --dsw-yuanshu-text-tertiary: #827266;
+  --dsw-yuanshu-border-l3: #e2d9cc;
+  --dsw-yuanshu-border-l4: #d7c8b5;
+  --dsw-yuanshu-border-focus: #965f2d;
+  --dsw-yuanshu-line-secondary: #ebe4d9;
+  --dsw-yuanshu-brand-primary: #965f2d;
+  --dsw-yuanshu-fill-selected: #f3e6d5;
+  --dsw-yuanshu-fill-hover: #f8f0e4;
+  --dsw-yuanshu-interactive-bg-hover: #f8f0e4;
+  --dsw-yuanshu-interactive-bg-active: #f3e6d5;
+  --dsw-yuanshu-state-success-primary: #317b54;
+  --dsw-yuanshu-state-warn-primary: #aa6b1b;
+  --dsw-yuanshu-state-error-primary: #bc4b42;
+  --dsw-yuanshu-state-info-primary: #386fa6;
+  --dsw-yuanshu-state-business-primary: #965f2d;
+  --dsw-yuanshu-scrollbar-bg-l2: #ded3c3;
+  --dsw-yuanshu-scrollbar-hover-l2: #baa78f;
+  --dsw-yuanshu-markdown-inline-code: #f0e8db;
+  --dsw-yuanshu-markdown-code-block: #faf7f1;
+  --dsw-yuanshu-markdown-code-block-banner: #f0ebe1;
+  --dsw-yuanshu-markdown-code-segment-selected: #f3e6d5;
+  --dsw-yuanshu-markdown-code-segment-unselected: #faf7f1;
+  --dsw-yuanshu-markdown-citation: #f0e8db;
+  --dsw-yuanshu-markdown-placeholder: #faf7f1;
+  --dsw-yuanshu-markdown-tag: #f0e8db;
+  --dsw-yuanshu-specific-bubble: #f0e8db;
+  --dsw-yuanshu-specific-bubble-highlight: #f3e6d5;
+  --dsw-yuanshu-specific-input-major: #fffefa;
+  --dsw-yuanshu-specific-selector: #f0ebe1;
+  --dsw-yuanshu-specific-tip: #faf7f1;
+  --dsw-yuanshu-text-strong: #332a21;
+  --dsw-yuanshu-text-body: #4d4033;
+  --dsw-yuanshu-text-muted: #746557;
+  --dsw-yuanshu-work-line: #e2d9cc;
+  --dsw-yuanshu-work-muted: #746557;
+  --dsw-yuanshu-work-accent: #965f2d;
+}
+
+/* 夜紫：暗色底以紫灰层级区分面板，保留高对比度文本。 */
+.theme.plum {
+  color-scheme: dark;
+  --dsw-yuanshu-bg-base: #15121d;
+  --dsw-yuanshu-bg-primary: #1c1825;
+  --dsw-yuanshu-bg-secondary: #25202f;
+  --dsw-yuanshu-bg-layer-1: #211c2b;
+  --dsw-yuanshu-bg-layer-2: #292234;
+  --dsw-yuanshu-bg-layer-3: #352c42;
+  --dsw-yuanshu-bg-module-platform: #211c2b;
+  --dsw-yuanshu-bg-inverse: #f2edf7;
+  --dsw-yuanshu-bg-brand-strong: #a67ad7;
+  --dsw-yuanshu-bg-brand-subtlest: #382947;
+  --dsw-yuanshu-label-primary: #f2edf7;
+  --dsw-yuanshu-label-secondary: #bcb0c9;
+  --dsw-yuanshu-label-tertiary: #988ba8;
+  --dsw-yuanshu-label-invert: #21152d;
+  --dsw-yuanshu-label-inverse: #21152d;
+  --dsw-yuanshu-text-tertiary: #988ba8;
+  --dsw-yuanshu-border-l3: #40374d;
+  --dsw-yuanshu-border-l4: #51435f;
+  --dsw-yuanshu-border-focus: #c4a0f1;
+  --dsw-yuanshu-line-secondary: #393044;
+  --dsw-yuanshu-brand-primary: #c4a0f1;
+  --dsw-yuanshu-fill-selected: #3b2c4b;
+  --dsw-yuanshu-fill-hover: #30273b;
+  --dsw-yuanshu-interactive-bg-hover: #30273b;
+  --dsw-yuanshu-interactive-bg-active: #3b2c4b;
+  --dsw-yuanshu-state-success-primary: #5acb9b;
+  --dsw-yuanshu-state-warn-primary: #ecc06d;
+  --dsw-yuanshu-state-error-primary: #f0797e;
+  --dsw-yuanshu-state-info-primary: #8abcf3;
+  --dsw-yuanshu-state-business-primary: #c4a0f1;
+  --dsw-yuanshu-scrollbar-bg-l2: #40374d;
+  --dsw-yuanshu-scrollbar-hover-l2: #675477;
+  --dsw-yuanshu-markdown-inline-code: #30273b;
+  --dsw-yuanshu-markdown-code-block: #211c2b;
+  --dsw-yuanshu-markdown-code-block-banner: #292234;
+  --dsw-yuanshu-markdown-code-segment-selected: #40374d;
+  --dsw-yuanshu-markdown-code-segment-unselected: #211c2b;
+  --dsw-yuanshu-markdown-citation: #30273b;
+  --dsw-yuanshu-markdown-placeholder: #25202f;
+  --dsw-yuanshu-markdown-tag: #30273b;
+  --dsw-yuanshu-specific-bubble: #352c42;
+  --dsw-yuanshu-specific-bubble-highlight: #40374d;
+  --dsw-yuanshu-specific-input-major: #25202f;
+  --dsw-yuanshu-specific-selector: #40374d;
+  --dsw-yuanshu-specific-tip: #292234;
+  --dsw-yuanshu-text-strong: #f2edf7;
+  --dsw-yuanshu-text-body: #ded5e6;
+  --dsw-yuanshu-text-muted: #bcb0c9;
+  --dsw-yuanshu-work-line: #40374d;
+  --dsw-yuanshu-work-muted: #bcb0c9;
+  --dsw-yuanshu-work-accent: #c4a0f1;
 }
 
 .small { --work-font-scale: 0.92; }

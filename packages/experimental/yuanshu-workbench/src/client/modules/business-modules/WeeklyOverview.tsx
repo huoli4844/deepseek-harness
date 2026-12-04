@@ -1,4 +1,5 @@
 /** 显示本人周报与工时概览，不访问服务；保存与提交动作由外层透传。 */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { WeeklyDraft, WeeklySnapshot } from './project-registration-model.ts'
@@ -49,23 +50,24 @@ export function WeeklyOverview({ snapshot, summary, draft, actions, t }: {
           <p><strong>{risks}</strong><em>{t('weekly.riskUnit')}</em></p>
         </div>
       </div>
-      <div className={css.weeklyProgress}>
+      <ChartHover><div className={css.weeklyProgress}
+        data-chart-tip={`${t('weekly.completionRate')} · ${completionRate === undefined ? '— — —' : `${completionRate}%`}`}>
         <p>{t('weekly.completionRate')} <strong>{completionRate === undefined ? '— — —' : `${completionRate}%`}</strong></p>
         <div role="progressbar" aria-label={t('weekly.completionRate')} aria-valuemin={0} aria-valuemax={100}
           aria-valuenow={completionRate} className={css.weeklyProgressTrack}>
           <span style={{ width: `${completionRate ?? 0}%` }} />
         </div>
       </div>
-      <h3 className={css.weeklyChartTitle}>{t('weekly.projectDistribution')}（{t('weekly.itemUnit')}）</h3>
+      </ChartHover><h3 className={css.weeklyChartTitle}>{t('weekly.projectDistribution')}（{t('weekly.itemUnit')}）</h3>
       {summary === undefined || summary.byProject.length === 0
         ? <p className={css.weeklyDataSource}>{t('weekly.noDistribution')}</p>
         : <>
-          <ul className={css.weeklyDistribution}>{summary.byProject.map((item, index) => <li key={item.name}>
+          <ChartHover><ul className={css.weeklyDistribution}>{summary.byProject.map((item, index) => <li key={item.name} data-chart-tip={`${item.name} · ${item.count}${t('weekly.itemUnit')}`}>
             <span>{item.name}</span>
             <div><i className={index % 3 === 1 ? css.weeklyBarAmber : index % 3 === 2 ? css.weeklyBarGreen : css.weeklyBarBlue}
               style={{ width: `${Math.max(4, item.count / largestProjectCount * 100)}%` }} /></div>
             <strong>{item.count}</strong>
-          </li>)}</ul>
+          </li>)}</ul></ChartHover>
           <div className={css.weeklyChartAxis}><span>0</span><span>{largestProjectCount}</span></div>
         </>}
       <dl className={css.weeklyStats}>

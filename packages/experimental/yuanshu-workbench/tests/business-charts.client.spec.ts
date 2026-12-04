@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { parseChartSpec } from '../src/client/charts/model.ts'
 import { chartOptions } from '../src/client/charts/viewmodel.ts'
+import { chartPalette } from '../src/client/charts/palette.ts'
 
 const axis = { labels: ['一月', '二月'], series: [{ name: '收入', values: [10, 20] }] }
 const items = [{ name: '项目', value: 10 }]
@@ -42,5 +43,26 @@ describe('工作台固定图表目录', () => {
       start: '2026-02-01', end: '2026-01-01' }] })).toThrow()
     expect(() => parseChartSpec({ kind: 'sankey', title: '引用', nodes: [{ name: '收入' }, { name: '成本' }],
       links: [{ source: '收入', target: '利润', value: 1 }] })).toThrow()
+  })
+
+  it('折线在悬停时保留线条颜色和宽度', () => {
+    const option = chartOptions(parseChartSpec(samples[0]), colors)
+    expect(option.series).toMatchObject([{ type: 'line', color: 'red', lineStyle: { color: 'red', width: 2 },
+      emphasis: { focus: 'none', lineStyle: { color: 'red', width: 2 } } }])
+  })
+
+  it('环图只在底部图例显示类别，避免扇区外标签重复和挤压图形', () => {
+    const option = chartOptions(parseChartSpec({ kind: 'donut', title: '状态', items: [
+      { name: '执行中', value: 1 }, { name: '已完成', value: 2 },
+    ] }), colors)
+    expect(option).toMatchObject({ legend: { bottom: 0 }, series: [{ type: 'pie',
+      label: { show: false }, labelLine: { show: false } }] })
+  })
+
+  it('图表用信息色作为首个序列颜色，避免浅色主题品牌文字色呈黑色', () => {
+    const names: string[] = []
+    chartPalette((name) => { names.push(name); return 'blue' })
+    expect(names[0]).toBe('--dsw-alias-state-info-primary')
+    expect(names).not.toContain('--dsw-alias-brand-primary')
   })
 })

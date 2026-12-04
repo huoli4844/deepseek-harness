@@ -1,4 +1,5 @@
 /** 目录数据卡片：按草稿预填的只读接口路径实时查询，支持表格、数字统计卡与条形图三种视图。 */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { useEffect, useMemo, useState } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
@@ -179,12 +180,12 @@ export function DataQueryCard({ widget, t, onReady }: {
     </div>)}
   </div>
   if (view === 'bar' && valueKey !== undefined) return bars.length === 0 ? <p>{t('personalPages.dataEmpty')}</p>
-    : <div className={css.barList}>{bars.map((bar, index) => <div key={`${bar.label}-${String(index)}`} className={css.barRow}>
+    : <ChartHover><div className={css.barList}>{bars.map((bar, index) => <div key={`${bar.label}-${String(index)}`} className={css.barRow} data-chart-tip={`${bar.label || '—'} · ${labelOf(valueKey)} · ${fmt(bar.value)}`}>
       <span className={css.barLabel}>{bar.label === '' ? '—' : bar.label}</span>
       <span className={css.barTrack}><span className={css.barFill}
         style={{ width: `${Math.max(4, Math.round(bar.value / (bars[0]?.value || 1) * 100))}%` }} /></span>
       <span className={css.barValue}>{fmt(bar.value)}</span>
-    </div>)}</div>
+    </div>)}</div></ChartHover>
   return <div className={css.scroll}><ArchiveTable columns={columns} stickyHeader sort={sort}
     rows={sorted.map(row => ({ key: rowKey(row, columns),
       cells: Object.fromEntries(columns.map(({ key }) => [key, cellValue(row[key])])) }))}

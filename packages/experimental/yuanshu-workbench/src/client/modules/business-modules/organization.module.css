@@ -2,7 +2,7 @@
 .screen {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--dsw-space-3, 12px);
   height: 100%;
   min-height: 0;
   /* 统计图表较高时页面内部滚动，部门树与画像面板仍有最小可见高度。 */
@@ -52,32 +52,30 @@
 .statsPanel {
   display: grid;
   flex: none;
-  gap: 10px 16px;
-  padding: 12px;
-  border: 0.5px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  gap: var(--dsw-space-3, 12px);
 }
 .chartsPanel {
   display: grid;
   flex: none;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
+  gap: var(--dsw-space-3, 12px);
 }
 .statCards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(92px, 1fr));
-  gap: 8px;
+  gap: var(--dsw-space-2, 8px);
 }
 .statCard {
-  text-align: center;
-  justify-content: center;
-  align-items: center;
+  text-align: start;
+  justify-content: space-between;
+  align-items: start;
   display: grid;
-  gap: 1px;
-  padding: 7px 10px;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-2);
+  gap: var(--dsw-space-2, 8px);
+  min-height: 56px;
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
 }
 .statCard strong {
   color: var(--dsw-alias-label-primary);
@@ -95,17 +93,19 @@
   align-content: start;
   min-width: 0;
   margin: 0;
-  gap: 8px;
-  padding: 12px;
-  border: 0.5px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  gap: var(--dsw-space-2, 8px);
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
 }
 .chartCard figcaption {
   margin: 0;
-  color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
-  font-weight: 500;
+  padding-bottom: var(--dsw-space-2, 8px);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
 }
 .chartEmpty {
   margin: 0;
@@ -125,9 +125,9 @@
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(210px, 280px) minmax(0, 1fr);
+  grid-template-columns: minmax(240px, 300px) minmax(0, 1fr);
   flex: 1 1 auto;
-  gap: 12px;
+  gap: var(--dsw-space-3, 12px);
   /* 统计图表较高时布局仍保留可阅读的最小高度，页面根节点负责滚动。 */
   min-height: 460px;
 }
@@ -143,12 +143,12 @@
 .listPane {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--dsw-space-2, 8px);
   min-width: 0;
-  padding: 12px;
-  border: 0.5px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
 }
 .treePane {
   overflow: auto;
@@ -160,11 +160,11 @@
   min-height: 0;
 }
 .paneHeader {
-  font-size: 12px;
+  padding-bottom: var(--dsw-space-2, 8px);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--dsw-alias-label-secondary);
-  text-transform: uppercase;
+  color: var(--dsw-alias-label-primary);
 }
 .allMembers {
   display: flex;
@@ -510,6 +510,7 @@
   cursor: pointer;
 }
 .memberNodeName { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.memberNodeRole { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .memberAvatar {
   display: inline-grid;
   flex: 0 0 22px;
@@ -525,31 +526,37 @@
 }
 .memberAvatar img { width: 100%; height: 100%; object-fit: cover; }
 .memberNode:hover { background: var(--dsw-alias-interactive-bg-hover); }
-.memberNodeSelected { border-color: var(--work-accent); background: var(--dsw-alias-interactive-bg-active); }
+.memberNode:focus-visible, .treeToggle:focus-visible { outline: 2px solid var(--work-accent); outline-offset: 2px; }
+.memberNodeSelected { border-color: var(--work-accent); background: var(--dsw-alias-fill-selected); }
 .profilePane {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--dsw-space-3, 12px);
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  padding: 12px;
-  border: 1px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
 }
 .profileEmpty { margin: auto; color: var(--dsw-alias-label-secondary); font-size: 13px; }
-.profileHero { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-sm); }
+.profileHero { display: flex; align-items: center; gap: var(--dsw-space-3, 12px); padding: var(--dsw-space-3, 12px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); }
 .profileHero > div { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .profileHero strong { font-size: 13px; }
 .profileHero span { font-size: 12px; }
 .profileAvatar { display: grid; flex: 0 0 40px; place-items: center; height: 40px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-2); color: var(--work-accent); font-size: 13px; }
-.profileCard { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-sm); }
-.profileCard h3 { margin: 0; font-size: 13px; font-weight: 600; }
+.profileColumns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--dsw-space-3, 12px); }
+@media (max-width: 1100px) { .profileColumns { grid-template-columns: minmax(0, 1fr); } }
+.profileCard { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-3, 12px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); }
+.profileCard h3 { margin: 0; padding-bottom: var(--dsw-space-2, 8px); border-bottom: 1px solid var(--dsw-alias-border-l4); font-size: 13px; font-weight: 600; }
 .profileFact { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; }
-.profileFact > span { flex: 0 0 72px; color: var(--dsw-alias-label-secondary); }
+.profileFact > span { flex: 0 0 7em; white-space: nowrap; color: var(--dsw-alias-label-secondary); }
 .profileFact strong { overflow-wrap: anywhere; font-weight: 500; }
 .roleTags { display: flex; flex-wrap: wrap; gap: 6px; }
-.roleTags span { padding: 1px 7px; border: 1px solid var(--work-line); border-radius: var(--dsw-radius-sm); font-size: 12px; }
+.roleTags span { padding: 1px 7px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); font-size: 12px; }
+.positionEntry { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-layer-1); }
+.positionEntry > span { color: var(--work-accent); font-size: 12px; }
+.positionEntry > small { flex-basis: 100%; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .profileNote { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; }
 .profileActions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--work-line); }

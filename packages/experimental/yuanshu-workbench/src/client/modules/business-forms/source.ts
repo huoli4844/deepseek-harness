@@ -6,6 +6,7 @@ import { parseDynamicDraft } from '../../../business-forms/dynamic-record.ts'
 import { parseRecordChangeDraft } from '../../../business-forms/record-change.ts'
 import { projectReportContent, type ProjectReportDraft } from '../../../business-forms/project-report.ts'
 import { parseDynamicField, type DynamicField } from '../../../business-forms/dynamic-record.ts'
+import { sameRefreshedAccess } from '../../token-refresh.ts'
 
 /** 保留 HTTP 业务码供容器决定重试和反馈，不显示原始响应。 */
 export class BusinessFormError extends Error {
@@ -40,7 +41,8 @@ export function hasEnterpriseLogin(): boolean {
 /** 把凭证留在数据层闭包，只向容器暴露账号是否仍一致。 */
 export function createCredentialGuard(): () => boolean {
   const token = localStorage.getItem('workbench-client-token'), tenant = localStorage.getItem('yuanshu-active-tenant')
-  return () => token === localStorage.getItem('workbench-client-token') && tenant === localStorage.getItem('yuanshu-active-tenant')
+  return () => tenant === localStorage.getItem('yuanshu-active-tenant')
+    && sameRefreshedAccess(token, localStorage.getItem('workbench-client-token'))
 }
 
 async function request(path: string, signal: AbortSignal, method = 'GET', body?: object): Promise<unknown> {
@@ -216,10 +218,12 @@ export async function pendingWeeklyForm(session: string, signal: AbortSignal): P
     return typeof projectId === 'number' && typeof code === 'string' && typeof name === 'string' ? [{ id: projectId, code, name }] : []
   })
   const revision = field(value, 'base_revision')
+  const coverage = field(value, 'coverage')
   const form: WeeklyForm = { id, schema_id: 'weekly-report.v1', template_id: 'weekly-edit', template_version: 1,
     period_start: start, period_end: end, expected_version: typeof field(value, 'expected_version') === 'number' ? field(value, 'expected_version') as number : 0,
     ...(typeof revision === 'string' ? { base_revision: revision } : {}),
-    content: parseWeeklyContent(field(value, 'content')), projects: projectOptions, evidence_refs: [], coverage: String(field(value, 'coverage') ?? ''), expires_at: expiry }
+    content: parseWeeklyContent(field(value, 'content')), projects: projectOptions, evidence_refs: [],
+    coverage: typeof coverage === 'string' ? coverage : '', expires_at: expiry }
   const surface = weeklySurface(form.id, form.content)
   if (JSON.stringify(field(data, 'surface')) !== JSON.stringify(surface)) throw new BusinessFormError(502)
   return { form, surface }

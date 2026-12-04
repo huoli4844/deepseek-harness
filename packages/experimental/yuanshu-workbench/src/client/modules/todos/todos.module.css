@@ -3,10 +3,10 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
-  border: 0.5px solid var(--dsw-alias-border-secondary);
-  border-radius: 10px;
+  gap: var(--dsw-space-2, 8px);
+  padding: var(--dsw-space-4, 16px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
 }
 
@@ -49,8 +49,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 2px;
-  border-bottom: 1px dashed var(--dsw-alias-border-secondary);
+  padding: var(--dsw-space-2, 8px) 0;
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
 }
 
 .row[data-done='true'] .main strong {
@@ -63,9 +63,10 @@
   min-width: 20px;
   height: 20px;
   padding: 0;
-  border: 0.5px solid var(--dsw-alias-border-secondary);
-  border-radius: 6px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
 }
+.check:focus-visible, .remove:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 
 .main {
   display: flex;

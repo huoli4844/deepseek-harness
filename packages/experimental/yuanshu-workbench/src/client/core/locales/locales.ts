@@ -1,3 +1,8 @@
+import { materialCenterEn, materialCenterZh } from '../../modules/material-center/material-center-locales.ts'
+import { financeEn, financeZh } from '../../modules/finance-center/finance-locales.ts'
+import { qualityEn, qualityZh } from '../../modules/quality-center/quality-locales.ts'
+import { purchaseBoardEn, purchaseBoardZh } from '../../modules/procurement-center/dashboard-locales.ts'
+import { procurementEn, procurementZh } from '../../modules/procurement-center/procurement-locales.ts'
 import { consoleSsoEn, consoleSsoZh } from '../../modules/console-sso/console-sso-locales.ts'
 import { batchImportEn, batchImportZh } from '../../modules/batch-import/batch-import-locales.ts'
 import { projectDocumentEn, projectDocumentZh } from '../../modules/project-document/project-document-locales.ts'
@@ -28,12 +33,9 @@ import { projectOpsEn, projectOpsZh } from '../../modules/project-ops/project-op
 import { projectSopEn, projectSopZh } from '../../modules/project-sop/project-sop-locales.ts'
 import { managementEn, managementZh } from './management-locales.ts'
 import { customerResourcesEn, customerResourcesZh } from '../../modules/business-modules/customer-resources-locales.ts'
-import { supplierManagementEn, supplierManagementZh } from '../../modules/business-modules/supplier-management-locales.ts'
 import { recordListEn, recordListZh } from '../../modules/business-modules/record-list-locales.ts'
-import { materialEn, materialZh } from '../../modules/business-modules/material-locales.ts'
 import { equipmentEn, equipmentZh } from '../../modules/business-modules/equipment-locales.ts'
 import { contractEn, contractZh } from '../../modules/business-modules/contract-locales.ts'
-import { budgetEn, budgetZh } from '../../modules/business-modules/budget-locales.ts'
 import { projectIntakeEn, projectIntakeZh } from '../../modules/business-modules/project-intake-locales.ts'
 import { registrationEn, registrationZh } from '../../modules/business-modules/project-registration-locales.ts'
 import { weeklyItemsEn, weeklyItemsZh } from '../../modules/business-modules/weekly-items-locales.ts'
@@ -53,6 +55,11 @@ import { feedbackEn, feedbackZh } from '../../modules/feedback/feedback-locales.
 
 /** English workbench labels and shared chart vocabulary. */
 export const en = {
+  ...procurementEn,
+  ...qualityEn,
+  ...materialCenterEn,
+  ...financeEn,
+  ...purchaseBoardEn,
   ...consoleSsoEn,
   ...batchImportEn,
   ...projectDocumentEn,
@@ -83,12 +90,9 @@ export const en = {
   ...projectSopEn,
   ...managementEn,
   ...customerResourcesEn,
-  ...supplierManagementEn,
   ...recordListEn,
-  ...materialEn,
   ...equipmentEn,
   ...contractEn,
-  ...budgetEn,
   ...projectIntakeEn,
   ...registrationEn,
   ...weeklyItemsEn,
@@ -106,6 +110,11 @@ export const en = {
 
 /** Chinese copy; the key set mirrors `en` exactly. */
 export const zh: Record<keyof typeof en, string> = {
+  ...procurementZh,
+  ...qualityZh,
+  ...materialCenterZh,
+  ...financeZh,
+  ...purchaseBoardZh,
   ...consoleSsoZh,
   ...batchImportZh,
   ...projectDocumentZh,
@@ -136,12 +145,9 @@ export const zh: Record<keyof typeof en, string> = {
   ...projectSopZh,
   ...managementZh,
   ...customerResourcesZh,
-  ...supplierManagementZh,
   ...recordListZh,
-  ...materialZh,
   ...equipmentZh,
   ...contractZh,
-  ...budgetZh,
   ...projectIntakeZh,
   ...registrationZh,
   ...weeklyItemsZh,

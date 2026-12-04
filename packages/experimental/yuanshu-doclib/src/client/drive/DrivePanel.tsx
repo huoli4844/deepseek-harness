@@ -1,18 +1,24 @@
 /** 网盘容器：目录分页、上传和下载由当前员工授权代理执行；不轮询目录。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import type { DoclibT } from '../model.ts'
 import { downloadWorkspaceEntry } from '../file-actions.ts'
 import { attachFilesToConversation } from '../attach-to-conversation.ts'
-import { ColumnResizer, useColumnWidths } from '../components/ColumnResizer.tsx'
+import { FileContextMenu, type ContextMenuState } from '../components/FileContextMenu.tsx'
+import { kindByName, type DoclibMimeKind } from '../viewmodel.ts'
 import { downloadDrive, listDrive, uploadDrive, type DriveArea, type DriveEntry } from './source.ts'
 import { drivePageNumbers, sortDriveEntries, type DriveSort, type DriveSortField } from './viewmodel.ts'
+import { DriveTree } from './DriveTree.tsx'
+import { DriveTable } from './DriveTable.tsx'
+import docCss from '../doclib.module.css'
 import css from './drive.module.css'
 
 /** 个人或公共网盘内容。 */
-export function DrivePanel({ area, t, fileActions, onPreview }: {
+export function DrivePanel({ area, t, treeHost, fileActions, onPreview }: {
   readonly area: DriveArea
   readonly t: DoclibT
+  readonly treeHost?: HTMLDivElement | null
   readonly fileActions?: FileActions | undefined
   readonly onPreview: (item: DriveEntry, area: DriveArea) => void
 }) {
@@ -22,7 +28,7 @@ export function DrivePanel({ area, t, fileActions, onPreview }: {
   const [page, setPage] = useState(1)
   const [jump, setJump] = useState('1')
   const [sort, setSort] = useState<DriveSort>({ field: 'name', direction: 'asc' })
-  const columns = useColumnWidths<DriveSortField>()
+  const [menu, setMenu] = useState<ContextMenuState>()
   const [total, setTotal] = useState<number | undefined>()
   const [loading, setLoading] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -71,14 +77,11 @@ export function DrivePanel({ area, t, fileActions, onPreview }: {
     setSort(previous => ({ field, direction: previous.field === field && previous.direction === 'asc' ? 'desc' : 'asc' }))
     changePage(1)
   }
-  const header = (field: DriveSortField, label: string) => <th scope="col"
-    style={columns.widths[field] === undefined ? undefined : { width: columns.widths[field] }}
-    aria-sort={sort.field === field ? (sort.direction === 'asc' ? 'ascending' : 'descending') : 'none'}>
-    <button type="button" onClick={() => { changeSort(field) }}>
-      {label}{sort.field === field ? (sort.direction === 'asc' ? ' ↑' : ' ↓') : ''}
-    </button>
-    <ColumnResizer label={t('doclib.column.resize')} onResize={(width) => { columns.resize(field, width) }} />
-  </th>
+  const kinds = new Map<DoclibMimeKind | 'folder', number>()
+  for (const item of shown) {
+    const kind = item.kind === 'folder' ? 'folder' : kindByName(item.name)
+    kinds.set(kind, (kinds.get(kind) ?? 0) + 1)
+  }
   const save = async (item: DriveEntry) => {
     setBusy(true)
     const outcome = await downloadWorkspaceEntry(fileActions, item.name,
@@ -112,6 +115,8 @@ export function DrivePanel({ area, t, fileActions, onPreview }: {
     } finally { setBusy(false) }
   }
   return <div className={css.panel}>
+    {treeHost && createPortal(<DriveTree area={area} t={t} selected={parent}
+      path={path} version={version} onSelect={open} />, treeHost)}
     <div className={css.toolbar}>
       <div className={css.crumb} aria-label={t('doclib.drive.path')}>
         <button type="button" onClick={() => { open(0) }}>{t(`doclib.tab.drive-${area}`)}</button>
@@ -124,24 +129,28 @@ export function DrivePanel({ area, t, fileActions, onPreview }: {
         event.target.value = ''
       }} />
     </div>
+    <div className={docCss.stats} aria-label={t('doclib.stat.label')}>
+      <div className={docCss.statCard}><span className={docCss.statLabel}>{t('doclib.stat.total')}</span>
+        <strong className={docCss.statValue}>{total ?? '—'}</strong></div>
+      {[...kinds].map(([kind, count]) => <div className={docCss.statCard} key={kind}>
+        <span className={docCss.statLabel}>{kind === 'folder' ? t('doclib.fileKind.directory')
+          : t(`doclib.stat.kind.${kind}`)}</span>
+        <strong className={docCss.statValue}>{count}</strong>
+      </div>)}
+    </div>
     {notice !== '' && <p role="status" className={css.notice}>{notice}</p>}
     {error ? <p className={css.message}>{t('doclib.drive.error')} <button type="button" onClick={() => { reload() }}>{t('doclib.retry')}</button></p>
       : loading ? <p className={css.message}>{t('doclib.loading')}</p>
-        : <div className={css.scroll}><table className={css.table}>
-          <thead><tr>{header('name', t('doclib.column.name'))}{header('kind', t('doclib.column.kind'))}
-            {header('size', t('doclib.column.size'))}{header('updatedAt', t('doclib.column.updatedAt'))}
-            <th scope="col">{t('doclib.drive.actions')}</th></tr></thead>
-          <tbody>{shown.map(item => <tr key={item.id}>
-            <td title={item.name}>{item.kind === 'folder'
-              ? <button type="button" onClick={() => { open(item.id) }}>📁 {item.name}</button> : item.name}</td>
-            <td>{t(item.kind === 'folder' ? 'doclib.fileKind.directory' : 'doclib.fileKind.file')}</td>
-            <td>{item.kind === 'file' ? item.size.toLocaleString() : '—'}</td>
-            <td>{item.updatedAt ? new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', dateStyle: 'short', timeStyle: 'short' }).format(new Date(item.updatedAt)) : '—'}</td>
-            <td>{item.kind === 'file' && <><button type="button" onClick={() => { onPreview(item, area) }}>{t('doclib.menu.preview')}</button>
-              <button type="button" disabled={busy} onClick={() => { void save(item) }}>{t('doclib.menu.download')}</button>
-              <button type="button" disabled={busy} onClick={() => { void attach(item) }}>{t('doclib.menu.attachToChat')}</button></>}</td>
-          </tr>)}</tbody>
-        </table>{entries.length === 0 && <p className={css.message}>{t('doclib.empty')}</p>}</div>}
+        : <DriveTable entries={shown} sort={sort} t={t} onSort={changeSort}
+          onOpen={(item) => { if (item.kind === 'folder') open(item.id); else onPreview(item, area) }}
+          onMenu={(event, item) => { setMenu({ x: event.clientX, y: event.clientY, items: item.kind === 'folder'
+            ? [{ id: 'open', label: t('doclib.files.openFolder'), run: () => { open(item.id) } }]
+            : [
+              { id: 'preview', label: t('doclib.menu.preview'), run: () => { onPreview(item, area) } },
+              { id: 'download', label: t('doclib.menu.download'), run: () => { void save(item) }, disabled: busy },
+              { id: 'attach', label: t('doclib.menu.attachToChat'), run: () => { void attach(item) }, disabled: busy },
+            ] }) }} />}
+    {menu && <FileContextMenu menu={menu} onClose={() => { setMenu(undefined) }} />}
     <nav className={css.pagination} aria-label={t('doclib.pagination')}>
       <span>{t('doclib.drive.total', { total: total ?? '—' })}</span>
       <button type="button" disabled={page <= 1 || loading} onClick={() => { changePage(page - 1) }}>{t('doclib.previousPage')}</button>

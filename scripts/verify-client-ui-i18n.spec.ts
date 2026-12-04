@@ -79,3 +79,18 @@ describe('Client UI i18n source check', () => {
     ])
   })
 })
+
+// 元枢豁免不应扩展到 Harness 原生页面或其他插件。
+it('元枢工作台及插件允许中文文案，其他客户端仍检查', () => {
+  const source = '<button aria-label="保存">确认提交</button>'
+  for (const file of [
+    'packages/experimental/yuanshu-workbench/src/client/Form.tsx',
+    'packages/experimental/yuanshu-doclib/src/client/Form.tsx',
+    'packages\\experimental\\yuanshu-new-plugin\\src\\client\\Form.tsx',
+  ]) expect(findUiI18nViolations(file, source)).toEqual([])
+  for (const file of [
+    'packages/client/ui-example/src/Form.tsx',
+    'packages/experimental/other-plugin/src/client/Form.tsx',
+    'apps/desktop/src/main.tsx',
+  ]) expect(findUiI18nViolations(file, source).map(row => row.text)).toEqual(['保存', '确认提交'])
+})

@@ -1,11 +1,5 @@
-/** 供应商档案的请求错误分类，不依赖 React 或网络。 */
+/** 供应商档案评分与分类统计，不依赖 React 或网络。 */
 import type { SupplierRecord } from './supplier-model.ts'
-
-/** 将请求错误映射为页面状态。 */
-export function errorState(error: unknown): 'login' | 'denied' | 'failure' {
-  const kind = error instanceof Error && 'kind' in error ? error.kind : undefined
-  return kind === 'login' || kind === 'denied' ? kind : 'failure'
-}
 
 /** 单个统计分组：取值为空时 key 为空字符串，界面按「未填写」或「未分类」展示。 */
 export interface SupplierStatBucket {
@@ -136,7 +130,7 @@ function buckets(records: readonly SupplierRecord[], pick: (record: SupplierReco
 
 /** 后台准入状态值归一为固定分组。 */
 function admissionKey(value: string): SupplierAdmissionKey {
-  switch (value.trim()) {
+  switch (value.trim().toLowerCase()) {
     case 'approved': return 'approved'
     case 'pending': return 'pending'
     case 'rejected': return 'rejected'

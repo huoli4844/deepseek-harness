@@ -28,4 +28,8 @@ it('弹窗主题与字号切换时，已输入的内容仍保留', () => {
   expect(dialog.classList.contains(appearance.light ?? '')).toBe(false)
   expect(dialog.classList.contains(appearance.large ?? '')).toBe(true)
   expect(screen.getByRole('textbox', { name: '内容' })).toHaveProperty('value', '已填内容')
+
+  rerender(form(`${appearance.theme} ${appearance.pine} ${appearance.normal}`))
+  expect(screen.getByRole('dialog').classList.contains(appearance.pine ?? '')).toBe(true)
+  expect(screen.getByRole('textbox', { name: '内容' })).toHaveProperty('value', '已填内容')
 })

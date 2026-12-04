@@ -60,7 +60,8 @@ function project(value: unknown): RegistrationProject {
   const code = string(value, 'code')
   const name = string(value, 'name')
   if (!code || !name) throw new Error('Invalid response project')
-  return { id: id(value, 'id'), code, name }
+  return { id: id(value, 'id'), code, name,
+    managerName: string(value, 'manager_name'), startDate: string(value, 'start_date'), endDate: string(value, 'end_date') }
 }
 
 function labor(value: unknown): LaborRecord {

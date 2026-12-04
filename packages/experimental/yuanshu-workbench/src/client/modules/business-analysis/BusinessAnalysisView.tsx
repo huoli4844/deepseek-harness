@@ -17,7 +17,7 @@ export function BusinessAnalysisView({ t, history, values, snapshot, operating, 
   readonly unavailable: boolean
   readonly onRefresh: () => void
   readonly onProjects: () => void
-  readonly openDomain: (view: 'organization' | 'customer-resources' | 'supplier-management') => void
+  readonly openDomain: (view: 'organization' | 'customer-resources' | 'procurement-center') => void
 }) {
   const months = operating?.salesMonths
   const latest = months?.at(-1), previous = months?.at(-2)
@@ -27,7 +27,7 @@ export function BusinessAnalysisView({ t, history, values, snapshot, operating, 
   const used = budget !== undefined && budget > 0 && cost !== undefined ? cost / budget * 100 : undefined
   const metric = (key: PortfolioMetric) => <div className={css.line} key={key}><span>{t(`businessAnalysis.portfolio.${key}`)}</span><b>{values[key]}</b></div>
   return <div className={css.page}>
-    <header className={css.toolbar}><span>{t('businessAnalysis.boardScope')}</span>
+    <header className={css.toolbar}>
       <button type="button" disabled={loading} onClick={onRefresh}>{t('businessAnalysis.refresh')}</button></header>
     <main className={css.body} aria-busy={loading}>
       {(loading || unavailable) && <p role="status">{t(loading ? 'businessAnalysis.loading' : 'businessAnalysis.unavailable')}</p>}
@@ -59,7 +59,7 @@ export function BusinessAnalysisView({ t, history, values, snapshot, operating, 
         <footer>{t('businessAnalysis.latest')} <b>{latest ? money(latest.amount) : '—'}</b></footer>
         </section>
         <section><header><h2>{t('businessAnalysis.resources')}</h2>
-          <button type="button" onClick={() => { openDomain('supplier-management') }}>{t('businessAnalysis.open.resources')}</button></header>
+          <button type="button" onClick={() => { openDomain('procurement-center') }}>{t('businessAnalysis.open.resources')}</button></header>
         {(['supplierRecords', 'pendingSuppliers', 'materialRecords', 'inventoryRecords', 'workCenters'] as const).map(key =>
           <div className={css.line} key={key}><span>{t(`businessAnalysis.resource.${key}`)}</span><b>{operating?.[key] ?? '—'}</b></div>)}
         </section>

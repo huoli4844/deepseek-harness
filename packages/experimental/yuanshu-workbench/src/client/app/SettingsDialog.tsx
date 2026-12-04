@@ -18,7 +18,7 @@ import type { useAssistantPreferences } from './assistant-preferences.ts'
 import appearance from './workbench-appearance.module.css'
 import css from './SettingsDialog.module.css'
 
-export type WorkbenchTheme = 'dark' | 'light' | 'system'
+export type WorkbenchTheme = 'dark' | 'light' | 'system' | 'pine' | 'sand' | 'plum'
 /** 解析后的实际配色，用于弹窗与页面渲染。 */
 export type WorkbenchResolvedTheme = 'dark' | 'light'
 export type WorkbenchTextSize = 'small' | 'normal' | 'large'
@@ -84,12 +84,15 @@ interface SettingsDialogProps {
   readonly sessionId?: string | undefined
 }
 
-const THEMES: readonly WorkbenchTheme[] = ['system', 'dark', 'light']
-const THEME_LABELS: Record<WorkbenchTheme, 'settings.theme.system' | 'settings.theme.dark' | 'settings.theme.light'> = {
+const THEMES: readonly WorkbenchTheme[] = ['system', 'light', 'dark', 'pine', 'sand', 'plum']
+const THEME_LABELS = {
   system: 'settings.theme.system',
   dark: 'settings.theme.dark',
   light: 'settings.theme.light',
-}
+  pine: 'settings.theme.pine',
+  sand: 'settings.theme.sand',
+  plum: 'settings.theme.plum',
+} as const satisfies Record<WorkbenchTheme, string>
 const SIZES: readonly WorkbenchTextSize[] = ['small', 'normal', 'large']
 /** 新建表单权限校验模式；取值与宿主 create-permission-mode 保持一致。 */
 type CreatePermissionMode = 'enforce' | 'bypass'
@@ -351,43 +354,70 @@ export function SettingsDialog({
   return (
     <Modal
       open={open}
-      className={`${appearance[textSize]} ${css.dialog ?? ''} ${(resolvedTheme === 'light' ? css.light : css.dark) ?? ''}`}
+      className={`${appearance.theme} ${appearance[theme] ?? ''} ${appearance[textSize]} ${css.dialog ?? ''} ${(resolvedTheme === 'light' ? css.light : css.dark) ?? ''}`}
       title={t('settings.title')}
       closeLabel={t('settings.close')}
       footer={<Button className={css.footerButton} onClick={onClose}>{t('settings.close')}</Button>}
       onClose={onClose}
     >
       <div className={css.layout}>
-        <div className={css.tabs} role="tablist" aria-label={t('settings.title')}>
+        <div className={css.tabs} role="tablist" aria-label={t('settings.title')} aria-orientation="vertical">
           {TAB_ORDER.map(value => (
             <button
               key={value}
               type="button"
               role="tab"
+              id={`workbench-settings-tab-${value}`}
+              aria-controls="workbench-settings-panel"
               aria-selected={tab === value}
+              tabIndex={tab === value ? 0 : -1}
               className={tab === value ? css.tabActive : css.tab}
               onClick={() => { setTab(value) }}
+              onKeyDown={(event) => {
+                const index = TAB_ORDER.indexOf(value)
+                const next = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? (index + 1) % TAB_ORDER.length
+                  : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? (index + TAB_ORDER.length - 1) % TAB_ORDER.length
+                    : event.key === 'Home' ? 0 : event.key === 'End' ? TAB_ORDER.length - 1 : -1
+                if (next < 0) return
+                event.preventDefault()
+                const nextTab = TAB_ORDER[next]
+                if (nextTab === undefined) return
+                setTab(nextTab)
+                document.getElementById(`workbench-settings-tab-${nextTab}`)?.focus()
+              }}
             >{t(`settings.tab.${value}`)}</button>
           ))}
         </div>
-        <div className={css.panel} role="tabpanel">
+        <div className={css.panel} role="tabpanel" id="workbench-settings-panel"
+          aria-labelledby={`workbench-settings-tab-${tab}`}>
           {tab === 'appearance' ? (
             <>
-              <section className={css.section}>
+              <section className={`${css.section} ${css.preferenceRow} ${css.themePreference}`}>
                 <h3 className={css.sectionTitle}>{t('settings.theme')}</h3>
-                <div className={css.options} role="group" aria-label={t('settings.theme')}>
+                <div className={`${css.options} ${css.themeOptions}`} role="group" aria-label={t('settings.theme')}>
                   {THEMES.map(value => (
                     <button
                       key={value}
                       type="button"
-                      className={theme === value ? css.optionActive : css.option}
+                      className={`${theme === value ? css.optionActive : css.option} ${css.themeOption}`}
                       aria-pressed={theme === value}
                       onClick={() => { onTheme(value) }}
-                    >{t(THEME_LABELS[value])}</button>
+                    >
+                      <span className={[
+                        appearance.theme,
+                        appearance[value] ?? (resolvedTheme === 'light' ? appearance.light : ''),
+                        css.themePreview,
+                      ].filter(Boolean).join(' ')} aria-hidden="true">
+                        <span className={css.themePreviewRail} />
+                        <span className={css.themePreviewBody} />
+                        <span className={css.themePreviewAccent} />
+                      </span>
+                      {t(THEME_LABELS[value])}
+                    </button>
                   ))}
                 </div>
               </section>
-              <section className={css.section}>
+              <section className={`${css.section} ${css.preferenceRow}`}>
                 <h3 className={css.sectionTitle}>{t('settings.textSize')}</h3>
                 <div className={css.options} role="group" aria-label={t('settings.textSize')}>
                   {SIZES.map(value => (
@@ -405,7 +435,7 @@ export function SettingsDialog({
             </>
           ) : null}
           {tab === 'business' ? (
-            <section className={css.section}>
+            <section className={`${css.section} ${css.businessSection}`}>
               <h3 className={css.sectionTitle}>{t('settings.createPermission')}</h3>
               <p className={css.hint}>{t('settings.createPermissionHint')}</p>
               {source?.loadCreatePermissionMode === undefined || permissionFailed ? (

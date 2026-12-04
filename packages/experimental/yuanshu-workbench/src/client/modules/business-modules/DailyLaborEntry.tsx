@@ -2,6 +2,7 @@
  * 按北京时间自然周编辑工时，负责编排周数据加载、保存和提交。
  * 组件只调用项目登记数据层，不直接访问凭据或实现接口协议。
  */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { Button, IconCheckCircleOutlineRegular, IconInfoOutlineRegular, IconWarningTriangleOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
@@ -155,14 +156,15 @@ export function DailyLaborEntry({ t, userId }: { readonly t: WorkbenchT; readonl
         <p><span>{t('labor.standardHours')}</span><strong>{standardHours} {t('labor.hourUnit')}</strong></p>
         <div className={css.weekProgress} aria-hidden="true"><div style={{ width: `${progress}%` }} /></div>
         <p><span>{t('labor.weekRisks')}</span><strong>{blocked}</strong></p>
-        <div className={css.weekChart} aria-label={t('labor.weekChart')}>{days.map((day, index) => {
+        <ChartHover><div className={css.weekChart} aria-label={t('labor.weekChart')}>{days.map((day, index) => {
           const hours = Number(day.hours) || 0
-          return <div className={css.weekChartBar} key={day.key} data-empty={hours === 0}>
+          return <div className={css.weekChartBar} key={day.key}
+            data-chart-tip={`${t(`labor.day.${dayKeys[index] ?? 'mon'}`)} · ${day.key} · ${hours} ${t('labor.hourUnit')}`} data-empty={hours === 0}>
             <em>{hours === 0 ? '—' : hours}</em>
             <div style={{ height: `${total > 0 ? Math.min(100, hours / total * 100) : 0}%` }} />
             <span>{t(`labor.day.${dayKeys[index] ?? 'mon'}`)}</span>
           </div>
-        })}</div>
+        })}</div></ChartHover>
       </aside>
       <aside className={css.syncNotice}>
         <h2>{t('labor.syncTitle')}</h2>

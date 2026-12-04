@@ -9,12 +9,32 @@
 
 .modal.workbench {
   font-size: calc(var(--dsw-font-xs-13-font-size, 13px) * var(--work-font-scale, 1));
+  gap: var(--dsw-space-3, 12px);
+  padding-bottom: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-line-secondary);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  box-shadow: none;
 }
 
 .modal h2 {
   font-size: inherit;
   line-height: inherit;
   font-weight: 600;
+}
+
+.modal.workbench > div:first-child > div:first-child {
+  padding-block: var(--dsw-space-3, 12px);
+  border-bottom: 1px solid var(--dsw-alias-line-secondary);
+}
+
+.modal.workbench > div:first-child > div:last-child {
+  margin-top: var(--dsw-space-2, 8px);
+}
+
+.modal.workbench :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--dsw-alias-border-focus);
+  outline-offset: 1px;
 }
 
 .modal :is(input, textarea, select, button) {

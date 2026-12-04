@@ -1,5 +1,6 @@
 /** 组织架构图表组件：角色分布柱状图、年度入职/累计/离职折线图与在司时间分布柱状图。
  * 全部图表带纵坐标刻度，且支持鼠标悬停显示数据。不发起请求、不承载业务规则。 */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { OrganizationMonthlyPoint, OrganizationTenureBucket } from './organization-model.ts'
@@ -69,16 +70,16 @@ const barTrackHeight = 180
 /** 柱状图纵向占比：顶部留 10% 余量，避免最大刻度标签顶出绘图区压住标题。 */
 const barScalePct = 90
 
-/** 通用柱状图：纵轴刻度对齐柱轨，悬停柱体时在柱顶显示名称与人数。 */
+/** 通用柱状图：纵轴刻度对齐柱轨，悬停整列时跟随鼠标显示名称与人数。 */
 function BarChart({ items, label }: { readonly items: readonly BarItem[]; readonly label: string }) {
   const max = niceCeil(Math.max(1, ...items.map(item => item.count)))
   const ticks = yTicks(max)
-  return <div className={chartsCss.barWithAxis}>
+  return <ChartHover><div className={chartsCss.barWithAxis}>
     <YAxis labels={ticks} pcts={ticks.map(tick => tick / max * barScalePct)} alignFromBottom
       height={barTrackHeight} />
     <div className={chartsCss.barRow} role="img" aria-label={label}>
-      {items.map(item => <div key={item.key} className={chartsCss.barSlot}>
-        <span className={chartsCss.barTip} role="status">{item.tip}</span>
+      {items.map(item => <div key={item.key} className={chartsCss.barSlot} data-chart-tip={item.tip}>
+
         <span className={chartsCss.barTrack}>
           <span className={chartsCss.bar}
             style={{ height: `${String(item.count / max * barScalePct)}%` }} />
@@ -86,10 +87,10 @@ function BarChart({ items, label }: { readonly items: readonly BarItem[]; readon
         <span className={chartsCss.barName}>{item.name}</span>
       </div>)}
     </div>
-  </div>
+  </div></ChartHover>
 }
 
-/** 通用月度折线图：纵轴刻度与横向网格线对齐，悬停任意月份列时在数据点上显示月份与数值。 */
+/** 通用月度折线图：纵轴刻度与横向网格线对齐，悬停任意月份列时跟随鼠标显示月份与数值。 */
 function MetricChart({ points, metric, label, t }: {
   readonly points: readonly OrganizationMonthlyPoint[]
   readonly metric: 'joined' | 'departed' | 'total'
@@ -105,8 +106,7 @@ function MetricChart({ points, metric, label, t }: {
     y: chartBaseline - (point[metric] / max) * chartScale,
     text: `${point.month} · ${String(point[metric])}${t('organization.stat.people')}`,
   }))
-  const hover = hoverIndex !== undefined ? coordinates[hoverIndex] : undefined
-  return <div className={chartsCss.chartWithAxis}>
+  return <ChartHover><div className={chartsCss.chartWithAxis}>
     {/* 折线图刻度位置需计入顶部留白：最大值停在 baseline-scale 而非画布顶部。 */}
     <YAxis labels={ticks} alignFromBottom={false}
       pcts={ticks.map(tick => (chartBaseline - tick / max * chartScale) / chartHeight * 100)} />
@@ -128,18 +128,15 @@ function MetricChart({ points, metric, label, t }: {
         className={chartsCss.chartHit} style={{ left: `${String(index * step / chartWidth * 100)}%`,
           width: `${String(step / chartWidth * 100)}%` }}
         onMouseEnter={() => { setHoverIndex(index) }}
-        aria-label={point.text} />)}
-      {hover !== undefined && <div className={chartsCss.chartTip} role="status"
-        style={{ left: `${String(hover.x / chartWidth * 100)}%`, top: `${String(hover.y / chartHeight * 100)}%` }}>
-        {hover.text}
-      </div>}
+        aria-label={point.text} data-chart-tip={point.text} />)}
+
     </div>
     {/* 月份轴与绘图区同列对齐（网格第二行），样式与纵轴刻度一致。 */}
     <span aria-hidden="true" />
     <ol className={chartsCss.chartMonths} aria-hidden="true">
       {points.map((point, index) => <li key={point.month}>{String(index + 1)}</li>)}
     </ol>
-  </div>
+  </div></ChartHover>
 }
 
 /** 柱状图脚注：说明统计口径，保证数据来源可追溯。 */

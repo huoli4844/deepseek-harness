@@ -1,6 +1,7 @@
 /** 顶部 Web 入口容器：签发票据后交给浏览器，管理等待和失败提示，不访问后台凭据。 */
 import { useEffect, useRef, useState } from 'react'
-import { Button, IconGlobeOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, IconGlobeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { ConsoleTicketError, loadConsoleUrl } from './source.ts'
 

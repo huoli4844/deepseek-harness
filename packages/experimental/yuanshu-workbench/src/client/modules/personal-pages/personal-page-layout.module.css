@@ -1,0 +1,27 @@
+/** 个人页共享布局：遵循容器宽度与工作台设计 token，预览和正式页使用相同字号及间距。 */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: var(--dsw-space-3, 12px);
+  align-items: start;
+  min-width: 0;
+  font-family: var(--dsw-font-family, inherit);
+  font-size: calc(var(--dsw-font-xs-13-font-size, 13px) * var(--work-font-scale, 1));
+}
+.card {
+  min-width: 0;
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--work-line, var(--dsw-alias-border-l4));
+  border-radius: var(--dsw-radius-md);
+  background: var(--work-bg, var(--dsw-alias-bg-primary));
+  color: var(--work-text, var(--dsw-alias-label-primary));
+}
+.card[data-wide='true'], .card:only-child { grid-column: 1 / -1; }
+.title {
+  margin: 0 0 var(--dsw-space-3, 12px);
+  font-size: calc(var(--dsw-font-xs-13-font-size, 13px) * var(--work-font-scale, 1));
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.body { min-width: 0; }

@@ -1,0 +1,43 @@
+/** 物资中心只读数据层：复用宿主权限与完整分页校验，不直连云端数据库或依赖 React。 */
+import { completeBusinessRows } from '../../shared/business-collection.ts'
+import { businessObject, BusinessReadError, queryBusinessResource, scopedBusinessRead } from '../../shared/business-read.ts'
+import { MATERIAL_RESOURCES, type MaterialRead, type MaterialSnapshot } from './model.ts'
+
+/** 非分页分类接口一次读取；总数与实际条数不一致时拒绝截断结果。 */
+async function categories(signal: AbortSignal, read: typeof queryBusinessResource) {
+  const data = await read('material-categories', {}, signal)
+  if (!businessObject(data) || !Array.isArray(data.items)
+    || typeof data.total !== 'number' || !Number.isSafeInteger(data.total) || data.items.length !== data.total) {
+    throw new Error('Incomplete material categories')
+  }
+  const ids = new Set<string>()
+  return data.items.map((row: unknown) => {
+    if (!businessObject(row) || !['string', 'number'].includes(typeof row.id) || !String(row.id) || ids.has(String(row.id))) {
+      throw new Error('Invalid material category')
+    }
+    ids.add(String(row.id)); return row
+  })
+}
+/** 一次读取绑定同一员工与租户，独立失败不污染其他面板；可注入 fake 验证读取。 */
+export function createMaterialCenterSource(read = queryBusinessResource) {
+  return async (signal: AbortSignal): Promise<MaterialSnapshot> => {
+    const scoped = scopedBusinessRead(read)
+    const results = await Promise.all(MATERIAL_RESOURCES.map(async (resource): Promise<MaterialRead> => {
+      try {
+        signal.throwIfAborted()
+        const rows = resource === 'material-categories' ? await categories(signal, scoped)
+          : await completeBusinessRows(resource, signal, scoped)
+        signal.throwIfAborted()
+        return { state: 'ready', rows }
+      } catch (error) {
+        signal.throwIfAborted()
+        console.error('[yuanshu] material center read failed', resource, error)
+        return { state: error instanceof BusinessReadError && [401, 403].includes(error.status) ? 'denied' : 'failure' }
+      }
+    }))
+    signal.throwIfAborted()
+    const failure = { state: 'failure' } as const
+    return { materials: results[0] ?? failure, 'material-categories': results[1] ?? failure, inventory: results[2] ?? failure,
+      arrivals: results[3] ?? failure, 'stock-checks': results[4] ?? failure }
+  }
+}

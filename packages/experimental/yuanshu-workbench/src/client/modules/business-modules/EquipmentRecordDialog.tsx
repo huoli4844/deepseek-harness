@@ -2,7 +2,8 @@
  * 展示设备新建、编辑与删除确认弹窗。
  * 组件只展示受控字段并调用回调，不访问网络或管理异步状态。
  */
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { lifecycleStatuses, runtimeStatuses, type EquipmentDraft, type EquipmentRecord } from './equipment-model.ts'
 import type { EquipmentWriteError } from './use-equipment-ledger.ts'

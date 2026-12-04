@@ -134,24 +134,19 @@ it('shows every business module in the project position view', async () => {
   // 业务模块按岗位平铺在「业务应用」分组，不再挂在岗位运营二级菜单下。
   expect(within(navigation).queryByRole('button', { name: '岗位运营' })).toBeNull()
 
-  for (const label of ['客户资源', '物料管理', '供应商管理', '设备台账', '合同管理', '预算与成本', '工时填报', '工作记录']) {
+  for (const label of ['客户资源', '设备台账', '合同管理', '工时填报', '工作记录']) {
     expect(within(navigation).getByText(label)).toBeDefined()
     fireEvent.click(within(navigation).getByRole('button', { name: label }))
-    const search = new Map([['客户资源', '搜索客户'], ['物料管理', '物料筛选'], ['合同管理', '合同筛选']]).get(label)
+    const search = new Map([['客户资源', '搜索客户'], ['合同管理', '合同筛选']]).get(label)
     if (search !== undefined) {
       expect(within(dialog).getByRole('form', { name: search })).toBeDefined()
       expect(within(dialog).queryByRole('heading', { name: label })).toBeNull()
-    } else if (label === '供应商管理') {
-      expect(within(dialog).queryByRole('form', { name: '搜索供应商' })).toBeNull()
     } else if (label === '工时填报') {
       expect(within(dialog).getByRole('button', { name: '上一周' })).toBeDefined()
       expect(within(dialog).getAllByRole('combobox', { name: '项目' })).toHaveLength(7)
       expect(within(dialog).getAllByRole('combobox', { name: '完成状态' })).toHaveLength(7)
       expect(within(dialog).getAllByRole('button', { name: '添加项目' })).toHaveLength(7)
       expect(within(dialog).getByText('本周工时汇总')).toBeDefined()
-      expect(within(dialog).queryByRole('heading', { name: label })).toBeNull()
-    } else if (label === '预算与成本') {
-      expect(within(dialog).getByRole('heading', { name: '统计面板' })).toBeDefined()
       expect(within(dialog).queryByRole('heading', { name: label })).toBeNull()
     } else if (label === '工作记录') {
       expect(within(dialog).getByRole('button', { name: zh['weekly.previousMonth'] })).toBeDefined()
@@ -170,6 +165,18 @@ it('keeps saved work when an older browser record lacks new fields', () => {
   localStorage.setItem('yuanshu-workbench.v2', JSON.stringify({ ...saved, role: 'project', day: 22 }))
   const state = handle.create().store.getSnapshot()
   expect(state).toMatchObject({ role: 'project', day: 22, sceneCheckpoints: {} })
+})
+
+it('旧的预算与成本页面记录恢复到财务中心', () => {
+  const handle = createWorkbenchStore()
+  localStorage.setItem('yuanshu-workbench.v2', JSON.stringify({ ...handle.spec.init(), view: 'budget-cost' }))
+  expect(handle.create().store.getSnapshot().view).toBe('finance-center')
+})
+
+it('旧的供应商管理页面记录恢复到采购中心', () => {
+  const handle = createWorkbenchStore()
+  localStorage.setItem('yuanshu-workbench.v2', JSON.stringify({ ...handle.spec.init(), view: 'supplier-management' }))
+  expect(handle.create().store.getSnapshot().view).toBe('procurement-center')
 })
 
 it('shows a permanent native assistant rail entry without rendering a fake chat', async () => {

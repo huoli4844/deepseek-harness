@@ -1,7 +1,6 @@
-/** 供应商管理数据层，负责同源请求、响应解析和后台写操作。 */
+/** 供应商档案解析：供采购中心在读取完整目录后校验统计字段。 */
 
-import type { SupplierCatalog, SupplierDraft, SupplierErrorKind, SupplierPage, SupplierRecord } from './supplier-model.ts'
-import { recordListParams, type RecordListFilters, type RecordListSort } from './record-list-query.ts'
+import type { SupplierPage, SupplierRecord } from './supplier-model.ts'
 
 function record(value: unknown): Record<string, unknown> | undefined {
   return typeof value === 'object' && value !== null && !Array.isArray(value) ? value as Record<string, unknown> : undefined
@@ -74,90 +73,5 @@ export function parseSupplierPage(value: unknown, requestedPage: number, request
     archiveTotal: metadataNumber(containers, ['archive_total']),
     page: metadataNumber(containers, ['page', 'current_page', 'currentPage']) ?? requestedPage,
     pageSize: metadataNumber(containers, ['page_size', 'pageSize', 'per_page', 'perPage']) ?? requestedPageSize,
-  }
-}
-function requestError(kind: SupplierErrorKind, status?: number): Error {
-  return Object.assign(new Error(`YuanShu supplier request failed: ${status ?? kind}`), { kind })
-}
-
-async function request(path: string, init: RequestInit, endpoint = 'suppliers'): Promise<unknown> {
-  const token = localStorage.getItem('workbench-client-token')
-  if (!token) throw requestError('login')
-  const headers = new Headers({
-    authorization: `Bearer ${token}`,
-    'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
-  })
-  if (init.body !== undefined) headers.set('content-type', 'application/json')
-  const response = await fetch(`/yuanshu-workbench/${endpoint}${path}`, { ...init, headers })
-  if (response.status === 401) throw requestError('login', response.status)
-  if (response.status === 403) throw requestError('denied', response.status)
-  if (!response.ok) throw requestError('failure', response.status)
-  return response.status === 204 ? undefined : response.json()
-}
-
-/** 按筛选条件和排序拉取指定页供应商档案。 */
-export async function fetchSupplierPage(
-  page: number,
-  pageSize: number,
-  filters: RecordListFilters,
-  sort: RecordListSort | undefined,
-  signal: AbortSignal,
-): Promise<SupplierPage> {
-  const params = recordListParams(page, pageSize, filters, sort)
-  return parseSupplierPage(await request(`?${params}`, { signal }), page, pageSize)
-}
-
-/** 统计用的每页条数，与后台 page_size 上限一致；请求更大时响应会被截到 100 条。 */
-const STATS_PAGE_SIZE = 100
-/** 统计最多拉取的页数，避免超大租户长时间占用请求。 */
-const STATS_MAX_PAGES = 20
-
-/** 用空筛选逐页读取全量供应商档案，供页面统计聚合；超过页数上限时标记截断。 */
-export async function fetchSupplierCatalog(signal: AbortSignal): Promise<SupplierCatalog> {
-  const items: SupplierRecord[] = []
-  let total: number | undefined
-  let truncated = false
-  for (let page = 1; page <= STATS_MAX_PAGES; page += 1) {
-    const data = await fetchSupplierPage(page, STATS_PAGE_SIZE, {}, undefined, signal)
-    items.push(...data.items)
-    total ??= data.total
-    const size = data.pageSize > 0 ? data.pageSize : STATS_PAGE_SIZE
-    if (data.items.length < size) break
-    if (total !== undefined && page >= Math.ceil(total / size)) break
-    if (page === STATS_MAX_PAGES) truncated = true
-  }
-  return { items, total, truncated }
-}
-
-/** 读取当前租户供应商分类选项。 */
-export async function fetchSupplierCategories(signal: AbortSignal): Promise<readonly string[]> {
-  const value = await request('', { signal }, 'supplier-categories')
-  return rows(value).map(item => text(record(item)?.category)).filter(Boolean)
-}
-/** 创建供应商档案。 */
-export async function createSupplier(draft: SupplierDraft, signal: AbortSignal): Promise<void> {
-  await request('', { method: 'POST', body: JSON.stringify(toPayload(draft)), signal })
-}
-/** 更新供应商档案。 */
-export async function updateSupplier(id: number, draft: SupplierDraft, signal: AbortSignal): Promise<void> {
-  await request(`/${id}`, { method: 'PUT', body: JSON.stringify(toPayload(draft)), signal })
-}
-/** 删除供应商档案。 */
-export async function deleteSupplier(id: number, signal: AbortSignal): Promise<void> {
-  await request(`/${id}`, { method: 'DELETE', signal })
-}
-function toPayload(draft: SupplierDraft): Record<string, unknown> {
-  return {
-    code: draft.code.trim(),
-    name: draft.name.trim(),
-    short_name: draft.shortName,
-    supplier_type: draft.supplierType,
-    category: draft.category,
-    contact_person: draft.contactPerson,
-    contact_phone: draft.contactPhone,
-    contact_email: draft.contactEmail,
-    address: draft.address,
-    admission_status: draft.admissionStatus,
-    status: draft.status,
   }
 }

@@ -31,10 +31,10 @@ describe('岗位菜单配置', () => {
     expect(idsInGroup('equipment', 'business')).not.toContain('operator-overview')
   })
 
-  it('采购岗位置顶供应商、物料、合同与预算，并隐藏无关模块', () => {
+  it('采购岗位置顶采购中心与合同，并隐藏无关模块', () => {
     const business = idsInGroup('procurement', 'business')
-    expect(business.slice(0, 4)).toEqual([
-      'supplier-management', 'material-management', 'contract-management', 'budget-cost',
+    expect(business.slice(0, 2)).toEqual([
+      'procurement-center', 'contract-management',
     ])
     expect(business).not.toContain('customer-resources')
     expect(business).not.toContain('project-operations')
@@ -44,8 +44,8 @@ describe('岗位菜单配置', () => {
   it('项目岗位保留全部业务模块，周报已移入我的工作', () => {
     const business = idsInGroup('project', 'business')
     expect(business).toEqual(expect.arrayContaining([
-      'customer-resources', 'material-management', 'supplier-management', 'equipment-ledger',
-      'contract-management', 'budget-cost', 'work-hours',
+      'customer-resources', 'equipment-ledger',
+      'contract-management', 'work-hours',
     ]))
     expect(business).not.toContain('weekly-daily-reports')
     expect(idsInGroup('project', 'work')).toContain('weekly-daily-reports')
@@ -59,7 +59,6 @@ describe('岗位菜单配置', () => {
       expect(idsInGroup(role, 'work')).toContain('weekly-daily-reports')
       expect(business).not.toContain('customer-resources')
       expect(business).not.toContain('contract-management')
-      expect(business).not.toContain('budget-cost')
     }
   })
 

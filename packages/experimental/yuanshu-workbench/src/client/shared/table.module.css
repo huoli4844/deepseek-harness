@@ -6,9 +6,9 @@
   overflow-x: auto;
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-1);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
 }
 .table {
   width: 100%;
@@ -18,21 +18,21 @@
 }
 .table th,
 .table td {
-  padding: 10px 12px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
 }
 .table th {
   color: var(--dsw-alias-label-secondary);
-  background: var(--dsw-alias-bg-layer-2);
-  font-weight: 700;
-  text-align: center;
+  background: var(--dsw-alias-bg-layer-1);
+  font-weight: 600;
+  text-align: start;
   white-space: nowrap;
 }
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
 @media (hover: hover) {
-  .table tbody tr:hover {background: var(--dsw-alias-bg-layer-2);}
+  .table tbody tr:hover {background: var(--dsw-alias-interactive-bg-hover);}
 }
 .wideTable {
   width: max-content;
@@ -47,15 +47,15 @@
   min-width: 88px;
   text-align: center;
   white-space: nowrap;
-  background: var(--dsw-alias-bg-layer-1);
-  box-shadow: -5px 0 8px -7px var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-primary);
+  border-left: 1px solid var(--dsw-alias-border-l4);
 }
 .table thead .actionCell {
   z-index: 2;
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-bg-layer-1);
 }
 @media (hover: hover) {
-  .table tbody tr:hover .actionCell {background: var(--dsw-alias-bg-layer-2);}
+  .table tbody tr:hover .actionCell {background: var(--dsw-alias-interactive-bg-hover);}
 }
 .numericCell {
   text-align: end;

@@ -1,6 +1,8 @@
-/** Role-specific charts with visible labels and keyboard-accessible data details. */
+/** 岗位图表及可通过键盘访问的数据明细；只消费场景数据，不连接后台。 */
+import { ChartHover } from '../../shared/ChartHover.tsx'
 import { useState } from 'react'
-import { Button, Modal, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, Tag } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { DashboardChart, DashboardKey } from './dashboard-data.ts'
 import type { TaskId } from '../../core/model.ts'
@@ -25,9 +27,9 @@ function unitKey(chart: DashboardChart): DashboardKey {
 }
 
 /**
- * Present chart cards and their raw data without connecting to a backend.
- * @param props - Localized chart scenarios, linked tasks, and task navigation.
- * @returns chart sections plus the selected chart's DSH detail dialog.
+ * 展示岗位图表及原始数据明细，不连接后台。
+ * @param props - 本地化图表场景、关联任务与导航回调。
+ * @returns 图表区域与选中图表的明细弹窗。
  */
 export function DashboardCharts({ t, charts, tasks, onTask }: ChartProps) {
   const [selected, setSelected] = useState<DashboardChart | null>(null)
@@ -47,6 +49,7 @@ export function DashboardCharts({ t, charts, tasks, onTask }: ChartProps) {
                 return (
                   <circle
                     key={point.label}
+                    data-chart-tip={`${t(point.label)} · ${point.value} · ${share.toFixed(1)}%`}
                     className={css.segment}
                     data-series={index}
                     cx="80"
@@ -86,7 +89,8 @@ export function DashboardCharts({ t, charts, tasks, onTask }: ChartProps) {
               <span>{t('chart.plan')} ┆</span>
             </div>
             {chart.points.map(point => (
-              <div key={point.label} className={css.comparisonRow}>
+              <div key={point.label} className={css.comparisonRow}
+                data-chart-tip={`${t(point.label)} · ${t('chart.actual')} ${point.value}% · ${t('chart.plan')} ${point.target}%`}>
                 <div>
                   <span>{t(point.label)}</span>
                   <b>
@@ -150,6 +154,8 @@ export function DashboardCharts({ t, charts, tasks, onTask }: ChartProps) {
                   <text className={css.columnValue} x={61 + index * 53} y={148 - (point.value / max) * 122}>
                     {point.value}
                   </text>
+                  <rect x={33 + index * 53} y="24" width="53" height="130" fill="transparent"
+                    data-chart-tip={`${t(point.label)}\n${t('chart.actual')} · ${point.value}\n${t('chart.plan')} · ${point.target}`} />
                   <text className={css.columnLabel} x={54 + index * 53} y="178">
                     {t(point.label)}
                   </text>
@@ -171,6 +177,8 @@ export function DashboardCharts({ t, charts, tasks, onTask }: ChartProps) {
                     key={urgency}
                     className={css.riskCell}
                     data-risk={impact + urgency}
+                    data-chart-tip={t('chart.riskCell', { impact: t(levels[impact]), urgency: t(levels[urgency]),
+                      value: chart.cells[impact * 3 + urgency] ?? 0 })}
                     aria-label={t('chart.riskCell', {
                       impact: t(levels[impact]),
                       urgency: t(levels[urgency]),
@@ -210,7 +218,7 @@ export function DashboardCharts({ t, charts, tasks, onTask }: ChartProps) {
             }}
             aria-label={t('chart.open', { title: t(chart.title) })}
           >
-            {drawing(chart)}
+            <ChartHover>{drawing(chart)}</ChartHover>
           </button>
           <span className={css.caption}>
             {t('chart.tap')} <span aria-hidden="true">↗</span>

@@ -3,19 +3,25 @@
 .screen {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 18px 20px;
+  gap: var(--dsw-space-4, 16px);
+  min-width: 0;
+  padding: var(--dsw-space-4, 16px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
 }
 
 .topbar {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--dsw-space-3, 12px);
+  padding-bottom: var(--dsw-space-3, 12px);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
 }
 
 .title {
-  margin: 6px 0 4px;
+  margin: 0 0 var(--dsw-space-1, 4px);
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   font-weight: 600;
@@ -24,7 +30,8 @@
 .subtitle {
   margin: 0;
   color: var(--dsw-alias-label-secondary);
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .meta {
@@ -43,9 +50,9 @@
 .row {
   display: flex;
   align-items: stretch;
-  gap: 4px;
+  gap: var(--dsw-space-1, 4px);
   overflow-x: auto;
-  padding-bottom: 2px;
+  padding-bottom: var(--dsw-space-2, 8px);
 }
 
 /* 节点卡片：悬停高亮边框，为鼠标停留的核心反馈。 */
@@ -54,24 +61,22 @@
   flex: 1 0 128px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--dsw-space-2, 8px);
   min-width: 128px;
-  padding: 12px 14px;
-  border: 1px solid var(--work-line);
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-1);
-  transition: border-color .15s ease, box-shadow .15s ease;
+  transition: border-color .15s ease;
 }
 
 .card:focus-visible {
   border-color: var(--work-accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--work-accent) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);
-  outline: none;
+  outline: 2px solid var(--work-accent);
+  outline-offset: 2px;
 }
 @media (hover: hover) {
-  .card:hover {border-color: var(--work-accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--work-accent) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);
-  outline: none;}
+  .card:hover { border-color: var(--work-accent); }
 }
 
 /* 条件分支卡片：橙色主题，悬停同样高亮。 */
@@ -82,11 +87,10 @@
 
 .card[data-branch='true']:focus-visible {
   border-color: var(--dsw-alias-state-warn-primary);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);
+  outline-color: var(--dsw-alias-state-warn-primary);
 }
 @media (hover: hover) {
-  .card[data-branch='true']:hover {border-color: var(--dsw-alias-state-warn-primary);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-warn-primary) 45%, transparent), 0 8px 18px rgb(0 0 0 / 14%);}
+  .card[data-branch='true']:hover { border-color: var(--dsw-alias-state-warn-primary); }
 }
 
 .cardTop {
@@ -159,8 +163,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--dsw-space-2, 8px);
+  padding-top: var(--dsw-space-3, 12px);
+  border-top: 1px solid var(--dsw-alias-border-l4);
   color: var(--dsw-alias-label-tertiary);
   font-size: 12px;
+}
+@media (max-width: 640px) {
+  .topbar, .footer { flex-wrap: wrap; }
+  .meta { align-items: flex-start; }
 }
 
 .footer span {

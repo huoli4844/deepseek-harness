@@ -49,8 +49,8 @@
   /* 宽度可被拖到 0，超出部分必须裁掉，避免内容盖到左侧内容区。 */
   min-width: 0;
   overflow: hidden;
-  border-inline-start: 0.5px solid var(--work-line);
-  background: var(--dsw-alias-bg-layer-1);
+  border-inline-start: 1px solid var(--dsw-alias-border-l4);
+  background: var(--dsw-alias-bg-primary);
   /* 原生对话字号由设置控制，默认 12px，不超过工作台菜单的 13px。 */
   --dsh-content-font-size: var(--dsh-chat-font-size, 12px);
   --dsh-content-font-size-secondary: 11px;
@@ -78,8 +78,8 @@
   align-items: center;
   gap: 8px;
   padding: 11px 14px;
-  border-bottom: 0.5px solid var(--work-line);
-  color: var(--work-accent);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
+  color: var(--dsw-alias-label-primary);
 }
 .railHeader strong {
   font-size: 13px;
@@ -113,9 +113,9 @@
   display: flex;
   gap: 10px;
   padding: 12px;
-  border: 0.5px solid var(--work-line);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-2);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
 }
 .railAvatar {
   flex: none;
@@ -379,7 +379,7 @@
   flex-direction: column;
   gap: 3px;
   padding-bottom: 8px;
-  border-bottom: 0.5px solid var(--work-line);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
 }
 /* 图标模式（菜单栏最小化或 <100px）：模块入口只留图标，居中显示。 */
 .modulesIcon .module {
@@ -393,9 +393,9 @@
   gap: 8px;
   min-height: 42px;
   padding: 6px 8px;
-  border: 0.5px solid var(--work-line);
+  border: 1px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-layer-2);
+  background: var(--dsw-alias-bg-primary);
   color: var(--dsw-alias-label-secondary);
   text-align: start;
 }
@@ -403,16 +403,8 @@
   .module:hover {border-color: color-mix(in srgb, var(--work-accent) 40%, transparent);
   background: var(--dsw-alias-fill-hover);}
 }
-/* 三个入口各用不同底色，接近原型的分区色。 */
-.moduleAi {
-  background: color-mix(in srgb, var(--work-accent) 10%, var(--dsw-alias-bg-layer-2));
-}
-.moduleProjects {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, var(--dsw-alias-bg-layer-2));
-}
-.moduleKnowledge {
-  background: color-mix(in srgb, var(--dsw-alias-bg-brand-strong) 18%, var(--dsw-alias-bg-layer-2));
-}
+/* 模块入口保持同一中性底色，选中状态由边缘标识承担。 */
+.moduleAi, .moduleProjects, .moduleKnowledge { background: var(--dsw-alias-bg-primary); }
 .moduleIcon {
   flex: none;
   display: grid;
@@ -424,10 +416,9 @@
   color: var(--work-accent);
 }
 .moduleActive {
-  /* 选中模块加清晰高亮边框：满色 accent 描边 + 外圈柔光，不改变布局尺寸。 */
-  border-color: var(--work-accent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--work-accent) 45%, transparent);
-  background: var(--dsw-alias-bg-brand-subtlest);
+  border-color: var(--dsw-alias-border-l4);
+  box-shadow: inset 3px 0 var(--work-accent);
+  background: var(--dsw-alias-fill-selected);
   color: var(--work-accent);
 }
 .moduleText {

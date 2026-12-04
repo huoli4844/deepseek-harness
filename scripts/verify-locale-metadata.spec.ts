@@ -153,3 +153,13 @@ it.each(['\u200b', '\ufeff', String.raw`\u200b`, String.raw`\ufeff`])('rejects i
   writeFileSync(file, readFileSync(file, 'utf8').replace('Localized description.', `Localized${character} description.`))
   expect(localeMetadataProblems(root).join('\n')).toContain('invisible locale character')
 })
+
+it('元枢插件仅提供中文元数据也可通过，Harness 插件缺翻译仍报错', () => {
+  const root = fixture()
+  const directory = join(root, 'packages/experimental/yuanshu-example/locale')
+  mkdirSync(directory, { recursive: true })
+  writeFileSync(join(directory, 'zh.json'), JSON.stringify({ meta: { title: '元枢示例' } }))
+  expect(localeMetadataProblems(root)).toEqual([])
+  rmSync(join(root, 'packages/demo/plugin/locale/ja.json'))
+  expect(localeMetadataProblems(root).join('\n')).toContain('ja.json')
+})
