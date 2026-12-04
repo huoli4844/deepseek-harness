@@ -45,9 +45,9 @@ it('经营趋势同列显示两年数值，缺失数据不冒充零', () => {
     [`${year}-01`]: 1234.5, [`${year - 1}-01`]: 900,
   } } }} />)
   const hits = container.querySelectorAll('[data-chart-tip]')
-  fireEvent.mouseMove(hits[0], { clientX: 20, clientY: 30 })
+  fireEvent.mouseMove(hits[0]!, { clientX: 20, clientY: 30 })
   expect(screen.getByRole('tooltip').textContent).toBe(`${year}-01 · 1,234.5\n${year - 1}-01 · 900`)
-  fireEvent.mouseMove(hits[1], { clientX: 40, clientY: 30 })
+  fireEvent.mouseMove(hits[1]!, { clientX: 40, clientY: 30 })
   expect(screen.getByRole('tooltip').textContent).toContain('— — —')
 })
 

@@ -5,9 +5,11 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { SettingsDialog } from '../src/client/app/SettingsDialog.tsx'
 import appearance from '../src/client/app/workbench-appearance.module.css'
 import { zh } from '../src/client/core/locales/locales.ts'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
 
 afterEach(cleanup)
-const t = (key: keyof typeof zh) => zh[key]
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = key => strings[key] ?? key
 
 it('三套新增主题均可选择，当前主题应用到设置弹窗', () => {
   const onTheme = vi.fn()

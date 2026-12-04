@@ -6,12 +6,14 @@ import { materialBoard } from '../src/client/modules/material-center/viewmodel.t
 import { materialDate, materialMonths } from '../src/client/modules/material-center/selectors.ts'
 import { materialDetailRows, materialPointLabel } from '../src/client/modules/material-center/presentation.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
 const now = new Date('2026-12-04T12:00:00+08:00')
 const ready = (...rows: BusinessRecord[]): MaterialRead => ({ state: 'ready', rows })
 const empty: MaterialSnapshot = { materials: ready(), 'material-categories': ready(), inventory: ready(), arrivals: ready(), 'stock-checks': ready() }
 const master = ready({ id: 1, code: 'M1', name: '零件甲', unit: '件', safety_stock: 10, category_code: 'A' },
   { id: 2, code: 'M2', name: '材料乙', unit: '米', safety_stock: 2, category_code: '' })
-const t = (key: keyof typeof zh) => zh[key]
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = key => strings[key] ?? key
 function find(data: MaterialSnapshot | undefined, id: string) {
   const board = materialBoard(data, now, 'six-months')
   const metric = [...board.kpis, ...board.charts, ...board.attention].find(item => item.id === id)

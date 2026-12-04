@@ -64,7 +64,7 @@ describe('财务中心展示', () => {
 
   it('累计预算分类使用项目预算与成本的折线图样式，并可筛选分类', () => {
     const project = { code: 'P001', name: '测试项目', managerName: '', startDate: '', endDate: '',
-      budget: { amount: 15_000n, categories: [['材料', 10_000n], ['人工', 5_000n]] as [string, bigint][],
+      budget: { amount: 15_000n, categories: new Map([['材料', 10_000n], ['人工', 5_000n]]),
         committed: null, forecast: null }, cost: { amount: 10_000n, costs: [] } }
     const board = financeBoard({ projects: { state: 'ready', rows: [project] },
       contracts: { state: 'ready', rows: [] }, invoices: { state: 'ready', rows: [] },

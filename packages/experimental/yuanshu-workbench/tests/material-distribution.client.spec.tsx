@@ -6,7 +6,9 @@ import { MaterialDistribution } from '../src/client/modules/material-center/Mate
 import { distributionRows } from '../src/client/modules/material-center/distribution-viewmodel.ts'
 import type { MaterialMetric } from '../src/client/modules/material-center/model.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
-const t = (key: keyof typeof zh) => zh[key]
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = key => strings[key] ?? key
 const points = [1025, 24, 4, 4, 3, 2].map((value, index) => ({ label: `分组${index}`, value,
   records: [{ resource: 'materials' as const, record: { id: index } }] }))
 const metric: MaterialMetric = { id: 'types', kind: 'donut', state: 'ready', points, records: [] }

@@ -6,11 +6,13 @@ vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { s
 import { QualityCenter } from '../src/client/modules/quality-center/index.ts'
 import { QualityKpis } from '../src/client/modules/quality-center/QualityOverview.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
 import type { QualitySnapshot } from '../src/client/modules/quality-center/model.ts'
 import { menuForRole } from '../src/client/core/position-menus.ts'
 import { flattenEntries } from '../src/client/core/menu-model.ts'
-const t = (key: keyof typeof zh, params?: Readonly<Record<string, unknown>>) =>
-  Object.entries(params ?? {}).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), zh[key])
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = (key, params) =>
+  Object.entries(params ?? {}).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), strings[key] ?? key)
 const snapshot: QualitySnapshot = {
   inspections: { state: 'ready', rows: Array.from({ length: 23 }, (_, i) => ({ id: i + 1, code: `INSP-${String(i + 1).padStart(2, '0')}`,
     inspected_qty: 10, defective_qty: 1, status: 'completed', conclusion: 'FAILED', created_at: '2026-11-25T10:00:00Z' })) },
@@ -69,7 +71,7 @@ it('明细展示准确总数、完整列表分页及中文结论，排序先于�
   expect(dialog.getAllByText('不合格')).toHaveLength(20)
   fireEvent.click(dialog.getByRole('button', { name: '编码' }))
   expect(dialog.getByText('INSP-01')).toBeTruthy()
-  fireEvent.click(dialog.getByRole('button', { name: '转到第 2 页', exact: true }))
+  fireEvent.click(dialog.getByRole('button', { name: '转到第 2 页' }))
   expect(dialog.getAllByText('不合格')).toHaveLength(3)
   expect(dialog.getByText('INSP-23')).toBeTruthy()
 })

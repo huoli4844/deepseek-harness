@@ -5,11 +5,13 @@ import { qualityDate, qualityDispositions, qualityMonths } from '../src/client/m
 import { qualityDetailRows } from '../src/client/modules/quality-center/presentation.ts'
 import type { QualityRead, QualitySnapshot, QualityRecord } from '../src/client/modules/quality-center/model.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
 
 const now = new Date('2026-12-04T12:00:00+08:00')
 const ready = (...rows: QualityRecord[]): QualityRead => ({ state: 'ready', rows })
 const empty: QualitySnapshot = { inspections: ready(), 'ncm-orders': ready(), 'quality-exceptions': ready(), arrivals: ready() }
-const t = (key: keyof typeof zh) => zh[key]
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = key => strings[key] ?? key
 const find = (snapshot: QualitySnapshot | undefined, id: string) => {
   const board = qualityBoard(snapshot, now, 'six-months')
   return [...board.kpis, ...board.charts, ...board.risks].find(item => item.id === id)!

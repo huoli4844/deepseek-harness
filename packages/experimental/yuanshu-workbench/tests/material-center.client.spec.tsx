@@ -5,11 +5,13 @@ import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
 import { MaterialCenter } from '../src/client/modules/material-center/index.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
 import { menuForRole } from '../src/client/core/position-menus.ts'
 import { flattenEntries } from '../src/client/core/menu-model.ts'
 import type { MaterialSnapshot } from '../src/client/modules/material-center/model.ts'
-const t = (key: keyof typeof zh, params?: Readonly<Record<string, unknown>>) =>
-  Object.entries(params ?? {}).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), zh[key])
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = (key, params) =>
+  Object.entries(params ?? {}).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), strings[key] ?? key)
 const snapshot: MaterialSnapshot = {
   materials: { state: 'ready', rows: Array.from({ length: 23 }, (_, i) => ({ id: i + 1, code: `MAT-${String(i + 1).padStart(2, '0')}`,
     name: `物料${i + 1}`, status: 1, unit: '件', material_type: 'assembly', critical_level: 'normal',
