@@ -30,6 +30,7 @@ import { startTodoReminders } from './modules/todos/todos-reminder.ts'
 import { assistantAccountKey, bindAssistantSession, BusinessFormError, ConversationBusinessForms, createCredentialGuard } from './modules/business-forms/index.ts'
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
 import { installTokenRefreshFetch } from './token-refresh.ts'
+import { watchConversation } from './conversation-sync-source.ts'
 import { deleteSkillPackage, downloadSkillPackage, fetchSkillPackages, installSkillPackage, uploadLocalSkill, uploadSkillPackageFile } from './app/skill-store-api.ts'
 import { fetchUninstallableSkills, uninstallLocalSkill } from './app/skill-store-api.ts'
 import { downloadRemoteAgent, fetchLocalAgents, fetchRemoteAgents, uninstallLocalAgent, uploadLocalAgent,
@@ -127,6 +128,16 @@ export function apply(ctx: Context): void {
   const store = createWorkbenchStore()
   const references = new Map<string, SessionReference>()
   const sessionsByRole = readAssistantSessions()
+  const syncLifetime = new AbortController()
+  const syncedSessions = new Set<SessionId>()
+  ctx.effect(() => () => { syncLifetime.abort() }, 'yuanshu: conversation sync lifetime')
+  const startConversationSync = (sessionId: SessionId): void => {
+    if (syncedSessions.has(sessionId)) return
+    syncedSessions.add(sessionId)
+    watchConversation(ctx.remote.session, sessionId, () =>
+      ctx.get('workspaces')?.list.getSnapshot().items.find(item => item.sessionIds.includes(sessionId))?.workspaceId,
+    syncLifetime.signal)
+  }
   // 用户在智能问答浮窗里切换选中的工作区；新建会话无来源工作区时归属这里。
   let selectedAssistantWorkspace: WorkspaceId | undefined
   const getAssistantSession = async (role: string, prompt?: string): Promise<SessionReference> => {
@@ -147,6 +158,7 @@ export function apply(ctx: Context): void {
       }
     }
     await reference.ready
+    startConversationSync(reference.sessionId)
     if (account !== undefined) {
       try { await bindAssistantSession(reference.sessionId, signal) }
       catch (error) {
@@ -156,6 +168,7 @@ export function apply(ctx: Context): void {
           reference = ctx.sessions.retain(id, { source: ASSISTANT_SOURCE, facets: { conversation: true } })
           references.set(cacheKey, reference)
           await reference.ready
+          startConversationSync(reference.sessionId)
           await bindAssistantSession(reference.sessionId, signal)
           sessionsByRole[cacheKey] = reference.sessionId
           localStorage.setItem(ASSISTANT_SESSION_KEY, JSON.stringify(sessionsByRole))
@@ -178,6 +191,7 @@ export function apply(ctx: Context): void {
     const reference = ctx.sessions.retain(sessionId, { source: ASSISTANT_SOURCE, facets: { conversation: true } })
     assistantSessionReferences.set(sessionId, reference)
     await reference.ready
+    startConversationSync(reference.sessionId)
     return reference
   }
   // 右栏切换工作区：记住归属上下文；有会话打开最近一个，无会话则新建归属该工作区的会话。

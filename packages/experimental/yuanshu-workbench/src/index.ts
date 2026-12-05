@@ -43,6 +43,7 @@ import { registerSkillStoreRoutes } from './skill-store/routes.ts'
 import { registerAgentStoreRoutes } from './agent-store/routes.ts'
 import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
 import { registerFeedbackRoutes } from './feedback/routes.ts'
+import { registerConversationSyncRoutes } from './conversation-sync/routes.ts'
 import z from '@deepseek-ai/schemastery'
 
 /** Stable plugin name shown by the Loader. */
@@ -394,6 +395,7 @@ export function apply(ctx: Context, config: Config): void {
     registerConsoleSsoRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
     registerUserConfigRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
     registerFeedbackRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
+    registerConversationSyncRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {
     registerAgentStoreRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''),
