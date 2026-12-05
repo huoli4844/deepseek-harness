@@ -12,3 +12,11 @@
 .positions button { padding: 5px 10px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-primary); cursor: pointer; }
 .positions button[aria-pressed='true'] { border-color: var(--dsw-alias-brand-primary); }
 .section button:focus-visible, .section input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.shortcutSection { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--dsw-alias-border-l4); }
+.shortcutSection h3 { margin: 0; font-size: 13px; }
+.shortcutRow { display: grid; grid-template-columns: minmax(90px, 1fr) minmax(112px, auto) 30px; align-items: center; gap: 8px; }
+.shortcutRow small { grid-column: 2 / 4; color: var(--dsw-alias-label-secondary); }
+.shortcutKey, .shortcutReset { min-height: 28px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-primary); cursor: pointer; }
+.shortcutKey { padding: 4px 8px; text-align: center; }
+.shortcutReset { display: grid; place-items: center; }
+.shortcutSection button:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }

@@ -11,7 +11,8 @@ import { ProcurementCenter } from '../modules/procurement-center/index.ts'
  * 菜单页面组件（每个导航项对应一个独立 Screen 文件）；自身只负责导航栏、
  * 路由分发、全局弹窗与智能体会话浮窗。
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { WorkbenchAppearanceContext } from './workbench-appearance.ts'
 import { WorkbenchModal } from '../shared/BusinessFormModal.tsx'
@@ -123,8 +124,16 @@ import {
 } from '../modules/business-modules/index.ts'
 import { useAssistantPreferences } from './assistant-preferences.ts'
 import { useDesktopPetPreferences } from './desktop-pet.ts'
+import { currentWindowMode, switchWindowMode, useWindowMode } from './desktop-window-mode.ts'
+import { clearPetVoice, pendingPetVoice, queuePetVoice, requestVoiceInput } from './pet-voice-request.ts'
+import { petWorkspace, rememberPetWorkspace } from './pet-workspace.ts'
+import { expandPetWindow } from './desktop-window-mode.ts'
+import windowCss from './desktop-window-mode.module.css'
+import petModeIcon from '../assets/desktop-pet-icons/bot.svg'
 import { DesktopPet } from './DesktopPet.tsx'
+import { DesktopPetWindow } from './DesktopPetWindow.tsx'
 import { useDesktopPetReminder } from './useDesktopPetReminder.ts'
+import { clearPetTasks, consumePetTasks, queuePetTasks } from './pet-navigation.ts'
 import { DoclibWorkbench, OutputSyncMount } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { DoclibPanelProps } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import css from './Workbench.module.css'
@@ -231,6 +240,13 @@ export function Workbench(props: WorkbenchProps) {
     useWorkspaces,
   } = props
   const state = props.useStore(s => s)
+  useEffect(() => {
+    if (currentWindowMode() !== 'workbench') return
+    const timer = window.setTimeout(() => {
+      if (consumePetTasks()) actions.navigate('tasks')
+    }, 0)
+    return () => { window.clearTimeout(timer) }
+  }, [actions])
   const workspaceSnapshot = useWorkspaces(workspaceState => workspaceState)
   useEffect(() => {
     // 待办事项已并入「我的任务」；旧持久化状态落到 assistant 时迁移过去。
@@ -306,11 +322,81 @@ export function Workbench(props: WorkbenchProps) {
   // 右栏宽屏常驻；窄屏默认收起，由顶栏开关以抽屉形式唤出。
   const assistant = useAssistantPreferences()
   const desktopPet = useDesktopPetPreferences()
-  const desktopPetReminder = useDesktopPetReminder(desktopPet.preferences.enabled)
+  const windowMode = useWindowMode()
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('yuanshu-pet-mode', windowMode.mode === 'pet')
+    document.body.classList.toggle('yuanshu-pet-mode', windowMode.mode === 'pet')
+    return () => {
+      document.documentElement.classList.remove('yuanshu-pet-mode')
+      document.body.classList.remove('yuanshu-pet-mode')
+    }
+  }, [windowMode.mode])
+  const [voiceNotice, setVoiceNotice] = useState('')
+  const [petWindowError, setPetWindowError] = useState('')
+  const [petVoiceOpen, setPetVoiceOpen] = useState(false)
+  const [petVoicePending, setPetVoicePending] = useState<'dialogue' | 'dictation' | null>(null)
+  const petVoiceStarting = useRef(false)
+  const desktopPetTodos = useDesktopPetReminder(desktopPet.preferences.enabled || windowMode.mode === 'pet')
   const { placement, openOnEdge, closeOnKnowledge } = assistant.preferences
   const [assistantRailOpen, setAssistantRailOpen] = useState(true)
   const [assistantExpanded, setAssistantExpanded] = useState(false)
   const [assistantReference, setAssistantReference] = useState<SessionReference>()
+  useEffect(() => {
+    if (assistantReference !== undefined) rememberPetWorkspace(workspaceSnapshot, assistantReference.sessionId)
+  }, [workspaceSnapshot, assistantReference])
+  useEffect(() => {
+    const mode = petVoicePending
+    if (windowMode.mode !== 'pet' || !petVoiceOpen || assistantReference === undefined || mode === null) return
+    let attempts = 0
+    const timer = window.setInterval(() => {
+      if (requestVoiceInput(assistantReference.sessionId, mode)) {
+        window.clearInterval(timer)
+        setPetVoicePending(null)
+        setVoiceNotice(mode === 'dialogue' ? '录音结束后自动发送。' : '录音结束后可检查文字，再手动发送。')
+        return
+      }
+      attempts++
+      if (attempts >= 20) {
+        window.clearInterval(timer)
+        setPetVoicePending(null)
+        setPetWindowError('语音输入插件未就绪，请在设置中启用后重试。')
+      }
+    }, 250)
+    return () => { window.clearInterval(timer) }
+  }, [windowMode.mode, petVoiceOpen, assistantReference, petVoicePending])
+  const startPetVoice = (action: 'dialogue' | 'dictation') => {
+    if (petVoiceStarting.current) return
+    petVoiceStarting.current = true
+    setPetWindowError('')
+    void (async () => {
+      try {
+        await expandPetWindow(true)
+        setPetVoiceOpen(true)
+        let reference = assistantReference
+        if (reference === undefined) {
+          const workspaceId = petWorkspace(workspaceSnapshot)
+          reference = workspaceId === undefined
+            ? await openAssistant(role)
+            : await createWorkspaceSession(workspaceId)
+          setAssistantReference(reference)
+        }
+        setPetVoicePending(action)
+      } catch (error) {
+        setPetVoicePending(null)
+        setPetWindowError(error instanceof Error ? error.message : '无法启动桌宠语音')
+        void expandPetWindow(false).catch(() => {})
+        setPetVoiceOpen(false)
+      } finally { petVoiceStarting.current = false }
+    })()
+  }
+  useEffect(() => {
+    if (windowMode.mode !== 'pet') return
+    const action = pendingPetVoice()
+    if (action === null) return
+    if (workspaceSnapshot.phase === 'pending' && workspaceSnapshot.state !== 'error') return
+    clearPetVoice()
+    startPetVoice(action)
+  }, [windowMode.mode, workspaceSnapshot.phase, workspaceSnapshot.state])
   const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantError, setAssistantError] = useState(false)
   const [assistantTab, setAssistantTab] = useState<'chat' | 'risk' | 'advice'>('chat')
@@ -508,7 +594,7 @@ export function Workbench(props: WorkbenchProps) {
   // 首次打开软件时后台连接与会话服务常未就绪，首调容易失败：
   // 这里失败后自动重试（间隔 3 秒、最多 3 次），期间保持加载态；仍失败才显示错误横幅。
   useEffect(() => {
-    if (!liveHome) return
+    if (!liveHome || windowMode.mode === 'pet') return
     if (autoSessionRole.current === role) return
     autoSessionRole.current = role
     let attempt = 0
@@ -539,7 +625,7 @@ export function Workbench(props: WorkbenchProps) {
       autoSessionRole.current = undefined
       clearTimeout(timer)
     }
-  }, [role, liveHome])
+  }, [role, liveHome, windowMode.mode])
   // 开始拖拽右栏：上限取导航栏右侧的全部可用宽度，让两侧都能被完全挤占。
   const beginRailResize = (event: ReactPointerEvent): void => {
     event.preventDefault()
@@ -803,7 +889,7 @@ export function Workbench(props: WorkbenchProps) {
           workspaces={doclib.workspaces} activeSessionId={assistantReference?.sessionId} />}
         <div
           ref={rootRef}
-          className={[css.root, appearanceClasses].join(' ')}
+          className={[css.root, appearanceClasses, windowMode.mode === 'chat' ? windowCss.chatRoot : ''].join(' ')}
           onMouseMove={!openOnEdge || railVisible || settingsOpen ? undefined : (event) => {
             if (event.buttons || !event.currentTarget.contains(event.target as Node)) return
             const distance = event.currentTarget.getBoundingClientRect().right - event.clientX
@@ -813,6 +899,7 @@ export function Workbench(props: WorkbenchProps) {
             }
           }}
           data-theme={resolvedTheme}
+          data-window-mode={windowMode.mode}
           style={{
             '--dsh-chat-font-size': TEXT_SIZE_VARS[textSize].chat,
             /* 网格第一列与菜单栏共用同一宽度变量；窄窗口抽屉模式下置 0，浮层菜单不占轨。 */
@@ -822,7 +909,7 @@ export function Workbench(props: WorkbenchProps) {
           } as CSSProperties}
         >
           {/* 全局顶栏：品牌、当前岗位指标与日期，横跨整窗。 */}
-          <header className={css.topbar} data-window-drag>
+          <header className={`${css.topbar} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''}`} data-window-drag>
             <div className={`${css.brand} ${shell.brandBlock}`}>
               <OemBrandMark size={22} fallback={<IconLayersOutlineRegular size={20} />} />
               <div>
@@ -904,8 +991,8 @@ export function Workbench(props: WorkbenchProps) {
               />
             </div>
           </header>
-          <aside
-            className={`${css.navigation} ${navOpen ? css.openNavigation : ''} ${navIconOnly && !navOpen ? css.iconNav : ''}`}
+          {windowMode.mode !== 'pet' && <aside
+            className={`${css.navigation} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''} ${navOpen ? css.openNavigation : ''} ${navIconOnly && !navOpen ? css.iconNav : ''}`}
             aria-label={t('navLabel')}
           >
             {/* 左上方模块入口统一使用工作台导航。 */}
@@ -1070,8 +1157,8 @@ export function Workbench(props: WorkbenchProps) {
                 {t('returnLocal')}
               </Button>}
             </div>
-          </aside>
-          <div className={css.main}>
+          </aside>}
+          <div className={`${css.main} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''}`}>
             {/* 菜单栏与内容页之间的拖拽分隔条：可把菜单拖窄到图标模式或拖宽挤占内容页。 */}
             <div
               className={css.navResizer}
@@ -1196,7 +1283,7 @@ export function Workbench(props: WorkbenchProps) {
           </div>
           {/* 右侧常驻智能问答栏：宽屏一直显示，窄屏由顶栏开关以抽屉形式唤出。 */}
           <aside
-            className={`${shell.assistantRail} ${assistantRailOpen ? '' : shell.railCollapsed} ${assistantExpanded ? shell.railExpanded : ''} ${assistantFull ? shell.railFullscreen : ''}`}
+            className={`${shell.assistantRail} ${windowMode.mode === 'chat' ? windowCss.chatRail : ''} ${assistantRailOpen ? '' : shell.railCollapsed} ${assistantExpanded ? shell.railExpanded : ''} ${assistantFull ? shell.railFullscreen : ''}`}
             onMouseEnter={() => { pointerInAssistant.current = true }}
             onMouseLeave={(event) => {
               pointerInAssistant.current = false
@@ -1212,15 +1299,25 @@ export function Workbench(props: WorkbenchProps) {
           >
             {assistantFull ? null : (
               <div
-                className={shell.railResizer}
+                className={`${shell.railResizer} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''}`}
                 role="separator"
                 aria-orientation="vertical"
                 aria-label={t('rail.resize')}
                 onPointerDown={beginRailResize}
               />
             )}
-            <div className={shell.railHeader}>
-              <div className={shell.railTabs}>
+            <div className={`${shell.railHeader} ${windowMode.mode === 'chat' ? windowCss.chatHeader : ''}`}>
+              {windowMode.mode === 'chat' && <div className={windowCss.windowModeActions}>
+                <span data-window-drag>智能问答</span>
+                <button type="button" onClick={() => { void switchWindowMode('pet') }}>
+                  <span className={windowCss.windowModeIcon} style={{ maskImage: `url("${petModeIcon}")` }} aria-hidden="true" />
+                  桌宠
+                </button>
+                <button type="button" onClick={() => { void switchWindowMode('workbench') }}>
+                  <IconLayersOutlineRegular size={16} />完整工作台
+                </button>
+              </div>}
+              <div className={`${shell.railTabs} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''}`}>
                 <button
                   type="button"
                   className={assistantTab === 'chat' ? shell.railTabActive : shell.railTab}
@@ -1239,7 +1336,7 @@ export function Workbench(props: WorkbenchProps) {
               </div>
               <button
                 type="button"
-                className={shell.railClose}
+                className={`${shell.railClose} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''}`}
                 aria-label={assistantFull ? t('rail.restore') : t('rail.expand')}
                 aria-pressed={assistantFull}
                 onClick={() => { setAssistantFull(!assistantFull) }}
@@ -1248,7 +1345,7 @@ export function Workbench(props: WorkbenchProps) {
               </button>
               <button
                 type="button"
-                className={shell.railClose}
+                className={`${shell.railClose} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''}`}
                 aria-label={t('conversation.collapse')}
                 onClick={closeAssistantRail}
               >×</button>
@@ -1285,6 +1382,7 @@ export function Workbench(props: WorkbenchProps) {
               </div>
             ) : assistantReference !== undefined ? (
               <div className={shell.railSession}>
+                {voiceNotice && <p role="status" className={shell.railState}>{voiceNotice}</p>}
                 <AssistantWorkspaceProvider control={
                   <RailWorkspaceTree t={t} workspaces={workspaceSnapshot} currentSessionId={assistantReference.sessionId}
                     createSession={workspaceId => createWorkspaceSession(workspaceId).then(() => undefined)}
@@ -1444,15 +1542,20 @@ export function Workbench(props: WorkbenchProps) {
           />
           <IntegrationCatalogDialog target={integrationDetails}
             onClose={() => { setIntegrationDetails(null); setIntegrationOpen(true) }} t={t} />
-          <FloatingFeedback t={t} pageTitle={title} pagePath={`/yuanshu-workbench/${view}`} />
-          {!assistantFull && <DesktopPet preferences={desktopPet.preferences}
-            reminder={desktopPetReminder}
+          {windowMode.mode === 'workbench' && <FloatingFeedback t={t} pageTitle={title} pagePath={`/yuanshu-workbench/${view}`} />}
+          {windowMode.mode === 'workbench' && !assistantFull && <DesktopPet preferences={desktopPet.preferences}
+            reminder={desktopPetTodos.reminder}
+            openCount={desktopPetTodos.openCount}
             onPosition={(coordinates) => { desktopPet.update({ ...desktopPet.preferences, coordinates }) }}
-            rightOffset={railVisible ? dockedWidth : 0} onTalk={() => {
-              setAssistantTab('chat')
-              setAssistantRailOpen(true)
-              setAssistantExpanded(true)
-              if (assistantReference === undefined && !assistantLoading) startAssistantSession()
+            rightOffset={railVisible ? dockedWidth : 0}
+            onMode={(mode) => {
+              if (mode === 'workbench') { desktopPet.update({ ...desktopPet.preferences, enabled: false }); return }
+              void switchWindowMode(mode)
+            }}
+            onTasks={() => { selectView('tasks') }}
+            onVoice={(action) => {
+              queuePetVoice(action)
+              void switchWindowMode('pet').catch(() => { clearPetVoice() })
             }} />}
           <SettingsDialog
             assistant={{ ...assistant, update: personalConfig.assistant }}
@@ -1473,5 +1576,51 @@ export function Workbench(props: WorkbenchProps) {
       </WorkbenchPageContext.Provider>
     </Modal>
   )
-  return <WorkbenchAppearanceContext.Provider value={appearanceClasses}>{panel}</WorkbenchAppearanceContext.Provider>
+  const petPortal = windowMode.mode === 'pet' ? createPortal(
+    <DesktopPetWindow preferences={desktopPet.preferences} reminder={desktopPetTodos.reminder}
+      openCount={desktopPetTodos.openCount}
+      appearanceClass={appearanceClasses} error={petWindowError}
+      voiceWorkspaceTitle={workspaceSnapshot.items.find(item => assistantReference !== undefined
+        && item.sessionIds.includes(assistantReference.sessionId))?.title}
+      voicePanel={petVoiceOpen && assistantReference !== undefined ? <div className={windowCss.petVoiceConversation}>
+        {voiceNotice && <p role="status">{voiceNotice}</p>}
+        <SessionProvider session={assistantReference}>
+          {renderSlot('yuanshu.assistant.conversation', {})}
+        </SessionProvider>
+      </div> : undefined}
+      onCloseVoice={() => {
+        setPetVoicePending(null)
+        setPetVoiceOpen(false)
+        setVoiceNotice('')
+        void expandPetWindow(false).catch((error: unknown) => {
+          setPetWindowError(error instanceof Error ? error.message : '无法收起语音面板')
+        })
+      }}
+      onVoice={(action) => {
+        if (workspaceSnapshot.phase === 'pending' && workspaceSnapshot.state !== 'error') {
+          queuePetVoice(action)
+          setPetWindowError('正在读取工作区，请稍候…')
+        } else startPetVoice(action)
+      }}
+      onMode={(mode) => {
+        clearPetVoice()
+        setPetWindowError('')
+        if (mode === 'workbench') desktopPet.update({ ...desktopPet.preferences, enabled: false })
+        void switchWindowMode(mode).catch((error: unknown) => {
+          setPetWindowError(error instanceof Error ? error.message : '无法切换窗口')
+        })
+      }}
+      onTasks={() => {
+        clearPetVoice()
+        setPetWindowError('')
+        queuePetTasks()
+        void switchWindowMode('workbench').catch((error: unknown) => {
+          clearPetTasks()
+          setPetWindowError(error instanceof Error ? error.message : '无法打开我的任务')
+        })
+      }} />,
+    document.body) : null
+  return <WorkbenchAppearanceContext.Provider value={appearanceClasses}>
+    {windowMode.mode === 'pet' ? petPortal : panel}
+  </WorkbenchAppearanceContext.Provider>
 }

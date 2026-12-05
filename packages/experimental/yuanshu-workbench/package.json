@@ -15,6 +15,7 @@
       "types": "./lib/types/client/index.d.ts",
       "default": "./lib/client.js"
     },
+    "./assets/*": "./lib/assets/*",
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
@@ -89,6 +90,7 @@
   "files": [
     "lib/index.js",
     "lib/client*.js",
+    "lib/assets",
     "dsh/cordis.patch.yml",
     "skills",
     "lib/types/**/*.d.ts",

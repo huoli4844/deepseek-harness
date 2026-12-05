@@ -1,6 +1,7 @@
 /** 将对话中的创建意图送到本人会话，发布仍由员工确认。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
+import { preparePersonalWidgets } from './business-forms/personal-page-widget.ts'
 import { randomUUID } from 'node:crypto'
 import type { BusinessForms } from './plugins/yuanshu-business-forms/index.ts'
 
@@ -44,6 +45,8 @@ export class PersonalPageDrafts {
             type: 'object',
             additionalProperties: true,
             properties: {
+              id: { type: 'string', description: '卡片唯一标识；缺省由宿主生成，不能重复。' },
+              groupBy: { type: 'string', description: 'bar 分组计数字段；按完整授权集合聚合，无需接口已有数量列。' },
               type: { type: 'string', description: 'labor-month | member-labor | headcount | data-query' },
               period: { type: 'string', description: '工时卡的日期范围：week 或 month，仅工时卡使用。' },
               memberId: { type: 'number', description: 'member-labor 卡的目标员工 ID。' },
@@ -51,9 +54,9 @@ export class PersonalPageDrafts {
               path: { type: 'string', description: 'data-query 卡的只读接口路径（/api/v1/ 开头，来自数据目录检索）。' },
               params: { type: 'object', additionalProperties: true, description: 'data-query 卡的查询参数键值对，只用目录声明的参数名。' },
               title: { type: 'string', description: 'data-query 卡的中文展示标题，按业务含义命名。' },
-              view: { type: 'string', description: 'data-query 卡的展示形式：table=明细表格（默认）、stats=数字统计卡、bar=条形图对比排名。' },
+              view: { type: 'string', description: 'data-query 卡的展示形式：table=明细表格（默认）、stats=数字统计卡、bar=数值对比或分类计数分布。' },
               aggregate: { type: 'string', description: 'stats 卡的聚合方式：sum=求和（默认）、avg=平均、max=最大、min=最小、count=记录总数。' },
-              columns: { type: 'array', description: 'data-query 卡优先展示的字段名列表，最多 8 个。' },
+              columns: { type: 'array', description: 'data-query 卡优先展示的字段名列表，最多 8 个；bar 仅指定一个文本字段时按该字段分组计数。' },
               labels: { type: 'object', additionalProperties: true,
                 description: 'data-query 卡的字段中文标签映射（字段名→中文），如 {"progress_percent":"进度","risk_level":"风险等级"}。' },
             },
@@ -67,11 +70,9 @@ export class PersonalPageDrafts {
         if (lease.session !== agent.session) throw new Error('请在已绑定的工作台对话中创建个人页面')
         if (this.pending(lease.session)) return Promise.resolve('此对话已有待复核的个人页面。请先完成或取消。')
         const name = typeof args.name === 'string' ? args.name : ''
-        const widgets = Array.isArray(args.widgets) && args.widgets.length > 0
-          ? args.widgets.slice(0, 10)
-            .filter(item => typeof item === 'object').map(item => Object.fromEntries(Object.entries(item)))
-          // 未传卡片时预填一张默认工时卡，保证弹窗里预览按钮立即可用。
-          : [{ id: randomUUID(), type: 'labor-month', period: 'month' }]
+        const widgets = args.widgets === undefined
+          ? preparePersonalWidgets([{ type: 'labor-month', period: 'month' }], randomUUID)
+          : preparePersonalWidgets(args.widgets, randomUUID)
         this.requests.set(lease.session, {
           id: randomUUID(), name: name.trim().slice(0, 10), widgets, expiresAt: Date.now() + 30 * 60_000,
         })

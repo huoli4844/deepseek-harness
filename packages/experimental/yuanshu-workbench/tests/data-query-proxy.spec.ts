@@ -84,5 +84,18 @@ it('业务详情包含items时保留订单头、税额及关联字段，不当�
   const response = await ask('/yuanshu-workbench/data-query?path='
     + encodeURIComponent('/api/v1/apps/shaoshi/projects/{code}/tasks') + '&code=EP01&limit=1')
   expect(response.status).toBe(200)
-  expect(response.body).toEqual({ data: detail, labels: {} })
+  expect(response.body).toEqual({ data: detail, labels: {}, pagination: { supported: false } })
+})
+
+it('HTTP成功但业务码失败时拒绝数据，不把缺少总数的集合伪报为完整', async () => {
+  const request = vi.fn().mockResolvedValueOnce(Response.json({ code: 500, message: '查询服务异常' }))
+    .mockResolvedValueOnce(Response.json({ code: 200, data: { items: [{ id: 1 }] } }))
+  vi.stubGlobal('fetch', request)
+  const { ask } = setup()
+  const url = '/yuanshu-workbench/data-query?path=' + encodeURIComponent('/api/v1/apps/shaoshi/projects/{code}/tasks') + '&code=EP01'
+  expect((await ask(url)).status).toBe(502)
+  const result = await ask(url)
+  expect(result.body).toMatchObject({ data: { items: [{ id: 1 }] } })
+  const body = result.body
+  expect(body && typeof body === 'object' ? Reflect.get(Reflect.get(body, 'data'), 'total') : undefined).toBeUndefined()
 })

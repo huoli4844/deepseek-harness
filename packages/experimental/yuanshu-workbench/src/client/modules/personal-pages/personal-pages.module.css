@@ -233,46 +233,9 @@
   font-size: 11px;
 }
 
-/* 条形图视图：按数值降序的横向条形对比。 */
-.barList {
-  display: grid;
-  gap: 6px;
-}
-
-.barRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) max-content;
-  align-items: center;
-  gap: 8px;
-}
-
-.barLabel {
-  overflow: hidden;
-  max-width: 180px;
-  color: var(--work-text, var(--dsh-text, var(--dsw-alias-label-primary)));
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.barTrack {
-  overflow: hidden;
-  height: 10px;
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--work-line);
-}
-
-.barFill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  corner-shape: round;
-  background: var(--dsh-primary, var(--dsw-alias-brand-primary));
-}
-
-.barValue {
-  color: var(--work-text-secondary, var(--dsh-text-secondary, var(--dsw-alias-label-secondary)));
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
+/* 创建预览独立滚动，页脚确认按钮留在滚动区外；窄屏明细可横向滑动。 */
+.editorBody { min-height: 0; min-width: 0; max-height: calc(100dvh - 200px); overflow: auto; overscroll-behavior: contain; padding: var(--dsw-space-1, 4px); }
+.queryChart { --work-chart-min-height: 240px; height: 240px; min-width: 0; }
+.queryTable { display: flex; flex-direction: column; min-width: 0; gap: var(--dsw-space-2, 8px); }
+.queryTable > .scroll { min-width: 0; max-height: 320px; }
+.queryTotal { display: flex; align-items: center; justify-content: center; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); font-size: 12px; }

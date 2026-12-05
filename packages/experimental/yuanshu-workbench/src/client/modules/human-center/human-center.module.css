@@ -20,26 +20,27 @@
 }
 .hrCards {
   display: grid;
-  grid-template-columns: repeat(42, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
   gap: var(--dsw-space-2, 8px);
 }
 .hrCard {
-  grid-column: span 6;
   display: grid;
   align-content: center;
+  justify-items: center;
+  text-align: center;
+  box-sizing: border-box;
   gap: var(--dsw-space-1, 4px);
   min-width: 0;
-  min-height: 76px;
+  min-height: 68px;
   padding: var(--dsw-space-3, 12px);
   border: 1px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
   color: var(--dsw-alias-label-primary);
 }
-.hrCard:nth-child(n+8) { grid-column: span 7; }
-.hrCard span { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
-.hrCard strong { font-size: 21px; font-weight: 650; font-variant-numeric: tabular-nums; }
-.hrCard small { font-size: 10px; color: var(--dsw-alias-label-tertiary); }
+.hrCard span { min-width: 0; max-width: 100%; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.hrCard strong { font-size: 13px; line-height: 1.5; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hrCard small { max-width: 100%; font-size: 11px; color: var(--dsw-alias-label-tertiary); overflow-wrap: anywhere; }
 .hrCard[data-primary='true'] {
   background: var(--dsw-alias-brand-primary);
   border-color: var(--dsw-alias-brand-primary);
@@ -92,16 +93,7 @@
 .record strong { color: var(--dsw-alias-label-primary); font-size: 15px; font-variant-numeric: tabular-nums; }
 .record small { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
 .error { margin: 0; padding: var(--dsw-space-2, 8px); color: var(--dsw-alias-label-primary); font-size: 12px; }
-@media (max-width: 1450px) {
-  .hrCards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .hrCard, .hrCard:nth-child(n+8) { grid-column: span 1; }
-}
-@media (max-width: 1180px) {
-  .hrCards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .hrCard, .hrCard:nth-child(n+8) { grid-column: span 1; }
-}
 @media (max-width: 680px) {
-  .hrCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .analysis { grid-template-columns: minmax(0, 1fr); }
   .records { grid-template-columns: minmax(0, 1fr); }
   .event { grid-template-columns: 8px minmax(0, 1fr) auto; }

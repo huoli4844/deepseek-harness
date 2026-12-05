@@ -98,51 +98,55 @@ export function PersonalPageEditor({ t, userId, initialName, initialWidgets, aut
   const ready = preview !== undefined && preview.widgets.length > 0
     && preview.widgets.every(widget => readyMap[widget.id] === true)
   const loaded = preview?.widgets.filter(widget => readyMap[widget.id] === true).length ?? 0
+  const [saving, setSaving] = useState(false)
   const [error, setError] = useState<'duplicate' | 'storageError'>()
   return <BusinessFormModal open title={t('personalPages.add')} closeLabel={t('equipment.cancel')}
-    onClose={onClose} maxWidth={EDIT_TEMPLATE.maxWidth} footer={<div className={css.actions}>
-      <Button onClick={onClose}>{t('equipment.cancel')}</Button>
+    onClose={() => { if (!saving) onClose() }} maxWidth={EDIT_TEMPLATE.maxWidth} footer={<div className={css.actions}>
+      <Button disabled={saving} onClick={onClose}>{t('equipment.cancel')}</Button>
       {preview ? <>
-        <Button onClick={() => { setPreview(undefined); setError(undefined) }}>{t('personalPages.back')}</Button>
-        <Button variant="primary" disabled={!ready} onClick={() => {
-          void onPublish(preview).then(setError).catch(() => { setError('storageError') })
+        <Button disabled={saving} onClick={() => { setPreview(undefined); setError(undefined) }}>{t('personalPages.back')}</Button>
+        <Button variant="primary" disabled={!ready || saving} onClick={() => {
+          setSaving(true)
+          void onPublish(preview).then(setError).catch(() => { setError('storageError') }).finally(() => { setSaving(false) })
         }}>{t('personalPages.publish')}</Button>
       </> : <Button variant="primary" disabled={!name.trim() || widgets.length === 0 || !widgets.every(widgetReady)} onClick={() => {
         setReadyMap({})
         setPreview({ id: randomUUID(), name: name.trim(), widgets })
       }}>{t('personalPages.preview')}</Button>}
     </div>}>
-    {error && <p role="alert">{t(`personalPages.${error}`)}</p>}
-    {preview ? <>
-      <p>{t('personalPages.confirmName')} <strong>{preview.name}</strong></p>
-      {!ready && <div className={css.building} role="status" aria-live="polite">
-        <span>{t('personalPages.building', { loaded: loaded, total: preview.widgets.length })}</span>
-        <div className={css.buildingBar} />
+    <div className={css.editorBody}>
+      {error && <p role="alert">{t(`personalPages.${error}`)}</p>}
+      {preview ? <>
+        <p>{t('personalPages.confirmName')} <strong>{preview.name}</strong></p>
+        {!ready && <div className={css.building} role="status" aria-live="polite">
+          <span>{t('personalPages.building', { loaded: loaded, total: preview.widgets.length })}</span>
+          <div className={css.buildingBar} />
+        </div>}
+        <PersonalPageLayout widgets={preview.widgets} t={t} renderWidget={widget =>
+          <PreviewCard widget={widget} userId={userId} t={t} onCardReady={onCardReady} />} />
+      </> : <div className={css.fields}>
+        <label>{t('personalPages.name')}<Input autoFocus maxLength={nameMaxLength} value={name}
+          onChange={(event) => { setName(event.target.value) }} /></label>
+        <div className={css.fields}>
+          <p>{t('personalPages.widgets')}</p>
+          {widgets.map(widget => <div key={widget.id} className={css.widgetRow}>
+            <span>{widget.type === 'member-labor' && widget.memberName !== undefined
+              ? `${t(WIDGET_LABELS[widget.type])} · ${widget.memberName}`
+              : widget.type === 'data-query' && widget.title !== undefined && widget.title !== ''
+                ? `${t(WIDGET_LABELS[widget.type])} · ${widget.title}`
+                : t(WIDGET_LABELS[widget.type])}</span>
+            {widget.type === 'member-labor' && <MemberPicker widget={widget} widgets={widgets} setWidgets={setWidgets} t={t} />}
+            <Button size="sm" variant="outline" icon={<IconTrashOutlineRegular size={14} />}
+              aria-label={t('personalPages.removeWidget')} onClick={() => {
+                setWidgets(previous => previous.filter(item => item.id !== widget.id))
+              }} />
+          </div>)}
+          {widgetTypes.map(type => <Button key={type} size="sm" variant="outline"
+            icon={<IconPlusOutlineRegular size={14} />} onClick={() => {
+              setWidgets(previous => [...previous, { id: randomUUID(), type }])
+            }}>{t(WIDGET_LABELS[type])}</Button>)}
+        </div>
       </div>}
-      <PersonalPageLayout widgets={preview.widgets} t={t} renderWidget={widget =>
-        <PreviewCard widget={widget} userId={userId} t={t} onCardReady={onCardReady} />} />
-    </> : <div className={css.fields}>
-      <label>{t('personalPages.name')}<Input autoFocus maxLength={nameMaxLength} value={name}
-        onChange={(event) => { setName(event.target.value) }} /></label>
-      <div className={css.fields}>
-        <p>{t('personalPages.widgets')}</p>
-        {widgets.map(widget => <div key={widget.id} className={css.widgetRow}>
-          <span>{widget.type === 'member-labor' && widget.memberName !== undefined
-            ? `${t(WIDGET_LABELS[widget.type])} · ${widget.memberName}`
-            : widget.type === 'data-query' && widget.title !== undefined && widget.title !== ''
-              ? `${t(WIDGET_LABELS[widget.type])} · ${widget.title}`
-              : t(WIDGET_LABELS[widget.type])}</span>
-          {widget.type === 'member-labor' && <MemberPicker widget={widget} widgets={widgets} setWidgets={setWidgets} t={t} />}
-          <Button size="sm" variant="outline" icon={<IconTrashOutlineRegular size={14} />}
-            aria-label={t('personalPages.removeWidget')} onClick={() => {
-              setWidgets(previous => previous.filter(item => item.id !== widget.id))
-            }} />
-        </div>)}
-        {widgetTypes.map(type => <Button key={type} size="sm" variant="outline"
-          icon={<IconPlusOutlineRegular size={14} />} onClick={() => {
-            setWidgets(previous => [...previous, { id: randomUUID(), type }])
-          }}>{t(WIDGET_LABELS[type])}</Button>)}
-      </div>
-    </div>}
+    </div>
   </BusinessFormModal>
 }

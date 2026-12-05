@@ -8,6 +8,7 @@ import type { IpcMainInvokeEvent } from 'electron'
 import type { DesktopBrowserBridge } from '@deepseek-ai/dsh-client-ui-sidebar-browser/types'
 import type { DesktopFileDrag } from '@deepseek-ai/dsh-util-file-drag'
 import type { SharedTextureClientExport } from '@deepseek-ai/dsh-shared-texture/types'
+import type { PetWindowEdge } from './pet-window-placement.ts'
 
 /** IPC channel names kept private to the desktop application bundle. */
 export const DESKTOP_IPC = {
@@ -48,7 +49,24 @@ export const DESKTOP_IPC = {
   sharedTexture: 'dsh-desktop:shared-texture',
   sharedTextureImported: 'dsh-desktop:shared-texture-imported',
   sharedTextureReleased: 'dsh-desktop:shared-texture-released',
+  windowModeSet: 'dsh-desktop:window-mode-set',
+  petWindowMove: 'dsh-desktop:pet-window-move',
+  petWindowExpand: 'dsh-desktop:pet-window-expand',
+  windowModeShortcutsGet: 'dsh-desktop:window-mode-shortcuts-get',
+  windowModeShortcutsSet: 'dsh-desktop:window-mode-shortcuts-set',
+  windowModeShortcutsReset: 'dsh-desktop:window-mode-shortcuts-reset',
+  windowModeShortcutsRecording: 'dsh-desktop:window-mode-shortcuts-recording',
 } as const
+
+/** 元枢工作台的桌面窗口外形。 */
+export type DesktopWindowMode = 'workbench' | 'chat' | 'pet'
+
+/** 系统级窗口模式快捷键及被系统占用的项目。 */
+export interface WindowModeShortcutSnapshot {
+  readonly platform: 'macos' | 'windows'
+  readonly bindings: Readonly<Record<DesktopWindowMode, string>>
+  readonly unavailable: readonly DesktopWindowMode[]
+}
 
 /** Desktop release update state rendered by desktop-owned UI. */
 export type DesktopUpdatePreparationFailureKind = 'stop-failed' | 'tasks-changed' | 'tasks-unavailable' | 'fullscreen-timeout'
@@ -98,6 +116,17 @@ export interface DesktopUpdatePresentation {
 export interface DshDesktopProductApi {
   readonly fileActions: DesktopFileActions
   readonly protocolVersion: 1
+  /** 切换工作台、极简对话与桌宠窗口。 */
+  readonly windowMode: {
+    readonly current: DesktopWindowMode
+    set(mode: DesktopWindowMode): Promise<void>
+    movePet(x: number, y: number): Promise<PetWindowEdge>
+    expandPet(expanded: boolean): Promise<void>
+    shortcuts(): Promise<WindowModeShortcutSnapshot>
+    setShortcut(mode: DesktopWindowMode, accelerator: string): Promise<WindowModeShortcutSnapshot>
+    resetShortcut(mode: DesktopWindowMode): Promise<WindowModeShortcutSnapshot>
+    recording(active: boolean): Promise<void>
+  }
   readonly browser: DesktopBrowserBridge
   readonly fileDrag: DesktopFileDrag
   readonly keyboard: DesktopKeyboardApi

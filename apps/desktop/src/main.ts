@@ -22,6 +22,7 @@ import {
   nativeImage,
   nativeTheme,
   protocol,
+  screen,
   session,
   shell,
   type IpcMainEvent,
@@ -37,7 +38,9 @@ import { installDesktopFileDrag } from './file-drag.ts'
 import { installDesktopDirectoryPicker } from './directory-picker.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
 import { DesktopBackendController } from './backend-controller.ts'
-import { DESKTOP_IPC, SCHEME, allowWebLoginSender, assertDesktopSender, isAllowedApplicationUrl, type DesktopUpdateState } from './ipc.ts'
+import { DESKTOP_IPC, SCHEME, allowWebLoginSender, assertDesktopSender, isAllowedApplicationUrl, type DesktopWindowMode, type DesktopUpdateState } from './ipc.ts'
+import { placePetWindow } from './pet-window-placement.ts'
+import { WindowModeShortcuts } from './window-mode-shortcuts.ts'
 import { readDeviceInfo } from './device-info.ts'
 import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
 import type { DesktopMessages } from './locale.ts'
@@ -274,7 +277,10 @@ function platformLoginUrl(authorizeUrl: string): string {
  */
 let webLoginEntryOrigin: string | undefined
 
-function createWindow(preload: string, show = false, primary = false): BrowserWindow {
+const PET_WINDOW_WIDTH = 360
+const PET_WINDOW_HEIGHT = 260
+
+function createWindow(preload: string, show = false, primary = false, mode: DesktopWindowMode = 'workbench'): BrowserWindow {
   // Web-login mode: the primary window's pages (Host origin only — the main-frame
   // navigation guard admits nothing else) run the desktop preload. The flag goes
   // through argv because the Host origin is not known this early; the preload's
@@ -282,12 +288,14 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
   // (`allowWebLoginSender`).
   const webLoginMode = usesYuanshuDesktopLogin(app.isPackaged, process.env)
   const window = new BrowserWindow({
-    width: 1280,
-    height: 820,
-    minWidth: 520,
-    minHeight: 600,
+    width: mode === 'pet' ? PET_WINDOW_WIDTH : mode === 'chat' ? 420 : 1280,
+    height: mode === 'pet' ? PET_WINDOW_HEIGHT : mode === 'chat' ? 720 : 820,
+    minWidth: mode === 'pet' ? PET_WINDOW_WIDTH : mode === 'chat' ? 360 : 520,
+    minHeight: mode === 'pet' ? PET_WINDOW_HEIGHT : mode === 'chat' ? 480 : 600,
     show,
-    ...(process.platform === 'win32' && primary ? {
+    ...(mode === 'pet' ? { frame: false, transparent: true, resizable: false,
+      skipTaskbar: true, alwaysOnTop: true, hasShadow: false } : {}),
+    ...(process.platform === 'win32' && primary && mode !== 'pet' ? {
       backgroundColor: chromeFallbackFill(),
       titleBarStyle: 'hidden' as const,
       titleBarOverlay: { height: WINDOWS_TITLEBAR_HEIGHT, color: chromeFallbackFill(),
@@ -295,7 +303,7 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     } : {}),
     // hiddenInset places traffic lights inside the sidebar; sidebar vibrancy
     // needs a transparent window background to show through the page.
-    ...(process.platform === 'darwin' ? {
+    ...(process.platform === 'darwin' && mode !== 'pet' ? {
       titleBarStyle: 'hiddenInset' as const,
       trafficLightPosition: { x: 16, y: 18 },
       vibrancy: 'sidebar' as const,
@@ -317,7 +325,9 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
       // because the Host origin is not known at window-creation time; those
       // documents are additionally verified against the registered origin on
       // every IPC call (`allowWebLoginSender`).
-      ...(primary && webLoginMode ? { additionalArguments: ['--dsh-web-login'] } : {}),
+      ...(primary ? { additionalArguments: [
+        ...(webLoginMode ? ['--dsh-web-login'] : []), `--dsh-window-mode=${mode}`,
+      ] } : {}),
     },
   })
   window.webContents.setWindowOpenHandler(({ url }) => {
@@ -349,14 +359,14 @@ function createWindow(preload: string, show = false, primary = false): BrowserWi
     // current state so a fullscreen reload does not fall back to windowed CSS.
     window.webContents.on('did-finish-load', sendFullscreen)
   }
-  if (process.platform === 'win32' && primary) {
+  if (process.platform === 'win32' && primary && mode !== 'pet') {
     const updateBackground = (): void => {
       if (!window.isDestroyed()) window.setBackgroundColor(chromeFallbackFill())
     }
     nativeTheme.on('updated', updateBackground)
     window.once('closed', () => { nativeTheme.removeListener('updated', updateBackground) })
   }
-  if (process.platform === 'darwin') {
+  if (process.platform === 'darwin' && mode !== 'pet') {
     // Deminiaturize reattaches the NSVisualEffectView material late
     // (electron/electron#25368), so a transparent window shows the desktop
     // through the sidebar until then. Paint an opaque base while minimized or
@@ -1448,8 +1458,11 @@ async function main(): Promise<void> {
       window.hide()
     }
   }
-  const createMainWindow = (): BrowserWindow => {
-    const window = createWindow(appPreload, false, true)
+  let activeWindowMode: DesktopWindowMode = 'workbench'
+  const modeBounds: Partial<Record<DesktopWindowMode, Electron.Rectangle>> = {}
+  const createMainWindow = (mode: DesktopWindowMode = 'workbench'): BrowserWindow => {
+    const window = createWindow(appPreload, false, true, mode)
+    activeWindowMode = mode
     mainWindow = window
     browserGuests.bind(window, (guest, name) => shortcuts.attachGuest(window, guest, name))
     shortcuts.attach(window)
@@ -1506,12 +1519,142 @@ async function main(): Promise<void> {
     })
     return window
   }
+  const switchWindowMode = async (mode: DesktopWindowMode): Promise<void> => {
+    const previous = mainWindow
+    if (previous === undefined || previous.isDestroyed() || !enteredWorkspace || isMandatory()) return
+    const current = new URL(previous.webContents.getURL())
+    if (activeWindowMode === mode) {
+      if (previous.isMinimized()) previous.restore()
+      previous.show()
+      previous.focus()
+      return
+    }
+    current.searchParams.set('dsh-window-mode', mode)
+    const previousMode = activeWindowMode
+    modeBounds[previousMode] = previous.getBounds()
+    const next = createMainWindow(mode)
+    if (modeBounds[mode] !== undefined) {
+      const savedBounds = modeBounds[mode]
+      if (mode === 'pet') {
+        const area = screen.getDisplayMatching(savedBounds).workArea
+        next.setBounds({
+          x: Math.min(Math.max(savedBounds.x, area.x), area.x + Math.max(0, area.width - PET_WINDOW_WIDTH)),
+          y: Math.min(Math.max(savedBounds.y, area.y), area.y + Math.max(0, area.height - PET_WINDOW_HEIGHT)),
+          width: PET_WINDOW_WIDTH, height: PET_WINDOW_HEIGHT,
+        })
+      } else next.setBounds(savedBounds)
+    }
+    else if (mode === 'chat') {
+      const bounds = previous.getBounds()
+      const area = screen.getDisplayMatching(bounds).workArea
+      const x = Math.min(Math.max(bounds.x + Math.max(0, bounds.width - 420), area.x),
+        area.x + Math.max(0, area.width - 420))
+      const y = Math.min(Math.max(bounds.y + 40, area.y), area.y + Math.max(0, area.height - 720))
+      next.setPosition(x, y)
+    } else if (mode === 'pet') {
+      const bounds = previous.getBounds()
+      const area = screen.getDisplayMatching(bounds).workArea
+      next.setPosition(
+        Math.min(Math.max(bounds.x + Math.max(0, bounds.width - PET_WINDOW_WIDTH), area.x),
+          area.x + Math.max(0, area.width - PET_WINDOW_WIDTH)),
+        Math.min(Math.max(bounds.y + Math.max(0, bounds.height - PET_WINDOW_HEIGHT), area.y),
+          area.y + Math.max(0, area.height - PET_WINDOW_HEIGHT)),
+      )
+    }
+    try {
+      await navigateMain(current.href)
+      if (next.isDestroyed()) throw new Error('Window closed during mode switch')
+      next.show()
+      next.focus()
+      setTimeout(() => { if (!previous.isDestroyed()) previous.destroy() }, 100)
+    } catch (error) {
+      if (!next.isDestroyed()) next.destroy()
+      mainWindow = previous
+      activeWindowMode = previousMode
+      throw error
+    }
+  }
+  let modeTransition: Promise<void> = Promise.resolve()
+  const scheduleWindowMode = (mode: DesktopWindowMode): Promise<void> => {
+    const next = modeTransition.catch(() => {}).then(() => switchWindowMode(mode))
+    modeTransition = next
+    return next
+  }
+  const windowModeShortcuts = process.platform === 'darwin' || process.platform === 'win32'
+    ? new WindowModeShortcuts(app.getPath('userData'), process.platform === 'darwin' ? 'macos' : 'windows',
+      (mode) => { void scheduleWindowMode(mode).catch((error: unknown) => { console.error('window mode shortcut failed', error) }) })
+    : undefined
+  await windowModeShortcuts?.initialize()
+  app.on('will-quit', () => { windowModeShortcuts?.dispose() })
+  ipcMain.handle(DESKTOP_IPC.windowModeSet, async (event, requested: unknown) => {
+    assertMainApplication(event)
+    if (requested !== 'workbench' && requested !== 'chat' && requested !== 'pet') throw new Error('Invalid window mode')
+    await scheduleWindowMode(requested)
+  })
+  ipcMain.handle(DESKTOP_IPC.petWindowMove, (event, x: unknown, y: unknown) => {
+    const window = assertMainApplication(event)
+    if (activeWindowMode !== 'pet' || window !== mainWindow) throw new Error('当前窗口不是桌宠模式')
+    if (typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) {
+      throw new Error('无效的桌宠位置')
+    }
+    const area = screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.round(y) }).workArea
+    const bounds = window.getBounds()
+    if (bounds.height > PET_WINDOW_HEIGHT) {
+      window.setPosition(
+        Math.min(Math.max(Math.round(x - (bounds.width - 76) / 2), area.x), area.x + Math.max(0, area.width - bounds.width)),
+        Math.min(Math.max(Math.round(y - 444), area.y), area.y + Math.max(0, area.height - bounds.height)),
+      )
+      return 'bottom'
+    }
+    const placement = placePetWindow(x, y, bounds, area)
+    window.setPosition(placement.x, placement.y)
+    return placement.edge
+  })
+  ipcMain.handle(DESKTOP_IPC.petWindowExpand, (event, expanded: unknown) => {
+    const window = assertMainApplication(event)
+    if (activeWindowMode !== 'pet' || window !== mainWindow || typeof expanded !== 'boolean') {
+      throw new Error('无效的桌宠窗口请求')
+    }
+    const bounds = window.getBounds()
+    const width = expanded ? 420 : PET_WINDOW_WIDTH
+    const height = expanded ? 550 : PET_WINDOW_HEIGHT
+    const area = screen.getDisplayMatching(bounds).workArea
+    const x = Math.min(Math.max(bounds.x + bounds.width - width, area.x), area.x + Math.max(0, area.width - width))
+    const y = Math.min(Math.max(bounds.y + bounds.height - height, area.y), area.y + Math.max(0, area.height - height))
+    window.setMinimumSize(Math.min(width, area.width), Math.min(height, area.height))
+    window.setBounds({ x, y, width, height })
+  })
+  ipcMain.handle(DESKTOP_IPC.windowModeShortcutsGet, (event) => {
+    assertMainApplication(event)
+    if (windowModeShortcuts === undefined) throw new Error('当前系统不支持全局模式快捷键')
+    return windowModeShortcuts.snapshot()
+  })
+  ipcMain.handle(DESKTOP_IPC.windowModeShortcutsSet, async (event, mode: unknown, accelerator: unknown) => {
+    assertMainApplication(event)
+    if (windowModeShortcuts === undefined || (mode !== 'workbench' && mode !== 'chat' && mode !== 'pet')
+      || typeof accelerator !== 'string') throw new Error('无效的模式快捷键')
+    return windowModeShortcuts.set(mode, accelerator)
+  })
+  ipcMain.handle(DESKTOP_IPC.windowModeShortcutsReset, async (event, mode: unknown) => {
+    assertMainApplication(event)
+    if (windowModeShortcuts === undefined || (mode !== 'workbench' && mode !== 'chat' && mode !== 'pet')) {
+      throw new Error('无效的模式快捷键')
+    }
+    return windowModeShortcuts.reset(mode)
+  })
+  ipcMain.handle(DESKTOP_IPC.windowModeShortcutsRecording, (event, active: unknown) => {
+    assertMainApplication(event)
+    if (windowModeShortcuts === undefined || typeof active !== 'boolean') throw new Error('无效的快捷键录制状态')
+    windowModeShortcuts.recording(active)
+  })
   const enterWorkspace = async ({ activate = true }: { activate?: boolean } = {}): Promise<void> => {
     if (quitting) return
     const window = mainWindow ?? createMainWindow()
     await navigateMain(entryUrl())
     if (isQuitting() || recovery.active || window.isDestroyed()) return
-    if (process.platform === 'win32') window.setBackgroundColor(chromeFallbackFill())
+    if (process.platform === 'win32' && !new URL(window.webContents.getURL()).searchParams.has('dsh-window-mode')) {
+      window.setBackgroundColor(chromeFallbackFill())
+    }
     if (activate) window.show()
     else window.showInactive()
     const wasInWorkspace = enteredWorkspace

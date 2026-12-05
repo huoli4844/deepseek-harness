@@ -28,6 +28,7 @@ div.surface {
   line-height: 1.6;
   container-type: inline-size;
 }
+
 /* 滚动条皮肤由 ui-theme scrollbar.css 统一提供，工作台不再自行覆盖。 */
 /* 浅色主题：设置弹窗切换后覆盖工作台自身的设计令牌。 */
 .root[data-theme='light'] {

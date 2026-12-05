@@ -5,6 +5,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { ConversationPersonalPages, PersonalPageSettingsPanel, PersonalPages } from '../src/client/modules/personal-pages/index.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
 
+vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
+
 const t = (key: string, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {}).reduce(
   (label, [name, value]) => label.replaceAll(`{${name}}`, String(value)), zh[key as keyof typeof zh] ?? key,
 )
@@ -215,14 +217,14 @@ it('对话预填业务数据卡片时，预览实时查询目录接口并按名�
   await dialog.findByText('8')
   await dialog.findAllByText('工时')
   await dialog.findAllByText('数量')
-  await waitFor(() => { expect(dialog.getAllByText('任务A').length).toBeGreaterThanOrEqual(2) })
+  expect(await dialog.findByRole('img', { name: '任务工时对比' })).toBeTruthy()
   await waitFor(() => { expect(dialog.queryByText(/正在构建页面/)).toBeNull() })
   await waitFor(() => { expect(dialog.getByRole('button', { name: '确认名称并发布' }).hasAttribute('disabled')).toBe(false) })
   fireEvent.click(dialog.getByRole('button', { name: '确认名称并发布' }))
   // 发布后从我的个人页打开，卡片按页面配置再次实时查询。
   const board = render(<PersonalPages t={t} />)
   await screen.findByRole('button', { name: '项目看板', pressed: true })
-  // 任务B 同时出现在明细表格与条形图两处，验证多视图卡片在发布后仍按配置渲染。
+  // 发布后同时恢复明细表格与共享图表。
   await screen.findAllByText('任务B')
   board.unmount()
 })

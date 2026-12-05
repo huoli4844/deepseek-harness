@@ -9,6 +9,8 @@ export function registerPersonalPageSkills(ctx: Context, paths: { readonly creat
     + '通过 personal_pages_open_draft 打开草稿，widgets 按员工确认的信息顺序传入；'
     + '工时/人员概览用固定卡，其他数据卡用 data-query，path 来自 yuanshu_api_search 检索的授权只读接口。'
     + 'data-query 的 view 使用 stats/bar/table；aggregate 和 columns 依据真实字段与口径选择，labels 使用正式中文含义。'
+    + '分类分布用 bar 并指定 groupBy，或 columns 仅选一个文本字段时自动按该字段计数；数值对比则指定真实数值列，禁止用编号充当指标。宿主自动补卡片 id，非法配置会明确报错。'
+    + '统计必须完成授权集合的分页读取，无法完整读取时明确失败，不得把当前页当全部。'
     + '仅加载部分记录时不得报告全量金额或平均值；不把编号当数值指标。'
     + '配套美化流程决定卡片内容与顺序，主题、字号、响应布局由工作台渲染器自动继承当前设置。'
     + '创建草稿前加载 yuanshu-custom-page-create，员工在弹窗内核对数据、预览及确认发布；不自动覆盖已有页面。'

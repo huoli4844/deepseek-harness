@@ -3,6 +3,11 @@ import type { TodoItem } from '../modules/todos/todos-model.ts'
 
 export interface PetReminder { readonly id: string; readonly title: string; readonly overdue: boolean; readonly count: number }
 
+/** 桌宠徽标展示全部未完成待办，与到期提醒的统计口径区分。 */
+export function openTodoCount(items: readonly TodoItem[]): number {
+  return items.filter(item => !item.done).length
+}
+
 /** 优先展示逾期待办，其次展示未来 24 小时内到期的待办。 */
 export function petReminder(items: readonly TodoItem[], now: number): PetReminder | undefined {
   const due = items.flatMap((item) => {

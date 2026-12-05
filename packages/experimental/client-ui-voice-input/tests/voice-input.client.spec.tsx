@@ -64,6 +64,33 @@ it('clicks to record, shows measured audio, and stops to insert without sending 
   expect(b.props.onActiveChange).toHaveBeenLastCalledWith(false)
 })
 
+it.each([['dialogue', true], ['dictation', false]] as const)(
+  'accepts a scoped %s request and submits only dialogue', async (mode, shouldSubmit) => {
+    const b = fixture()
+    const detail = { sessionId: 'one', mode, accepted: false }
+    act(() => { window.dispatchEvent(new CustomEvent('dsh:voice-input-request', { detail })) })
+    expect(detail.accepted).toBe(true)
+    await screen.findByRole('button', { name: zh.stop })
+    stop()
+    await waitFor(() => { expect(b.inputActions.insertText).toHaveBeenCalledWith(transcript.text, expect.anything()) })
+    expect(b.inputActions.submit).toHaveBeenCalledTimes(shouldSubmit ? 1 : 0)
+  },
+)
+
+it('rejects a request for another session and never auto-sends conflicting transcription', async () => {
+  const b = fixture()
+  const other = { sessionId: 'two', mode: 'dialogue', accepted: false }
+  act(() => { window.dispatchEvent(new CustomEvent('dsh:voice-input-request', { detail: other })) })
+  expect(other.accepted).toBe(false)
+  b.inputActions.insertText.mockReturnValue(false)
+  const current = { sessionId: 'one', mode: 'dialogue', accepted: false }
+  act(() => { window.dispatchEvent(new CustomEvent('dsh:voice-input-request', { detail: current })) })
+  await screen.findByRole('button', { name: zh.stop })
+  stop()
+  await waitFor(() => { expect(b.inputActions.insertText).toHaveBeenCalled() })
+  expect(b.inputActions.submit).not.toHaveBeenCalled()
+})
+
 it.each(['cancel', 'escape', 'blur', 'hidden'])('releases a recording without transcription on %s', async (how) => {
   const b = fixture(); await start()
   if (how === 'cancel') fireEvent.click(screen.getByRole('button', { name: zh.cancel }))

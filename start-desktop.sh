@@ -2,7 +2,7 @@
 # DeepSeek Harness 桌面端（开发版）一键启动脚本
 #
 # 用法：
-#   ./start-desktop.sh          编译工作台客户端 → 停旧实例 → 启动桌面端
+#   ./start-desktop.sh          编译工作台和桌面宿主 → 停旧实例 → 启动桌面端
 #   ./start-desktop.sh stop     停止桌面端
 #   ./start-desktop.sh restart  重启（同 start）
 #   ./start-desktop.sh logs     跟踪日志
@@ -10,7 +10,7 @@
 #
 # 说明：
 # - 只作用于本目录（deepseek-harness-dev），不触碰 dev-clean-20261123。
-# - 使用本地 tsdown 打包工作台，并用本地 tsx 启动桌面开发入口，
+# - 使用本地 tsdown 打包工作台和桌面宿主，并用本地 tsx 启动桌面开发入口，
 #   避免 pnpm run 在启动时触发依赖解析。
 # - 脚本不含任何安装指令；依赖（tsx / tsdown / electron）缺失时直接报错，
 #   并提示手动安装。
@@ -59,7 +59,7 @@ dev_env() {
   export DSH_CLIENT_COMMIT_HASH=0000000
 }
 
-# 工作台宿主打包以 tsc 的输出为输入，先生成宿主代码再打包。
+# 工作台和桌面宿主的打包均以 tsc 输出为输入，启动前同步生成。
 build_workbench() {
   if [ ! -x "$TSC_BIN" ] || [ ! -x "$TSDOWN_BIN" ]; then
     echo "错误：缺少 tsc 或 tsdown（依赖未安装），本脚本不会自动安装。" >&2
@@ -77,6 +77,13 @@ build_workbench() {
       exit 1
     fi
   done
+  echo "编译桌面宿主和预加载桥 ……"
+  if ! ( cd "$ROOT/apps/desktop" && "$TSC_BIN" -b && "$TSDOWN_BIN" --config-loader native ) >> "$BUILD_LOG" 2>&1; then
+    echo "错误：桌面宿主编译失败，最后 20 行日志：" >&2
+    tail -20 "$BUILD_LOG" >&2
+    echo "完整编译日志：$BUILD_LOG" >&2
+    exit 1
+  fi
 }
 
 # 结束任何占用 3080 监听端口的进程：先 TERM，仍监听则 KILL。

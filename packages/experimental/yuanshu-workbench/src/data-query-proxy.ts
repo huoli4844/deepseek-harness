@@ -2,6 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import type { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import type { EmployeeAccessStore } from './employee-access.ts'
+import { field } from './business-forms/model.ts'
 import { buildApiUrl, ApiQueryError } from './api-catalog/query.ts'
 
 /** 路由前缀。 */
@@ -25,12 +26,12 @@ function shapeData(data: unknown, limit: number): unknown {
   const rows = Array.isArray(data) ? data
     : typeof data === 'object' && data !== null && Array.isArray((data as { items?: unknown }).items)
       ? (data as { items: unknown[] }).items
-      : undefined
+      : Array.isArray(field(data, 'list')) ? field(data, 'list') as unknown[] : undefined
   if (rows === undefined) return data
   const total = Array.isArray(data) ? rows.length
     : (data as { total?: unknown }).total
   return {
-    total: typeof total === 'number' ? total : rows.length,
+    total: typeof total === 'number' ? total : undefined,
     items: rows.slice(0, limit),
   }
 }
@@ -120,16 +121,19 @@ export function registerDataQueryRoute(scope: Context, api: string,
           method: 'GET', headers, redirect: 'error', signal: AbortSignal.timeout(20_000),
         })
         const json: unknown = await response.json().catch(() => undefined)
-        if (!response.ok || (typeof json === 'object' && json !== null
+        const code = field(json, 'code')
+        if (!response.ok || code !== undefined && code !== 0 && code !== 200 && code !== 201 && code !== '0' && code !== '200' && code !== '201'
+          || (typeof json === 'object' && json !== null
           && (json as { success?: unknown }).success === false)) {
-          send(response.status === 0 ? 502 : response.status, { error: upstreamError(response.status, json) })
+          send(response.ok ? 502 : response.status === 0 ? 502 : response.status, { error: upstreamError(response.status, json) })
           return
         }
         const data = typeof json === 'object' && json !== null && 'data' in json
           ? (json as { data?: unknown }).data : json
         // 随数据下发目录字段说明，供页面把英文字段名渲染成中文标签。
         const labels = Object.fromEntries(entry.fields.map(field => [field.name, field.description]))
-        const payload = JSON.stringify({ data: shapeData(data, limit), labels })
+        const payload = JSON.stringify({ data: shapeData(data, limit), labels,
+          pagination: { supported: declared.has('page') && declared.has('page_size') } })
         if (payload.length > MAX_RESPONSE_CHARS) {
           send(502, { error: '响应内容过大，请增加筛选条件' })
           return

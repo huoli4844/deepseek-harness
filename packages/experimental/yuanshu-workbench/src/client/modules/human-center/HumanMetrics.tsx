@@ -2,7 +2,7 @@
 import type { HrMetricCard } from './lifecycle-viewmodel.ts'
 import css from './human-center.module.css'
 
-/** 以两行紧凑卡片呈现人员状态、试用、合同和异动指标。 */
+/** 按内容区宽度自动换行，紧凑呈现人员状态、试用、合同和异动指标。 */
 export function HumanMetrics({ cards }: { readonly cards: readonly HrMetricCard[] }) {
   return <section className={css.hrCards} aria-label="人员状态统计">
     {cards.map((card, index) => <div className={css.hrCard} data-primary={index === 0} key={card.label}

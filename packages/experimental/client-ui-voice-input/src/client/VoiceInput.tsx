@@ -91,10 +91,12 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange, cr
   const [setupOpen, setSetupOpen] = useState(false)
   useEffect(() => { if (usable) setSetupOpen(false) }, [usable])
   const current = useRef<ActiveRecording>(undefined), generation = useRef(0)
+  const submitTranscription = useRef(false)
   const expanded = phase !== 'idle'
   useLayoutEffect(() => { onActiveChange(expanded); return () => { onActiveChange(false) } }, [expanded, onActiveChange])
 
   const cancel = (): void => {
+    submitTranscription.current = false
     generation.current++
     const active = current.current
     current.current = undefined
@@ -146,11 +148,12 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange, cr
       }
       if (result.value.text === '') { feedback(t('empty')); return }
       if (!inputActions.insertText(result.value.text, active.span)) { setPending(result.value.text); feedback(t('conflict')); return }
+      if (submitTranscription.current) inputActions.submit()
       setPhase('idle')
     } catch (failure) {
       await disposeRecording(active.capture)
       if (run === generation.current) feedback(failureText(failure, t))
-    } finally { if (run === generation.current) current.current = undefined }
+    } finally { if (run === generation.current) { current.current = undefined; submitTranscription.current = false } }
   }
   const start = async (): Promise<void> => {
     if (!catalog || !usable || locked || current.current) return
@@ -176,6 +179,21 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange, cr
       if (run === generation.current) { current.current = undefined; feedback(failureText(failure, t)) }
     }
   }
+  useEffect(() => {
+    const request = (event: Event): void => {
+      if (!(event instanceof CustomEvent)) return
+      const detail: unknown = event.detail
+      if (typeof detail !== 'object' || detail === null || Reflect.get(detail, 'sessionId') !== sessionId) return
+      if (Reflect.get(detail, 'accepted') === true) return
+      const mode: unknown = Reflect.get(detail, 'mode')
+      if ((mode !== 'dialogue' && mode !== 'dictation') || !usable || locked || current.current) return
+      Reflect.set(detail, 'accepted', true)
+      submitTranscription.current = mode === 'dialogue'
+      void start()
+    }
+    window.addEventListener('dsh:voice-input-request', request)
+    return () => { window.removeEventListener('dsh:voice-input-request', request) }
+  })
   const guidance = voiceGuidance(catalog, readiness.connected)
   const useLocal = (target: SpeechProviderView): void => {
     setSetupOpen(false); setAction(undefined); setPhase('idle'); setSwitching(target.id)
@@ -189,7 +207,9 @@ export function VoiceInput({ sessionId, inputActions, locked, onActiveChange, cr
       <span className={css.triggerAnchor}><Button className={css.trigger} size="sm" disabled={locked}
         aria-label={t(usable ? 'start' : 'setupPrompt.trigger')} aria-haspopup={usable ? undefined : 'dialog'}
         onMouseDown={(event) => { event.preventDefault() }}
-        onClick={() => { if (usable) void start(); else setSetupOpen(true) }}><IconMicrophoneOutlineRegular size={18} /></Button></span>
+        onClick={() => { if (usable) { submitTranscription.current = false; void start() } else setSetupOpen(true) }}>
+        <IconMicrophoneOutlineRegular size={18} />
+      </Button></span>
     </Tooltip>
     <VoiceSetupDialog open={setupOpen && guidance !== null} kind={guidance ?? 'unavailable'}
       onDismiss={() => { setSetupOpen(false) }}

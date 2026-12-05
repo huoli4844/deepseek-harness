@@ -1,0 +1,228 @@
+/* 三种桌面窗口的壳样式，页面内容仍复用工作台现有会话和桌宠组件。 */
+.chatRoot {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.chatHidden { display: none !important; }
+.chatRail {
+  grid-row: 1;
+  grid-column: 1;
+  width: 100% !important;
+  height: 100%;
+  display: flex !important;
+  position: relative !important;
+  inset: auto !important;
+  border: 0;
+}
+.chatHeader { padding-inline-start: 14px; }
+/* macOS 窗口按钮横向占位与顶部留白不同，标题从按钮右侧开始。 */
+:global(html[data-platform='darwin']:not([data-fullscreen])) .chatHeader { padding-inline-start: 96px; }
+.windowModeActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  -webkit-app-region: no-drag;
+}
+.windowModeActions > span { flex: 1; font-weight: 600; }
+.windowModeActions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-secondary);
+  color: var(--dsw-alias-label-primary);
+  padding: 3px 7px;
+}
+.windowModeIcon {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+:global(html.yuanshu-pet-mode),
+:global(body.yuanshu-pet-mode) { background: transparent !important; }
+:global(body.yuanshu-pet-mode > div) { display: none; }
+:global(body.yuanshu-pet-mode > div#yuanshu-pet-portal) { display: flex; }
+.petWindow {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+}
+.petStage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.petVoicePanel {
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  flex: 0 0 370px;
+  min-height: 0;
+  margin: 10px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  box-shadow: var(--dsw-elevation-prominent);
+  overflow: hidden;
+}
+.petVoiceHeader { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; }
+.petVoiceHeader button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.petVoicePanel > :last-child { flex: 1; min-height: 0; }
+.petVoiceConversation { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: auto; }
+.petVoiceConversation > :last-child { flex: 1; min-height: 0; }
+.petVoiceConversation > p { margin: 0; padding: 4px 12px; }
+.petWindowPortrait {
+  position: absolute;
+  left: calc(50% - 38px);
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 82px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: grab;
+  -webkit-app-region: no-drag;
+  touch-action: none;
+}
+.petWindowPortrait svg { width: 70px; height: 74px; }
+.petWindow[data-voice-open='true'] .petWindowPortrait { top: 54px; bottom: auto; }
+.petFan {
+  position: absolute;
+  bottom: 106px;
+  left: calc(50% - 112px);
+  width: 224px;
+  height: 49px;
+  opacity: 0;
+  transform: translateY(6px) var(--pet-fan-rotation, rotate(0deg));
+  pointer-events: none;
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+.petWindow[data-voice-open='true'] .petFan { top: 0; bottom: auto; }
+.petWindow[data-edge='top'] .petWindowPortrait { top: 8px; bottom: auto; }
+.petWindow[data-edge='top'] .petFan { top: 98px; bottom: auto; }
+.petWindow[data-edge='left'] .petWindowPortrait { left: 8px; right: auto; top: calc(50% - 41px); bottom: auto; }
+.petWindow[data-edge='right'] .petWindowPortrait { right: 8px; left: auto; top: calc(50% - 41px); bottom: auto; }
+.petWindow[data-edge='left'] .petFan,
+.petWindow[data-edge='right'] .petFan {
+  top: calc(50% - 24px);
+  bottom: auto;
+}
+.petWindow[data-edge='left'] .petFan { left: 8px; --pet-fan-rotation: rotate(90deg); }
+.petWindow[data-edge='right'] .petFan { right: 8px; left: auto; --pet-fan-rotation: rotate(-90deg); }
+.petWindow[data-edge='left'] .petFan button { transform: rotate(-90deg); }
+.petWindow[data-edge='right'] .petFan button { transform: rotate(90deg); }
+.petFan::before {
+  position: absolute;
+  right: 0;
+  bottom: -12px;
+  left: 0;
+  height: 16px;
+  content: '';
+}
+.petWindow[data-edge='top'] .petFan::before { top: -12px; bottom: auto; }
+.petWindowPortrait:hover ~ .petFan,
+.petStage:focus-within .petFan,
+.petFan:hover,
+.petHoverZone:hover .petFan,
+.petHoverZone:focus-within .petFan { opacity: 1; transform: var(--pet-fan-rotation, none); pointer-events: auto; }
+@media (max-width: 240px) {
+  .petStage .petFan { transform: translateY(6px) scale(.72); transform-origin: center bottom; }
+  .petWindowPortrait:hover ~ .petFan,
+  .petStage:focus-within .petFan { transform: scale(.72); }
+}
+.petHoverZone { isolation: isolate; }
+.petHoverZone .petFan {
+  top: auto;
+  bottom: calc(100% - 8px);
+  left: calc(50% - 112px);
+}
+.petFan button {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: 50%;
+  background: var(--dsw-alias-bg-primary);
+  box-shadow: 0 2px 5px var(--dsw-alias-border-l4);
+  color: inherit;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+.petFan button:hover,
+.petFan button:focus-visible { background: var(--dsw-alias-bg-secondary); }
+.petFan button[data-tooltip]::after {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 5px);
+  top: auto;
+  left: 50%;
+  width: max-content;
+  max-width: 110px;
+  padding: 3px 7px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  box-shadow: var(--dsw-elevation-prominent);
+  color: var(--dsw-alias-label-primary);
+  content: attr(data-tooltip);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.petFan button[data-tooltip]:is(:hover, :focus-visible)::after { opacity: 1; }
+.petFanMinimal { left: 7px; top: 20px; }
+.petFanPet { left: 38px; top: 9px; }
+.petFanExit { left: 71px; top: 3px; }
+.petFan button.petFanTasks { left: 105px; top: 0; width: 39px; gap: 2px; font-size: 11px; font-weight: 700; }
+.petFanDictation { left: 160px; top: 9px; }
+.petFanDialogue { left: 191px; top: 20px; }
+.petFanMinimal::after { left: 0 !important; transform: none !important; }
+.petFanDialogue::after { left: auto !important; right: 0; transform: none !important; }
+.petFanIcon {
+  display: block;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  background: currentColor;
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+.petFanTasks .petFanIcon { width: 15px; height: 15px; }
+.petFan button[aria-current="true"] {
+  color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-bg-secondary);
+}
+.petWindowError { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

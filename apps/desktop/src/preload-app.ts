@@ -4,7 +4,8 @@ import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/typ
 import type { DesktopChannelState, DesktopChannelChangeResult } from '@deepseek-ai/dsh-client-ui-settings-general/types'
 import type { DesktopShortcutInput, ShortcutConfigSnapshot, ShortcutSaveResult } from '@deepseek-ai/dsh-client-shortcuts/protocol'
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
-import { DESKTOP_IPC, SCHEME, type DshDesktopProductApi, type DesktopUpdatePresentation } from './ipc.ts'
+import { DESKTOP_IPC, SCHEME, type DesktopWindowMode, type DshDesktopProductApi, type DesktopUpdatePresentation, type WindowModeShortcutSnapshot } from './ipc.ts'
+import type { PetWindowEdge } from './pet-window-placement.ts'
 import { PLATFORM_IPC } from './platform-ipc.ts'
 import { markDocumentPlatform, syncWindowFullscreen } from './preload-platform.ts'
 import { syncNativeTheme } from './preload-theme.ts'
@@ -33,6 +34,19 @@ const isDesktopDocument = isDshAppDocument || isWebLoginDocument
 function createProductApi(): DshDesktopProductApi {
   return {
     protocolVersion: 1,
+    windowMode: {
+      current: process.argv.includes('--dsh-window-mode=pet') ? 'pet'
+        : process.argv.includes('--dsh-window-mode=chat') ? 'chat' : 'workbench',
+      set: (mode: DesktopWindowMode) => ipcRenderer.invoke(DESKTOP_IPC.windowModeSet, mode) as Promise<void>,
+      movePet: (x: number, y: number) => ipcRenderer.invoke(DESKTOP_IPC.petWindowMove, x, y) as Promise<PetWindowEdge>,
+      expandPet: (expanded: boolean) => ipcRenderer.invoke(DESKTOP_IPC.petWindowExpand, expanded) as Promise<void>,
+      shortcuts: () => ipcRenderer.invoke(DESKTOP_IPC.windowModeShortcutsGet) as Promise<WindowModeShortcutSnapshot>,
+      setShortcut: (mode: DesktopWindowMode, accelerator: string) =>
+        ipcRenderer.invoke(DESKTOP_IPC.windowModeShortcutsSet, mode, accelerator) as Promise<WindowModeShortcutSnapshot>,
+      resetShortcut: (mode: DesktopWindowMode) =>
+        ipcRenderer.invoke(DESKTOP_IPC.windowModeShortcutsReset, mode) as Promise<WindowModeShortcutSnapshot>,
+      recording: (active: boolean) => ipcRenderer.invoke(DESKTOP_IPC.windowModeShortcutsRecording, active) as Promise<void>,
+    },
     fileActions: {
       save: request => ipcRenderer.invoke(DESKTOP_IPC.fileSave, request) as Promise<FileSaveResult>,
       readClipboardImage: url => ipcRenderer.invoke(DESKTOP_IPC.clipboardImageRead, url) as
