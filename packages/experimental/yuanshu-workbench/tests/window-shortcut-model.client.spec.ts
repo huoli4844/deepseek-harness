@@ -1,4 +1,4 @@
-/** 工作台模式快捷键录制规则的跨平台测试。 */
+/** 客户端工作台模式快捷键录制规则的跨平台测试。 */
 import { expect, it } from 'vitest'
 import { displayWindowShortcut, shortcutFromKey } from '../src/client/app/window-shortcut-model.ts'
 

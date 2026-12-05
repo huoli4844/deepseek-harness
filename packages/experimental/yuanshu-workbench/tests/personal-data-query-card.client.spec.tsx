@@ -2,12 +2,14 @@
 /** 报告场景的实际组件验证：分类显示图表，明细按全量排序后分页，发布不会依赖静默回退。 */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+import type { LocaleKeysOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { DataQueryCard } from '../src/client/modules/personal-pages/DataQueryCard.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: object }) =>
   <div role="img" aria-label="阶段分布">{JSON.stringify(spec)}</div> }))
-const t = (key: keyof typeof zh, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {})
-  .reduce((text, [key, value]) => text.replaceAll(`{${key}}`, String(value)), zh[key])
+const translations: Record<string, string> = zh
+const t = (key: LocaleKeysOf<'yuanshu.workbench'>, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {})
+  .reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), translations[key] ?? key)
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear() })
 function setup() {
   localStorage.setItem('workbench-client-token', 't'); localStorage.setItem('yuanshu-active-tenant', '3')

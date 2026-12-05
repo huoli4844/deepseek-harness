@@ -1,4 +1,4 @@
-/** 真实字段分布和数值对比的纯计算，不用编号冒充指标，不访问网络。 */
+/** 客户端真实字段分布和数值对比的纯计算，不用编号冒充指标，不访问网络。 */
 import { expect, it } from 'vitest'
 import { widgetBar, widgetStats } from '../src/client/modules/personal-pages/data-query-viewmodel.ts'
 import type { PersonalWidget } from '../src/client/modules/personal-pages/model.ts'
