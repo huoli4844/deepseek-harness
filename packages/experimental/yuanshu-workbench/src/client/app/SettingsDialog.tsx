@@ -6,6 +6,7 @@
  * 弹窗经 Modal 挂到 document.body，收不到工作台根节点的主题令牌，
  * 因此按当前主题在弹窗根节点重新声明同一套令牌。
  */
+import { PersonalConfigPanel, type usePersonalConfig } from '../modules/personal-config/index.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -15,6 +16,8 @@ import { PlatformAgentSettingsPanel } from './PlatformAgentSettingsPanel.tsx'
 import { PersonalPageSettingsPanel } from '../modules/personal-pages/index.ts'
 import { AssistantPanelSettings } from './AssistantPanelSettings.tsx'
 import type { useAssistantPreferences } from './assistant-preferences.ts'
+import type { useDesktopPetPreferences } from './desktop-pet.ts'
+import { DesktopPetSettings } from './DesktopPetSettings.tsx'
 import appearance from './workbench-appearance.module.css'
 import css from './SettingsDialog.module.css'
 
@@ -69,7 +72,9 @@ export interface WorkbenchSettingsSource extends AgentSettingsSource {
 }
 
 interface SettingsDialogProps {
+  readonly personalConfig?: ReturnType<typeof usePersonalConfig>
   readonly assistant?: ReturnType<typeof useAssistantPreferences>
+  readonly desktopPet?: ReturnType<typeof useDesktopPetPreferences>
   readonly open: boolean
   readonly onClose: () => void
   readonly t: PropsLocale<'yuanshu.workbench'>['t']
@@ -99,8 +104,8 @@ type CreatePermissionMode = 'enforce' | 'bypass'
 /** 业务设置里权限校验的候选选项：不控制在前，作为测试期默认展示顺序。 */
 const PERMISSION_MODES: readonly CreatePermissionMode[] = ['bypass', 'enforce']
 const PLUGINS_PER_PAGE = 8
-type SettingsTab = 'appearance' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages'
-const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalPages']
+type SettingsTab = 'appearance' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages' | 'personalConfig'
+const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalPages', 'personalConfig']
 
 /**
  * 分页条：上一页、下一页、最多 10 个页码，并按每 10 页一组切换。
@@ -166,7 +171,7 @@ function isPlatformSkill(name: string): boolean {
  * @returns the dialog element.
  */
 export function SettingsDialog({
-  open, onClose, t, theme, onTheme, resolvedTheme, textSize, onTextSize, source, sessionId, assistant,
+  open, onClose, t, theme, onTheme, resolvedTheme, textSize, onTextSize, source, sessionId, assistant, desktopPet, personalConfig,
 }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>('appearance')
   const [plugins, setPlugins] = useState<readonly InstalledPluginEntry[]>()
@@ -385,11 +390,13 @@ export function SettingsDialog({
                 setTab(nextTab)
                 document.getElementById(`workbench-settings-tab-${nextTab}`)?.focus()
               }}
-            >{t(`settings.tab.${value}`)}</button>
+            >{value === 'personalConfig' ? '个人配置' : t(`settings.tab.${value}`)}</button>
           ))}
         </div>
         <div className={css.panel} role="tabpanel" id="workbench-settings-panel"
           aria-labelledby={`workbench-settings-tab-${tab}`}>
+          {tab === 'personalConfig' && <PersonalConfigPanel value={personalConfig?.value}
+            status={personalConfig?.status ?? { phase: 'loading' }} onRetry={() => { personalConfig?.retry() }} />}
           {tab === 'appearance' ? (
             <>
               <section className={`${css.section} ${css.preferenceRow} ${css.themePreference}`}>
@@ -432,6 +439,7 @@ export function SettingsDialog({
                 </div>
               </section>
               {assistant && <AssistantPanelSettings {...assistant} t={t} />}
+              {desktopPet && <DesktopPetSettings value={desktopPet.preferences} onChange={desktopPet.update} />}
             </>
           ) : null}
           {tab === 'business' ? (

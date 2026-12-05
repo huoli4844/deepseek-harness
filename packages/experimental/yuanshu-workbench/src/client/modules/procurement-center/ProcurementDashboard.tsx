@@ -35,7 +35,7 @@ export function ProcurementDashboard({ model, t, onDetails, period = 'six-months
           : metric.id === 'conversion' ? 'purchaseBoard.conversionNote' : metric.id === 'delivery' ? 'purchaseBoard.deliveryNote'
             : metric.amount ? 'purchaseBoard.rankNote' : metric.id === 'orderStatus' ? 'purchaseBoard.statusNote'
               : metric.id === 'urgency' ? 'purchaseBoard.urgencyNote' : 'purchaseBoard.approvalNote'
-        return <section key={metric.id} className={`${css.card} ${metric.id === 'monthlyAmount' || metric.id === 'materialTop' ? css.wide : ''}`}>
+        return <section key={metric.id} className={`${css.card} ${metric.id.startsWith('monthly') || metric.id === 'materialTop' ? css.wide : ''}`}>
           <header><h2>{title}</h2><Button size="sm" variant="toolbar" disabled={metric.state !== 'ready'}
             aria-label={`${title} · ${t('purchaseBoard.detail')}`} title={t('purchaseBoard.detail')}
             icon={<IconChevronRightOutlineRegular size={14} />} onClick={() => { open(metric.rows) }} /></header>

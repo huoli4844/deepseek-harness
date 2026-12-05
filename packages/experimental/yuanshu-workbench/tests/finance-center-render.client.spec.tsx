@@ -18,6 +18,7 @@ describe('财务中心展示', () => {
       loading={false} onDetails={() => {}} />)
     expect(html).toContain('公司级统计口径待接入')
     expect(html).toContain('— — —')
+    expect(html).toContain('项目合同总额')
     expect(html).toContain('项目预算总额')
   })
 
@@ -34,6 +35,7 @@ describe('财务中心展示', () => {
     expect(html).toContain('付款申请状态')
     expect(html).toContain('待审批付款申请')
     expect(html).toContain('销售')
+    expect(html.indexOf('项目合同总额')).toBeLessThan(html.indexOf('项目预算总额'))
     expect(html).toMatch(/合同份数<\/span><strong>1<\/strong>/u)
   })
 
@@ -46,6 +48,14 @@ describe('财务中心展示', () => {
     expect(within(card).queryAllByRole('button')).toHaveLength(0)
     fireEvent.click(within(card).getByText('0.00'))
     expect(onDetails).toHaveBeenCalledWith('budget')
+  })
+
+  it('项目合同查询位于财务中心内容底部', () => {
+    const board = financeBoard({ projects: { state: 'ready', rows: [] }, contracts: { state: 'ready', rows: [] },
+      invoices: { state: 'ready', rows: [] }, requests: { state: 'ready', rows: [] } }, new Date())
+    const html = renderToStaticMarkup(<FinanceScreen board={board} loading={false} onDetails={() => {}}
+      contractLedger={<section>项目合同查询区域</section>} />)
+    expect(html.indexOf('项目合同查询区域')).toBeGreaterThan(html.indexOf('累计预算分类'))
   })
 
   it('项目对比采用预算、成本、差额三条折线，图例说明支持切换', () => {

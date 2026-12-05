@@ -48,6 +48,7 @@
   white-space: nowrap;
 }
 
+
 /* 组织统计：指标卡独立成卡；图表区为普通栅格，每个图表各自一张卡片。 */
 .statsPanel {
   display: grid;

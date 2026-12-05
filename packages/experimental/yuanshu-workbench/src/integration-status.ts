@@ -1,4 +1,5 @@
-/** 元枢后台接入状态：MCP 服务目录、Swagger 接口数量与消息中间件占位。 */
+/** 元枢后台接入状态：MCP 服务目录、Swagger 接口数量、本地能力数据库与消息中间件占位。 */
+import type { CatalogDatabaseHealth } from './capability-catalog/model.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { McpManagedServerStatus, McpManagedServerView } from '@deepseek-ai/dsh-mcp-manager'
 import type {} from '@deepseek-ai/dsh-host-webserver'
@@ -24,6 +25,11 @@ export interface IntegrationSnapshot {
     readonly checkedAt: string | null
     readonly errorCode: string | null
     readonly error: string | null
+  }
+  readonly database: {
+    readonly connected: boolean
+    readonly checkedAt: string | null
+    readonly state: 'connected' | 'failed' | 'not-ready'
   }
   readonly message: { readonly connected: boolean }
 }
@@ -168,6 +174,7 @@ async function readBody(req: IncomingMessage): Promise<string | undefined> {
 export function registerIntegrationStatus(scope: Context, options: {
   readonly api: string
   readonly server: string
+  readonly databaseHealth?: () => CatalogDatabaseHealth | undefined
   readonly refreshCatalog?: () => Promise<{ paths: number; operations: number }>
 }): void {
   let knowledge: KnowledgeState | undefined
@@ -175,6 +182,7 @@ export function registerIntegrationStatus(scope: Context, options: {
   let lastRestartAt = 0
 
   const snapshot = (): IntegrationSnapshot => {
+    const database = options.databaseHealth?.()
     const live = liveKnowledge(scope, options.server)
     const failed = knowledge !== undefined && !knowledge.ok
     const connected = live.state === 'connected' && !failed
@@ -195,6 +203,9 @@ export function registerIntegrationStatus(scope: Context, options: {
         errorCode: api === undefined || api.ok ? null : api.errorCode ?? 'API_UNAVAILABLE',
         error: api === undefined || api.ok ? null : api.error ?? null,
       },
+      database: { connected: database?.connected === true,
+        checkedAt: database ? new Date().toISOString() : null,
+        state: database ? database.connected ? 'connected' : 'failed' : 'not-ready' },
       message: { connected: false },
     }
   }
@@ -349,14 +360,14 @@ export function registerIntegrationStatus(scope: Context, options: {
           send(res, 400, { error: 'invalid json' })
           return
         }
-        if (target !== 'knowledge' && target !== 'api') {
+        if (target !== 'knowledge' && target !== 'api' && target !== 'database') {
           send(res, 400, { error: 'invalid target' })
           return
         }
         if (target === 'knowledge') {
           if (sync) await testKnowledge()
           else checkKnowledge()
-        } else await testApi(sync, sync)
+        } else if (target === 'api') await testApi(sync, sync)
         send(res, 200, snapshot())
       },
     }), sync ? 'yuanshu: integration status sync' : 'yuanshu: integration status test')

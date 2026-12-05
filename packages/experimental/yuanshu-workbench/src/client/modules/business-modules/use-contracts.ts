@@ -29,11 +29,13 @@ export function useContracts() {
     readonly sort: ContractSort | undefined
   }>({ view: 'cards', page: 1, filters: { keyword: '' }, sort: undefined })
   const [retry, setRetry] = useState(0)
+  const [queried, setQueried] = useState(false)
   const [result, setResult] = useState<ContractPage>()
   const [error, setError] = useState<RequestError>()
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
+    if (!queried) return
     const controller = new AbortController()
     setLoading(true)
     setError(undefined)
@@ -54,7 +56,7 @@ export function useContracts() {
       setLoading(false)
     })
     return () => { controller.abort() }
-  }, [query, retry])
+  }, [query, retry, queried])
 
   const pageCount = recordPageCount(result?.total, result?.pageSize ?? RECORD_PAGE_SIZE)
   return {
@@ -63,8 +65,9 @@ export function useContracts() {
       setResult(undefined)
       setQuery(previous => ({ ...previous, view, page: 1 }))
     },
-    page: query.page, sort: query.sort, pageCount, loading, error, result,
+    page: query.page, sort: query.sort, pageCount, loading, error, result, queried,
     search: (filters: ContractFilters) => {
+      setQueried(true)
       setQuery(previous => ({ ...previous, filters, page: 1 }))
     },
     sortBy: (key: string) => {

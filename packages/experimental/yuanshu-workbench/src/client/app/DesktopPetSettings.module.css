@@ -1,0 +1,14 @@
+/** 形象选项突出角色，设置控件沿用工作台现有边框与主题令牌。 */
+.section { display: grid; gap: 12px; padding: 16px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.heading h3 { margin: 0; font-size: 13px; color: var(--dsw-alias-label-primary); }
+.section p { margin: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.toggle { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--dsw-alias-label-primary); }
+.characters { display: flex; flex-wrap: wrap; gap: 10px; }
+.character { display: grid; justify-items: center; gap: 4px; width: 94px; padding: 6px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-primary); font-size: 12px; cursor: pointer; }
+.character[aria-pressed='true'] { border-color: var(--dsw-alias-brand-primary); }
+.character svg { width: 56px; height: 60px; }
+.positions { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.positions button { padding: 5px 10px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-primary); cursor: pointer; }
+.positions button[aria-pressed='true'] { border-color: var(--dsw-alias-brand-primary); }
+.section button:focus-visible, .section input:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }

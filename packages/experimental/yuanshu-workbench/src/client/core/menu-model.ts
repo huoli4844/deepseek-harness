@@ -63,8 +63,8 @@ const POSITION_MODULE_ENTRIES: readonly MenuEntry[] = [
   { id: 'procurement-center', label: 'purchase.nav' },
   { id: 'quality-center', label: 'quality.nav' },
   { id: 'finance-center', label: 'finance.nav' },
+  { id: 'human-center', label: 'humanCenter.nav' },
   { id: 'equipment-ledger', label: 'position.module.equipment' },
-  { id: 'contract-management', label: 'position.module.contract' },
   { id: 'work-hours', label: 'position.module.hours' },
 ]
 

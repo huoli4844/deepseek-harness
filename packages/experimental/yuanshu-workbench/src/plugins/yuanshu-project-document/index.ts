@@ -7,15 +7,14 @@ import type { BusinessForms } from '../yuanshu-business-forms/index.ts'
 import type { EmployeeAccessStore } from '../../employee-access.ts'
 import { ProjectDocuments } from './runtime.ts'
 import { ProjectDocumentSource } from './source.ts'
-import { createSwaggerLookup } from '../yuanshu-equipment-intake/swagger-create-catalog.ts'
+import type { createSwaggerLookup } from '../yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { DocumentError } from '../../business-forms/project-document-model.ts'
 import { identifier } from '../../business-forms/project-document-model.ts'
 import { registerDocumentRoutes } from './routes.ts'
 
 /** 随工作台启用文档生成；宿主卸载时释放注册与内存。 */
-export function registerProjectDocuments(ctx: Context, forms: BusinessForms, api: string, skillPath: string, access?: EmployeeAccessStore): void {
+export function registerProjectDocuments(ctx: Context, forms: BusinessForms, api: string, skillPath: string, access: EmployeeAccessStore | undefined, lookup: ReturnType<typeof createSwaggerLookup>): void {
   const lifetime = new AbortController()
-  const lookup = createSwaggerLookup(api, lifetime.signal)
   const source = new ProjectDocumentSource(api, fetch, async (path, method, credential) => {
     if (!access) throw new DocumentError(403, 'access')
     const employee = await access.read(credential.authorization, credential.tenant)

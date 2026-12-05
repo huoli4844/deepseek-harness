@@ -15,7 +15,7 @@ describe('财务中心', () => {
       invoices: { state: 'ready', rows: [{ id: 1, invoice_date: '2026-12-02' }] },
       requests: { state: 'ready', rows: [{ id: 2, apply_amount: '20' }] } }
     const board = financeBoard(snapshot, new Date('2026-12-05T00:00:00Z'))
-    expect(board.metrics.map(item => item.value)).toEqual([10_000n, 4_000n, 1, 1, 1, undefined, undefined, undefined])
+    expect(board.metrics.map(item => item.value)).toEqual([200, 10_000n, 4_000n, 1, 1, 1, undefined, undefined, undefined])
     expect(board.charts.find(item => item.id === 'contractTrend')?.series[0]?.values.at(-1)).toBe(200)
     expect(board.charts.find(item => item.id === 'costTrend')?.series[0]?.values.at(-1)).toBe(40)
     expect(board.charts.find(item => item.id === 'invoiceTrend')?.series[0]?.values.at(-1)).toBe(1)
@@ -27,10 +27,18 @@ describe('财务中心', () => {
       contracts: { state: 'ready', rows: [] },
       invoices: { state: 'denied' }, requests: { state: 'failure' } }
     const board = financeBoard(snapshot, new Date('2026-12-05T00:00:00Z'))
-    expect(board.metrics[0]?.state).toBe('missing')
+    expect(board.metrics[1]?.state).toBe('missing')
+    expect(board.metrics[1]?.value).toBeUndefined()
+    expect(board.metrics[4]?.state).toBe('denied')
+    expect(board.metrics[5]?.state).toBe('failure')
+  })
+
+  it('合同金额缺失时不将部分金额显示为项目合同总额', () => {
+    const board = financeBoard({ projects: { state: 'ready', rows: [] },
+      contracts: { state: 'ready', rows: [{ id: 1, total_amount: '100.25' }, { id: 2 }] },
+      invoices: { state: 'ready', rows: [] }, requests: { state: 'ready', rows: [] } }, new Date())
+    expect(board.metrics[0]).toMatchObject({ id: 'contractAmount', state: 'missing' })
     expect(board.metrics[0]?.value).toBeUndefined()
-    expect(board.metrics[3]?.state).toBe('denied')
-    expect(board.metrics[4]?.state).toBe('failure')
   })
 
   it('项目对比按预算排序给出预算、成本和预算减成本的差额', () => {

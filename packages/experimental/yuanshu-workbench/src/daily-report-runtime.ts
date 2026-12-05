@@ -1,4 +1,5 @@
 /** 日报场景组装：连接真实后台、会话归属、场景工具和技能；不包含 JSX 或 SQL。 */
+import { registerMcpCatalogTools } from './capability-catalog/mcp-tools.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type {} from '@deepseek-ai/dsh-tools'
@@ -29,7 +30,7 @@ type EquipmentLookup = ReturnType<typeof registerEquipmentIntake>['lookup']
 export function applyDailyReport(ctx: Context, api: string, skillPath: string,
   businessSkills: Parameters<typeof registerEquipmentIntake>[2],
   onApiError?: (req: IncomingMessage, res: ServerResponse) => void, access?: EmployeeAccessStore,
-  bindCatalog?: (lookup: EquipmentLookup | undefined) => void): void {
+  bindCatalog?: (lookup: EquipmentLookup | undefined) => void, mcpCatalog?: { readonly server: string; readonly api: string }): void {
   ctx.inject(['webServer', 'tools', 'skills', 'sessionQuery', 'sessions'], (scope) => {
     const records = new WorkRecords(api)
     const forms = new BusinessForms(records)
@@ -48,8 +49,9 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
     registerDailyTools(scope, forms, journal)
     registerDriveTools(scope, forms, api)
     registerPresentedDriveSync(scope, forms, api)
-    registerProjectDocuments(scope, forms, api, fileURLToPath(new URL('../skills/yuanshu-project-document/SKILL.md', import.meta.url)), access)
+    registerProjectDocuments(scope, forms, api, fileURLToPath(new URL('../skills/yuanshu-project-document/SKILL.md', import.meta.url)), access, lookup)
     registerApiQueryTools(scope, forms, api, lookup, access)
+    if (mcpCatalog) registerMcpCatalogTools(scope, forms, mcpCatalog.server, mcpCatalog.api)
     if (access) registerEmployeeAccessTool(scope, forms, access)
     registerWorkReportSkill(scope, skillPath)
   })

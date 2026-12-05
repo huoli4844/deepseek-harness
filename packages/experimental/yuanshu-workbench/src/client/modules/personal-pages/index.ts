@@ -2,3 +2,5 @@
 export { PersonalPages } from './PersonalPages.tsx'
 export { ConversationPersonalPages } from './ConversationPersonalPages.tsx'
 export { PersonalPageSettingsPanel } from './PersonalPageSettingsPanel.tsx'
+export { readPersonalPages, writePages, personalPagesChanged } from './source.ts'
+export { normalizePersonalPages } from './validation.ts'

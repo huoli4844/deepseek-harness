@@ -21,23 +21,22 @@ const MANAGEMENT_HIDDEN: readonly ViewId[] = [
   'equipment-ledger', 'work-hours',
 ]
 const TESTING_HIDDEN: readonly ViewId[] = [
-  'customer-resources', 'contract-management',
+  'customer-resources',
 ]
 const ENGINEERING_HIDDEN: readonly ViewId[] = [
-  'customer-resources', 'equipment-ledger', 'contract-management',
+  'customer-resources', 'equipment-ledger',
 ]
 const MARKET_HIDDEN: readonly ViewId[] = ['equipment-ledger', 'work-hours']
 const PROCUREMENT_HIDDEN: readonly ViewId[] = ['customer-resources', 'equipment-ledger', 'work-hours']
 const HR_HIDDEN: readonly ViewId[] = [
   'customer-resources',
-  'equipment-ledger', 'contract-management',
+  'equipment-ledger',
 ]
 const QUALITY_HIDDEN: readonly ViewId[] = [
   'customer-resources', 'equipment-ledger', 'work-hours',
 ]
 const SHOP_HIDDEN: readonly ViewId[] = [
   'customer-resources',
-  'contract-management',
 ]
 
 /** 十九个岗位的本地菜单画像；岗位只影响业务应用，公共项不在配置内。 */
@@ -48,7 +47,7 @@ export const POSITION_MENUS: Record<RoleId, PositionMenuProfile> = {
   director: profile('management', 'priorities', ['priorities', 'project-operations'], MANAGEMENT_HIDDEN),
   pilot: profile('management', 'priorities', ['priorities', 'project-operations'], MANAGEMENT_HIDDEN),
   project: profile('professional', 'project-operations', [
-    'project-operations', 'customer-resources', 'contract-management',
+    'project-operations', 'customer-resources', 'finance-center',
   ]),
   testing: profile('professional', 'project-operations', [
     'project-operations',
@@ -66,20 +65,20 @@ export const POSITION_MENUS: Record<RoleId, PositionMenuProfile> = {
     'project-operations', 'work-hours',
   ], ENGINEERING_HIDDEN),
   marketing: profile('professional', 'project-operations', [
-    'project-operations', 'customer-resources', 'contract-management',
+    'project-operations', 'customer-resources', 'finance-center',
   ], MARKET_HIDDEN),
   sales: profile('professional', 'project-operations', [
-    'project-operations', 'customer-resources', 'contract-management',
+    'project-operations', 'customer-resources', 'finance-center',
   ], MARKET_HIDDEN),
   procurement: profile('functional', 'dashboard', [
-    'procurement-center', 'contract-management',
+    'procurement-center', 'finance-center',
   ], PROCUREMENT_HIDDEN),
-  hr: profile('functional', 'dashboard', ['work-hours'], HR_HIDDEN),
+  hr: profile('functional', 'dashboard', ['human-center', 'work-hours'], HR_HIDDEN),
   quality: profile('functional', 'dashboard', [
-    'quality-center', 'contract-management',
+    'quality-center', 'finance-center',
   ], QUALITY_HIDDEN),
   assurance: profile('functional', 'dashboard', [
-    'quality-center', 'contract-management',
+    'quality-center', 'finance-center',
   ], QUALITY_HIDDEN),
   operator: profile('execution', 'dashboard', [
     'equipment-ledger', 'work-hours',

@@ -6,8 +6,8 @@ import type { createSwaggerLookup } from '../plugins/yuanshu-equipment-intake/sw
 import type { EmployeeAccessStore } from '../employee-access.ts'
 import { checkActionAccess } from '../plugins/yuanshu-equipment-intake/action-access.ts'
 import { DEFAULT_QUERY_LIMIT, MAX_QUERY_LIMIT } from './model.ts'
+import { registerApiDescribe } from './describe.ts'
 import { ApiQueryError, queryApi } from './query.ts'
-import { apiEntriesToWire, searchApiCatalog } from './search.ts'
 import type { BusinessForms } from '../plugins/yuanshu-business-forms/index.ts'
 
 /**
@@ -18,9 +18,10 @@ import type { BusinessForms } from '../plugins/yuanshu-business-forms/index.ts'
  */
 export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: string,
   lookup: ReturnType<typeof createSwaggerLookup>, access?: EmployeeAccessStore): void {
+  registerApiDescribe(ctx, forms, lookup, access)
   ctx.tools.register(defineTool({
     name: 'yuanshu_api_search',
-    description: '在公司只读接口目录中检索可查询的数据。先调用它找到准确接口，再用 yuanshu_api_query 查询。'
+    description: '在公司只读接口目录中检索可查询的数据。先检索接口摘要，再用 yuanshu_api_describe 按需读取参数与返回结构，最后用 yuanshu_api_query 查询。'
       + 'query 用员工说的业务词，例如「客户」「供应商」「项目质量异常」；没有命中就如实说明无法查询，不要编造数据。',
     parameters: {
       query: { type: 'string', required: true, description: '要查什么，用业务词描述，例如「客户」「供应商」「质量记录」。' },
@@ -35,14 +36,17 @@ export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: s
       if (lease.session !== agent.session) throw new Error('需要已绑定企业账号的工作台会话')
       const catalog = await lookup.reads()
       if (!catalog) throw new Error('实时接口目录暂不可用，请稍后重试')
-      const entries = searchApiCatalog(catalog, args.query, {
+      const entries = await lookup.searchReads(args.query, {
         ...(args.tag === undefined ? {} : { tag: args.tag }),
         ...(args.limit === undefined ? {} : { limit: args.limit }),
         ...(args.offset === undefined ? {} : { offset: args.offset }),
       })
+      if (!entries) throw new Error('实时接口目录暂不可用，请稍后重试')
       const payload = entries.length === 0
         ? { count: 0, hits: [], hint: '目录中没有匹配的只读查询接口。请如实告知员工当前无法查询这类数据，不要猜测或编造结果。' }
-        : { count: entries.length, hits: apiEntriesToWire(entries) }
+        : { count: entries.length, hits: entries.map(entry => ({ path: entry.path, summary: entry.summary, tag: entry.tag,
+          operation_id: catalog.find(item => item.path === entry.path)?.operationId,
+          required_params: entry.params.filter(param => param.required).map(param => param.name) })) }
       const permissions = await Promise.all(entries.map(async entry => ({ path: entry.path,
         permission_state: await checkActionAccess(forms, lease, access,
           catalog.find(item => item.path === entry.path)?.permission, false) })))

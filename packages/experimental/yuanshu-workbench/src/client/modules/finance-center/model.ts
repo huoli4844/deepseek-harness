@@ -13,7 +13,7 @@ export interface FinanceSnapshot {
 }
 export type FinanceState = 'loading' | 'ready' | 'denied' | 'failure' | 'missing' | 'unsupported'
 export interface FinanceMetric {
-  readonly id: 'budget' | 'cost' | 'contracts' | 'invoices' | 'requests' | 'revenue' | 'cash' | 'profit'
+  readonly id: 'contractAmount' | 'budget' | 'cost' | 'contracts' | 'invoices' | 'requests' | 'revenue' | 'cash' | 'profit'
   readonly state: FinanceState
   readonly value?: bigint | number
   readonly unit: 'yuan' | 'records'

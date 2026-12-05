@@ -28,7 +28,7 @@ export function searchApiCatalog(catalog: readonly ApiCatalogEntry[], query: str
   const offset = Number.isSafeInteger(options.offset) ? Math.max(0, options.offset ?? 0) : 0
   const tag = options.tag?.trim().toLowerCase()
   const scoped = tag === undefined || tag === '' ? catalog : catalog.filter(entry => entry.tag.toLowerCase() === tag)
-  const tokens = tokenize(query)
+  const tokens = apiSearchTerms(query)
   if (tokens.length === 0) return scoped.slice(offset, offset + limit)
   const normalized = query.trim().toLowerCase()
   const scored = scoped.map(entry => ({ entry, score: scoreEntry(entry, tokens, normalized) }))
@@ -42,7 +42,7 @@ export function searchApiCatalog(catalog: readonly ApiCatalogEntry[], query: str
  * @param query - 检索词。
  * @returns 去重后的检索词。
  */
-function tokenize(query: string): readonly string[] {
+export function apiSearchTerms(query: string): readonly string[] {
   const whole = query.trim().toLowerCase()
   if (whole === '') return []
   const words = whole.split(/[\s,，、;；/|]+/u).filter(word => word !== '')

@@ -1,5 +1,7 @@
-/** 采购图表纯展示：SVG趋势和环图、可点击条形排名，不请求数据、不持有业务状态。 */
+/** 采购图表纯展示：ECharts 趋势、SVG 环图和可点击排名，不请求数据。 */
 import { ChartHover } from '../../shared/ChartHover.tsx'
+import { ChartView } from '../../charts/ChartView.tsx'
+import type { ChartSpec } from '../../charts/model.ts'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { DashboardMetric, DashboardPoint } from './dashboard-model.ts'
 import { dashboardLabel } from './dashboard-labels.ts'
@@ -12,38 +14,19 @@ interface ChartProps {
   readonly onPoint: (point: DashboardPoint) => void
 }
 
-/** 以精确金额显示趋势标签，非零小金额不缩放成零万元。 */
+/** 统一图表容器绘制趋势，图内悬停显示数值并支持点击月份下钻。 */
 export function MonthlyChart({ metric, t, onPoint }: ChartProps) {
   const points = metric.points ?? []
-  const max = Math.max(1, ...points.map(point => point.value))
-  const x = (i: number) => points.length <= 1 ? 250 : 35 + i * 430 / (points.length - 1)
-  const y = (v: number) => 112 - v / max * 90
-  return <ChartHover><div className={css.trend}>
-    <svg viewBox="0 0 500 140" role="img" aria-label={t(metric.amount ? 'purchaseBoard.gross' : 'purchaseBoard.count')}>
-      <line x1="25" x2="485" y1="112" y2="112" className={css.baseline} />
-      {metric.amount && <polyline points={points.map((point, i) => `${x(i)},${y(point.value)}`).join(' ')} className={css.line} />}
-      {points.map((point, i) => <g key={point.label}>
-        {metric.amount ? <circle cx={x(i)} cy={y(point.value)} r="4" className={css.dot} />
-          : <rect x={x(i) - Math.min(40, 330 / Math.max(1, points.length)) / 2} y={y(point.value)}
-            width={Math.min(40, 330 / Math.max(1, points.length))}
-            height={Math.max(point.value > 0 ? 1 : 0, 112 - y(point.value))} className={css.dot} />}
-        <text x={x(i)} y="134" textAnchor="middle">{point.label.slice(5)}</text>
-        <rect x={i === 0 ? 20 : (x(i - 1) + x(i)) / 2} y="8"
-          width={(i === points.length - 1 ? 485 : (x(i) + x(i + 1)) / 2) - (i === 0 ? 20 : (x(i - 1) + x(i)) / 2)}
-          height="108" fill="transparent" tabIndex={0} role="button"
-          aria-label={`${point.label} · ${procurementNumber(point.value, metric.amount)}`}
-          data-chart-tip={`${point.label}\n${t(metric.amount ? 'purchaseBoard.gross' : 'purchaseBoard.count')} · ${procurementNumber(point.value, metric.amount)}`}
-          onClick={() => { onPoint(point) }} onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onPoint(point) }
-          }} />
-      </g>)}
-    </svg>
-    <div className={css.months} style={{ gridTemplateColumns: `repeat(${Math.max(1, points.length)}, minmax(0, 1fr))` }}>
-      {points.map(point => <button type="button" key={point.label} onClick={() => { onPoint(point) }}
-        data-chart-tip={`${point.label} · ${procurementNumber(point.value, metric.amount)}`}>
-        <span>{point.label}</span><strong>{procurementNumber(point.value, metric.amount)}</strong>
-      </button>)}</div>
-  </div></ChartHover>
+  const title = t(metric.amount ? 'purchaseBoard.gross' : 'purchaseBoard.count')
+  const spec: ChartSpec | undefined = points.length ? metric.amount
+    ? { kind: 'line', title, unit: '元', data: { labels: points.map(point => point.label),
+      series: [{ name: title, values: points.map(point => point.value) }] } }
+    : { kind: 'bar', title, unit: '单', stacked: false, data: { labels: points.map(point => point.label),
+      series: [{ name: title, values: points.map(point => point.value) }] } } : undefined
+  return <div className={css.trend}>
+    {spec && <div className={css.trendChart}><ChartView spec={spec}
+      onDataClick={(index) => { const point = points[index]; if (point) onPoint(point) }} /></div>}
+  </div>
 }
 
 /** 环图和图例共享同一完整分母，可按状态下钻，零样本不绘制虚假完整圆环。 */

@@ -1,0 +1,87 @@
+/** 从员工生命周期概览生成结构、司龄和最近变更；缺少字段时保留明确空态。 */
+import type { HrLifecycleOverview } from './lifecycle-source.ts'
+import { buildHrMetricCards } from './lifecycle-viewmodel.ts'
+import type { HumanBoard, HumanDistributionPoint, HumanEvent } from './model.ts'
+
+const workforceLabels: Readonly<Record<string, string>> = {
+  PROBATION: '试用期', REGULAR: '正式在职', CHANGING: '变动中', RESIGNING: '离职办理中',
+}
+const tenureLabels: Readonly<Record<string, string>> = {
+  'under-1': '不足 1 年', '1-3': '1 至 3 年', '3-5': '3 至 5 年',
+  '5-plus': '5 年及以上', 'not-started': '入职日期在未来', unknown: '入职日期未登记',
+}
+const statusLabels: Readonly<Record<string, string>> = {
+  CANDIDATE: '候选人', OFFERED: '已录用', PENDING_ONBOARD: '待入职',
+  PROBATION: '试用期', REGULAR: '正式在职', CHANGING: '变动中',
+  RESIGNING: '离职办理中', TERMINATED: '已离职', CLOSED: '已关闭',
+}
+
+function object(value: unknown): object | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : undefined
+}
+
+function array(value: unknown): readonly unknown[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const items: readonly unknown[] = value
+  return items
+}
+
+function field(value: object, name: string): unknown {
+  const result: unknown = Reflect.get(value, name)
+  return result
+}
+
+function validCount(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
+}
+
+function distribution(value: unknown, labels: Readonly<Record<string, string>>): readonly HumanDistributionPoint[] | undefined {
+  const items = array(value)
+  if (items === undefined) return undefined
+  const counts = new Map<string, number>()
+  for (const entry of items) {
+    const row = object(entry)
+    if (row === undefined) continue
+    const status = field(row, 'status')
+    const count = validCount(field(row, 'count'))
+    if (typeof status === 'string' && count !== undefined && labels[status] !== undefined) counts.set(status, count)
+  }
+  return Object.entries(labels).map(([status, label]) => ({ label, count: counts.get(status) ?? 0 }))
+}
+
+function events(value: unknown): readonly HumanEvent[] | undefined {
+  const items = array(value)
+  if (items === undefined) return undefined
+  const parsed = new Map<string, HumanEvent & { readonly rank: number }>()
+  const statusOrder = ['CANDIDATE', 'OFFERED', 'PENDING_ONBOARD', 'PROBATION',
+    'REGULAR', 'CHANGING', 'RESIGNING', 'TERMINATED', 'CLOSED']
+  for (const entry of items) {
+    const row = object(entry)
+    if (row === undefined) continue
+    const id = validCount(field(row, 'id'))
+    const employeeId = validCount(field(row, 'employee_id'))
+    const status = field(row, 'status')
+    const date = field(row, 'event_date')
+    if (id === undefined || employeeId === undefined || typeof status !== 'string' || typeof date !== 'string') continue
+    const key = `${employeeId}/${date}`
+    const rank = statusOrder.indexOf(status)
+    const previous = parsed.get(key)
+    if (previous === undefined || rank > previous.rank) {
+      parsed.set(key, { id, employee: `员工 #${employeeId}`, status: statusLabels[status] ?? status,
+        date: date.slice(0, 16), rank })
+    }
+  }
+  return [...parsed.values()].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 6)
+}
+
+/** 采用后台看板的阶段和司龄口径，不能从账号创建时间推断司龄。 */
+export function humanBoard(raw: HrLifecycleOverview): HumanBoard {
+  const overview = object(raw)
+  const lifecycle = overview === undefined ? undefined : object(field(overview, 'lifecycle'))
+  return {
+    cards: buildHrMetricCards(raw),
+    workforce: overview === undefined ? undefined : distribution(field(overview, 'stages'), workforceLabels),
+    tenure: lifecycle === undefined ? undefined : distribution(field(lifecycle, 'tenure'), tenureLabels),
+    events: lifecycle === undefined ? undefined : events(field(lifecycle, 'events')),
+  }
+}

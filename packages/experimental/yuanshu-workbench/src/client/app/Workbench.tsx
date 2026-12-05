@@ -1,5 +1,7 @@
+import { usePersonalConfig } from '../modules/personal-config/index.ts'
 import { MaterialCenter } from '../modules/material-center/index.ts'
 import { FinanceCenter } from '../modules/finance-center/index.ts'
+import { HumanCenter } from '../modules/human-center/index.ts'
 import { QualityCenter } from '../modules/quality-center/index.ts'
 import { ProcurementCenter } from '../modules/procurement-center/index.ts'
 /**
@@ -70,7 +72,6 @@ import {
   IconPlanOutlineRegular,
   IconInspectOutlineRegular,
   IconGlobeOutlineRegular,
-  IconDeliverDocRegular,
   IconCompareSplitOutlineRegular,
   IconAlarmClockOutlineRegular,
   IconEditOutlineRegular,
@@ -108,12 +109,11 @@ import {
 import { IntegrationStatusDialog } from './IntegrationStatusDialog.tsx'
 import { IntegrationCatalogDialog } from './IntegrationCatalogDialog.tsx'
 import { readAppearancePreferences, saveAppearancePreferences } from './appearance-preferences.ts'
-import { fetchIntegrationStatus, probeIntegration, testIntegration, type IntegrationSnapshot, type IntegrationTarget } from './integration-api.ts'
+import { fetchIntegrationStatus, probeIntegration, testIntegration, type IntegrationSnapshot, type IntegrationTarget, type IntegrationTestTarget } from './integration-api.ts'
 import { useHostTheme } from './use-host-theme.ts'
 import { WorkMethodsScreen } from '../modules/work-methods/WorkMethodsScreen.tsx'
 import {
   accessRoleOf,
-  ContractManagementScreen,
   CustomerResourcesScreen,
   EquipmentLedgerScreen,
   OrganizationScreen,
@@ -122,6 +122,9 @@ import {
   MeetingRoomsScreen,
 } from '../modules/business-modules/index.ts'
 import { useAssistantPreferences } from './assistant-preferences.ts'
+import { useDesktopPetPreferences } from './desktop-pet.ts'
+import { DesktopPet } from './DesktopPet.tsx'
+import { useDesktopPetReminder } from './useDesktopPetReminder.ts'
 import { DoclibWorkbench, OutputSyncMount } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { DoclibPanelProps } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import css from './Workbench.module.css'
@@ -197,8 +200,8 @@ const navIcons: Record<string, typeof IconLayersOutlineRegular> = {
   'quality-center': IconChecklistOutlineRegular,
   'material-center': IconChecklistOutlineRegular,
   'finance-center': IconCompareSplitOutlineRegular,
+  'human-center': IconUsersOutlineRegular,
   'equipment-ledger': IconSettingsOutlineRegular,
-  'contract-management': IconDeliverDocRegular,
   'work-hours': IconAlarmClockOutlineRegular,
   'weekly-daily-reports': IconEditOutlineRegular,
   'meeting-rooms': IconMicrophoneOutlineRegular,
@@ -302,6 +305,8 @@ export function Workbench(props: WorkbenchProps) {
   const [feedback, setFeedback] = useState('')
   // 右栏宽屏常驻；窄屏默认收起，由顶栏开关以抽屉形式唤出。
   const assistant = useAssistantPreferences()
+  const desktopPet = useDesktopPetPreferences()
+  const desktopPetReminder = useDesktopPetReminder(desktopPet.preferences.enabled)
   const { placement, openOnEdge, closeOnKnowledge } = assistant.preferences
   const [assistantRailOpen, setAssistantRailOpen] = useState(true)
   const [assistantExpanded, setAssistantExpanded] = useState(false)
@@ -327,7 +332,7 @@ export function Workbench(props: WorkbenchProps) {
   const [integrationDetails, setIntegrationDetails] = useState<IntegrationTarget | null>(null)
   const [integration, setIntegration] = useState<IntegrationSnapshot | null>(null)
   const [syncing, setSyncing] = useState(false)
-  const [integrationTesting, setIntegrationTesting] = useState<IntegrationTarget | null>(null)
+  const [integrationTesting, setIntegrationTesting] = useState<IntegrationTestTarget | null>(null)
   const [integrationFailed, setIntegrationFailed] = useState(false)
   const [syncAt, setSyncAt] = useState(() => new Date())
   const syncTime = syncAt.toLocaleTimeString(undefined, { hour12: false })
@@ -337,6 +342,9 @@ export function Workbench(props: WorkbenchProps) {
   const resolvedTheme = theme === 'system' ? hostTheme : theme === 'dark' || theme === 'plum' ? 'dark' : 'light'
   const [textSize, setTextSize] = useState<WorkbenchTextSize>(() => readAppearancePreferences().textSize)
   useEffect(() => { saveAppearancePreferences({ theme, textSize }) }, [theme, textSize])
+  const personalConfig = usePersonalConfig({ theme, textSize, assistant: assistant.preferences,
+    onTheme: setTheme, onTextSize: setTextSize, onAssistant: assistant.update, source: settings,
+    sessionId: assistantReference?.sessionId })
   // 顶栏时钟：本组件内部定时刷新，不订阅任何外部状态。
   const [now, setNow] = useState(() => new Date())
   const clockTime = now.toLocaleTimeString(undefined, { hour12: false })
@@ -377,7 +385,7 @@ export function Workbench(props: WorkbenchProps) {
   }, [])
 
   /** 手动测试一项接入；只有成功回执才刷新顶栏同步时间。 */
-  const runIntegrationTest = (target: IntegrationTarget, sync = false) => {
+  const runIntegrationTest = (target: IntegrationTestTarget, sync = false) => {
     setSyncing(sync)
     setIntegrationTesting(target)
     void testIntegration(target, sync).then((snapshot) => {
@@ -1096,10 +1104,10 @@ export function Workbench(props: WorkbenchProps) {
                 <QualityCenter key={`${identity.user.userId ?? 'unknown'}:${identity.fetchedAt ?? ''}`} t={t} />
               ) : view === 'finance-center' ? (
                 <FinanceCenter key={`${identity.user.userId ?? 'unknown'}:${identity.fetchedAt ?? ''}`} t={t} />
+              ) : view === 'human-center' ? (
+                <HumanCenter key={`${identity.user.userId ?? 'unknown'}:${identity.fetchedAt ?? ''}`} />
               ) : view === 'equipment-ledger' ? (
                 <EquipmentLedgerScreen t={t} />
-              ) : view === 'contract-management' ? (
-                <ContractManagementScreen t={t} />
               ) : view === 'work-hours' ? (
                 <WorkHoursScreen t={t} initial={laborLink} userId={identity.user.userId} />
               ) : view === 'weekly-daily-reports' ? (
@@ -1437,17 +1445,28 @@ export function Workbench(props: WorkbenchProps) {
           <IntegrationCatalogDialog target={integrationDetails}
             onClose={() => { setIntegrationDetails(null); setIntegrationOpen(true) }} t={t} />
           <FloatingFeedback t={t} pageTitle={title} pagePath={`/yuanshu-workbench/${view}`} />
+          {!assistantFull && <DesktopPet preferences={desktopPet.preferences}
+            reminder={desktopPetReminder}
+            onPosition={(coordinates) => { desktopPet.update({ ...desktopPet.preferences, coordinates }) }}
+            rightOffset={railVisible ? dockedWidth : 0} onTalk={() => {
+              setAssistantTab('chat')
+              setAssistantRailOpen(true)
+              setAssistantExpanded(true)
+              if (assistantReference === undefined && !assistantLoading) startAssistantSession()
+            }} />}
           <SettingsDialog
-            assistant={assistant}
+            assistant={{ ...assistant, update: personalConfig.assistant }}
+            desktopPet={desktopPet}
+            personalConfig={personalConfig}
             open={settingsOpen}
             onClose={() => { setSettingsOpen(false) }}
             t={t}
             theme={theme}
             resolvedTheme={resolvedTheme}
-            onTheme={setTheme}
+            onTheme={personalConfig.theme}
             textSize={textSize}
-            onTextSize={setTextSize}
-            source={settings}
+            onTextSize={personalConfig.textSize}
+            source={personalConfig.settings}
             sessionId={assistantReference?.sessionId}
           />
         </div>

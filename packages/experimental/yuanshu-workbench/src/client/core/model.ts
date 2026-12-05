@@ -46,9 +46,9 @@ export type ViewId =
   'assistant' | 'dashboard' | 'project-operations' | 'position-operations' | 'priorities' | 'agent'
   | 'tasks' | 'versions' | 'calendar' | 'team' | 'groups' | 'files' | 'methods' | 'work'
   | 'profile' | 'customer-resources' | 'equipment-ledger'
-  | 'contract-management' | 'work-hours' | 'weekly-daily-reports'
+  | 'work-hours' | 'weekly-daily-reports'
   | 'meeting-rooms' | 'organization' | 'doclib' | 'personal-pages' | 'work-methods'
-  | 'ai-assistant' | 'business-analysis' | 'procurement-center' | 'quality-center' | 'material-center' | 'finance-center'
+  | 'ai-assistant' | 'business-analysis' | 'procurement-center' | 'quality-center' | 'material-center' | 'finance-center' | 'human-center'
   | OperatorViewId
 
 /** 判断一个 ViewId 是否属于运营者视角五屏。 */
@@ -449,9 +449,12 @@ export function createWorkbenchStore(): EngineStoreHandle<WorkbenchState, typeof
       const defaults = handle.spec.init()
       const legacyBudgetPage = Object.is(saved.view, 'budget-cost')
       const legacySupplierPage = Object.is(saved.view, 'supplier-management')
-      if (legacyBudgetPage || legacySupplierPage || Object.keys(defaults).some(key => !Object.hasOwn(saved, key))) {
+      const legacyContractPage = Object.is(saved.view, 'contract-management')
+      if (legacyBudgetPage || legacySupplierPage || legacyContractPage
+        || Object.keys(defaults).some(key => !Object.hasOwn(saved, key))) {
         instance.store.set({ ...defaults, ...saved,
-          view: legacyBudgetPage ? 'finance-center' : legacySupplierPage ? 'procurement-center' : saved.view })
+          view: legacyBudgetPage || legacyContractPage ? 'finance-center'
+            : legacySupplierPage ? 'procurement-center' : saved.view })
       }
       return instance
     },

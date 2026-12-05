@@ -1,0 +1,19 @@
+/** 个人配置模型：定义可同步的设置与清单，不包含凭据、接口缓存、聊天内容或框架依赖。 */
+import type { AppearancePreferences } from '../../app/appearance-preferences.ts'
+import type { AssistantPreferences } from '../../app/assistant-preferences.ts'
+import type { PersonalPage } from '../personal-pages/model.ts'
+
+/** 完整 JSON 配置，技能与智能体只保存使用清单，不内嵌文件或执行代码。 */
+export interface PersonalConfiguration {
+  readonly schemaVersion: 1
+  readonly appearance: AppearancePreferences
+  readonly assistant: AssistantPreferences
+  readonly personalPages: readonly PersonalPage[]
+  readonly skills: readonly { readonly name: string; readonly modelInvocable: boolean }[]
+  readonly agents: readonly { readonly id: string; readonly name?: string | undefined; readonly isDefault: boolean }[]
+}
+/** 同步状态可直接用于设置页，失败不伪报已保存。 */
+export interface ConfigurationStatus {
+  readonly phase: 'loading' | 'ready' | 'saving' | 'saved' | 'error'
+  readonly message?: string
+}

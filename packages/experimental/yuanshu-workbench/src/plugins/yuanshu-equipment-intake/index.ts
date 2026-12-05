@@ -1,4 +1,5 @@
 /** 业务登记宿主：只为已绑定会话打开预填表单，不提供模型写入能力。 */
+import { CapabilityCatalogStore } from '../../capability-catalog/store.ts'
 import { projectDeletePath } from './project-delete-preview.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { registerBatchImports } from '../yuanshu-batch-import/index.ts'
@@ -23,8 +24,9 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
 }, api: string, access?: EmployeeAccessStore) {
   const lifetime = new AbortController()
   const previewEnabled = process.env.DSH_YUANSHU_FORM_PREVIEW === '1'
-  const lookup = createSwaggerLookup(api, lifetime.signal, previewEnabled)
-  ctx.effect(() => () => { lifetime.abort() }, 'yuanshu: close Swagger create discovery')
+  const catalogStore = new CapabilityCatalogStore()
+  const lookup = createSwaggerLookup(api, lifetime.signal, previewEnabled, catalogStore)
+  ctx.effect(() => () => { lifetime.abort(); catalogStore.close() }, 'yuanshu: close Swagger create discovery')
   registerSwaggerLogin(ctx, lookup)
   registerBatchImports(ctx, forms, lookup, api, access)
   const dynamic = createDynamicRegistry(forms, lookup, api, lifetime.signal, access, previewEnabled)

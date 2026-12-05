@@ -171,8 +171,8 @@ export function procurementDashboard(data: ProcurementDashboardData | undefined,
   return {
     metrics: [
       metric('monthlyAmount', [data?.details], details ? months(details, procurementMonths(now, period), true) : undefined, details, true),
-      metric('monthlyCount', [data?.orders], po ? months(po, procurementMonths(now, period), false) : undefined, po),
       metric('orderStatus', [data?.orders], po ? groups(po, 'status') : undefined, po),
+      metric('monthlyCount', [data?.orders], po ? months(po, procurementMonths(now, period), false) : undefined, po),
       metric('approval', [data?.requisitions], pr ? groups(pr, 'status') : undefined, pr),
       conversion(data),
       metric('supplierTop', [data?.details], details ? supplierRanking(details) : undefined, details, true),

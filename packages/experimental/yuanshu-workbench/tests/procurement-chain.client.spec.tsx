@@ -18,63 +18,64 @@ const t = ((key: string, vars?: Record<string, string>) => {
   return text
 }) as never
 
-it('采购模板渲染主链路六节点、条件分支两节点与项目下拉', () => {
+it('采购模板渲染主链路六节点及扩展单据分组', () => {
   render(<ProcurementChain t={t} />)
-  for (const title of ['询价管理', '询价比价', '采购订单', '到货登记', '来料质量检验', '库存台账']) {
+  for (const title of ['请购管理', '询价比价', '采购订单', '到货登记', '来料质量检验', '库存台账']) {
     // 标题与单据类型可能同名（如「采购订单」），至少出现一次即可。
     expect(screen.getAllByText(title).length).toBeGreaterThan(0)
   }
   expect(screen.getByText('条件分支')).toBeDefined()
-  expect(screen.getByText('采购台账')).toBeDefined()
-  expect(screen.getByText('入库单')).toBeDefined()
-  expect(screen.getByText('8 个流程节点')).toBeDefined()
+  expect(screen.getAllByText('采购台账').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('入库单').length).toBeGreaterThan(0)
+  expect(screen.getByText('52 个流程节点')).toBeDefined()
   // 「业务流程模板」标签已移除。
   expect(screen.queryByText('业务流程模板')).toBeNull()
 })
 
-it('质量模板渲染检验流程节点与复盘报告分支', () => {
+it('质量模板渲染报检、检验、异常处置与条件分支', () => {
   render(<FlowChainView template={QUALITY_TEMPLATE} t={t} />)
-  for (const title of ['检验计划', '来料检验', '过程检验', '成品检验', '不合格品处理', '质量台账']) {
+  for (const title of ['质量报检', '检验任务', '检验子任务', '质量证明', '计量器具维修',
+    '质量检验', '质量异常', 'CAPA 措施', '库存盘点', '报废记录']) {
     expect(screen.getAllByText(title).length).toBeGreaterThan(0)
   }
   expect(screen.getByText('质量业务链路')).toBeDefined()
-  expect(screen.getByText('质量复盘报告')).toBeDefined()
-  expect(screen.getByText('7 个流程节点')).toBeDefined()
+  expect(screen.getByText('52 个流程节点')).toBeDefined()
 })
 
-it('行政模板渲染五组链路共二十个节点', () => {
+it('行政模板渲染采购、验收、用品、资产、环境和会议分组', () => {
   render(<FlowChainView template={ADMIN_TEMPLATE} t={t} />)
-  for (const title of ['采购申请', '月度方案', '供应商报价', '行政采购订单', '到货验收', '付款回填',
-    '采购月度归档', '用品台账', '领用申请', '用品盘点', '固定资产台账', '资产状态履历']) {
+  for (const title of ['采购申请', '月度方案', '合并需求明细', '供应商报价', '行政采购订单',
+    '询价例外审批', '到货验收', '逐批复验', '付款回填', '采购月度归档', '用品台账',
+    '盘点差异上报', '固定资产台账', '资产保管履历', '固定资产对账', '环境整改', '会议行动项']) {
     expect(screen.getAllByText(title).length).toBeGreaterThan(0)
   }
-  for (const label of ['验收与付款', '采购归档', '用品与盘点', '固定资产']) {
+  for (const label of ['验收与付款', '分批换货、复验与付款', '采购归档', '用品与盘点',
+    '固定资产', '环境与规则', '会议出席与行动项', '条件分支']) {
     expect(screen.getByText(label)).toBeDefined()
   }
   expect(screen.getByText('行政业务链路')).toBeDefined()
-  expect(screen.getByText('20 个流程节点')).toBeDefined()
-  // 行政行不是条件分支，无橙色标记卡片。
-  expect(document.querySelectorAll('[data-branch="true"]').length).toBe(0)
+  expect(screen.getByText('46 个流程节点')).toBeDefined()
+  expect(document.querySelectorAll('[data-branch="true"]').length).toBe(1)
 })
 
-it('物资模板渲染入库出库齐套四组链路共十四个节点', () => {
+it('物资模板渲染收发存、耗损、调拨、保养与分支', () => {
   render(<FlowChainView template={MATERIALS_TEMPLATE} t={t} />)
   for (const title of ['入库单', '入库单明细', '上架任务', '库存台账', '拣货任务', '出库单',
-    '查单', '出库单明细', '齐套清单', '齐套清单明细']) {
+    '出库单明细', '齐套清单', '齐套清单明细', '材料耗损记录', '调拨明细', '保养完成核验']) {
     expect(screen.getAllByText(title).length).toBeGreaterThan(0)
   }
-  for (const label of ['入库作业', '出库作业', '齐套管理']) {
+  for (const label of ['入库作业', '出库作业', '齐套管理', '库存调拨', '仓库与库位', '条件分支']) {
     expect(screen.getByText(label)).toBeDefined()
   }
   expect(screen.getByText('物资业务链路')).toBeDefined()
-  expect(screen.getByText('14 个流程节点')).toBeDefined()
-  expect(document.querySelectorAll('[data-branch="true"]').length).toBe(0)
+  expect(screen.getByText('36 个流程节点')).toBeDefined()
+  expect(document.querySelectorAll('[data-branch="true"]').length).toBe(2)
 })
 
-it('财务模板渲染主链路、回款、标准成本与条件分支共十一个节点', () => {
+it('财务模板渲染合同、回款、成本、银行实付与条件分支共三十八个节点', () => {
   render(<FlowChainView template={FINANCE_TEMPLATE} t={t} />)
   for (const title of ['合同管理', '项目预算', '工时填报', '项目成本', '付款申请', '发票管理',
-    '合同应收计划', '实际收款单', '收款核销明细', '标准成本', '发票传递']) {
+    '合同应收计划', '实际收款单', '收款核销明细', '标准成本', '银行实付流水', '发票传递']) {
     expect(screen.getAllByText(title).length).toBeGreaterThan(0)
   }
   for (const label of ['合同回款', '标准成本', '条件分支']) {
@@ -82,15 +83,16 @@ it('财务模板渲染主链路、回款、标准成本与条件分支共十一�
     expect(screen.getAllByText(label).length).toBeGreaterThan(0)
   }
   expect(screen.getByText('财务业务链路')).toBeDefined()
-  expect(screen.getByText('11 个流程节点')).toBeDefined()
+  expect(screen.getByText('38 个流程节点')).toBeDefined()
   // 「发票传递」是条件分支节点，带橙色标记。
   expect(document.querySelectorAll('[data-branch="true"]').length).toBe(1)
 })
 
-it('研发模板渲染主链路、工程变更与 BOM 替代三组链路共十一个节点', () => {
+it('研发模板渲染设计、试验、工艺、变更与 BOM 生效共三十八个节点', () => {
   render(<FlowChainView template={DEV_TEMPLATE} t={t} />)
   for (const title of ['研发需求', '技术需求与指标', '设计评审', '产品 BOM', '工艺路线', '测试验证',
-    '工程变更', '变更影响评审', '变更实施验证', 'BOM 行替代料', 'BOM 生效性']) {
+    '工程变更', '变更影响评审', '变更实施验证', 'BOM 行替代料', 'BOM 生效性',
+    '设计输入', '试验测量', '标准工序修订版本']) {
     expect(screen.getAllByText(title).length).toBeGreaterThan(0)
   }
   for (const label of ['工程变更', 'BOM 替代与生效']) {
@@ -98,7 +100,7 @@ it('研发模板渲染主链路、工程变更与 BOM 替代三组链路共十�
     expect(screen.getAllByText(label).length).toBeGreaterThan(0)
   }
   expect(screen.getByText('研发业务链路')).toBeDefined()
-  expect(screen.getByText('11 个流程节点')).toBeDefined()
+  expect(screen.getByText('38 个流程节点')).toBeDefined()
   expect(document.querySelectorAll('[data-branch="true"]').length).toBe(0)
 })
 
@@ -134,8 +136,8 @@ it('人力资源模板渲染生命周期五组链路共十八个可见节点', (
 it('主链路卡片可键盘聚焦，分支卡片带橙色标记', () => {
   const { container } = render(<ProcurementChain t={t} />)
   const cards = container.querySelectorAll('[class*="card_"][tabindex="0"]')
-  expect(cards.length).toBe(8)
+  expect(cards.length).toBe(52)
   const branchCards = container.querySelectorAll('[data-branch="true"]')
-  expect(branchCards.length).toBe(2)
+  expect(branchCards.length).toBe(4)
   for (const card of cards) expect(card.getAttribute('tabindex')).toBe('0')
 })

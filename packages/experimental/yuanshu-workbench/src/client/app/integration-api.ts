@@ -6,6 +6,8 @@ const PROBE_PATH = '/yuanshu-workbench/integration-status/probe'
 
 /** 需要独立测试的接入项。 */
 export type IntegrationTarget = 'knowledge' | 'api'
+/** 连接检测包含本地数据库；目录详情仅用于远端两种能力。 */
+export type IntegrationTestTarget = IntegrationTarget | 'database'
 
 /** 宿主返回的接入状态快照。 */
 export interface IntegrationSnapshot {
@@ -24,6 +26,11 @@ export interface IntegrationSnapshot {
     readonly checkedAt: string | null
     readonly errorCode: string | null
     readonly error: string | null
+  }
+  readonly database?: {
+    readonly connected: boolean
+    readonly checkedAt: string | null
+    readonly state: 'connected' | 'failed' | 'not-ready'
   }
   readonly message: { readonly connected: boolean }
 }
@@ -47,8 +54,8 @@ export async function fetchIntegrationStatus(): Promise<IntegrationSnapshot> {
   return readSnapshot(await fetch(STATUS_PATH, { headers: headers(false) }))
 }
 
-/** 触发一项接入测试：knowledge 刷新 MCP 目录，api 重新拉取 Swagger 文档。 */
-export async function testIntegration(target: IntegrationTarget, sync = false): Promise<IntegrationSnapshot> {
+/** 触发一项接入测试：knowledge 读取当前 MCP 状态，api 检查后台连通性，database 检查实际能力库连接。 */
+export async function testIntegration(target: IntegrationTestTarget, sync = false): Promise<IntegrationSnapshot> {
   return readSnapshot(await fetch(sync ? STATUS_PATH + '/sync' : TEST_PATH, {
     method: 'POST', headers: headers(true), body: JSON.stringify({ target }),
   }))

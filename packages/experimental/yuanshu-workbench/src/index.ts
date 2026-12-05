@@ -1,4 +1,5 @@
 /** Host registration for the Shaoshi workbench and its optional YuanShu connection. */
+import { registerUserConfigRoutes } from './user-config/routes.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { Agent } from '@deepseek-ai/dsh-agent'
 import type { McpAccountCopy } from '@deepseek-ai/dsh-mcp-account'
@@ -376,7 +377,7 @@ export function apply(ctx: Context, config: Config): void {
       delete: fileURLToPath(new URL('../skills/yuanshu-business-record-delete/SKILL.md', import.meta.url)),
       capabilities: fileURLToPath(new URL('../skills/yuanshu-business-capabilities/SKILL.md', import.meta.url)),
     },
-    (req, res) => { checkCapabilities?.(req, res) }, access, (lookup) => { catalog = lookup })
+    (req, res) => { checkCapabilities?.(req, res) }, access, (lookup) => { catalog = lookup }, { server: name, api: config.mcp.apiUrl })
   // 本地待办：对话工具写入本机清单，「我的任务」页读取并做桌面提醒。
   ctx.inject(['webServer'], (scope) => {
     registerTodoRoutes(scope, new TodoStore())
@@ -391,6 +392,7 @@ export function apply(ctx: Context, config: Config): void {
     })
     scope.logger.info('yuanshu: skill store routes registered')
     registerConsoleSsoRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
+    registerUserConfigRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
     registerFeedbackRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {
@@ -469,7 +471,8 @@ export function apply(ctx: Context, config: Config): void {
       path: fileURLToPath(new URL('../skills/yuanshu-api-query/SKILL.md', import.meta.url)),
       rank: 575,
       guidance: '员工要查公司业务数据且工作台没有对应固定页面时，先把问题拆成业务对象与筛选条件，调用 yuanshu_api_search 检索目录；'
-        + '命中多个时按业务对象与模块选择最接近的一条，必要时向员工确认。再调用 yuanshu_api_query，检索遵循 next_offset，目录来自当前云端且不回退静态快照。path 原样使用检索结果，参数只用目录声明的名称，缺少必填条件先询问员工。'
+        + '命中多个时按业务对象与模块选择最接近的一条，必要时向员工确认。选中接口后调用 yuanshu_api_describe 读取参数与返回结构，再调用 yuanshu_api_query；摘要检索不含完整字段，检索遵循 next_offset，目录来自当前云端且不回退静态快照。path 原样使用检索结果，参数只用目录声明的名称，缺少必填条件先询问员工。'
+        + '需要 MCP 特有能力时先用 yuanshu_mcp_search 查摘要，再用 yuanshu_mcp_describe 读选中工具的输入输出定义，实际执行仍使用授权 MCP 工具；不要重复拉取整个目录。'
         + '只读查询，不修改、不导出；查不到对应能力时如实说明无法查询，不编造数据。结果被裁剪时告知还有更多数据并请员工补充条件。',
     })
   })
@@ -486,6 +489,7 @@ export function apply(ctx: Context, config: Config): void {
     checkCapabilities = registerMcpCapabilities(scope, name, mcp.apiUrl.replace(/\/+$/u, ''))
     scope.effect(() => () => { checkCapabilities = undefined }, 'yuanshu: clear capability callback')
     registerIntegrationStatus(scope, { api: mcp.apiUrl.replace(/\/+$/u, ''), server: name,
+      databaseHealth: () => catalog?.databaseHealth(),
       refreshCatalog: async () => {
         const current = catalog
         if (!current || await current.refresh() === undefined) throw new Error('Swagger catalog refresh failed')

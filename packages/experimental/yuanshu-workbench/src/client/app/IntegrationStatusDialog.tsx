@@ -1,11 +1,11 @@
 /**
- * 数据同步状态弹窗：知识库 / 后台接口 / 消息中间件的接入状态与手动测试。
+ * 数据同步状态弹窗：知识库 / 后台接口 / 本地数据库 / 消息中间件的接入状态与手动测试。
  * 只负责展示；状态读取、测试与定时刷新由工作台外壳持有。
  */
 import { Button, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { WorkbenchModal as Modal } from '../shared/BusinessFormModal.tsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type { IntegrationSnapshot, IntegrationTarget } from './integration-api.ts'
+import type { IntegrationSnapshot, IntegrationTarget, IntegrationTestTarget } from './integration-api.ts'
 import css from './IntegrationStatusDialog.module.css'
 
 /** 把宿主返回的 ISO 时间显示为本地时刻。 */
@@ -18,10 +18,10 @@ export interface IntegrationStatusDialogProps {
   readonly onClose: () => void
   readonly t: PropsLocale<'yuanshu.workbench'>['t']
   readonly snapshot: IntegrationSnapshot | null
-  readonly testing: IntegrationTarget | null
+  readonly testing: IntegrationTestTarget | null
   readonly syncing: boolean
   readonly failed: boolean
-  readonly onTest: (target: IntegrationTarget, sync?: boolean) => void
+  readonly onTest: (target: IntegrationTestTarget, sync?: boolean) => void
   readonly onDetails: (target: IntegrationTarget) => void
 }
 
@@ -35,6 +35,7 @@ export function IntegrationStatusDialog({
   const knowledge = snapshot?.knowledge
   const api = snapshot?.api
   const message = snapshot?.message
+  const database = snapshot?.database
   const status = (connected: boolean | undefined) => connected === true ? t('sync.connected') : t('sync.disconnected')
   const lastCheck = (value: string | null | undefined) => value === null || value === undefined
     ? t('sync.never')
@@ -102,6 +103,25 @@ export function IntegrationStatusDialog({
           {t('sync.paths', { count: String(api?.paths ?? '—') })}
         </p>
         {failure(api?.connected, api?.errorCode, api?.error)}
+      </section>
+
+      <section className={css.row} aria-label="本地数据库">
+        <div className={css.head}>
+          <span className={css.dot} data-connected={database?.connected === true}
+            data-pending={!database || database.state === 'not-ready'} aria-hidden />
+          <strong>本地数据库</strong>
+          <span className={css.state}>{!database || database.state === 'not-ready' ? '尚未就绪'
+            : database.connected ? '已连接' : '连接异常'}</span>
+          <div className={css.actions}>
+            <Button variant="outline" disabled={testing !== null} onClick={() => { onTest('database') }}>
+              {testing === 'database' ? '检测中…' : '检测连接'}
+            </Button>
+          </div>
+        </div>
+        <p className={css.meta}>{t('sync.lastCheck')} {lastCheck(database?.checkedAt)}
+          <span aria-hidden> · </span>用于缓存后台接口与 MCP 能力定义。
+        </p>
+        {database?.state === 'failed' && <p className={css.errorLine} role="alert">本地能力数据库读取失败，请重新检测。</p>}
       </section>
 
       <section className={css.row}>

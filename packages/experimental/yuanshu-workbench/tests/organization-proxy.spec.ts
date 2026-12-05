@@ -45,3 +45,13 @@ it('未知路径与带尾部斜杠的伪 ID 路径不映射', () => {
   expect(organizationProxyRoute('/yuanshu-workbench/organization/users/abc', 'PUT')).toBeUndefined()
   expect(organizationProxyRoute('/yuanshu-workbench/organization/users/63/unknown', 'PUT')).toBeUndefined()
 })
+
+it('人力概览与单据代理仅放行指定 GET 路由', () => {
+  expect(organizationProxyRoute('/yuanshu-workbench/organization/hr-overview/lifecycle', 'GET'))
+    .toEqual({ type: 'read', remote: '/api/v1/apps/shaoshi/hr/lifecycle/overview' })
+  expect(organizationProxyRoute('/yuanshu-workbench/organization/hr-overview/lifecycle', 'POST'))
+    .toEqual({ type: 'method', allow: 'GET' })
+  expect(organizationProxyRoute('/yuanshu-workbench/organization/hr-overview/contracts', 'GET')).toBeUndefined()
+  expect(organizationProxyRoute('/yuanshu-workbench/organization/hr-records/payroll-runs', 'GET'))
+    .toEqual({ type: 'read', remote: '/api/v1/apps/shaoshi/hr/payroll-runs' })
+})

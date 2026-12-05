@@ -31,6 +31,11 @@ it('含税金额按北京时间归月，取消单排除，小额金额保留精�
   expect(model.metrics.find(m => m.id === 'monthlyCount')?.points?.map(p => p.value)).toEqual([0, 0, 0, 0, 1, 1])
 })
 
+it('订单状态紧随采购金额排列，填充年度趋势右侧位置', () => {
+  expect(procurementDashboard(data(), now).metrics.slice(0, 4).map(metric => metric.id))
+    .toEqual(['monthlyAmount', 'orderStatus', 'monthlyCount', 'approval'])
+})
+
 it('推进以同一请购去重，拆单与多次到货不放大分母，不把非必经比价当连续漏斗', () => {
   const metric = procurementDashboard(data(), now).metrics.find(m => m.id === 'conversion')
   expect(metric?.points?.map(p => p.value)).toEqual([2, 1, 1, 1])

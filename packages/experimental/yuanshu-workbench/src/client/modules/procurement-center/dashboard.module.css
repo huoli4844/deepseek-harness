@@ -15,15 +15,7 @@
 .card h2 { font-size: 13px; font-weight: 600; margin: 0; }
 .card p { margin: 0.5rem 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 .trend { margin-top: var(--dsw-space-2, 8px); }
-.trend svg { width: 100%; display: block; height: 200px; }
-.trend text { fill: var(--dsw-alias-label-secondary); font-size: 11px; }
-.baseline { stroke: var(--dsw-alias-border-l4); }
-.line { stroke: var(--dsw-alias-brand-primary); stroke-width: 2; fill: none; }
-.dot { fill: var(--dsw-alias-brand-primary); }
-.months { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 0.25rem; }
-.months button { min-width: 0; display: grid; gap: 0.5rem; text-align: center; border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 11px; padding: 0.25rem; }
-.months span { color: var(--dsw-alias-label-secondary); }
-.months strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.trendChart { height: 220px; min-height: 220px; --work-chart-min-height: 220px; }
 .distribution { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0; flex-wrap: wrap; }
 .donut { width: 7.5rem; flex: 0 0 7.5rem; }
 .ringBase,.ring { fill: none; stroke-width: 15; }

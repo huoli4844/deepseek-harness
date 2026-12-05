@@ -1,5 +1,6 @@
 import { materialCenterEn, materialCenterZh } from '../../modules/material-center/material-center-locales.ts'
 import { financeEn, financeZh } from '../../modules/finance-center/finance-locales.ts'
+import { humanCenterEn, humanCenterZh } from '../../modules/human-center/human-center-locales.ts'
 import { qualityEn, qualityZh } from '../../modules/quality-center/quality-locales.ts'
 import { purchaseBoardEn, purchaseBoardZh } from '../../modules/procurement-center/dashboard-locales.ts'
 import { procurementEn, procurementZh } from '../../modules/procurement-center/procurement-locales.ts'
@@ -59,6 +60,7 @@ export const en = {
   ...qualityEn,
   ...materialCenterEn,
   ...financeEn,
+  ...humanCenterEn,
   ...purchaseBoardEn,
   ...consoleSsoEn,
   ...batchImportEn,
@@ -114,6 +116,7 @@ export const zh: Record<keyof typeof en, string> = {
   ...qualityZh,
   ...materialCenterZh,
   ...financeZh,
+  ...humanCenterZh,
   ...purchaseBoardZh,
   ...consoleSsoZh,
   ...batchImportZh,

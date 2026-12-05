@@ -11,11 +11,14 @@ echarts.use([BarChart, CustomChart, FunnelChart, HeatmapChart, LineChart, PieCha
   ScatterChart, TreemapChart, GridComponent, LegendComponent, TooltipComponent, VisualMapComponent, CanvasRenderer])
 
 /** 初始化图表并返回清理函数。 */
-export function mountChart(element: HTMLDivElement, spec: ChartSpec): () => void {
+export function mountChart(element: HTMLDivElement, spec: ChartSpec, onDataClick?: (index: number) => void): () => void {
   const instance = echarts.init(element, undefined, { renderer: 'canvas' })
   const styles = getComputedStyle(element)
   const colors = chartPalette(name => styles.getPropertyValue(name))
   instance.setOption({ color: colors, ...chartOptions(spec, colors) })
+  if (onDataClick) instance.on('click', (event) => {
+    if (typeof event.dataIndex === 'number') onDataClick(event.dataIndex)
+  })
   const observer = new ResizeObserver(() => { instance.resize() })
   observer.observe(element)
   return () => { observer.disconnect(); instance.dispose() }

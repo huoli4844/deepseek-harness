@@ -1,5 +1,6 @@
 /** 财务中心纯展示：项目投入与财务单据分开呈现，缺失公司财务口径有明确提示。 */
 import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { ReactNode } from 'react'
 import { ChartView } from '../../charts/ChartView.tsx'
 import type { ChartSpec } from '../../charts/model.ts'
 import type { FinanceBoard, FinanceDetailId, FinanceMetric, FinanceSeries } from './model.ts'
@@ -9,7 +10,7 @@ import { FinanceBudgetCategories } from './FinanceBudgetCategories.tsx'
 import css from './finance-center.module.css'
 
 const names: Readonly<Record<FinanceMetric['id'] | FinanceSeries['id'], string>> = {
-  budget: '项目预算总额', cost: '项目实际成本', contracts: '合同份数', invoices: '发票单数', requests: '付款申请单数',
+  contractAmount: '项目合同总额', budget: '项目预算总额', cost: '项目实际成本', contracts: '合同份数', invoices: '发票单数', requests: '付款申请单数',
   revenue: '公司营业收入', cash: '公司现金流', profit: '公司利润', costTrend: '月度项目成本',
   invoiceTrend: '月度发票单数', projectComparison: '项目预算与成本',
   contractTrend: '合同金额趋势', paymentTrend: '已付申请金额趋势',
@@ -22,10 +23,11 @@ const hints: Readonly<Record<FinanceSeries['id'], string>> = {
 const statuses = { loading: '正在加载', denied: '权限受限', failure: '读取失败，请刷新重试',
   missing: '部分字段缺失或数据不完整', unsupported: '公司级口径待接入', ready: '已就绪' } as const
 
-export function FinanceScreen({ board, loading, onDetails }: {
+export function FinanceScreen({ board, loading, onDetails, contractLedger }: {
   readonly board: FinanceBoard
   readonly loading: boolean
   readonly onDetails: (id: FinanceDetailId) => void
+  readonly contractLedger?: ReactNode
 }) {
   return <><div className={css.kpis}>{board.metrics.filter(item =>
     !['revenue', 'cash', 'profit'].includes(item.id)).map(item => <button type="button" className={css.kpi} key={item.id}
@@ -54,5 +56,6 @@ export function FinanceScreen({ board, loading, onDetails }: {
       </section>
     })}</div><div className={css.unavailable} role="status">公司营业收入、现金流、利润、应收账款账龄与回款率：
       公司级统计口径待接入</div>
-    <FinanceBudgetCategories board={board} /></div></>
+    <FinanceBudgetCategories board={board} />
+    {contractLedger}</div></>
 }

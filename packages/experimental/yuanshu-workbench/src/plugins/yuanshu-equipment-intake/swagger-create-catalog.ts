@@ -1,5 +1,8 @@
 /** 发现业务应用公开的新增契约。目录仅供查询，不能授予写入权限或注册路由。 */
+import { apiSearchTerms, searchApiCatalog } from '../../api-catalog/search.ts'
 import { parseLiveReads, operationParams } from '../../api-catalog/live.ts'
+import type { CatalogPersistence, CatalogSnapshot } from '../../capability-catalog/model.ts'
+import { restCapabilityEntries } from '../../capability-catalog/projection.ts'
 import { projectDeletePath } from './project-delete-preview.ts'
 import { openApiCreateTitle } from './openapi-create-action.ts'
 import { parseCreatePreviews, parseDynamicCreates, parseOperationForms } from './dynamic-catalog.ts'
@@ -78,7 +81,7 @@ export function findSwaggerCreate(operations: readonly CreateOperation[], target
 }
 
 /** 同一个宿主合并目录请求，成功后短期复用；失败不等同于查无接口。 */
-export function createSwaggerLookup(api: string, signal: AbortSignal, previewEnabled = false) {
+export function createSwaggerLookup(api: string, signal: AbortSignal, previewEnabled = false, persistence?: CatalogPersistence) {
   interface Catalog {
     readonly document: unknown
     readonly dynamic: ReturnType<typeof parseDynamicCreates>
@@ -92,15 +95,32 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
   let pending: Promise<Catalog> | undefined
   let retryAt = 0
 
+  const source = `rest:${api.replace(/\/+$/u, '')}`
+  const parse = (doc: unknown): Catalog => ({ document: doc, dynamic: parseDynamicCreates(doc),
+    previews: previewEnabled ? parseCreatePreviews(doc) : [], creates: parseSwaggerCreates(doc),
+    operations: parseOperations(doc), forms: parseOperationForms(doc), reads: parseLiveReads(doc) })
+  let stored: CatalogSnapshot | undefined
+  try { stored = persistence?.read(source) } catch { stored = undefined }
+  if (stored && stored.checkedAt <= Date.now() && stored.checkedAt + 300_000 > Date.now()) {
+    try { cache = { until: stored.checkedAt + 300_000, catalog: parse(stored.document) } } catch { stored = undefined }
+  }
   async function load() {
+    const headers: Record<string, string> = {}
+    if (stored?.etag) headers['If-None-Match'] = stored.etag
+    else if (stored?.modified) headers['If-Modified-Since'] = stored.modified
     const response = await fetch(`${api.replace(/\/+$/u, '')}/openapi.json`, {
-      redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
+      headers, redirect: 'error', signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
     })
-    if (!response.ok) throw new Error('无法读取 Swagger')
-    const doc: unknown = await response.json()
-    const catalog = { document: doc, dynamic: parseDynamicCreates(doc), previews: previewEnabled ? parseCreatePreviews(doc) : [],
-      creates: parseSwaggerCreates(doc), operations: parseOperations(doc), forms: parseOperationForms(doc), reads: parseLiveReads(doc) }
-    cache = { until: Date.now() + 300_000, catalog }
+    if (!response.ok && !(response.status === 304 && stored)) throw new Error('无法读取 Swagger')
+    const doc: unknown = response.status === 304 ? stored?.document : await response.json()
+    const catalog = response.status === 304 && cache ? cache.catalog : parse(doc)
+    const snapshot = { checkedAt: Date.now(), document: doc,
+      etag: response.headers.get('etag') ?? (response.status === 304 ? stored?.etag ?? null : null),
+      modified: response.headers.get('last-modified') ?? (response.status === 304 ? stored?.modified ?? null : null) }
+    if (response.status === 304) persistence?.touch(source, snapshot.checkedAt)
+    else persistence?.replace(source, snapshot, restCapabilityEntries(doc))
+    stored = snapshot
+    cache = { until: snapshot.checkedAt + 300_000, catalog }
     return catalog
   }
 
@@ -119,6 +139,8 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
   }
 
   return {
+    /** 读取本运行时所用数据库连接状态，未启用持久化时保持未就绪。 */
+    databaseHealth() { return persistence?.health() },
     /** 与动作目录共用同一份在线契约缓存，供只读接口定义详情展示。 */
     async document() { return (await read(false))?.document },
     /** 返回当前缓存的完整动作声明，供固定文件流程核对各请求的正式权限。 */
@@ -126,6 +148,13 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
       return (await read(false))?.operations
     },
     async reads() { return (await read(false))?.reads },
+    /** 本地 SQL 先缩小候选范围，再复用原有中文相关性评分，不向模型加载全部详情。 */
+    async searchReads(query: string, options: Parameters<typeof searchApiCatalog>[2]) {
+      const catalog = await read(false)
+      if (!catalog) return undefined
+      const candidates = persistence ? new Set(persistence.entries(source, apiSearchTerms(query).join(' '), 'GET', true).map(item => item.path)) : undefined
+      return searchApiCatalog(candidates ? catalog.reads.filter(item => candidates.has(item.path)) : catalog.reads, query, options)
+    },
     async refresh() {
       return (await read(true))?.operations.length
     },
@@ -163,16 +192,18 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
       const catalog = await read(false)
       if (!catalog) return { state: 'catalog_unavailable' }
       const words = normalize(query).split(/\s+/u)
+      const localKeys = persistence ? new Set(persistence.entries(source, query).map(item => item.key)) : undefined
       const matches = catalog.operations.filter((operation) => {
         const text = normalize(`${operation.method} ${operation.summary} ${operation.path} ${operation.operationId}`)
         const projectBatch = operation.path === projectDeletePath && operation.method === 'DELETE'
           && operation.render === 'confirm' && operation.action === 'delete'
         const searchable = projectBatch ? text + ' 批量删除项目 项目批量删除 项目批删 批删项目 batch delete projects' : text
-        return words.every(word => searchable.includes(word))
+        return projectBatch ? words.every(word => searchable.includes(word))
+          : localKeys ? localKeys.has(`${operation.method} ${operation.path}`) : words.every(word => searchable.includes(word))
       })
       const start = Number.isSafeInteger(offset) ? Math.max(0, offset) : 0
       const size = Number.isSafeInteger(limit) ? Math.max(1, Math.min(20, limit)) : 12
-      return { state: 'documented', operations: matches.slice(start, start + size), total: matches.length, offset: start,
+      return { state: 'documented', operations: matches.slice(start, start + size).map(({ params: _params, ...summary }) => summary), total: matches.length, offset: start,
         next_offset: start + size < matches.length ? start + size : null }
     },
   }

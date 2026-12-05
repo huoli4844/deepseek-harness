@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import {
-  ADMIN_TEMPLATE, DEV_TEMPLATE, FINANCE_TEMPLATE, HR_TEMPLATE, MATERIALS_TEMPLATE,
-  PROCUREMENT_TEMPLATE, QUALITY_TEMPLATE, SUPPLIER_TEMPLATE,
+  ADMIN_TEMPLATE, DEV_TEMPLATE, FINANCE_TEMPLATE, MATERIALS_TEMPLATE,
+  PROCUREMENT_TEMPLATE, QUALITY_TEMPLATE,
 } from '../procurement-chain/procurement-chain-model.ts'
 import type { FlowTemplate } from '../procurement-chain/procurement-chain-model.ts'
 import { FlowChainView } from '../procurement-chain/ProcurementChain.tsx'
@@ -18,8 +18,6 @@ const CHAIN_VIEWS = {
   materials: { label: 'materialsChain.title', template: MATERIALS_TEMPLATE },
   finance: { label: 'financeChain.title', template: FINANCE_TEMPLATE },
   dev: { label: 'devChain.title', template: DEV_TEMPLATE },
-  supplier: { label: 'supplierChain.title', template: SUPPLIER_TEMPLATE },
-  hr: { label: 'hrChain.title', template: HR_TEMPLATE },
 } as const satisfies Record<string, {
   readonly label: Parameters<WorkbenchT>[0]
   readonly template: FlowTemplate

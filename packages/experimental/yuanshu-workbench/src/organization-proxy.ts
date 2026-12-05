@@ -5,6 +5,15 @@ export const ORGANIZATION_ROUTES: Readonly<Record<string, string>> = {
   '/yuanshu-workbench/organization/departments/tree': '/api/v1/departments/tree',
   '/yuanshu-workbench/organization/roles': '/api/v1/roles',
   '/yuanshu-workbench/organization/users': '/api/v1/users',
+  '/yuanshu-workbench/organization/hr-overview/lifecycle': '/api/v1/apps/shaoshi/hr/lifecycle/overview',
+  '/yuanshu-workbench/organization/hr-records/candidates': '/api/v1/apps/shaoshi/hr/candidates',
+  '/yuanshu-workbench/organization/hr-records/offers': '/api/v1/apps/shaoshi/hr/offers',
+  '/yuanshu-workbench/organization/hr-records/onboarding-tasks': '/api/v1/apps/shaoshi/hr/onboarding-tasks',
+  '/yuanshu-workbench/organization/hr-records/contracts': '/api/v1/apps/shaoshi/hr/contracts',
+  '/yuanshu-workbench/organization/hr-records/performance-results': '/api/v1/apps/shaoshi/hr/performance-results',
+  '/yuanshu-workbench/organization/hr-records/training-records': '/api/v1/apps/shaoshi/hr/training-records',
+  '/yuanshu-workbench/organization/hr-records/payroll-runs': '/api/v1/apps/shaoshi/hr/payroll-runs',
+  '/yuanshu-workbench/organization/hr-records/offboardings': '/api/v1/apps/shaoshi/hr/offboardings',
 }
 
 /** 组织成员写接口路径：按可选后缀转发到本地后台 /api/v1/users/{id}(/status|/roles)。 */

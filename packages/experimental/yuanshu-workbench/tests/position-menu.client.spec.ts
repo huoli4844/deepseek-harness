@@ -31,21 +31,26 @@ describe('岗位菜单配置', () => {
     expect(idsInGroup('equipment', 'business')).not.toContain('operator-overview')
   })
 
-  it('采购岗位置顶采购中心与合同，并隐藏无关模块', () => {
+  it('采购岗位置顶采购中心与财务中心，并隐藏无关模块', () => {
     const business = idsInGroup('procurement', 'business')
     expect(business.slice(0, 2)).toEqual([
-      'procurement-center', 'contract-management',
+      'procurement-center', 'finance-center',
     ])
     expect(business).not.toContain('customer-resources')
     expect(business).not.toContain('project-operations')
     expect(business).not.toContain('work-hours')
   })
 
+  it('人力中心加入业务菜单，人力岗位优先显示', () => {
+    expect(idsInGroup('hr', 'business')[0]).toBe('human-center')
+    expect(idsInGroup('executive', 'business')).toContain('human-center')
+  })
+
   it('项目岗位保留全部业务模块，周报已移入我的工作', () => {
     const business = idsInGroup('project', 'business')
     expect(business).toEqual(expect.arrayContaining([
       'customer-resources', 'equipment-ledger',
-      'contract-management', 'work-hours',
+      'finance-center', 'work-hours',
     ]))
     expect(business).not.toContain('weekly-daily-reports')
     expect(idsInGroup('project', 'work')).toContain('weekly-daily-reports')

@@ -8,6 +8,8 @@
   },
   "include": [
     "src/api-catalog/**/*.ts",
+    "src/capability-catalog/**/*.ts",
+    "src/user-config/**/*.ts",
     "src/employee.ts",
     "src/employee-access*.ts",
     "src/contract-*.ts",

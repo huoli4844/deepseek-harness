@@ -8,6 +8,18 @@ function state(read: FinanceRead<unknown> | undefined): FinanceState { return re
 function sum(values: readonly (bigint | null | undefined)[]): bigint | undefined {
   return values.every(value => value != null) ? values.reduce<bigint>((total, value) => total + value, 0n) : undefined
 }
+/** 合同金额由完整合同集合汇总；任一金额无法校验时不展示部分总额。 */
+function contractAmount(read: FinanceSnapshot['contracts'] | undefined): number | undefined {
+  if (read?.state !== 'ready') return undefined
+  const values = read.rows.map((row) => {
+    const raw = row.total_amount
+    if (typeof raw !== 'number' && (typeof raw !== 'string' || !raw.trim())) return undefined
+    const value = Number(raw)
+    return Number.isFinite(value) && value >= 0 ? value : undefined
+  })
+  if (!values.every((value): value is number => value !== undefined)) return undefined
+  return values.reduce<number>((total, value) => total + value, 0)
+}
 function metric(id: FinanceMetric['id'], stateValue: FinanceState, unit: FinanceMetric['unit'], value?: bigint | number): FinanceMetric {
   return { id, state: value === undefined && stateValue === 'ready' ? 'missing' : stateValue, unit, ...(value === undefined ? {} : { value }) }
 }
@@ -52,6 +64,7 @@ export function financeBoard(snapshot: FinanceSnapshot | undefined, now: Date): 
   const labels = financeMonths(now)
   const dashboard = financeDashboard(snapshot, labels)
   return { projectReadState: state(projects), metrics: [
+    metric('contractAmount', state(contracts), 'yuan', contractAmount(contracts)),
     metric('budget', state(projects), 'yuan', budget), metric('cost', state(projects), 'yuan', cost),
     metric('contracts', state(contracts), 'records', contracts?.state === 'ready' ? contracts.rows.length : undefined),
     metric('invoices', state(invoices), 'records', invoices?.state === 'ready' ? invoices.rows.length : undefined),

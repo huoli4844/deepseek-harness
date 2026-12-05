@@ -1,0 +1,31 @@
+/** 人力中心展示模型：只定义员工结构、司龄和最近变更的可见字段，不依赖 React 或网络。 */
+import type { HrMetricCard } from './lifecycle-viewmodel.ts'
+
+/** 人员状态或司龄的一项统计。 */
+export interface HumanDistributionPoint {
+  readonly label: string
+  readonly count: number
+}
+
+/** 一条可展示的生命周期事件。 */
+export interface HumanEvent {
+  readonly id: number
+  readonly employee: string
+  readonly status: string
+  readonly date: string
+}
+
+/** 人力中心完整视图模型。 */
+export interface HumanBoard {
+  readonly cards: readonly HrMetricCard[]
+  readonly workforce: readonly HumanDistributionPoint[] | undefined
+  readonly tenure: readonly HumanDistributionPoint[] | undefined
+  readonly events: readonly HumanEvent[] | undefined
+}
+
+/** 单据概览行：总数是记录数，不用于推算人员人数。 */
+export interface HumanRecordItem {
+  readonly label: string
+  readonly total: number | undefined
+  readonly state: 'ready' | 'denied' | 'failure'
+}

@@ -211,3 +211,11 @@ Business applications include a quality center with inspection and defective qua
 
 
 Business applications include a [materials center](src/client/modules/material-center/README.md) alongside material management. It shows archive and stock counts, arrival trends, material categories and criticality, warehouse ledger distribution, quantities grouped by unit, stock checks, and safety-stock configuration reminders. Statistics use complete cloud collections under the employee’s permissions; missing fields or definitions remain unknown. Outbound tracking, aging, turnover, and valuation stay pending until their definitions are verified. Compact charts support hover values, group drilldown, and sortable paginated details.
+
+## 最新本地能力目录
+
+Swagger 与已授权 MCP 定义缓存在本地 SQLite，仅保留各来源最新版本；模型先检索摘要，再按需读取参数和返回定义。五分钟新鲜度、登录刷新、条件请求、表结构及权限边界见[能力目录说明](src/capability-catalog/README.md)。此缓存不保存凭据、用户权限或业务数据。
+
+## 个人配置同步
+
+设置中的“个人配置”默认显示完整 JSON。登录后读取本人云端配置，恢复个人页、主题、字号和问答栏偏好；修改后自动保存，失败保留本地待同步内容，可重试。技能包和智能体同步使用清单，安装仍经现有包管理流程。字段和同步边界见[个人配置说明](src/client/modules/personal-config/README.md)。

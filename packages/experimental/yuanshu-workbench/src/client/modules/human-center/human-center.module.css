@@ -1,0 +1,109 @@
+/** 人力中心：指标先行，结构图与最近变更在下方展开。 */
+.page {
+  display: grid;
+  align-content: start;
+  gap: var(--dsw-space-3, 12px);
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--dsw-space-2, 8px);
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 28px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.hrCards {
+  display: grid;
+  grid-template-columns: repeat(42, minmax(0, 1fr));
+  gap: var(--dsw-space-2, 8px);
+}
+.hrCard {
+  grid-column: span 6;
+  display: grid;
+  align-content: center;
+  gap: var(--dsw-space-1, 4px);
+  min-width: 0;
+  min-height: 76px;
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+}
+.hrCard:nth-child(n+8) { grid-column: span 7; }
+.hrCard span { font-size: 12px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.hrCard strong { font-size: 21px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.hrCard small { font-size: 10px; color: var(--dsw-alias-label-tertiary); }
+.hrCard[data-primary='true'] {
+  background: var(--dsw-alias-brand-primary);
+  border-color: var(--dsw-alias-brand-primary);
+  color: var(--dsw-alias-label-inverse);
+}
+.hrCard[data-primary='true'] span,
+.hrCard[data-primary='true'] strong,
+.hrCard[data-primary='true'] small { color: inherit; }
+.analysis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); }
+.panel {
+  display: grid;
+  align-content: start;
+  gap: var(--dsw-space-3, 12px);
+  min-width: 0;
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+}
+.panel header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.panel h2 { margin: 0; color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
+.panel header span { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.chart { height: 250px; min-width: 0; }
+.empty { min-height: 170px; display: grid; place-items: center; margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; }
+.events { display: grid; }
+.event {
+  display: grid;
+  grid-template-columns: 8px minmax(100px, 1fr) minmax(100px, 1fr) auto;
+  align-items: center;
+  gap: var(--dsw-space-3, 12px);
+  min-height: 40px;
+  border-top: 1px solid var(--dsw-alias-border-l4);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.eventMark { width: 7px; height: 7px; border-radius: 50%; background: var(--dsw-alias-brand-primary); }
+.event strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.event time { font-variant-numeric: tabular-nums; }
+.records { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--dsw-space-4, 16px); }
+.record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--dsw-space-2, 8px);
+  min-height: 42px;
+  border-top: 1px solid var(--dsw-alias-border-l4);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+.record strong { color: var(--dsw-alias-label-primary); font-size: 15px; font-variant-numeric: tabular-nums; }
+.record small { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.error { margin: 0; padding: var(--dsw-space-2, 8px); color: var(--dsw-alias-label-primary); font-size: 12px; }
+@media (max-width: 1450px) {
+  .hrCards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .hrCard, .hrCard:nth-child(n+8) { grid-column: span 1; }
+}
+@media (max-width: 1180px) {
+  .hrCards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hrCard, .hrCard:nth-child(n+8) { grid-column: span 1; }
+}
+@media (max-width: 680px) {
+  .hrCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .analysis { grid-template-columns: minmax(0, 1fr); }
+  .records { grid-template-columns: minmax(0, 1fr); }
+  .event { grid-template-columns: 8px minmax(0, 1fr) auto; }
+  .event time { display: none; }
+}

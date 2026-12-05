@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-/** 验证合同管理页从同源代理加载并渲染真实字段。 */
+/** 验证财务中心的项目合同查询从同源代理加载并渲染真实字段。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { LocaleKeysOf } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { ContractManagementScreen } from '../src/client/modules/business-modules/ContractManagementScreen.tsx'
+import { FinanceContractLedger } from '../src/client/modules/finance-center/FinanceContractLedger.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'
 
 // 键域与 TranslateNS<'yuanshu.workbench'> 对齐：命名空间键加上框架 common 词汇。
@@ -24,7 +24,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-it('默认显示项目卡片，切换列表并通过宿主搜索和分页', async () => {
+it('初次打开不查询，点击搜索后显示项目卡片，再切换列表和筛选', async () => {
   localStorage.setItem('workbench-client-token', 'token')
   const paths: URL[] = []
   vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input) => {
@@ -36,8 +36,14 @@ it('默认显示项目卡片，切换列表并通过宿主搜索和分页', asyn
         contracts: [contract], finance: { actual_cost: 80, gross_margin: 120, gross_margin_rate: 60 } }],
       finance: { gross_margin: 120, gross_margin_rate: 60 }, total: 1, archive_total: 1, page_size: 20 } })
   }))
-  render(<ContractManagementScreen t={t} />)
+  render(<FinanceContractLedger t={t} />)
 
+  const filters = screen.getByRole('region', { name: '合同筛选' })
+  expect(within(filters).getByRole('heading', { name: '项目合同查询' })).toBeDefined()
+  expect(paths).toHaveLength(0)
+  expect(screen.getByText('点击查询后显示项目合同。')).toBeDefined()
+  expect(screen.queryByRole('article', { name: '项目甲' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '搜索' }))
   const project = await screen.findByRole('article', { name: '项目甲' })
   expect(screen.getByRole('button', { name: '卡片显示' }).getAttribute('aria-pressed')).toBe('true')
   expect(within(project).getByText('¥200.00')).toBeDefined()
@@ -46,7 +52,6 @@ it('默认显示项目卡片，切换列表并通过宿主搜索和分页', asyn
   await screen.findByText('C-A')
   expect(screen.getByText('采购合同')).toBeDefined()
   expect(screen.getByText('项目甲')).toBeDefined()
-  // 统计面板会同时展示合同总金额和「执行中」，与表格单元格文本重复。
   expect(screen.getAllByText('¥100.50').length).toBeGreaterThan(0)
   expect(screen.getAllByText('执行中').length).toBeGreaterThan(0)
   expect(screen.getByText('第 1 页，共 1 页')).toBeDefined()

@@ -1,4 +1,4 @@
-/** 数据同步弹窗：三条接入状态与定时同步说明。 */
+/** 数据同步弹窗：接入状态与定时同步说明。 */
 
 .list {
   display: flex;
@@ -92,3 +92,6 @@
   color: var(--dsw-alias-state-error-primary);
   word-break: break-all;
 }
+
+/* 未初始化不能误报断连；用中性色区分连接失败。 */
+.dot[data-pending='true'] { background: var(--dsw-alias-label-tertiary); }

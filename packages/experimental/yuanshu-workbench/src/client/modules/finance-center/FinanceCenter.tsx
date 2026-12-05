@@ -8,6 +8,7 @@ import { financeBoard } from './viewmodel.ts'
 import { documentDetailRows, projectDetailRows } from './presentation.ts'
 import type { FinanceDetailId, FinanceSnapshot } from './model.ts'
 import { FinanceScreen } from './FinanceScreen.tsx'
+import { FinanceContractLedger } from './FinanceContractLedger.tsx'
 import css from './finance-center.module.css'
 
 /** 通过真实项目及财务单据接口显示本人可查看的财务信息。 */
@@ -34,7 +35,8 @@ export function FinanceCenter({ t, source = createFinanceSource() }: {
   }, [read, revision])
   const board = useMemo(() => financeBoard(snapshot, new Date()), [snapshot])
   const isProject = detail === 'budget' || detail === 'cost' || detail === 'costTrend' || detail === 'projectComparison'
-  const isContract = detail === 'contracts' || detail === 'contractTrend' || detail === 'contractStatuses' || detail === 'contractTypes'
+  const isContract = detail === 'contractAmount' || detail === 'contracts' || detail === 'contractTrend'
+    || detail === 'contractStatuses' || detail === 'contractTypes'
   const isInvoice = detail === 'invoices' || detail === 'invoiceTrend' || detail === 'invoiceStatuses'
   const columns = isProject ? [
     { key: 'code', label: '项目编码', width: 160 }, { key: 'name', label: '项目名称', width: 240 },
@@ -50,7 +52,8 @@ export function FinanceCenter({ t, source = createFinanceSource() }: {
     <div className={css.toolbar}>
       <Button size="sm" variant="toolbar" disabled={loading} aria-label="刷新财务数据" title="刷新"
         icon={<IconRefreshOutlineRegular size={16} />} onClick={() => { setRevision(value => value + 1) }} /></div>
-    <FinanceScreen board={board} loading={loading} onDetails={setDetail} />
+    <FinanceScreen board={board} loading={loading} onDetails={setDetail}
+      contractLedger={<FinanceContractLedger key={revision} t={t} />} />
     {detail && <SummaryDetails title={isProject ? '项目预算与成本明细' : isContract ? '合同明细'
       : isInvoice ? '发票明细' : '付款申请明细'}
     closeLabel="关闭" totalLabel="当前结果总数" emptyLabel="暂无记录" t={t} onClose={() => { setDetail(undefined) }}

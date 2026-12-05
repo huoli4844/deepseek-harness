@@ -1,4 +1,6 @@
 /** 工作台 MCP 服务目录的宿主缓存，不代理 REST 写入或改变 MCP 授权。 */
+import { CapabilityCatalogStore } from './capability-catalog/store.ts'
+import { mcpCapabilityEntries } from './capability-catalog/projection.ts'
 import { createHash } from 'node:crypto'
 import type { Context } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -20,8 +22,9 @@ function loginKey(req: IncomingMessage): string | undefined {
 
 /** 登录启动一次发现；业务请求仅在同一已知登录会话内触发过期刷新。 */
 export function registerMcpCapabilities(ctx: Context, name: string, api: string) {
+  const catalogStore = new CapabilityCatalogStore()
   const lifetime = new AbortController()
-  ctx.effect(() => () => { lifetime.abort() }, 'yuanshu: close capability discovery')
+  ctx.effect(() => () => { lifetime.abort(); catalogStore.close() }, 'yuanshu: close capability discovery')
   let current: {
     key: string
     cache: McpCapabilities
@@ -55,6 +58,9 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string)
           if (field(profile, 'user_id') !== employee.userId || field(profile, 'tenant_id') !== employee.tenantId) return undefined
           const toolNames = await ctx.mcpManager.refreshCatalog(name)
           signal.throwIfAborted()
+          signal.throwIfAborted()
+          catalogStore.replace(`mcp:${api}:${name}:${employee.tenantId}:${employee.userId}`,
+            { checkedAt: Date.now(), etag: null, modified: null, document: null }, mcpCapabilityEntries(ctx.mcpManager.catalogTools(name)))
           ctx.logger.info('元枢 MCP 服务目录已更新，共 %s 个工具', toolNames.length)
           return { toolNames, truncated: false }
         }

@@ -65,18 +65,12 @@ it('视口右下角提示向内展开，SVG title与数据标记使用同一提�
   expect(tip.style.transform).toBe('translate(-100%,-100%)')
 })
 
-it('采购趋势整列命中包含零值，显示完整金额并保留点击和键盘下钻', () => {
+it('采购趋势只显示图表，不在下方重复显示月份小卡片', () => {
   const pick = vi.fn()
   render(<MonthlyChart metric={metric} t={t} onPoint={pick} />)
-  const zero = screen.getByRole('button', { name: '2026-11 · 0.00' })
-  const amount = screen.getByRole('button', { name: '2026-12 · 186.10' })
-  fireEvent.mouseMove(zero, { clientX: 20, clientY: 30 })
-  expect(screen.getByRole('tooltip').textContent).toContain('0.00')
-  fireEvent.mouseMove(amount, { clientX: 40, clientY: 30 })
-  expect(screen.getByRole('tooltip').textContent).toContain('含税金额 · 186.10')
-  fireEvent.click(amount)
-  fireEvent.keyDown(zero, { key: 'Enter' })
-  expect(pick).toHaveBeenCalledTimes(2)
+  expect(screen.getByRole('img', { name: '含税金额' })).toBeTruthy()
+  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.queryByText('11月')).toBeNull()
 })
 
 it('环图提示显示中文类别、数量和比例，排名提示保留完整名称和金额', () => {
