@@ -1,6 +1,7 @@
 /** 验证对话只打开人工界面，用户确认后宿主才执行单条编辑或删除。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './session-fixture.ts'
 import { createSwaggerLookup } from '../src/plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { createRecordChangeRegistry } from '../src/plugins/yuanshu-equipment-intake/record-change-registry.ts'
 import { BusinessForms } from '../src/plugins/yuanshu-business-forms/index.ts'
@@ -54,7 +55,7 @@ function fixture() {
   vi.stubGlobal('fetch', request)
   const lookup = createSwaggerLookup(api, signal)
   const forms = new BusinessForms(new WorkRecords(api))
-  const session = Session.create(SessionId('record-change-review'))
+  const session = createTestSession(SessionId('record-change-review'))
   forms.bind({ session, identity: { user: 8, tenant: 7, canWrite: true }, credential, verifiedAt: Date.now() })
   const read = vi.fn(async () => ({ userId: 8, tenantId: '7', roles: [], permissions }))
   const registry = createRecordChangeRegistry(forms, lookup, api, { read })

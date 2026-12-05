@@ -1,6 +1,7 @@
 /** 工作依据插件：只读取已绑定账号的会话正文和工具结果，不读取系统提示、思维过程或任意文件。 */
 import type { Context } from '@deepseek-ai/cordis'
-import { appendPluginRecord, pluginRecordOf, type Session } from '@deepseek-ai/dsh-session'
+import type { Session } from '@deepseek-ai/dsh-session'
+import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import { beijingDay, field, type DailyIdentity, type WorkEvidence } from '../../business-forms/model.ts'
 

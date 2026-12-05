@@ -1,5 +1,5 @@
 /** Sidebar account launcher and locally authoritative sign-out action. */
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Toast, Menu, IconEllipsisOutlineMedium, IconPaperPlaneOutlineRegular, IconSettingsOutlineRegular, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -72,7 +72,7 @@ export function AccountMenu({
   const trigger = useRef<HTMLButtonElement>(null)
   const [busy, setBusy] = useState(false)
   const [yuanShuSignOutFailed, setYuanShuSignOutFailed] = useState(false)
-  const signOutYuanShu = async () => {
+  const signOutYuanShu = useCallback(async (): Promise<void> => {
     setBusy(true)
     setYuanShuSignOutFailed(false)
     try {
@@ -90,25 +90,39 @@ export function AccountMenu({
     } finally {
       setBusy(false)
     }
-  }
+  }, [])
   const [signOutImpact, setSignOutImpact] = useState<boolean | 'unknown'>()
-  const requestSignOut = async () => {
+  const requestSignOut = useCallback(async (): Promise<void> => {
     setBusy(true)
     try { setSignOutImpact(await hasRunningAccountTasks()); setOpen(false) }
     catch (_error) { setSignOutImpact('unknown'); setOpen(false) }
     finally { setBusy(false) }
-  }
+  }, [hasRunningAccountTasks])
   // The plugin's start publishes `loginFailed` before it rejects, so the dialog owns the report.
-  // 元枢等外部身份启用时，登录按钮直接进入平台登录页，不再走默认 DeepSeek 授权。
-  const beginSignIn = (): void => {
+  // 元枢外部身份启用时，进入平台登录页。
+  const beginSignIn = useCallback((): void => {
     setOpen(false)
     if (externalLoginEnabled()) { window.location.replace('/login'); return }
     void start().catch(() => undefined)
-  }
+  }, [start])
+  const closeMenu = useCallback((): void => { setOpen(false) }, [])
+  const selectMenuItem = useCallback((id: string): void => {
+    if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }
+    else if (id === 'contact') { setOpen(false); contactUs() }
+    else if (id === 'signin') beginSignIn()
+    else if (yuanShuLabel !== undefined) void signOutYuanShu()
+    else void requestSignOut()
+  }, [beginSignIn, contactUs, openSettings, requestSignOut, signOutYuanShu, yuanShuLabel])
+  const dismissSignInNotice = useCallback((): void => { setSignInNotice(0) }, [])
+  const dismissYuanShuSignOutFailed = useCallback((): void => { setYuanShuSignOutFailed(false) }, [])
+  const dismissExpiryNotice = useCallback((): void => { setExpiryNotice(false) }, [])
+  const closeSignIn = useCallback((): void => { showLogin(false) }, [showLogin])
+  const signInWithApiKey = useCallback((): void => { showLogin(false); openOnboarding('deepseek-official') }, [openOnboarding, showLogin])
+  const closeSignOut = useCallback((): void => { setSignOutImpact(undefined) }, [])
   return <div className={css.root} data-inset={hasIdentity && wide}>
-    {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={() => { setSignInNotice(0) }} />}
-    {yuanShuSignOutFailed && <Toast text={t('failed')} onDone={() => { setYuanShuSignOutFailed(false) }} />}
-    {expiryNotice && <Toast text={t('sessionExpired')} onDone={() => { setExpiryNotice(false) }} />}
+    {signInNotice > 0 && <Toast key={signInNotice} text={t('modelSignInRequired')} onDone={dismissSignInNotice} />}
+    {yuanShuSignOutFailed && <Toast text={t('failed')} onDone={dismissYuanShuSignOutFailed} />}
+    {expiryNotice && <Toast text={t('sessionExpired')} onDone={dismissExpiryNotice} />}
     <Menu open={open} side="top" portal autoFocus className={css.anchor} listClassName={hasIdentity ? undefined : css.signedOutMenu}
       anchor={<button ref={trigger} type="button" className={css.trigger} data-collapsed={!wide} data-signed-out={!hasIdentity} aria-label={yuanShuLabel ?? t('menu')}
         aria-haspopup="menu" aria-expanded={open} onClick={() => { setOpen(value => !value) }}>
@@ -128,18 +142,12 @@ export function AccountMenu({
         ...(hasIdentity ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
           : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineRegular size={14} /> }]),
       ]}
-      onClose={() => { setOpen(false) }}
-      onSelect={(id) => {
-        if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }
-        else if (id === 'contact') { setOpen(false); contactUs() }
-        else if (id === 'signin') beginSignIn()
-        else if (yuanShuLabel !== undefined) void signOutYuanShu()
-        else void requestSignOut()
-      }} />
+      onClose={closeMenu}
+      onSelect={selectMenuItem} />
     {account.loginVisible && !account.onboarding && <SignInDialog account={account} colorScheme={colorScheme}
       start={start} cancel={cancel} t={t}
-      close={() => { showLogin(false) }} useApiKey={() => { showLogin(false); openOnboarding('deepseek-official') }} />}
+      close={closeSignIn} useApiKey={signInWithApiKey} />}
     {signedIn && signOutImpact !== undefined && <SignOutDialog running={signOutImpact} signOut={signOut}
-      close={() => { setSignOutImpact(undefined) }} t={t} />}
+      close={closeSignOut} t={t} />}
   </div>
 }

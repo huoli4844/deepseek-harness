@@ -1,5 +1,6 @@
 /** 验证新模块带父参数新增能打开复核，只有人工提交后才写入绑定项目。 */
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './session-fixture.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { parseDynamicCreates } from '../src/plugins/yuanshu-equipment-intake/dynamic-catalog.ts'
 import { createSwaggerLookup } from '../src/plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
@@ -26,7 +27,7 @@ it('不要求专用新增登记标记，路径值显示在复核标题中，提�
     return Response.json({ data: { id: 31 } }, { status: 201 })
   })
   vi.stubGlobal('fetch', request)
-  const forms = new BusinessForms(new WorkRecords('https://cloud.test')), session = Session.create(SessionId('path-create'))
+  const forms = new BusinessForms(new WorkRecords('https://cloud.test')), session = createTestSession(SessionId('path-create'))
   const credential = { authorization: 'Bearer test', tenant: '7' }
   forms.bind({ session, identity: { tenant: 7, user: 8, canWrite: true }, credential, verifiedAt: Date.now() })
   const lifetime = new AbortController(), lookup = createSwaggerLookup('https://cloud.test', lifetime.signal)

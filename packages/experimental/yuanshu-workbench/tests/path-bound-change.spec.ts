@@ -1,5 +1,6 @@
 /** 带父项目的 PATCH/DELETE 必须绑定完整路径，复核与提交都核验相同项目的记录。 */
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './session-fixture.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createRecordChangeRegistry } from '../src/plugins/yuanshu-equipment-intake/record-change-registry.ts'
 import { createSwaggerLookup } from '../src/plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
@@ -32,7 +33,7 @@ it('字符串 ID 与父项目可用于 PATCH/DELETE，缺少父项目不能查�
     return new Response(null, { status: 204 })
   })
   vi.stubGlobal('fetch', fetcher)
-  const forms = new BusinessForms(new WorkRecords('https://cloud.test')), session = Session.create(SessionId('path-change'))
+  const forms = new BusinessForms(new WorkRecords('https://cloud.test')), session = createTestSession(SessionId('path-change'))
   const credential = { authorization: 'Bearer test', tenant: '7' }
   forms.bind({ session, identity: { tenant: 7, user: 8, canWrite: true }, credential, verifiedAt: Date.now() })
   const signal = new AbortController().signal

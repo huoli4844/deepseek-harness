@@ -1,6 +1,7 @@
 /** 用可更新的模拟云端目录验证新资源登记和人工保存，不写线上数据。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './session-fixture.ts'
 import { checkActionAccess } from '../src/plugins/yuanshu-equipment-intake/action-access.ts'
 import { createDynamicRegistry } from '../src/plugins/yuanshu-equipment-intake/dynamic-registry.ts'
 import { parseDynamicCreates } from '../src/plugins/yuanshu-equipment-intake/dynamic-catalog.ts'
@@ -41,7 +42,7 @@ function fixture(previewEnabled = false) {
   vi.stubGlobal('fetch', request)
   const lookup = createSwaggerLookup(api, signal, previewEnabled)
   const forms = new BusinessForms(new WorkRecords(api))
-  const session = Session.create(SessionId('dynamic-review'))
+  const session = createTestSession(SessionId('dynamic-review'))
   forms.bind({ session, identity: { user: 8, tenant: 7, canWrite: true }, credential, verifiedAt: Date.now() })
   const read = vi.fn(async () => ({ userId: 8, tenantId: '7', roles: [], permissions: [permission] }))
   const registry = createDynamicRegistry(forms, lookup, api, signal, { read }, previewEnabled)

@@ -1,6 +1,8 @@
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** 使用真实会话仓库和查询引擎验证企业账号归属，不以浏览器传入用户标识为授权依据。 */
 import { Context } from '@deepseek-ai/cordis'
-import SessionStore, { SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -21,10 +23,11 @@ afterEach(async () => {
 it('空白会话持久化账号归属，同账号可恢复，其他用户和租户均不可认领', async () => {
   const ctx = new Context()
   contexts.push(ctx)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(QueryFixture)
-  const session = ctx.sessions.create(SessionId('new-daily-session'))
+  const session = await createLiveSession(ctx, { id: SessionId('new-daily-session') })
   const identity = { tenant: 7, user: 8, canWrite: true }
   await bindOwner(ctx, session, identity)
   await bindOwner(ctx, session, identity)
@@ -37,10 +40,11 @@ it('空白会话持久化账号归属，同账号可恢复，其他用户和租�
 it('不能自动把存在工作历史但无归属的旧会话分配给当前登录人', async () => {
   const ctx = new Context()
   contexts.push(ctx)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(QueryFixture)
-  const session = ctx.sessions.create(SessionId('legacy-unowned-session'))
+  const session = await createLiveSession(ctx, { id: SessionId('legacy-unowned-session') })
   session.append('turn/start', { turn: 1 })
   await expect(bindOwner(ctx, session, { tenant: 7, user: 8, canWrite: true })).rejects.toThrow('Unowned nonblank session')
 })
@@ -48,10 +52,11 @@ it('不能自动把存在工作历史但无归属的旧会话分配给当前登�
 it('工作依据直接读取本地会话日志，读取过程不发起网络或 MCP 查询', async () => {
   const ctx = new Context()
   contexts.push(ctx)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(QueryFixture)
-  const session = ctx.sessions.create(SessionId('local-work-evidence'))
+  const session = await createLiveSession(ctx, { id: SessionId('local-work-evidence') })
   session.append('turn/start', { turn: 1 })
   session.append('user/message', createUserMessage({ source: { kind: 'user' },
     content: [{ type: 'text', text: '今天已完成接口联调，明天计划整理说明' }] }), { surfaceOp: 'append' })
@@ -85,11 +90,12 @@ it('工作依据直接读取本地会话日志，读取过程不发起网络或 
 it('最近两小时按实际时间跨北京时间午夜，默认当天仍以零点为界', async () => {
   const ctx = new Context()
   contexts.push(ctx)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionStore)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(QueryFixture)
   const now = Date.parse('2026-11-26T00:13:00+08:00')
-  const session = ctx.sessions.create(SessionId('daily-cross-midnight'))
+  const session = await createLiveSession(ctx, { id: SessionId('daily-cross-midnight') })
   for (const [minutesAgo, text] of [[121, '范围外'], [60, '午夜前'], [1, '午夜后']] as const) {
     vi.setSystemTime(now - minutesAgo * 60_000)
     session.append('user/message', createUserMessage({ source: { kind: 'user' },

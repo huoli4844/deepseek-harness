@@ -1,3 +1,4 @@
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** 使用真实 DOCX 和注入的后台传输验证人工流程、回执恢复与账号隔离。 */
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -11,7 +12,8 @@ import { ProjectDocumentSource } from '../src/plugins/yuanshu-project-document/s
 import { ProjectDocuments } from '../src/plugins/yuanshu-project-document/runtime.ts'
 import { DocumentStorage } from '../src/plugins/yuanshu-project-document/storage.ts'
 import type { FormLease } from '../src/plugins/yuanshu-business-forms/index.ts'
-import SessionService from '@deepseek-ai/dsh-session'
+import SessionService from '@deepseek-ai/dsh-session-store'
+import { SessionId } from '@deepseek-ai/dsh-session'
 import Skills from '@deepseek-ai/dsh-skill'
 import { registerProjectDocumentSkill } from '../src/plugins/yuanshu-project-document/index.ts'
 
@@ -25,8 +27,9 @@ afterEach(async () => {
 async function setup() {
   const root = await mkdtemp(join(tmpdir(), 'yuanshu-doc-')); roots.push(root)
   const ctx = new Context(); contexts.push(ctx)
+  await ctx.plugin(MemorySessionDataService)
   await ctx.plugin(SessionService)
-  const session = ctx.sessions.create()
+  const session = await createLiveSession(ctx, { id: SessionId('project-document-runtime') })
   const forms = new BusinessForms(new WorkRecords('https://enterprise.invalid'))
   const lease: FormLease = { session, credential: { authorization: 'Bearer test', tenant: '1' },
     identity: { tenant: 1, user: 2, canWrite: false }, verifiedAt: Date.now() }

@@ -1,6 +1,7 @@
 /** 正式交付文件只同步当前员工工作区，失败后可重试且相同内容不重复上传。 */
 import { Context } from '@deepseek-ai/cordis'
-import { Session, SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { SessionId, SESSION_FORMAT_VERSION } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './session-fixture.ts'
 import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -28,7 +29,7 @@ async function fixture() {
   await writeFile(inside, 'workbook')
   await writeFile(outside, 'outside')
   const id = SessionId('presented-drive-test')
-  const session = Session.create(id, [], { version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false })
+  const session = createTestSession(id, [], { version: SESSION_FORMAT_VERSION, id, createdAt: 0, cwd, isSeeded: false })
   const forms = new BusinessForms(new WorkRecords('https://cloud.test'))
   forms.bind({ session, identity: { tenant: 7, user: 8, canWrite: true },
     credential: { authorization: 'Bearer employee', tenant: '7' }, verifiedAt: Date.now() })

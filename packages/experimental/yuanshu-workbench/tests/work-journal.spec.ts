@@ -1,10 +1,12 @@
+import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 /** 使用临时目录验证真实归档、事件回放和身份隔离。 */
 import { mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import { createToolResultMessage, createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import SessionStore, { SessionId, type Session } from '@deepseek-ai/dsh-session'
+import { SessionId, type Session } from '@deepseek-ai/dsh-session'
+import SessionStore from '@deepseek-ai/dsh-session-store'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
@@ -32,13 +34,14 @@ it('实时读取未刷盘事件，按北京时间分档，恢复时去重且不�
   const start = midnight - 86_400_000
   try {
     vi.setSystemTime(start)
+    await ctx.plugin(MemorySessionDataService)
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SessionQueryEngine, [])
-    const native = ctx.sessions.create(SessionId('native'))
-    const floating = ctx.sessions.create(SessionId('floating'))
-    const other = ctx.sessions.create(SessionId('other'))
-    const legacy = ctx.sessions.create(SessionId('legacy'))
+    const native = await createLiveSession(ctx, { id: SessionId('native') })
+    const floating = await createLiveSession(ctx, { id: SessionId('floating') })
+    const other = await createLiveSession(ctx, { id: SessionId('other') })
+    const legacy = await createLiveSession(ctx, { id: SessionId('legacy') })
     for (const [session, identity] of [[native, owner], [floating, owner], [other, { ...owner, user: 9 }]] as const) {
       await bindOwner(ctx, session, identity)
     }

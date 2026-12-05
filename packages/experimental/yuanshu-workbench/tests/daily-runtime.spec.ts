@@ -1,6 +1,7 @@
 /** 日报运行时测试：验证模型不能写入、本人隔离、人工正文及幂等回执；不连接真实业务后台。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './session-fixture.ts'
 import { BusinessForms } from '../src/plugins/yuanshu-business-forms/index.ts'
 import { WorkRecords } from '../src/plugins/yuanshu-work-records/index.ts'
 import { beijingDay, field, type WeeklyContent, type DailyContent, type DailyDecision, type WorkEvidence } from '../src/business-forms/model.ts'
@@ -24,7 +25,7 @@ function fixture() {
   })
   const records = new WorkRecords('https://test.invalid', request)
   const forms = new BusinessForms(records)
-  const session = Session.create(SessionId('owned-a'))
+  const session = createTestSession(SessionId('owned-a'))
   forms.bind({ session, identity: { user: 8, tenant: 7, canWrite: true }, credential, verifiedAt: Date.now() })
   const evidence: WorkEvidence = { session_id: session.id, seq: 3, kind: 'tool/result', time: new Date().toISOString(),
     text: '完成接口开发', truncated: false, outcome: 'success' }
@@ -109,7 +110,7 @@ it('拒绝未绑定会话、跨账号续租、错误凭证和伪造出处', asyn
 
 it('相同账号另一会话也不能读取或确认此表单，取消不写后台', async () => {
   const { forms, session, saved } = fixture()
-  const other = Session.create(SessionId('owned-b'))
+  const other = createTestSession(SessionId('owned-b'))
   forms.bind({ session: other, credential, verifiedAt: Date.now(), identity: { user: 8, tenant: 7, canWrite: true } })
   const form = await forms.open(session.id, content, [], signal)
   expect(forms.pending(other.id)).toBeNull()

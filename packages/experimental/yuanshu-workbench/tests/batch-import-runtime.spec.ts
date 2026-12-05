@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import * as XLSX from 'xlsx'
-import { Session, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionId } from '@deepseek-ai/dsh-session'
+import { createTestSession } from './session-fixture.ts'
 import { BusinessForms } from '../src/plugins/yuanshu-business-forms/index.ts'
 import { WorkRecords } from '../src/plugins/yuanshu-work-records/index.ts'
 import { createSwaggerLookup } from '../src/plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
@@ -43,7 +44,7 @@ async function setup() {
   })
   vi.stubGlobal('fetch', fetcher)
   const forms = new BusinessForms(new WorkRecords('https://cloud.test'))
-  const lease = { session: Session.create(SessionId('batch-chat')), identity: { tenant: 7, user: 8, canWrite: false },
+  const lease = { session: createTestSession(SessionId('batch-chat')), identity: { tenant: 7, user: 8, canWrite: false },
     credential: { authorization: 'Bearer test', tenant: '7' }, verifiedAt: Date.now() }
   forms.bind(lease)
   const access = { read: vi.fn(async () => ({ userId: 8, tenantId: '7', roles: [], permissions: rejectedPermission ? [] : [permission] })) }

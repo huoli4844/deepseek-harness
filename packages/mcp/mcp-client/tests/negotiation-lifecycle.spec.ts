@@ -1,4 +1,5 @@
-/** Real SDK connect lifecycle, failed connect recovery, and subprocess quiescence. */
+/** Real SDK probe ownership, failed negotiation recovery, and subprocess quiescence. */
+import PersistedSessionDataService from '@deepseek-ai/dsh-session-data-persisted'
 import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import * as NativeToolRegistry from '@deepseek-ai/dsh-tool-registry-native'
 import { once } from 'node:events'
@@ -43,6 +44,7 @@ const fixture = fileURLToPath(new URL('./fixtures/negotiation-lifecycle.mjs', im
 async function connection(source: Config | (() => Transport), retry: boolean, fixtureConfig = config) {
   const ctx = new Context()
   onTestFinished(() => ctx.fiber.dispose())
+  await ctx.plugin(PersistedSessionDataService)
   await ctx.plugin(SessionProjectionRegistry)
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
