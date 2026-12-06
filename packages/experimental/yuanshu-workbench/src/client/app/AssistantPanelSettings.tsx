@@ -1,4 +1,4 @@
-/** 外观设置中的问答面板布局和自动开关；只呈现已持久化的偏好，不访问数据源。 */
+/** 模式设置中的问答面板布局和自动开关；只呈现已持久化的偏好，不访问数据源。 */
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { useAssistantPreferences } from './assistant-preferences.ts'
 import css from './SettingsDialog.module.css'

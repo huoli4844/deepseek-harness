@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { DesktopPet } from '../src/client/app/DesktopPet.tsx'
 import { DesktopPetSettings } from '../src/client/app/DesktopPetSettings.tsx'
+import { WindowModeSettings } from '../src/client/app/WindowModeSettings.tsx'
 import { DesktopPetWindow } from '../src/client/app/DesktopPetWindow.tsx'
 import { readDesktopPetPreferences } from '../src/client/app/desktop-pet.ts'
 import { openTodoCount, petReminder } from '../src/client/app/desktop-pet-reminders.ts'
@@ -64,7 +65,7 @@ it('设置中的桌面模式选择经预加载桥切换', async () => {
       workbench: 'Command+Alt+1', chat: 'Command+Alt+2', pet: 'Command+Alt+3',
     }, unavailable: [] }),
     setShortcut: vi.fn(), resetShortcut: vi.fn(), recording: vi.fn().mockResolvedValue(undefined) } })
-  render(<DesktopPetSettings value={readDesktopPetPreferences()} onChange={vi.fn()} />)
+  render(<WindowModeSettings />)
   fireEvent.click(screen.getByRole('button', { name: '极简对话' }))
   await waitFor(() => { expect(set).toHaveBeenCalledWith('chat') })
   expect(localStorage.getItem('yuanshu-workbench-window-mode')).toBe('chat')

@@ -26,3 +26,15 @@ it('三套新增主题均可选择，当前主题应用到设置弹窗', () => {
   fireEvent.click(within(themes).getByRole('button', { name: '夜紫' }))
   expect(onTheme).toHaveBeenCalledWith('plum')
 })
+
+it('工作台模式设置独立显示在模式页', () => {
+  render(<SettingsDialog open onClose={() => {}} t={t}
+    theme="light" resolvedTheme="light" onTheme={() => {}}
+    textSize="normal" onTextSize={() => {}}
+    desktopPet={{ preferences: { enabled: false, character: 'cat', position: 'right' }, update: vi.fn() }} />)
+  expect(screen.queryByRole('group', { name: '工作台模式' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: '模式' }))
+  expect(screen.getByRole('group', { name: '工作台模式' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '桌面宠物' })).toBeTruthy()
+  expect(screen.queryByRole('group', { name: '主题' })).toBeNull()
+})

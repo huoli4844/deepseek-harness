@@ -63,7 +63,7 @@
 .panel header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .panel h2 { margin: 0; color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
 .panel header span { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
-.chart { height: 250px; min-width: 0; }
+.chart { --work-chart-min-height: 250px; height: 250px; min-width: 0; }
 .empty { min-height: 170px; display: grid; place-items: center; margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 12px; }
 .events { display: grid; }
 .event {

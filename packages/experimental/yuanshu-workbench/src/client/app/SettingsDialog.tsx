@@ -7,7 +7,7 @@
  * 因此按当前主题在弹窗根节点重新声明同一套令牌。
  */
 import { PersonalConfigPanel, type usePersonalConfig } from '../modules/personal-config/index.ts'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SkillPackageEntry } from './skill-store-api.ts'
@@ -18,6 +18,7 @@ import { AssistantPanelSettings } from './AssistantPanelSettings.tsx'
 import type { useAssistantPreferences } from './assistant-preferences.ts'
 import type { useDesktopPetPreferences } from './desktop-pet.ts'
 import { DesktopPetSettings } from './DesktopPetSettings.tsx'
+import { WindowModeSettings } from './WindowModeSettings.tsx'
 import appearance from './workbench-appearance.module.css'
 import css from './SettingsDialog.module.css'
 
@@ -104,8 +105,8 @@ type CreatePermissionMode = 'enforce' | 'bypass'
 /** 业务设置里权限校验的候选选项：不控制在前，作为测试期默认展示顺序。 */
 const PERMISSION_MODES: readonly CreatePermissionMode[] = ['bypass', 'enforce']
 const PLUGINS_PER_PAGE = 8
-type SettingsTab = 'appearance' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages' | 'personalConfig'
-const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalPages', 'personalConfig']
+type SettingsTab = 'appearance' | 'mode' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages' | 'personalConfig'
+const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'mode', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalPages', 'personalConfig']
 
 /**
  * 分页条：上一页、下一页、最多 10 个页码，并按每 10 页一组切换。
@@ -328,6 +329,33 @@ export function SettingsDialog({
     }, false)
   }
 
+  const skillFromButton = (event: MouseEvent<HTMLButtonElement>) =>
+    skills?.find(skill => skill.name === event.currentTarget.dataset.skillName)
+  const packageFromButton = (event: MouseEvent<HTMLButtonElement>) =>
+    packages?.find(pkg => pkg.id === event.currentTarget.dataset.packageId)
+  const handleSkillUpload = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const skill = skillFromButton(event)
+    if (skill !== undefined) void uploadSkill(skill)
+  }, [skills, uploadSkill])
+  const handleSkillUninstall = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const skill = skillFromButton(event)
+    if (skill !== undefined) void uninstallSkill(skill)
+  }, [skills, uninstallSkill])
+  const handlePackageDownload = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const pkg = packageFromButton(event)
+    if (pkg !== undefined) void downloadPackage(pkg)
+  }, [packages, downloadPackage])
+  const handlePackageInstall = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const pkg = packageFromButton(event)
+    if (pkg !== undefined) void installPackage(pkg)
+  }, [packages, installPackage])
+  const handlePackageDelete = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const pkg = packageFromButton(event)
+    if (pkg !== undefined) void deletePackage(pkg)
+  }, [packages, deletePackage])
+  const openPackageFile = useCallback(() => { uploadRef.current?.click() }, [])
+  const retryPersonalConfig = useCallback(() => { personalConfig?.retry() }, [personalConfig])
+
   const renderSkills = (list: readonly InstalledSkillEntry[]) => (
     <ul className={css.pluginGrid}>
       {list.map(skill => (
@@ -345,10 +373,11 @@ export function SettingsDialog({
                 size="sm"
                 variant="ghost"
                 disabled={busy !== undefined}
-                onClick={() => { void uploadSkill(skill) }}
+                data-skill-name={skill.name}
+                onClick={handleSkillUpload}
               >{busy === `uploadSkill:${skill.name}` ? t('settings.skillPackageUploading') : t('settings.skillUpload')}</Button>
               {skill.canUninstall === true ? <Button size="sm" variant="ghost" disabled={busy !== undefined}
-                onClick={() => { void uninstallSkill(skill) }}>{t('settings.skillUninstall')}</Button> : null}
+                data-skill-name={skill.name} onClick={handleSkillUninstall}>{t('settings.skillUninstall')}</Button> : null}
             </>
           </li>
         </Tooltip>
@@ -396,7 +425,7 @@ export function SettingsDialog({
         <div className={css.panel} role="tabpanel" id="workbench-settings-panel"
           aria-labelledby={`workbench-settings-tab-${tab}`}>
           {tab === 'personalConfig' && <PersonalConfigPanel value={personalConfig?.value}
-            status={personalConfig?.status ?? { phase: 'loading' }} onRetry={() => { personalConfig?.retry() }} />}
+            status={personalConfig?.status ?? { phase: 'loading' }} onRetry={retryPersonalConfig} />}
           {tab === 'appearance' ? (
             <>
               <section className={`${css.section} ${css.preferenceRow} ${css.themePreference}`}>
@@ -438,10 +467,13 @@ export function SettingsDialog({
                   ))}
                 </div>
               </section>
-              {assistant && <AssistantPanelSettings {...assistant} t={t} />}
-              {desktopPet && <DesktopPetSettings value={desktopPet.preferences} onChange={desktopPet.update} />}
             </>
           ) : null}
+          {tab === 'mode' && <>
+            <WindowModeSettings />
+            {assistant && <AssistantPanelSettings {...assistant} t={t} />}
+            {desktopPet && <DesktopPetSettings value={desktopPet.preferences} onChange={desktopPet.update} />}
+          </>}
           {tab === 'business' ? (
             <section className={`${css.section} ${css.businessSection}`}>
               <h3 className={css.sectionTitle}>{t('settings.createPermission')}</h3>
@@ -574,7 +606,7 @@ export function SettingsDialog({
                   size="sm"
                   variant="outline"
                   disabled={busy !== undefined || source === undefined}
-                  onClick={() => { uploadRef.current?.click() }}
+                  onClick={openPackageFile}
                 >{busy === 'upload' ? t('settings.skillPackageUploading') : t('settings.skillPackageUpload')}</Button>
                 <input
                   ref={uploadRef}
@@ -620,19 +652,22 @@ export function SettingsDialog({
                           size="sm"
                           variant="outline"
                           disabled={busy !== undefined}
-                          onClick={() => { void downloadPackage(pkg) }}
+                          data-package-id={pkg.id}
+                          onClick={handlePackageDownload}
                         >{busy === `download:${pkg.id}` ? t('settings.skillPackageDownloading') : t('settings.skillPackageDownload')}</Button>
                         <Button
                           size="sm"
                           variant="primary"
                           disabled={busy !== undefined}
-                          onClick={() => { void installPackage(pkg) }}
+                          data-package-id={pkg.id}
+                          onClick={handlePackageInstall}
                         >{busy === `install:${pkg.id}` ? t('settings.skillPackageInstalling') : t('settings.skillPackageInstall')}</Button>
                         <Button
                           size="sm"
                           variant="ghost"
                           disabled={busy !== undefined}
-                          onClick={() => { void deletePackage(pkg) }}
+                          data-package-id={pkg.id}
+                          onClick={handlePackageDelete}
                         >{busy === `delete:${pkg.id}` ? t('settings.skillPackageDeleting') : t('settings.skillPackageDelete')}</Button>
                       </div>
                     </li>
