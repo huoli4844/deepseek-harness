@@ -10,27 +10,50 @@ function collectionCount(value: unknown): number | undefined {
   return Number.isSafeInteger(count) && count >= 0 ? count : undefined
 }
 
-/** 全量分页读取，目录代理每次最多五十条，重复页或总数变化视为失败。 */
+/** 首页确定总页数，后续最多两页并行；只有全量核对完成才发布统计集合。 */
 export async function completeBusinessRows(resource: string, signal: AbortSignal,
   read = queryBusinessResource): Promise<readonly BusinessRecord[]> {
+  const controller = new AbortController()
+  const combined = AbortSignal.any([signal, controller.signal])
   const rows = new Map<string, BusinessRecord>()
   let expected: number | undefined
-  for (let page = 1; page <= 200; page++) {
-    signal.throwIfAborted()
-    const raw = await read(resource, { page: String(page), page_size: '50' }, signal)
+  const pageSize = 50
+  const load = async (page: number) => {
+    combined.throwIfAborted()
+    const raw = await read(resource, { page: String(page), page_size: String(pageSize) }, combined)
+    combined.throwIfAborted()
     if (!businessObject(raw) || !Array.isArray(raw.items)) throw new Error('Invalid business collection')
     const total = collectionCount(raw.total)
     if (total === undefined || expected !== undefined && total !== expected) throw new Error('Inconsistent business collection')
     expected = total
-    const before = rows.size
+    const count = Math.min(pageSize, Math.max(0, total - (page - 1) * pageSize))
+    if (raw.items.length !== count) throw new Error('Incomplete business page')
+    const result: BusinessRecord[] = []
     for (const row of raw.items) {
       if (!businessObject(row) || !['string', 'number'].includes(typeof row.id) || !String(row.id)) {
         throw new Error('Invalid business record')
       }
-      rows.set(String(row.id), row)
+      result.push(row)
     }
-    if (rows.size === total) return [...rows.values()]
-    if (rows.size > total || rows.size === before) throw new Error('Incomplete business collection')
+    return result
   }
-  throw new Error('Business collection limit exceeded')
+  const append = (items: readonly BusinessRecord[]) => {
+    for (const row of items) {
+      const key = String(row.id)
+      if (rows.has(key)) throw new Error('Duplicate business record')
+      rows.set(key, row)
+    }
+  }
+  try {
+    append(await load(1))
+    const pages = Math.ceil((expected ?? 0) / pageSize)
+    if (pages > 200) throw new Error('Business collection limit exceeded')
+    for (let page = 2; page <= pages; page += 2) {
+      const batch = await Promise.all(Array.from({ length: Math.min(2, pages - page + 1) }, (_, i) => load(page + i)))
+      batch.forEach(append)
+    }
+    combined.throwIfAborted()
+    if (rows.size !== expected) throw new Error('Incomplete business collection')
+    return [...rows.values()]
+  } catch (error) { controller.abort(); throw error }
 }

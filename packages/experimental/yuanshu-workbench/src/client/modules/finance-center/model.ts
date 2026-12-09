@@ -4,7 +4,7 @@ import type { loadBudgetPortfolio } from '../business-modules/budget-api.ts'
 
 export type FinanceProject = Awaited<ReturnType<typeof loadBudgetPortfolio>>[number]
 export type FinanceRead<T> = { readonly state: 'ready'; readonly rows: readonly T[] }
-  | { readonly state: 'denied' | 'failure' }
+  | { readonly state: 'loading' | 'denied' | 'failure' }
 export interface FinanceSnapshot {
   readonly projects: FinanceRead<FinanceProject>
   readonly contracts: FinanceRead<BusinessRecord>

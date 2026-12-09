@@ -1,12 +1,8 @@
-/**
- * 日历概览：本周工作事项 + 当天事项，嵌入岗位工作台。
- * 与日历页共用同一份事项数据（本地事项 localStorage + 后台只读日程）。
- */
+/** 岗位日程概览：展示当前周及当天真实日程，与日历页复用后台编辑及确认流程。 */
 import { useMemo } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { taskTitles } from '../../core/fixtures.ts'
-import type { TaskId } from '../../core/model.ts'
-import { isoOf, useCalendarItems } from './calendar-shared.ts'
+import { calendarToday, isoOf, useCalendarItems } from './calendar-shared.ts'
+import { calendarItemSummary } from './calendar-viewmodel.ts'
 import { CalendarItemForm } from './CalendarItemForm.tsx'
 import css from './Calendar.module.css'
 
@@ -17,8 +13,9 @@ const dotClass = (status: string) => `dot${status.charAt(0).toUpperCase()}${stat
 
 /** 渲染岗位工作台上的本周与当天事项卡片。 */
 export function CalendarOverview({ t }: { readonly t: WorkbenchT }) {
-  const { allItems, form, draft, setDraft, openAdd, openEdit, closeForm, saveItem, removeItem } = useCalendarItems()
-  const todayIso = useMemo(() => isoOf(new Date()), [])
+  const { allItems, legacyPresent, calendars, loading, busy, uncertain, error, notice, form, draft, setDraft,
+    openAdd, openEdit, closeForm, saveItem, removeItem } = useCalendarItems()
+  const todayIso = useMemo(() => isoOf(calendarToday()), [])
 
   /** 今天所在自然周的周一与周日。 */
   const weekStartIso = useMemo(() => {
@@ -41,12 +38,11 @@ export function CalendarOverview({ t }: { readonly t: WorkbenchT }) {
     .filter(item => item.date === todayIso)
     .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99')), [allItems, todayIso])
 
-  const taskOptions = useMemo(() => (Object.keys(taskTitles) as TaskId[]).map(id => ({
-    id,
-    label: t(taskTitles[id]),
-  })), [t])
-
   return <>
+    {loading && <p role="status">正在加载日程…</p>}
+    {error && !form && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {legacyPresent && <p role="status">检测到旧版本地事项，原缓存已保留，未自动上传或合并到当前账号。</p>}
     <div className={css.overview}>
       <section className={css.asideCard} aria-label={t('calendar.weekTitle')}>
         <div className={css.asideHead}>
@@ -65,12 +61,13 @@ export function CalendarOverview({ t }: { readonly t: WorkbenchT }) {
               <li key={item.id}>
                 <button
                   type="button"
+                  title={calendarItemSummary(item)}
                   className={`${css.planRow} ${item.status === 'completed' ? css.planDone : ''} ${item.readonly ? css.planReadonly : ''}`}
                   onClick={() => { openEdit(item) }}
                 >
                   <span className={`${css.planDot} ${css[dotClass(item.status)] ?? ''}`} aria-hidden />
                   <small>{item.date.slice(5)}</small>
-                  {item.time !== undefined && <small>{item.time}</small>}
+                  <small>{item.event.allDay ? '全天' : item.time}</small>
                   <span className={css.planTitleText}>{item.title}</span>
                 </button>
               </li>
@@ -101,11 +98,12 @@ export function CalendarOverview({ t }: { readonly t: WorkbenchT }) {
               <li key={item.id}>
                 <button
                   type="button"
+                  title={calendarItemSummary(item)}
                   className={`${css.planRow} ${item.status === 'completed' ? css.planDone : ''} ${item.readonly ? css.planReadonly : ''}`}
                   onClick={() => { openEdit(item) }}
                 >
                   <span className={`${css.planDot} ${css[dotClass(item.status)] ?? ''}`} aria-hidden />
-                  {item.time !== undefined && <small>{item.time}</small>}
+                  <small>{item.event.allDay ? '全天' : item.time}</small>
                   <span className={css.planTitleText}>{item.title}</span>
                 </button>
               </li>
@@ -118,7 +116,10 @@ export function CalendarOverview({ t }: { readonly t: WorkbenchT }) {
       form={form}
       draft={draft}
       setDraft={setDraft}
-      taskOptions={taskOptions}
+      calendars={calendars}
+      busy={busy}
+      uncertain={uncertain}
+      error={error}
       onSave={saveItem}
       onRemove={removeItem}
       onClose={closeForm}

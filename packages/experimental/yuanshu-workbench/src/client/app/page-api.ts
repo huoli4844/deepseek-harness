@@ -47,6 +47,8 @@ export interface WorkbenchPageApi {
   readonly fixture: RoleFixture
   /** 当前任务键 `${role}:${task}`。 */
   readonly taskKey: string
+  /** 打开 DS Bot 团队：返回会话区，机器人列表位于左侧边栏。 */
+  readonly openBotTeam: () => void
 
   // ---- 当前任务的草稿与方法状态 ----
   readonly draft: import('../core/model.ts').WorkDraft | undefined

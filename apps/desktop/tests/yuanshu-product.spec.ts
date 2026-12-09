@@ -17,7 +17,7 @@ it('安装版默认元枢登录，开发模式保留显式开关', () => {
   expect(usesYuanshuDesktopLogin(false, {})).toBe(false)
 })
 
-it('首次安装加载三个元枢业务包，旧配置补齐且不覆盖其他设置', () => {
+it('首次安装加载元枢业务包，旧配置补齐且不覆盖其他设置', () => {
   const root = mkdtempSync(join(tmpdir(), 'yuanshu-desktop-'))
   onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   createPluginProfile(root)
@@ -33,7 +33,7 @@ it('首次安装加载三个元枢业务包，旧配置补齐且不覆盖其他�
   createPluginProfile(root)
   const migrated: unknown = JSON.parse(readFileSync(path, 'utf8'))
   expect(migrated).toMatchObject({ dependencies: { custom: '1.0.0' }, dsh: { profile: {
-    bundles: ['@deepseek-ai/dsh-web-app', 'custom-bundle', ...YUANSHU_DESKTOP_BUNDLES],
+    bundles: ['@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'custom-bundle', ...YUANSHU_DESKTOP_BUNDLES],
   } } })
   const before = readFileSync(path, 'utf8')
   createPluginProfile(root)
@@ -68,4 +68,11 @@ it('缺少技能正文时阻止工作台进入安装包', () => {
   expect(() => { assertYuanshuPackageAssets('@deepseek-ai/dsh-yuanshu-workbench', [
     'package/lib/index.js', 'package/lib/client.js', 'package/dsh/cordis.patch.yml',
   ], fileURLToPath(new URL('../../..', import.meta.url))) }).toThrow('skills/yuanshu-')
+})
+
+it('缺少航宇原型数据注入脚本时阻止插件进入安装包', () => {
+  expect(() => { assertYuanshuPackageAssets('@deepseek-ai/dsh-yuanshu-hangyu', [
+    'package/lib/index.js', 'package/lib/client.js', 'package/dsh/cordis.patch.yml',
+    'package/demo/brain/index.html', 'package/demo/cost/index.html', 'package/demo/manufacturing/index.html',
+  ], fileURLToPath(new URL('../../..', import.meta.url))) }).toThrow('demo/cost/live-data.js')
 })

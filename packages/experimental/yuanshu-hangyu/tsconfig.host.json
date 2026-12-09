@@ -1,0 +1,17 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "tsBuildInfoFile": "lib/host.tsbuildinfo"
+  },
+  "include": ["src/index.ts", "src/demo-html.ts", "src/cost-proxy.ts", "src/data-route.ts", "src/query/**/*.ts", "src/process-tool.ts", "src/workspace-guidance.ts"],
+  "references": [
+    { "path": "../../../vendor/cordis" },
+    { "path": "../../host/webserver" },
+    { "path": "../../core/tools" },
+    { "path": "../../skill/skill" },
+    { "path": "../../core/system-prompt" },
+    { "path": "../../session/working-directory" }
+  ]
+}

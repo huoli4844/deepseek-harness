@@ -1,0 +1,556 @@
+/**
+ * 2026 经营大屏视觉层：覆盖总览、工厂、设备、智能体四个视角的配色与版式。
+ * 只改表现，不改页面结构、数据口径与交互逻辑。
+ */
+.executive-view {
+  --af-bg: #050a15;
+  --af-panel: linear-gradient(158deg, rgba(17, 33, 62, .94), rgba(8, 17, 34, .90));
+  --af-line: rgba(80, 160, 255, .16);
+  --af-line-strong: rgba(80, 180, 255, .42);
+  --af-ink: #dbe7ff;
+  --af-muted: #8398bd;
+  --af-dim: #5b7095;
+  --af-cyan: #42d9ff;
+  --af-blue: #3a7bff;
+  --af-green: #2fe0a8;
+  --af-gold: #ffc45c;
+  --af-red: #ff5e73;
+  --ceo-bg: var(--af-bg);
+  --ceo-surface: rgba(13, 26, 48, .72);
+  --ceo-line: var(--af-line);
+  --ceo-ink: var(--af-ink);
+  --ceo-muted: var(--af-muted);
+  --ceo-cyan: var(--af-cyan);
+  --ceo-green: var(--af-green);
+  --ceo-amber: var(--af-gold);
+  --dsw-alias-bg-primary: var(--af-bg);
+  --dsw-alias-bg-secondary: #081120;
+  --dsw-alias-label-primary: var(--af-ink);
+  --dsw-alias-label-secondary: var(--af-muted);
+  --dsw-alias-border-l4: var(--af-line);
+  --dsw-alias-brand-primary: var(--af-cyan);
+  --dsw-alias-state-info-primary: var(--af-cyan);
+  --dsw-alias-state-business-primary: var(--af-blue);
+  --dsw-alias-fill-selected: rgba(58, 123, 255, .22);
+  --dsw-alias-state-success-primary: var(--af-green);
+  --dsw-alias-state-warn-primary: var(--af-gold);
+  --dsw-alias-state-error-primary: var(--af-red);
+  color: var(--af-ink);
+  background: var(--af-bg);
+}
+.executive-view .ceo-page,
+.executive-view .fc-page,
+.executive-view .ed-page,
+.executive-view .ad-page {
+  background-image:
+    radial-gradient(1100px 620px at 50% -12%, rgba(38, 96, 210, .26), transparent 62%),
+    radial-gradient(900px 560px at 104% 104%, rgba(0, 170, 255, .08), transparent 60%),
+    linear-gradient(rgba(90, 160, 255, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(90, 160, 255, .035) 1px, transparent 1px);
+  background-size: auto, auto, 64px 64px, 64px 64px;
+  background-color: var(--af-bg);
+}
+.executive-view .ceo-page,
+.executive-view .fc-page {
+  padding: 16px 24px 9px;
+  gap: 10px;
+}
+.executive-view .ceo-page {
+  padding-bottom: 6px;
+  gap: 9px;
+}
+.executive-view .ceo-chart-grid {
+  gap: 10px 14px;
+}
+.executive-view .ceo-chart-panel {
+  padding: 10px 12px 7px;
+}
+.executive-view .ed-page {
+  padding: 16px 24px 12px;
+  gap: 10px;
+}
+
+/* 顶部标题与范围切换 */
+.executive-view .ceo-header,
+.executive-view .fc-header,
+.executive-view .ed-header,
+.executive-view .ad-header {
+  position: relative;
+  border-bottom: 1px solid var(--af-line);
+  padding-bottom: 12px;
+}
+.executive-view .ceo-header::after,
+.executive-view .fc-header::after,
+.executive-view .ed-header::after,
+.executive-view .ad-header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(66, 217, 255, .75) 38%, rgba(58, 123, 255, .3) 68%, transparent);
+}
+.executive-view .ceo-header h1,
+.executive-view .fc-header h1,
+.executive-view .ed-header h1,
+.executive-view .ad-header h1 {
+  font-weight: 700;
+  letter-spacing: 3px;
+  background: linear-gradient(180deg, #ffffff 18%, #93ccff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.executive-view .ceo-header h1 span,
+.executive-view .fc-header h1 span,
+.executive-view .ed-header h1 span,
+.executive-view .ad-header h1 span {
+  color: var(--af-muted);
+  letter-spacing: 1.5px;
+}
+.executive-view .ceo-live-dot,
+.executive-view .ad-status-strip i {
+  background: var(--af-cyan);
+  box-shadow: 0 0 10px rgba(66, 217, 255, .8);
+}
+.executive-view .ceo-period,
+.executive-view .fc-asof,
+.executive-view .ed-header > span,
+.executive-view .ad-header > span {
+  color: var(--af-dim);
+}
+
+/* 范围与筛选按钮 */
+.executive-view .ceo-scope button,
+.executive-view .fc-plants button,
+.executive-view .ed-plants button,
+.executive-view .ed-filters button,
+.executive-view .ad-message-tabs button,
+.executive-view .ad-resource-tabs button {
+  border: 1px solid transparent;
+  border-radius: 3px;
+  letter-spacing: .4px;
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.executive-view .ceo-scope button[aria-pressed="true"],
+.executive-view .fc-plants button[aria-pressed="true"],
+.executive-view .ed-plants button[aria-pressed="true"],
+.executive-view .ed-filters button[aria-pressed="true"] {
+  border-color: rgba(66, 217, 255, .55);
+  background: linear-gradient(180deg, rgba(58, 123, 255, .38), rgba(66, 217, 255, .10));
+  color: #eaf9ff;
+  box-shadow: 0 0 14px rgba(58, 123, 255, .25);
+}
+.executive-view .ceo-settings-button,
+.executive-view .ceo-preview-button,
+.executive-view .fc-equipment-button,
+.executive-view .ed-back-factory,
+.executive-view .ad-header > button,
+.executive-view .brain-sync-button {
+  border: 1px solid var(--af-line-strong);
+  border-radius: 4px;
+  background: rgba(10, 22, 42, .8);
+  color: var(--af-cyan);
+}
+.executive-view .ceo-settings-button:hover,
+.executive-view .ceo-preview-button:hover,
+.executive-view .fc-equipment-button:hover,
+.executive-view .ed-back-factory:hover {
+  background: rgba(58, 123, 255, .16);
+}
+
+/* KPI 卡片 */
+.executive-view .ceo-metrics,
+.executive-view .fc-metrics,
+.executive-view .ed-metrics {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  padding: 2px 0 12px;
+  border-bottom: 1px solid var(--af-line);
+}
+.executive-view .ed-metrics {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+}
+.executive-view .ceo-metric,
+.executive-view .fc-metrics > div,
+.executive-view .ed-metrics > div {
+  position: relative;
+  min-width: 0;
+  padding: 9px 12px 8px;
+  border: 1px solid var(--af-line);
+  border-left: 1px solid var(--af-line);
+  border-radius: 5px;
+  background: linear-gradient(165deg, rgba(20, 40, 75, .82), rgba(9, 19, 38, .72));
+  overflow: hidden;
+}
+.executive-view .ceo-metric::before,
+.executive-view .fc-metrics > div::before,
+.executive-view .ed-metrics > div::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(66, 217, 255, .5), transparent);
+}
+.executive-view .ceo-metric > span,
+.executive-view .fc-metrics span,
+.executive-view .ed-metrics span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--af-muted);
+  letter-spacing: .5px;
+}
+.executive-view .ceo-metric strong,
+.executive-view .fc-metrics b,
+.executive-view .ed-metrics b {
+  display: block;
+  margin: 5px 0 3px;
+  font-family: var(--brain-mono);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 1.1;
+  letter-spacing: -.5px;
+  color: #fff;
+}
+.executive-view .ed-metrics b {
+  display: inline-block;
+  margin: 5px 0 3px;
+  font-size: 22px;
+}
+.executive-view .ceo-metric small,
+.executive-view .fc-metrics small,
+.executive-view .ed-metrics small {
+  color: var(--af-dim);
+}
+.executive-view .ceo-metric p,
+.executive-view .fc-metrics p {
+  margin: 0;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: var(--af-dim);
+}
+.executive-view .ceo-metric.is-warning strong,
+.executive-view .ceo-warn {
+  color: var(--af-gold);
+}
+
+/* 面板与区块标题 */
+.executive-view .ceo-chart-panel,
+.executive-view .fc-panel,
+.executive-view .ed-panel,
+.executive-view .ceo-decision,
+.executive-view .fc-current {
+  border: 1px solid var(--af-line);
+  border-radius: 5px;
+  background: var(--af-panel);
+  box-shadow: inset 0 0 42px rgba(30, 90, 180, .10);
+}
+.executive-view .ceo-chart-panel::before,
+.executive-view .fc-panel::before,
+.executive-view .ed-panel::before {
+  border-top: 2px solid rgba(66, 217, 255, .75);
+}
+.executive-view .ceo-section-head h2,
+.executive-view .fc-section-head h2,
+.executive-view .ed-section-head h2,
+.executive-view .ad-section-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: .6px;
+}
+.executive-view .ceo-section-head h2::before,
+.executive-view .fc-section-head h2::before,
+.executive-view .ed-section-head h2::before,
+.executive-view .ad-section-heading h2::before {
+  content: "";
+  width: 3px;
+  height: 13px;
+  border-radius: 1px;
+  background: linear-gradient(180deg, var(--af-cyan), rgba(66, 217, 255, 0));
+  box-shadow: 0 0 8px rgba(66, 217, 255, .7);
+}
+.executive-view .ceo-section-head > span,
+.executive-view .fc-section-head > span,
+.executive-view .ed-section-head > span,
+.executive-view .ad-section-heading > span {
+  color: var(--af-dim);
+}
+.executive-view .ceo-chart-caption,
+.executive-view .ceo-operating-facts,
+.executive-view .fc-footnote,
+.executive-view .fc-footer,
+.executive-view .ed-schedule-note {
+  color: var(--af-dim);
+  border-color: var(--af-line);
+}
+
+/* 经营关注 / 当前事项 */
+.executive-view .ceo-decision {
+  border-left: 2px solid var(--af-gold);
+  background: linear-gradient(165deg, rgba(25, 35, 46, .9), rgba(10, 18, 30, .85));
+}
+.executive-view .ceo-decision > div,
+.executive-view .ceo-decision time {
+  color: var(--af-gold);
+}
+.executive-view .ceo-decision h3,
+.executive-view .fc-current h3 {
+  color: #f0f7ff;
+}
+.executive-view .ceo-decision p,
+.executive-view .fc-current p,
+.executive-view .fc-current-body > span {
+  color: var(--af-muted);
+}
+.executive-view .fc-current {
+  border-left: 3px solid var(--af-gold);
+  background: linear-gradient(165deg, rgba(24, 40, 58, .92), rgba(9, 18, 32, .88));
+}
+
+/* 工厂、设备、智能体的列表与卡片 */
+.executive-view .fc-order,
+.executive-view .fc-transfer,
+.executive-view .ed-machine,
+.executive-view .ad-workcard,
+.executive-view .ad-float-panel,
+.executive-view .ad-inspector {
+  background: linear-gradient(165deg, rgba(16, 32, 58, .92), rgba(8, 16, 30, .9));
+  border-color: var(--af-line);
+}
+.executive-view .fc-order:hover,
+.executive-view .fc-transfer:hover {
+  background: rgba(58, 123, 255, .12);
+}
+.executive-view .ed-machine.running {
+  border-color: rgba(47, 224, 168, .55);
+  background: rgba(47, 224, 168, .10);
+  color: #7ff0ce;
+}
+.executive-view .ed-machine.waiting {
+  border-color: rgba(255, 196, 92, .5);
+  background: rgba(255, 196, 92, .09);
+  color: #ffd58c;
+}
+.executive-view .ed-machine.fault {
+  border-color: rgba(255, 94, 115, .65);
+  background: rgba(255, 94, 115, .12);
+  color: #ff9aa7;
+}
+.executive-view .ed-machine.maintenance {
+  border-color: rgba(66, 217, 255, .45);
+  color: #8fe4ff;
+}
+.executive-view .ed-machine.ready {
+  border-style: dashed;
+  color: var(--af-muted);
+}
+.executive-view .ed-machine[aria-pressed="true"] {
+  outline: 2px solid var(--af-ink);
+  background: rgba(58, 123, 255, .22);
+}
+
+/* 图表容器背景透明，让面板统一 */
+.executive-view .ceo-chart,
+.executive-view .fc-chart,
+.executive-view .ed-chart {
+  background: transparent;
+}
+
+/* 滚动条 */
+.executive-view * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(80, 160, 255, .35) transparent;
+}
+.executive-view ::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+.executive-view ::-webkit-scrollbar-thumb {
+  background: rgba(80, 160, 255, .32);
+  border-radius: 7px;
+}
+
+/* 新增的摘要条 */
+.af26-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 0 0 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.af26-strip::-webkit-scrollbar {
+  height: 4px;
+}
+.af26-chip {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 108px;
+  padding: 6px 10px 5px;
+  border: 1px solid var(--af-line);
+  border-radius: 4px;
+  background: linear-gradient(165deg, rgba(18, 36, 66, .82), rgba(8, 17, 34, .7));
+  overflow: hidden;
+}
+.af26-chip::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--af-cyan);
+  opacity: .65;
+}
+.af26-chip > span {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: .4px;
+  color: var(--af-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.af26-chip > b {
+  display: block;
+  margin-top: 2px;
+  font: 600 17px/1.1 var(--brain-mono);
+  color: #fff;
+  white-space: nowrap;
+}
+.af26-chip > b i {
+  font: 400 9.5px var(--brain-font);
+  font-style: normal;
+  color: var(--af-dim);
+  margin-left: 4px;
+}
+.af26-chip > em {
+  display: block;
+  margin-top: 1px;
+  font: 400 8.5px var(--brain-font);
+  font-style: normal;
+  color: var(--af-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-height: 1050px) {
+  .af26-chip > em {
+    display: none;
+  }
+  .af26-chip {
+    padding: 5px 10px;
+  }
+  .af26-strip {
+    padding-bottom: 6px;
+  }
+}
+@media (max-height: 900px) {
+  .af26-loads {
+    display: none;
+  }
+}
+.af26-chip.is-warn::before { background: var(--af-gold); }
+.af26-chip.is-warn > b { color: var(--af-gold); }
+.af26-chip.is-bad::before { background: var(--af-red); }
+.af26-chip.is-bad > b { color: var(--af-red); }
+.af26-chip.is-good::before { background: var(--af-green); }
+.af26-chip.is-good > b { color: var(--af-green); }
+
+/* 总览：四厂补充行 */
+.af26-pf {
+  display: block;
+  margin-top: 3px;
+  color: var(--af-dim);
+  font: 9px/1.4 var(--brain-font);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 智能体：新增负载条 */
+.af26-loads {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 14px;
+  flex-shrink: 0;
+  padding: 6px 0 8px;
+}
+.af26-load {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 9.5px;
+  color: var(--af-muted);
+  min-width: 0;
+}
+.af26-load > span {
+  width: 62px;
+  flex: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.af26-load > i {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, .08);
+  overflow: hidden;
+}
+.af26-load > i::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--v, 0%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--af-blue), var(--af-cyan));
+}
+.af26-load > b {
+  width: 34px;
+  flex: none;
+  text-align: right;
+  font: 500 9.5px var(--brain-mono);
+  color: var(--af-ink);
+}
+
+@media (max-width: 1300px) {
+  .executive-view .ceo-metrics,
+  .executive-view .fc-metrics,
+  .executive-view .ed-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .executive-view .ceo-metric strong,
+  .executive-view .fc-metrics b,
+  .executive-view .ed-metrics b {
+    font-size: 22px;
+  }
+}
+@media (max-width: 999px) {
+  .executive-view .ceo-metrics,
+  .executive-view .fc-metrics,
+  .executive-view .ed-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .af26-chip {
+    flex: 0 0 auto;
+  }
+}
+@media (max-height: 1040px) {
+  .executive-view .ceo-page,
+  .executive-view .fc-page,
+  .executive-view .ed-page {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}

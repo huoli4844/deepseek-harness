@@ -7,6 +7,7 @@
     "resolveJsonModule": true
   },
   "include": [
+    "src/navigation/**/*.ts",
     "src/api-catalog/**/*.ts",
     "src/capability-catalog/**/*.ts",
     "src/user-config/**/*.ts",
@@ -21,6 +22,7 @@
     "src/console-sso/**/*.ts",
     "src/index.ts",
     "src/integration-status.ts",
+    "src/feishu-account-status.ts",
     "src/integration-catalog*.ts",
     "src/master-data-proxy.ts",
     "src/mcp-capabilities.ts",
@@ -30,6 +32,7 @@
     "src/project-proxy.ts",
     "src/platform-home.ts",
     "src/daily-report-*.ts",
+    "src/ds-bot-bridge/**/*.ts",
     "src/personal-page-drafts.ts",
     "src/personal-pages/**/*.ts",
     "src/permission-catalog.ts",

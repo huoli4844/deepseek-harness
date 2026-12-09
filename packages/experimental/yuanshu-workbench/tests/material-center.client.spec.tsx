@@ -27,9 +27,9 @@ it('业务应用展示物资中心且不再展示物料管理入口', () => {
   expect(entries.map(item => item.id)).not.toContain('material-management')
   expect(zh['materialCenter.nav']).toBe('物资中心')
 })
-it('按真实数据显示单位和分类，受限与待接入不显示零；期间切换并可刷新', async () => {
+it('按真实数据显示单位和分类，受限与待接入不显示零；期间切换且重新进入页面会自动加载', async () => {
   const source = vi.fn(async () => snapshot)
-  render(<MaterialCenter t={t} source={source} />)
+  const view = render(<MaterialCenter t={t} source={source} />)
   await screen.findByRole('img', { name: '到货业务趋势' })
   expect(screen.getAllByText('权限受限').length).toBeGreaterThan(0)
   expect(screen.getAllByText('统计口径待接入')).toHaveLength(3)
@@ -39,7 +39,9 @@ it('按真实数据显示单位和分类，受限与待接入不显示零；期�
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'year' } })
   expect(screen.getByRole('combobox')).toHaveProperty('value', 'year')
   expect(screen.queryByRole('heading', { name: '物资中心' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '刷新' }))
+  expect(screen.queryByRole('button', { name: '刷新' })).toBeNull()
+  view.unmount()
+  render(<MaterialCenter t={t} source={source} />)
   await waitFor(() => { expect(source).toHaveBeenCalledTimes(2) })
 })
 it('档案下钻支持排序后分页，显示业务中文和结果总数', async () => {

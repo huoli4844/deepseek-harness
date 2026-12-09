@@ -480,16 +480,18 @@
   height: 34px;
   margin-top: -34px;
   padding: 0;
-  border: 0;
+  border: var(--dsh-chat-to-bottom-border, 0);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l3);
-  border-radius: 100px;
+  border-radius: var(--dsh-chat-to-bottom-radius, 100px);
   corner-shape: round;
-  color: var(--dsw-alias-label-primary);
+  color: var(--dsh-chat-to-bottom-color, var(--dsw-alias-label-primary));
   background: var(--dsw-alias-button-floating-fill);
-  box-shadow: var(--dsw-elevation-panel);
+  box-shadow: var(--dsh-chat-to-bottom-shadow, var(--dsw-elevation-panel));
   cursor: pointer;
   pointer-events: auto;
 }
+
+.toBottom:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
 
 @media (hover: hover) {
   .toBottom:hover {

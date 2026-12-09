@@ -55,6 +55,7 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/client-ui-sidechat': '@deepseek-ai/dsh-client-ui-sidechat',
   'packages/experimental/llm-mock': '@deepseek-ai/dsh-llm-mock',
   'packages/experimental/yuanshu-doclib': '@deepseek-ai/dsh-yuanshu-doclib',
+  'packages/experimental/yuanshu-hangyu': '@deepseek-ai/dsh-yuanshu-hangyu',
   'packages/experimental/yuanshu-skills': '@deepseek-ai/dsh-yuanshu-skills',
   'packages/experimental/yuanshu-workbench': '@deepseek-ai/dsh-yuanshu-workbench',
 } satisfies Record<`packages/experimental/${string}`, `@deepseek-ai/dsh-${string}`>

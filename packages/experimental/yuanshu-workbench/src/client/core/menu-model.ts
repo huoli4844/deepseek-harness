@@ -58,39 +58,30 @@ const PERSONAL_ENTRIES: readonly MenuEntry[] = [
 
 /** 岗位运营下的业务模块；是否显示由岗位画像的 hidden 决定。 */
 const POSITION_MODULE_ENTRIES: readonly MenuEntry[] = [
-  { id: 'customer-resources', label: 'position.module.customer' },
   { id: 'material-center', label: 'materialCenter.nav' },
   { id: 'procurement-center', label: 'purchase.nav' },
   { id: 'quality-center', label: 'quality.nav' },
   { id: 'finance-center', label: 'finance.nav' },
   { id: 'human-center', label: 'humanCenter.nav' },
-  { id: 'equipment-ledger', label: 'position.module.equipment' },
-  { id: 'work-hours', label: 'position.module.hours' },
 ]
-
-/** 经营视角五屏：与现有内容区数据对应，只在经营管理原型中出现。 */
-const OPERATOR_ENTRIES: MenuEntry = {
-  id: 'operator-overview',
-  label: 'operator.group.operations',
-  archetypes: ['management'],
-  children: [
-    { id: 'operator-decisions', label: 'operator.screen.decisions' },
-    { id: 'operator-projects', label: 'operator.screen.projects' },
-    { id: 'operator-functional', label: 'operator.screen.functional' },
-    { id: 'operator-evidence', label: 'operator.screen.evidence' },
-  ],
-}
 
 /** 业务应用层：按岗位原型与岗位隐藏项过滤。 */
 const BUSINESS_ENTRIES: readonly MenuEntry[] = [
-  { id: 'priorities', label: 'nav.priorities', archetypes: ['management'] },
-  OPERATOR_ENTRIES,
-  { id: 'project-operations', label: 'nav.projectOperations', archetypes: ['management', 'professional'] },
   ...POSITION_MODULE_ENTRIES,
 ]
 
 /** 菜单标题补充：仍可从内容区进入但不再占据菜单的视图。 */
 const EXTRA_VIEW_LABELS: Partial<Record<ViewId, WorkbenchKey>> = {
+  priorities: 'nav.priorities',
+  'operator-overview': 'operator.group.operations',
+  'operator-decisions': 'operator.screen.decisions',
+  'operator-projects': 'operator.screen.projects',
+  'operator-functional': 'operator.screen.functional',
+  'operator-evidence': 'operator.screen.evidence',
+  'project-operations': 'nav.projectOperations',
+  'customer-resources': 'position.module.customer',
+  'equipment-ledger': 'position.module.equipment',
+  'work-hours': 'position.module.hours',
   'position-operations': 'nav.positionOperations',
   doclib: 'nav.doclib',
   files: 'nav.files',

@@ -182,15 +182,18 @@ it('ignores an obsolete file query and refreshes the default application when th
   expect(applications).toHaveBeenLastCalledWith('/other.mp3', expect.any(AbortSignal))
 })
 
-it('keeps reveal last and makes it the default when the file query fails', async () => {
+it('应用查询失败保留系统默认打开，文件定位仍在菜单末尾', async () => {
   const b = bench()
   render(<OpenPathAction {...b.props} applications={async () => null} />)
   await act(async () => {})
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh['path.more'] })) })
   const items = screen.getAllByRole('menuitem')
-  expect(items.map(item => item.textContent)).toEqual([zh['path.appsError'], '显示文件位置（默认）'])
-  expect(items[0]).toHaveProperty('disabled', true)
-  await act(async () => { fireEvent.click(items[1]!) })
+  expect(items.map(item => item.textContent)).toEqual([zh['menu.defaultApp'], zh['path.appsError'], zh['path.reveal']])
+  expect(items[1]).toHaveProperty('disabled', true)
+  await act(async () => { fireEvent.click(items[0]!) })
+  expect(b.openPath).toHaveBeenLastCalledWith(ABSOLUTE_PATH, 'open', undefined)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: zh['path.more'] })) })
+  await act(async () => { fireEvent.click(screen.getByRole('menuitem', { name: zh['path.reveal'] })) })
   expect(b.openPath).toHaveBeenLastCalledWith(ABSOLUTE_PATH, 'reveal', undefined)
 })
 

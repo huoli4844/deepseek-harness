@@ -13,6 +13,15 @@ export function assertYuanshuPackageAssets(name: string, files: readonly string[
       }
     }
   }
+  if (name === '@deepseek-ai/dsh-yuanshu-hangyu') {
+    required.push(
+      'demo/brain/index.html',
+      ...['index.html', 'hifi.css', 'cost.css', 'hifi.js', 'cost-engine.js', 'qa-engine.js', 'cost-app.js', 'live-data.js']
+        .map(file => `demo/cost/${file}`),
+      ...['index.html', 'hifi.css', 'hifi.js', 'app.js', 'live-data.js', 'order-detail.js', 'order-list.js', 'equipment-detail.js']
+        .map(file => `demo/manufacturing/${file}`),
+    )
+  }
   const available = new Set(files)
   const missing = required.filter(file => !available.has(`package/${file}`))
   if (missing.length > 0) throw new Error(`desktop package set: ${name} omits YuanShu assets: ${missing.join(', ')}`)

@@ -45,7 +45,10 @@ function Lines({ current, prior, title, year, compare }: {
 }
 
 /** 首屏直接展示授权经营数据的月度变化和同比。 */
-export function AnnualTrends({ history, t }: { history: History | undefined; t: WorkbenchT }) {
+export function AnnualTrends({ history, t }: {
+  readonly history: History | undefined
+  readonly t: WorkbenchT
+}) {
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date()).slice(0, 7)
   const thisYear = Number(today.slice(0, 4))
   const [selected, select] = useState(thisYear)
@@ -54,8 +57,8 @@ export function AnnualTrends({ history, t }: { history: History | undefined; t: 
   const recorded = Object.values(history ?? {}).flatMap(s => Object.keys(s.months).map(m => Number(m.slice(0, 4))))
   const years = new Set([thisYear, thisYear - 1, ...recorded])
   return <div className={css.annual}><header className={css.toolbar}><h2>{t('businessAnalysis.annual')}</h2>
-    <label>{t('businessAnalysis.year')} <select value={selected} onChange={(e) =>{  select(Number(e.target.value)) }}>
-      {[...years].filter(y => y <= thisYear).sort((a, b) => b - a).map(y => <option key={y}>{y}</option>)}</select></label></header>
+    <div className={css.trendActions}><label>{t('businessAnalysis.year')} <select value={selected} onChange={(e) =>{  select(Number(e.target.value)) }}>
+      {[...years].filter(y => y <= thisYear).sort((a, b) => b - a).map(y => <option key={y}>{y}</option>)}</select></label></div></header>
   <label>{t('businessAnalysis.compareYear')} <select value={compare} onChange={(e) =>{  setComparison(Number(e.target.value)) }}>
     {[...new Set([...years, compare])].filter(y => y !== selected && y <= thisYear).sort((a, b) => b - a)
       .map(y => <option key={y}>{y}</option>)}</select></label>

@@ -1,4 +1,5 @@
 /** 工作台 MCP 服务目录的宿主缓存，不代理 REST 写入或改变 MCP 授权。 */
+import { mcpBusinessData } from './capability-catalog/business-result.ts'
 import { CapabilityCatalogStore } from './capability-catalog/store.ts'
 import { mcpCapabilityEntries } from './capability-catalog/projection.ts'
 import { createHash } from 'node:crypto'
@@ -53,7 +54,7 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string)
           const employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, signal)
           if (current?.key !== key) return undefined
           const read = ctx.mcpManager.projectionReader(name)
-          const profile = field(field(await read('workbench_profile', signal), 'structuredContent'), 'data')
+          const profile = mcpBusinessData(await read('workbench_profile', signal))
           signal.throwIfAborted()
           if (field(profile, 'user_id') !== employee.userId || field(profile, 'tenant_id') !== employee.tenantId) return undefined
           const toolNames = await ctx.mcpManager.refreshCatalog(name)

@@ -1,0 +1,4 @@
+/** 概览与操作共用横向空间，采用平台间距；不覆盖业务卡片或按钮样式。 */
+.row { display: flex; flex: 0 0 auto; min-width: 0; align-items: center; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
+.content { flex: 1 1 40rem; min-width: 0; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--dsw-space-1, 4px); margin-inline-start: auto; min-width: 0; max-width: 100%; }

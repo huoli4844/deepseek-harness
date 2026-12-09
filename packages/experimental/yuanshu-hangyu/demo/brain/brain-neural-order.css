@@ -1,0 +1,56 @@
+/** 订单灵动岛样式；限定在调度浮窗工具条，不改变宿主导航或其他页面。 */
+.nn-order-island { position: relative; flex: 0 0 218px; min-width: 0; }
+.nn-window-manager .nn-order-toggle { width: 100%; height: 38px; border-radius: 20px; gap: 9px; padding: 4px 13px; border-color: var(--dsw-hangyu-line-strong); background: var(--dsw-hangyu-bg); text-align: left; letter-spacing: 0; }
+.nn-order-toggle > span:nth-child(2) { flex: 1; min-width: 0; }
+.nn-window-manager .nn-order-toggle b { font: 600 11px var(--dsw-hangyu-font); color: var(--dsw-hangyu-text); letter-spacing: 0; }
+.nn-order-toggle small { display: block; color: var(--dsw-hangyu-muted); font-size: 10px; }
+.nn-order-toggle em { color: var(--dsw-hangyu-cyan); font-style: normal; }
+.nn-order-pulse { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--dsw-hangyu-violet); }
+.is-running .nn-order-pulse { background: var(--dsw-hangyu-cyan); animation: nn-order-breathe 1.8s ease-in-out infinite; }
+.is-complete .nn-order-pulse { background: var(--dsw-hangyu-green); }
+.nn-order-panel { position: absolute; left: 0; top: 46px; width: min(620px,calc(100vw - 32px)); max-height: calc(100vh - 110px); overflow: auto; border: 1px solid var(--dsw-hangyu-line-strong); border-radius: 12px; background: color-mix(in srgb,var(--dsw-hangyu-surface) 96%,transparent); box-shadow: var(--dsw-hangyu-shadow); padding: 14px; color: var(--dsw-hangyu-text); box-sizing: border-box; }
+.nn-order-panel[hidden] { display: none; }
+.nn-order-panel header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.nn-order-panel header small { color: var(--dsw-hangyu-cyan); font-size: 10px; }
+.nn-order-panel h3 { margin: 3px 0; font-size: 12px; }
+.nn-order-panel .nn-order-meta { color: var(--dsw-hangyu-muted); font-size: 10px; margin: 5px 0 12px; }
+.nn-order-kpis { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--dsw-hangyu-line); }
+.nn-order-kpis small { display: block; font-size: 10px; color: var(--dsw-hangyu-muted); }
+.nn-order-panel .nn-order-kpis b { color: var(--dsw-hangyu-cyan); font: 600 12px var(--dsw-hangyu-font); letter-spacing: 0; }
+.nn-order-controls { display: flex; align-items: center; gap: 7px; margin: 10px 0; }
+.nn-order-controls > span { margin-left: auto; font-size: 10px; color: var(--dsw-hangyu-muted); }
+.nn-order-controls button:disabled { opacity: .4; cursor: default; }
+.nn-order-current { padding: 10px; background: var(--dsw-hangyu-selected); border-left: 2px solid var(--dsw-hangyu-cyan); font-size: 11px; }
+.nn-order-current p { margin: 5px 0; line-height: 1.5; }
+.nn-order-current small { color: var(--dsw-hangyu-muted); font-size: 10px; }
+.nn-order-production { display: flex; justify-content: space-between; gap: 8px; margin: 12px 0; font-size: 10px; color: var(--dsw-hangyu-muted); }
+.nn-order-production b { color: var(--dsw-hangyu-text); }
+.nn-order-timeline { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 5px; }
+.nn-window-manager .nn-order-timeline button { height: 43px; min-width: 0; width: 100%; padding: 4px 6px; gap: 6px; letter-spacing: 0; text-align: left; border-color: var(--dsw-hangyu-line); }
+.nn-order-timeline i { font-size: 10px; font-style: normal; color: var(--dsw-hangyu-dim); }
+.nn-window-manager .nn-order-timeline b { display: block; font: 500 10px var(--dsw-hangyu-font); letter-spacing: 0; color: inherit; }
+.nn-order-timeline small { display: block; font-size: 9px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nn-order-timeline button > span { min-width: 0; }
+.nn-window-manager .nn-order-timeline .is-current { background: var(--dsw-hangyu-selected); border-color: var(--dsw-hangyu-cyan); color: var(--dsw-hangyu-cyan); }
+.nn-window-manager .nn-order-timeline .is-done { color: var(--dsw-hangyu-green); }
+.nn-order-cost { font-size: 10px; color: var(--dsw-hangyu-muted); margin-top: 10px; }
+.nn-order-cost summary { cursor: pointer; }
+.nn-order-cost > span { display: inline-flex; gap: 8px; margin: 8px 12px 0 0; }
+.nn-legend [data-nn-category=logistics] { --nn-category-color: var(--dsw-hangyu-pink); }
+@keyframes nn-order-breathe { 50% { box-shadow: 0 0 10px var(--dsw-hangyu-cyan); opacity: .5; } }
+@media(prefers-reduced-motion:reduce) { .is-running .nn-order-pulse { animation: none; } }
+@media(max-width:1100px) { .nn-order-island { flex-basis: 180px; } .nn-order-panel { position: fixed; left: 16px; top: 62px; } }
+
+.nn-floating-space .nn-window-options { flex: 1 1 auto; }
+.nn-order-panel button:focus-visible { outline: 1px solid var(--dsw-hangyu-cyan); outline-offset: 2px; }
+
+.nn-order-panel:not([hidden]) { animation: nn-order-open .2s ease-out; }
+@keyframes nn-order-open { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media(prefers-reduced-motion:reduce) { .nn-order-panel:not([hidden]) { animation: none; } }
+.nn-floating-space .nn-window-manager:has(.nn-order-toggle[aria-expanded=true]) { z-index: 460; }
+@media(max-width:1450px) {
+  .nn-floating-space .nn-window-manager { gap: 6px; }
+  .nn-floating-space .nn-window-options { gap: 4px; }
+  .nn-window-manager [data-nn-window-toggle] { gap: 4px; padding-inline: 5px; }
+  .nn-window-manager [data-nn-toggle-state] { display: none; }
+}

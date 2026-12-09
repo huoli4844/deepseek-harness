@@ -4,15 +4,19 @@ const prefix = '/yuanshu-workbench/projects'
 const projectDetail = /^\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/u
 const routePattern = new RegExp(
   '^/([A-Za-z0-9][A-Za-z0-9._-]{0,63})/'
-  + '(labor-hours|tasks|contracts|budgets|costs|finance-summary|purchase-orders|milestones|gates|stakeholders|documents|reports)'
+  + '(labor-hours|tasks|contracts|budgets|costs|finance-summary|purchase-orders|milestones|gates|stakeholders|documents|reports|risks|changes|deliveries|acceptances)'
   + '(?:/([1-9]\\d*))?$', 'u',
 )
 
 /** 解析项目业务路径。未知路径返回空值，已知路径保留允许的方法供代理校验。 */
 export function projectProxyRoute(pathname: string): { readonly path: string; readonly methods: readonly string[] } | undefined {
-  if (pathname === '/yuanshu-workbench/dicts/ss_cost_category') {
-    return { path: '/api/v1/dicts/ss_cost_category', methods: ['GET'] }
+  if (/^\/yuanshu-workbench\/business-flows(?:\/[A-Za-z0-9][A-Za-z0-9-]{0,63})?$/u.test(pathname)) {
+    return { path: `/api/v1/apps/deepseek-harness${pathname.slice('/yuanshu-workbench'.length)}`, methods: ['GET'] }
   }
+  const dictionary = new RegExp('^/yuanshu-workbench/dicts/'
+    + '(ss_cost_category|shaoshi_stage|shaoshi_status_59|ss_project_(?:task_status|risk_level|risk_status|change_status|'
+    + 'delivery_status|acceptance_status|acceptance_result))$', 'u').exec(pathname)
+  if (dictionary) return { path: `/api/v1/dicts/${dictionary[1]}`, methods: ['GET'] }
   if (pathname === prefix) return { path: '/api/v1/apps/shaoshi/projects', methods: ['GET', 'POST'] }
   const daily = /^\/yuanshu-workbench\/daily-reports\/(calendar|\d{4}-\d{2}-\d{2})$/u.exec(pathname)
   if (daily) return { path: `/api/v1/apps/deepseek-harness/daily-reports/${daily[1]}`, methods: ['GET'] }
@@ -34,7 +38,7 @@ export function projectProxyRoute(pathname: string): { readonly path: string; re
     if (id !== undefined) return undefined
     return { path: `/api/v1/apps/shaoshi/projects/${code}/contracts`, methods: ['GET', 'POST'] }
   }
-  if (['finance-summary', 'purchase-orders', 'milestones', 'gates', 'stakeholders', 'documents', 'reports'].includes(resource)) {
+  if (['risks', 'changes', 'deliveries', 'acceptances', 'finance-summary', 'purchase-orders', 'milestones', 'gates', 'stakeholders', 'documents', 'reports'].includes(resource)) {
     if (id !== undefined) return undefined
     return { path: `/api/v1/apps/shaoshi/projects/${code}/${resource}`, methods: ['GET'] }
   }

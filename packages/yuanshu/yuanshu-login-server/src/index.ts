@@ -111,7 +111,7 @@ async function readProxyBody(req: IncomingMessage): Promise<Buffer<ArrayBuffer> 
     if (size > API_PROXY_BODY_LIMIT) return undefined
     chunks.push(bytes)
   }
-  return Buffer.concat(chunks, size) as Buffer<ArrayBuffer>
+  return Buffer.concat(chunks, size)
 }
 
 /** 把登录页的 /yuanshu-api/api/v1/* 请求转发到元枢后台，避免桌面端跨域限制。 */

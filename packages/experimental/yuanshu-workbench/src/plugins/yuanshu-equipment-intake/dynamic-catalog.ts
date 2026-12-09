@@ -1,4 +1,5 @@
 /** 解析云端 Swagger 的工作台新建声明，不进行授权或网络写入。 */
+import { enterpriseRead } from '../../business-forms/enterprise-read-policy.ts'
 import { normalizeFormSchema } from './form-schema.ts'
 import { operationParams } from '../../api-catalog/live.ts'
 import type { ApiParam } from '../../api-catalog/model.ts'
@@ -124,7 +125,7 @@ export function parseCreatePreviews(doc: unknown): readonly CreatePreview[] {
   const schemas = field(field(doc, 'components'), 'schemas') ?? field(doc, 'definitions')
   const previews: CreatePreview[] = []
   for (const [path, item] of Object.entries(paths)) {
-    if (!pathPattern.test(path)) continue
+    if (!pathPattern.test(path) || enterpriseRead(path, 'POST')) continue
     const post = field(item, 'post')
     const operationId = field(post, 'operationId')
     const title = openApiCreateTitle(post)
@@ -168,7 +169,7 @@ export function parseDynamicCreates(doc: unknown): readonly DynamicCreate[] {
   const schemas = field(field(doc, 'components'), 'schemas') ?? field(doc, 'definitions')
   const actions: DynamicCreate[] = []
   for (const [path, item] of Object.entries(paths)) {
-    if (!pathPattern.test(path)) continue
+    if (!pathPattern.test(path) || enterpriseRead(path, 'POST')) continue
     const post = field(item, 'post'), declaration = field(post, 'x-yuanshu-workbench-create')
     const action = declaration === undefined ? openApiCreateAction(path, post, schemas) : declaration
     const operationId = field(post, 'operationId'), title = field(action, 'title'), aliases = field(action, 'aliases')

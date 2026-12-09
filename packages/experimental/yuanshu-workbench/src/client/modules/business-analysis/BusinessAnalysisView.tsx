@@ -7,7 +7,7 @@ import css from './business-analysis.module.css'
 
 /** 展示完整月签约趋势与截至当前的项目组合快照。 */
 export function BusinessAnalysisView({ t, history, values, snapshot, operating, loading, unavailable,
-  onRefresh, onProjects, openDomain }: {
+  onProjects, openDomain }: {
   readonly history?: History | undefined
   readonly t: WorkbenchT
   readonly values: Readonly<Record<PortfolioMetric, string>>
@@ -15,7 +15,6 @@ export function BusinessAnalysisView({ t, history, values, snapshot, operating, 
   readonly operating: OperatingSnapshot | undefined
   readonly loading: boolean
   readonly unavailable: boolean
-  readonly onRefresh: () => void
   readonly onProjects: () => void
   readonly openDomain: (view: 'organization' | 'customer-resources' | 'procurement-center') => void
 }) {
@@ -27,8 +26,6 @@ export function BusinessAnalysisView({ t, history, values, snapshot, operating, 
   const used = budget !== undefined && budget > 0 && cost !== undefined ? cost / budget * 100 : undefined
   const metric = (key: PortfolioMetric) => <div className={css.line} key={key}><span>{t(`businessAnalysis.portfolio.${key}`)}</span><b>{values[key]}</b></div>
   return <div className={css.page}>
-    <header className={css.toolbar}>
-      <button type="button" disabled={loading} onClick={onRefresh}>{t('businessAnalysis.refresh')}</button></header>
     <main className={css.body} aria-busy={loading}>
       {(loading || unavailable) && <p role="status">{t(loading ? 'businessAnalysis.loading' : 'businessAnalysis.unavailable')}</p>}
       <AnnualTrends t={t} history={history} />

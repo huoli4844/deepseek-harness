@@ -9,7 +9,7 @@ export function createFinanceSource(deps: {
   readonly projects?: typeof loadBudgetPortfolio
   readonly read?: typeof queryBusinessResource
 } = {}) {
-  return async (signal: AbortSignal): Promise<FinanceSnapshot> => {
+  return async (signal: AbortSignal, publish?: (data: FinanceSnapshot) => void): Promise<FinanceSnapshot> => {
     const read = scopedBusinessRead(deps.read)
     const safe = async <T>(run: () => Promise<readonly T[]>): Promise<FinanceRead<T>> => {
       try { return { state: 'ready', rows: await run() } } catch (error) {
@@ -18,13 +18,20 @@ export function createFinanceSource(deps: {
         return { state: error instanceof BusinessReadError && [401, 403].includes(error.status) ? 'denied' : 'failure' }
       }
     }
-    const [projects, contracts, invoices, requests] = await Promise.all([
-      safe(() => (deps.projects ?? loadBudgetPortfolio)(signal)),
-      safe(() => completeBusinessRows('contracts', signal, read)),
-      safe(() => completeBusinessRows('invoices', signal, read)),
-      safe(() => completeBusinessRows('payment-requests', signal, read)),
+    let snapshot: FinanceSnapshot = { projects: { state: 'loading' }, contracts: { state: 'loading' },
+      invoices: { state: 'loading' }, requests: { state: 'loading' } }
+    const update = <K extends keyof FinanceSnapshot>(key: K, value: FinanceSnapshot[K]) => {
+      signal.throwIfAborted()
+      snapshot = { ...snapshot, [key]: value }
+      publish?.(snapshot)
+    }
+    await Promise.all([
+      safe(() => (deps.projects ?? loadBudgetPortfolio)(signal)).then((value) => { update('projects', value) }),
+      safe(() => completeBusinessRows('contracts', signal, read)).then((value) => { update('contracts', value) }),
+      safe(() => completeBusinessRows('invoices', signal, read)).then((value) => { update('invoices', value) }),
+      safe(() => completeBusinessRows('payment-requests', signal, read)).then((value) => { update('requests', value) }),
     ])
     signal.throwIfAborted()
-    return { projects, contracts, invoices, requests }
+    return snapshot
   }
 }

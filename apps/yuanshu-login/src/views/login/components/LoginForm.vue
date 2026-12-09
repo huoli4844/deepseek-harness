@@ -19,7 +19,8 @@
     <div class="login-field">
       <label class="login-field__label" for="login-tenant">租户</label>
       <t-form-item name="tenantCode">
-        <select id="login-tenant" v-model="formData.tenantCode" class="login-tenant-select" :disabled="tenantLoading || submitting">
+        <select id="login-tenant" :value="formData.tenantCode" class="login-tenant-select" :disabled="tenantLoading || submitting || showTotpDialog"
+          @change="selectLoginTenant">
           <option value="" :disabled="tenantLoading">{{ tenantLoading ? '正在加载租户…' : '平台账号（登录后选择租户）' }}</option>
           <option v-for="tenant in tenants" :key="tenant.code" :value="tenant.code">{{ tenant.name }}</option>
         </select>
@@ -29,17 +30,21 @@
     <div class="login-field">
       <label class="login-field__label" for="login-account">账号</label>
       <t-form-item name="account">
-        <t-input
-          id="login-account"
+        <t-auto-complete
           v-model="formData.account"
           size="large"
-          autocomplete="username"
-          placeholder="请输入账号"
+          class="login-account-picker"
+          :disabled="submitting || showTotpDialog || tenantLoading"
+          :options="accountOptions"
+          :filter="filterAccount"
+          :input-props="{ id: 'login-account', autocomplete: 'username' }"
+          placeholder="请输入或选择账号"
+          clearable
+          @select="selectRememberedAccount"
         >
-          <template #prefix-icon>
-            <t-icon name="user" />
-          </template>
-        </t-input>
+          <template #prefix-icon><t-icon name="user" /></template>
+          <template #suffix-icon><t-icon name="chevron-down" /></template>
+        </t-auto-complete>
       </t-form-item>
     </div>
 
@@ -50,6 +55,7 @@
           id="login-password"
           v-model="formData.password"
           size="large"
+          :disabled="submitting || showTotpDialog"
           autocomplete="current-password"
           :type="showPsw ? 'text' : 'password'"
           placeholder="请输入登录密码"
@@ -72,7 +78,7 @@
     </div>
 
     <div class="form-options">
-      <t-checkbox v-model="formData.remember">记住账号</t-checkbox>
+      <t-checkbox v-model="formData.remember" :disabled="submitting || showTotpDialog">记住账号</t-checkbox>
       <span class="forgot-link">忘记密码?</span>
     </div>
 
@@ -107,11 +113,14 @@
 <script setup lang="ts">
 import type { FormInstanceFunctions, FormRule, SubmitContext } from 'tdesign-vue-next'
 import { MessagePlugin } from 'tdesign-vue-next'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { http, publicHttp } from '@/api/http'
 import { useRouter } from 'vue-router'
 
 import { useSessionStore } from '@/stores/session'
+import { tenantLanding } from '@/api/landing'
+import { loginAccountOptions, selectedLoginAccount, type LoginAccountOption } from '@/api/account-options'
+import { accountsForTenant, readAccountMemory, saveAccountMemory, updateAccountMemory } from '@/api/remembered-accounts'
 
 const session = useSessionStore()
 
@@ -129,7 +138,8 @@ const FORM_RULES: Record<string, FormRule[]> = {
 
 const form = ref<FormInstanceFunctions>()
 const formData = ref({ ...INITIAL_DATA })
-const REMEMBER_KEY = 'yuanshu-login-account'
+const accountMemory = ref(readAccountMemory(localStorage))
+const rememberedAccounts = computed(() => accountsForTenant(accountMemory.value, formData.value.tenantCode))
 const showPsw = ref(false)
 const showTotpDialog = ref(false)
 const totpLoading = ref(false)
@@ -144,6 +154,34 @@ const tenantError = ref(false)
 type ActiveTenant = { id: number; code: string; name: string }
 const authorizedTenants = ref<ActiveTenant[]>([])
 const activeTenant = ref<number>()
+const accountOptions = computed(() => loginAccountOptions(accountMemory.value, tenants.value, formData.value.tenantCode))
+const filterAccount = (text: string, option: LoginAccountOption) => option.label.toLocaleLowerCase().includes(text.toLocaleLowerCase())
+
+/** 切换租户时只恢复该租户的账号，并清空密码，避免使用上一租户的凭据。 */
+function restoreTenantAccount() {
+  formData.value.account = rememberedAccounts.value[0] ?? ''
+  formData.value.remember = rememberedAccounts.value.length > 0
+  formData.value.password = ''
+  showPsw.value = false
+}
+
+/** 先更新选择，再读取对应账号，避免回填依赖事件监听顺序。 */
+function selectLoginTenant(event: Event) {
+  if (!(event.target instanceof HTMLSelectElement)) return
+  formData.value.tenantCode = event.target.value
+  restoreTenantAccount()
+}
+
+/** 从账号候选携带的正式租户编码更新登录范围，随后仅提交实际用户名。 */
+function selectRememberedAccount(value: string) {
+  const option = selectedLoginAccount(accountOptions.value, value)
+  if (!option) return
+  formData.value.tenantCode = option.tenantCode
+  formData.value.account = option.account
+  formData.value.password = ''
+  formData.value.remember = true
+  showPsw.value = false
+}
 
 async function loadTenants() {
   tenantLoading.value = true
@@ -151,6 +189,10 @@ async function loadTenants() {
   try {
     const { data } = await publicHttp.get<{ list: { code: string; name: string }[] }>('/login/tenants')
     tenants.value = data.list
+    if (formData.value.tenantCode && !data.list.some(tenant => tenant.code === formData.value.tenantCode)) {
+      formData.value.tenantCode = ''
+      restoreTenantAccount()
+    }
     tenantError.value = data.list.length === 0
   } catch {
     tenantError.value = true
@@ -164,16 +206,13 @@ onMounted(() => {
   // 清理历史遗留的非数字租户标识（旧版本写入过租户编码），避免工作台带错误形态的租户头。
   const storedTenant = localStorage.getItem('yuanshu-active-tenant')
   if (storedTenant !== null && !/^[1-9]\d*$/u.test(storedTenant)) localStorage.removeItem('yuanshu-active-tenant')
-  // Restore the remembered account so the returning user only types the password.
-  const remembered = localStorage.getItem(REMEMBER_KEY)
-  if (remembered) {
-    formData.value.account = remembered
-    formData.value.remember = true
-  }
+  // 恢复最近的登录租户，账号按租户分开读取；密码仍需员工输入。
+  formData.value.tenantCode = accountMemory.value.lastTenant
+  restoreTenantAccount()
 })
 
 const onSubmit = async (ctx: SubmitContext) => {
-  if (ctx.validateResult !== true) return
+  if (ctx.validateResult !== true || submitting.value || showTotpDialog.value) return
   if (formData.value.tenantCode && !tenants.value.some(tenant => tenant.code === formData.value.tenantCode)) {
     MessagePlugin.error('请选择租户')
     return
@@ -214,7 +253,7 @@ const finishLogin = async () => {
     ? data.list.find(tenant => tenant.code === formData.value.tenantCode)
     : data.list.find(tenant => tenant.id === data.current.id)
   if (!selected) throw new Error('元枢未授权访问所选租户。')
-  await handoff(selected.id)
+  await handoff(selected)
 }
 
 const enterTenant = async () => {
@@ -222,7 +261,7 @@ const enterTenant = async () => {
   submitting.value = true
   try {
     const { data } = await http.post<{ current: ActiveTenant }>('/user/tenant', { tenant_id: activeTenant.value })
-    await handoff(data.current.id)
+    await handoff(data.current)
   } catch {
     MessagePlugin.error('无法进入所选租户，请重试。')
   } finally {
@@ -230,24 +269,25 @@ const enterTenant = async () => {
   }
 }
 
-const handoff = async (tenantId: number) => {
+const handoff = async (tenant: ActiveTenant) => {
   // 租户标识必须是正整数 ID：历史版本曾写入租户编码（如 shaoshi），
   // 工作台与后台都按数字 ID 匹配，非数字值会导致解析回退，这里直接拒绝。
-  const tenantKey = String(tenantId)
+  const tenantKey = String(tenant.id)
   if (!/^[1-9]\d*$/u.test(tenantKey)) throw new Error('租户标识无效，请重新登录并选择租户。')
   const token = session.token
   if (token) {
     // Save token to localStorage for browser-side use
     localStorage.setItem('workbench-client-token', token)
     localStorage.setItem('yuanshu-active-tenant', tenantKey)
+    localStorage.setItem('yuanshu-login-landing', tenantLanding(tenant))
     localStorage.setItem('yuanshu-token', token)
     // 工作台用刷新令牌在 401 时静默轮换；无刷新令牌时清掉旧值避免拿过期令牌重试。
     if (session.refreshToken) localStorage.setItem('workbench-refresh-token', session.refreshToken)
     else localStorage.removeItem('workbench-refresh-token')
-    // Honor the "记住账号" choice: persist the username on success, or drop a
-    // previously remembered one when the box is unchecked. Never store the password.
-    if (formData.value.remember && formData.value.account) localStorage.setItem(REMEMBER_KEY, formData.value.account)
-    else localStorage.removeItem(REMEMBER_KEY)
+    // 平台登录后选业务租户不会改变认证范围，账号按登录时的租户编码记忆。
+    accountMemory.value = updateAccountMemory(readAccountMemory(localStorage), formData.value.tenantCode,
+      formData.value.account, formData.value.remember)
+    if (!saveAccountMemory(localStorage, accountMemory.value)) MessagePlugin.warning('账号记忆未能保存，本次登录不受影响。')
     // Cache the account profile so the Harness sidebar can render the signed-in
     // identity immediately; the server remains the source of truth.
     localStorage.setItem('yuanshu-user', JSON.stringify({
@@ -276,10 +316,11 @@ const handoff = async (tenantId: number) => {
 }
 
 const handleTotpSubmit = async () => {
-  if (!pendingTotpChallengeId.value || !totpCode.value) return
+  if (totpLoading.value || !pendingTotpChallengeId.value || !totpCode.value) return
   totpLoading.value = true
   try {
     await session.verifyTotp(pendingTotpChallengeId.value, totpCode.value)
+    submitting.value = true
     showTotpDialog.value = false
     pendingTotpChallengeId.value = ''
     totpCode.value = ''
@@ -288,6 +329,7 @@ const handleTotpSubmit = async () => {
     MessagePlugin.error(error instanceof Error ? error.message : '二次验证失败')
   } finally {
     totpLoading.value = false
+    submitting.value = false
   }
 }
 
@@ -338,6 +380,8 @@ const handleTotpCancel = () => {
     line-height: 20px;
   }
 }
+
+.login-account-picker { width: 100%; }
 
 .login-form :deep(.t-form__item) {
   margin-bottom: 0;

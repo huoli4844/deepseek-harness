@@ -4,7 +4,13 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
-import { developmentLauncher } from '../scripts/development-app.ts'
+import { developmentBundleName, developmentLauncher } from '../scripts/development-app.ts'
+
+it('开发应用包使用后台系统名称并过滤路径字符', () => {
+  expect(developmentBundleName('元枢 · AI 智慧领域大脑')).toBe('元枢 · AI 智慧领域大脑.app')
+  expect(developmentBundleName('企业/工作台:测试')).toBe('企业 工作台 测试.app')
+  expect(developmentBundleName('')).toBe('元枢 · AI 智慧领域大脑.app')
+})
 
 it.skipIf(process.platform === 'win32')('passes literal workspace paths and cold-start settings to Electron', () => {
   const root = mkdtempSync(join(tmpdir(), 'dsh-development-app-'))

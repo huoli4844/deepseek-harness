@@ -1,4 +1,6 @@
+import { registerWorkbenchNavigation } from './navigation/index.ts'
 /** 日报场景组装：连接真实后台、会话归属、场景工具和技能；不包含 JSX 或 SQL。 */
+import { registerFlowGuide } from './plugins/yuanshu-business-flow-guide/index.ts'
 import { registerMcpCatalogTools } from './capability-catalog/mcp-tools.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -34,6 +36,7 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
   ctx.inject(['webServer', 'tools', 'skills', 'sessionQuery', 'sessions'], (scope) => {
     const records = new WorkRecords(api)
     const forms = new BusinessForms(records)
+    registerWorkbenchNavigation(scope, forms)
     scope.effect(() => () => { forms.dispose() }, 'daily-report: clear runtime')
     const journal = new WorkJournal(scope)
     journal.install()
@@ -41,6 +44,8 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
     const personalPages = new PersonalPageDrafts()
     personalPages.register(scope, forms)
     const lookup = equipment.lookup
+    registerFlowGuide(scope, forms, api, lookup,
+      fileURLToPath(new URL('../skills/yuanshu-business-flow-guide/SKILL.md', import.meta.url)), access)
     bindCatalog?.(lookup)
     scope.effect(() => () => { bindCatalog?.(undefined) }, 'yuanshu: unbind sync catalog')
     registerDataQueryRoute(scope, api, lookup, access)

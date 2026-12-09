@@ -3,6 +3,8 @@ import type { Context } from '@deepseek-ai/cordis'
 
 export { DoclibWorkbench } from './DoclibWorkbench.tsx'
 export { OutputSyncMount } from './drive/use-output-sync.ts'
+export { ProjectTemplateBrowser } from './templates/ProjectTemplateBrowser.tsx'
+export type { StageTemplateDraft, TemplateProject } from './templates/model.ts'
 export type { DoclibPanelProps } from './DoclibWorkbench.tsx'
 export { en, zh } from './locales.ts'
 

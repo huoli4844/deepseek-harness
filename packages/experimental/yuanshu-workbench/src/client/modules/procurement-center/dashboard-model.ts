@@ -6,12 +6,12 @@ export type ProcurementRecord = Readonly<Record<string, unknown>>
 
 /** 各分区独立授权和失败，明细不完整时不替代订单全集。 */
 export interface ProcurementDashboardData {
-  readonly orders: ReadResult<readonly ProcurementRecord[]>
-  readonly details: ReadResult<readonly ProcurementRecord[]>
-  readonly requisitions: ReadResult<readonly ProcurementRecord[]>
-  readonly comparisons: ReadResult<readonly ProcurementRecord[]>
-  readonly arrivals: ReadResult<readonly ProcurementRecord[]>
-  readonly suppliers: ReadResult<readonly ProcurementRecord[]>
+  readonly orders?: ReadResult<readonly ProcurementRecord[]>
+  readonly details?: ReadResult<readonly ProcurementRecord[]>
+  readonly requisitions?: ReadResult<readonly ProcurementRecord[]>
+  readonly comparisons?: ReadResult<readonly ProcurementRecord[]>
+  readonly arrivals?: ReadResult<readonly ProcurementRecord[]>
+  readonly suppliers?: ReadResult<readonly ProcurementRecord[]>
 }
 
 /** 面板统计项，原始值参与排序和图形比例；行明细可下钻。 */

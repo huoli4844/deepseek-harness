@@ -17,31 +17,42 @@ const resources: readonly HumanRecordResource[] = [
 ]
 
 /** 分页只读首条以取 total；单个资源权限不足时不影响其余数据。 */
-export async function fetchHumanRecordCounts(signal: AbortSignal): Promise<readonly HumanRecordCount[]> {
+export async function fetchHumanRecordCounts(signal: AbortSignal,
+  publish?: (data: readonly HumanRecordCount[]) => void): Promise<readonly HumanRecordCount[]> {
   const token = localStorage.getItem('workbench-client-token')
   if (!token) return resources.map(resource => ({ resource, total: undefined, state: 'denied' }))
+  const tenant = localStorage.getItem('yuanshu-active-tenant') ?? ''
   const headers = new Headers({
     authorization: `Bearer ${token}`,
-    'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
+    'X-Active-Tenant': tenant,
   })
+  const completed = new Map<HumanRecordResource, HumanRecordCount>()
   return Promise.all(resources.map(async (resource): Promise<HumanRecordCount> => {
-    try {
-      const response = await fetch(`/yuanshu-workbench/organization/hr-records/${resource}?page=1&page_size=1`,
-        { headers, signal })
-      if (response.status === 401 || response.status === 403) return { resource, total: undefined, state: 'denied' }
-      if (!response.ok) return { resource, total: undefined, state: 'failure' }
-      const body: unknown = await response.json()
-      if (typeof body !== 'object' || body === null) return { resource, total: undefined, state: 'failure' }
-      const code: unknown = Reflect.get(body, 'code')
-      const data: unknown = Reflect.get(body, 'data')
-      if ((code !== 0 && code !== 200) || typeof data !== 'object' || data === null) {
+    const result = await (async (): Promise<HumanRecordCount> => {
+      try {
+        const response = await fetch(`/yuanshu-workbench/organization/hr-records/${resource}?page=1&page_size=1`,
+          { headers, signal })
+        if (response.status === 401 || response.status === 403) return { resource, total: undefined, state: 'denied' }
+        if (!response.ok) return { resource, total: undefined, state: 'failure' }
+        const body: unknown = await response.json()
+        if (typeof body !== 'object' || body === null) return { resource, total: undefined, state: 'failure' }
+        const code: unknown = Reflect.get(body, 'code')
+        const data: unknown = Reflect.get(body, 'data')
+        if ((code !== 0 && code !== 200) || typeof data !== 'object' || data === null) {
+          return { resource, total: undefined, state: 'failure' }
+        }
+        const total: unknown = Reflect.get(data, 'total')
+        return typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
+          ? { resource, total, state: 'ready' } : { resource, total: undefined, state: 'failure' }
+      } catch {
         return { resource, total: undefined, state: 'failure' }
       }
-      const total: unknown = Reflect.get(data, 'total')
-      return typeof total === 'number' && Number.isSafeInteger(total) && total >= 0
-        ? { resource, total, state: 'ready' } : { resource, total: undefined, state: 'failure' }
-    } catch {
-      return { resource, total: undefined, state: 'failure' }
-    }
+    })()
+    signal.throwIfAborted()
+    if (token !== localStorage.getItem('workbench-client-token')
+      || tenant !== (localStorage.getItem('yuanshu-active-tenant') ?? '')) throw new Error('Human identity changed')
+    completed.set(resource, result)
+    publish?.(resources.flatMap((key) => { const row = completed.get(key); return row ? [row] : [] }))
+    return result
   }))
 }

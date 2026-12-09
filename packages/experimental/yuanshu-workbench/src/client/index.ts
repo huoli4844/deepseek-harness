@@ -22,7 +22,11 @@ import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { en as doclibEn, zh as doclibZh } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { DoclibPanelProps } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import { Workbench, WorkbenchIcon } from './app/Workbench.tsx'
+import { stageProjectTemplate } from './app/project-template-composer.ts'
 import { AssistantWorkspaceDock } from './app/AssistantWorkspace.tsx'
+import { registerSharedWorkspaceControl } from './app/SharedWorkspaceControl.tsx'
+import { prefersHangyuPanel } from './app/startup-panel.ts'
+export type {} from './app/SharedWorkspaceControl.tsx'
 import { loadOemBrand, OemBrandMark, OemBrandName, PRODUCT_TITLE_EVENT } from './app/OemBrand.tsx'
 import { createWorkbenchStore } from './core/model.ts'
 import { en, zh } from './core/locales/locales.ts'
@@ -112,6 +116,7 @@ export const inject = [
  * @param ctx - Client context with layout, slots, and locale services.
  */
 export function apply(ctx: Context): void {
+  registerSharedWorkspaceControl(ctx)
   ctx.effect(() => {
     const lifetime = new AbortController()
     void initializeEnterpriseLogin(lifetime.signal)
@@ -216,7 +221,7 @@ export function apply(ctx: Context): void {
     yield ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
       name: 'conversation.input.overlay', id: 'yuanshu-daily-report', locale: 'yuanshu.workbench',
     }, props => createElement(ConversationBusinessForms, {
-      ...props, blocks: ctx.get('conversation')?.blocks, fileActions: ctx.get('fileActions'),
+      ...props, remote: ctx.remote.session, blocks: ctx.get('conversation')?.blocks, fileActions: ctx.get('fileActions'),
       onNewChat: async (signal: AbortSignal) => {
         const sameAccount = createCredentialGuard()
         const workspace = ctx.get('workspaces')?.list.getSnapshot().items.find(item => item.sessionIds.includes(props.sessionId))
@@ -247,6 +252,9 @@ export function apply(ctx: Context): void {
           store,
           inject: () => ({
             openAssistant: (role: string, prompt?: string) => getAssistantSession(role, prompt),
+            stageTemplateDraft: (sessionId: SessionId, file: File, prompt: string) => {
+              stageProjectTemplate(ctx, sessionId, file, prompt)
+            },
             // 右栏内切换工作区/会话：不调用宿主跳转，避免整个主区被切到默认对话页。
             openWorkspace: (workspaceId: WorkspaceId) => openAssistantWorkspace(workspaceId),
             createWorkspaceSession: (workspaceId: WorkspaceId) => createAssistantWorkspaceSession(workspaceId),
@@ -382,7 +390,7 @@ export function apply(ctx: Context): void {
         },
         Workbench,
       )
-      ctx.layout.selectPanel(id)
+      if (!prefersHangyuPanel()) ctx.layout.selectPanel(id)
       return dispose
     })
     yield ctx.slots.inject('sidebar.panellist', () =>

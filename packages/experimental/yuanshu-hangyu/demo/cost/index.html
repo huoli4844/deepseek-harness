@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<!--
+  经营分析与决策
+  视角：区域总经理（同时管六安工厂 + 合肥工厂）
+  主线：订单进来 → 全生命周期成本 → 综合调度 → 毛利与报价
+  零外部依赖：单目录、无 CDN、无外链字体与图片，断网双击可用
+  插件内独立维护的演示页面
+-->
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>经营分析与决策</title>
+<link rel="stylesheet" href="hifi.css">
+<link rel="stylesheet" href="cost.css">
+<style>
+  .hangyu-live-cover { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--bg, #101827); color: var(--text, #e8eef5); font: 14px/1.6 sans-serif; text-align: center; }
+  .hangyu-live-cover[hidden] { display: none; }
+  .hangyu-live-cover > div { max-width: 480px; padding: 24px; border: 1px solid currentColor; border-radius: 12px; }
+</style>
+</head>
+<body>
+<div id="hangyu-live-cover" class="hangyu-live-cover" role="status"><div id="hangyu-live-message">正在读取航宇演示数据库…</div></div>
+<div class="stage" data-device="desktop">
+  <div class="stage-body">
+    <div class="stage-frame">
+      <div class="app" data-theme="ind">
+
+      <!-- ============================================================
+           R0 · 成本总览
+           ============================================================ -->
+      <section class="page is-active" id="r0" data-pid="R0" data-title="成本总览">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">经营分析与决策</span></div>
+            <div class="side-group">经营概况</div>
+            <button class="nav-item is-active" data-goto="r0"><span data-icon="grid"></span>成本总览</button>
+            <div class="side-group">成本主线</div>
+            <button class="nav-item" data-goto="r1"><span data-icon="target"></span>订单成本预演</button>
+            <button class="nav-item" data-goto="r2"><span data-icon="layers"></span>全生命周期成本</button>
+            <button class="nav-item" data-goto="r6"><span data-icon="file"></span>报价与决策</button>
+            <div class="side-group">运营执行</div>
+            <button class="nav-item" data-goto="r3"><span data-icon="calendar"></span>两厂产能调度</button>
+            <button class="nav-item" data-goto="r5"><span data-icon="chart"></span>成本偏差复盘</button>
+            <div class="side-group">系统设置</div>
+            <button class="nav-item" data-goto="r4"><span data-icon="sliders"></span>成本参数中心</button>
+            <div class="side-foot">
+              <div class="side-group">数据说明</div>
+              <div class="fm-row"><span class="fm-n">当前为演示样例</span></div>
+              <div class="fm-row"><span class="fm-n">未连接业务系统</span></div>
+            </div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">成本总览</span>
+              <span class="tag tag-outline">热气胀管 · 六安 / 合肥</span>
+              <span class="spacer"></span>
+              <span class="tag tag-outline">演示数据</span>
+              <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>成本参数</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+<div class="pg-head">
+  <div>
+    <h1 class="pg-title" id="r0-title">两厂订单与成本概况</h1>
+    <p class="pg-sub" id="r0-sub">以热气胀管业务为范围，按六安、合肥两厂核算材料、能源、人工和运输成本，并汇总订单、毛利与产能。当前为演示数据。</p>
+  </div>
+  <span class="spacer"></span>
+  <div class="row-wrap" id="r0-tags"></div>
+</div>
+
+<div class="kpi-strip" id="r0-kpi"></div>
+
+<div class="cx-g2" id="r0-plants" style="margin-top:16px"></div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd">
+    <span class="card-title">在手订单成本结构</span>
+    <span class="card-sub">11 个成本项，按在手订单件数加权</span>
+    <span class="spacer"></span>
+    <span class="xs muted" id="r0-mix-note"></span>
+    <button class="btn btn-ghost btn-sm" data-goto="r2">看全生命周期<span data-icon="chevron-right" class="ico-sm"></span></button>
+  </div>
+  <div class="card-bd">
+    <div class="cx-mix" id="r0-mix"></div>
+    <div class="cx-legend" id="r0-legend"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd">
+    <span class="card-title">在手订单 · 逐单成本与毛利</span>
+    <span class="card-sub">按毛利率升序，低的排前面</span>
+    <span class="spacer"></span>
+    <span class="xs muted">单价 = 指导价 × 系数；成本 = 单件 × 数量</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>订单</th>
+          <th>客户 / 产品</th>
+          <th>厂</th>
+          <th class="num-cell">数量</th>
+          <th class="num-cell">单件成本</th>
+          <th class="num-cell">单价</th>
+          <th class="num-cell">毛利率</th>
+          <th class="num-cell">交期余量</th>
+          <th>判定</th>
+        </tr>
+      </thead>
+      <tbody id="r0-orders"></tbody>
+    </table>
+  </div>
+  <div class="card-ft">
+    <span class="xs muted">交期余量 = 承诺交期 −（备料 3 天 + 生产天数 + 在途天数）；小于 3 天标红</span>
+  </div>
+</div>
+
+<div class="cx-g3" id="r0-insights" style="margin-top:16px"></div>
+
+<div class="cx-note" style="margin-top:20px">
+  <b>口径说明</b>　单件成本 = 材料 + 辅材气体 + 能源 + 人工 + 设备折旧 + 模具摊销 + 质量 + 包装 + 物流 + 资金占用 + 制造管理费。
+  跨厂方案包含六安至合肥的半成品调拨成本；演示距离可在成本参数中调整。
+  所有金额为不含税成本，毛利不含一次性模具投入（新件订单在「订单成本预演」里单列）。
+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           R1 · 订单成本预演
+           ============================================================ -->
+      <section class="page" id="r1" data-pid="R1" data-title="订单成本预演">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">经营分析与决策</span></div>
+            <div class="side-group">经营概况</div>
+            <button class="nav-item" data-goto="r0"><span data-icon="grid"></span>成本总览</button>
+            <div class="side-group">成本主线</div>
+            <button class="nav-item is-active" data-goto="r1"><span data-icon="target"></span>订单成本预演</button>
+            <button class="nav-item" data-goto="r2"><span data-icon="layers"></span>全生命周期成本</button>
+            <button class="nav-item" data-goto="r6"><span data-icon="file"></span>报价与决策</button>
+            <div class="side-group">运营执行</div>
+            <button class="nav-item" data-goto="r3"><span data-icon="calendar"></span>两厂产能调度</button>
+            <button class="nav-item" data-goto="r5"><span data-icon="chart"></span>成本偏差复盘</button>
+            <div class="side-group">系统设置</div>
+            <button class="nav-item" data-goto="r4"><span data-icon="sliders"></span>成本参数中心</button>
+            <div class="side-foot">
+              <div class="side-group">数据说明</div>
+              <div class="fm-row"><span class="fm-n">当前为演示样例</span></div>
+              <div class="fm-row"><span class="fm-n">未连接业务系统</span></div>
+            </div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">订单成本预演</span>
+              <span class="tag tag-outline">实时核算</span>
+              <span class="spacer"></span>
+              <span class="tag tag-outline">演示数据</span>
+              <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>成本参数</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+<div class="pg-head">
+  <div>
+    <h1 class="pg-title">订单成本与毛利测算</h1>
+    <p class="pg-sub">填写客户、产品、数量和交期，查看两厂的单件成本、预计毛利与交期余量。参数变更后重新计算。</p>
+  </div>
+  <span class="spacer"></span>
+  <div class="row-wrap">
+    <span class="tag tag-outline">演示参数</span>
+    <span class="tag tag-info">实时重算</span>
+  </div>
+</div>
+
+<div class="cx-simwrap">
+  <div class="card">
+    <div class="card-hd">
+      <span class="stat-icon" data-icon="target"></span>
+      <span class="card-title">新订单输入</span>
+      <span class="spacer"></span>
+      <span class="xs muted">示例单已预填</span>
+    </div>
+    <div class="card-bd" style="display:flex;flex-direction:column;gap:14px">
+      <div class="field">
+        <label class="field-label">客户</label>
+        <div class="select-wrap"><select class="select" id="f-cus"></select></div>
+      </div>
+      <div class="field">
+        <label class="field-label">产品</label>
+        <div class="select-wrap"><select class="select" id="f-prod"></select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <div class="field">
+          <label class="field-label">数量（件）</label>
+          <input class="input" id="f-qty" type="number" min="100" step="100" value="4800">
+        </div>
+        <div class="field">
+          <label class="field-label">交期（天）</label>
+          <input class="input" id="f-due" type="number" min="5" step="1" value="30">
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label">生产工厂</label>
+        <div class="select-wrap"><select class="select" id="f-plant"></select></div>
+      </div>
+      <div class="field">
+        <label class="field-label">报价单价（元/件）</label>
+        <input class="input" id="f-price" type="number" min="1" step="0.5" value="0">
+        <div class="field-hint" id="f-price-hint"></div>
+      </div>
+      <div class="field">
+        <label class="field-label">模具状态</label>
+        <div class="select-wrap"><select class="select" id="f-newpart">
+          <option value="0">沿用现有模具（量产品）</option>
+          <option value="1">新件 · 需开模与试模</option>
+        </select></div>
+      </div>
+      <button class="btn btn-primary" id="f-quote"><span data-icon="file" class="ico-sm"></span>生成报价单</button>
+      <button class="btn btn-secondary" id="f-compare"><span data-icon="layers" class="ico-sm"></span>两厂方案对比</button>
+      <div class="cx-note" style="margin-top:2px">报价单按当前参数即时生成，含成本构成、毛利与有效期；对比会跳到「报价与决策」页。</div>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="cx-result">
+      <div class="hd">
+        <span class="stat-icon" data-icon="trending-up"></span>
+        <span class="card-title">成本与效益预演</span>
+        <span class="spacer"></span>
+        <span class="xs muted" id="r1-stamp"></span>
+      </div>
+      <div class="bd">
+        <div id="r1-verdict"></div>
+        <div class="cx-impact" id="r1-impact"></div>
+        <div>
+          <div class="row-between" style="margin-bottom:8px">
+            <span class="cx-k">单件成本构成</span>
+            <span class="cx-mini" id="r1-mix-note"></span>
+          </div>
+          <div class="cx-mix" id="r1-mix"></div>
+          <div class="cx-legend" id="r1-legend" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <span class="stat-icon" data-icon="calendar"></span>
+        <span class="card-title">排期模拟 · 在手订单冲突与拆单处置</span>
+        <span class="spacer"></span>
+        <span class="xs muted" id="r1-sched-tag"></span>
+      </div>
+      <div class="card-bd" style="display:flex;flex-direction:column;gap:14px">
+        <div>
+          <div class="row-between" style="margin-bottom:8px">
+            <span class="cx-k">两厂未来 6 周 · 在手订单基准占用</span>
+            <span class="cx-mini">在手单按交期从近到远尽快排，新订单只能插进剩下的空隙</span>
+          </div>
+          <div class="sch-base" id="r1-sched-base"></div>
+        </div>
+        <div>
+          <div class="row-between" style="margin-bottom:8px">
+            <span class="cx-k">本单怎么排 · 三种处置策略</span>
+            <span class="cx-mini">模具在哪个厂，成形就在哪个厂——拆单方式受模具约束</span>
+          </div>
+          <div class="sch-strats" id="r1-sched-strats"></div>
+          <div class="sch-detail" id="r1-sched-detail" style="margin-top:12px"></div>
+        </div>
+        <div class="cx-note" id="r1-sched-note"></div>
+      </div>
+    </div>
+
+    <div class="cx-g2">
+      <div class="card">
+        <div class="card-hd"><span class="card-title">交付可行性</span><span class="spacer"></span><span class="xs muted" id="r1-feas-tag"></span></div>
+        <div class="card-bd" id="r1-feas" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+      <div class="card">
+        <div class="card-hd"><span class="card-title">一次性投入与回本</span><span class="spacer"></span><span class="xs muted" id="r1-oneoff-tag"></span></div>
+        <div class="card-bd" id="r1-oneoff" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd"><span class="card-title">为什么建议这个厂</span><span class="spacer"></span><span class="xs muted">依据成本、交期和产能测算</span></div>
+      <div class="card-bd" id="r1-reasons" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="cx-note" style="margin-top:20px">
+  <b>和传统流程的差别</b>　过去接单要先让工艺估工时、采购问钢价、物流报运价，三五天才能回一个大概的成本；
+  现在这四项都在参数中心里是可执行的口径，订单一进来就直接落到单件成本上，误差来源只剩「参数本身准不准」，而不是「谁估的」。
+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           R2 · 全生命周期成本
+           ============================================================ -->
+      <section class="page" id="r2" data-pid="R2" data-title="全生命周期成本">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">经营分析与决策</span></div>
+            <div class="side-group">经营概况</div>
+            <button class="nav-item" data-goto="r0"><span data-icon="grid"></span>成本总览</button>
+            <div class="side-group">成本主线</div>
+            <button class="nav-item" data-goto="r1"><span data-icon="target"></span>订单成本预演</button>
+            <button class="nav-item is-active" data-goto="r2"><span data-icon="layers"></span>全生命周期成本</button>
+            <button class="nav-item" data-goto="r6"><span data-icon="file"></span>报价与决策</button>
+            <div class="side-group">运营执行</div>
+            <button class="nav-item" data-goto="r3"><span data-icon="calendar"></span>两厂产能调度</button>
+            <button class="nav-item" data-goto="r5"><span data-icon="chart"></span>成本偏差复盘</button>
+            <div class="side-group">系统设置</div>
+            <button class="nav-item" data-goto="r4"><span data-icon="sliders"></span>成本参数中心</button>
+            <div class="side-foot">
+              <div class="side-group">数据说明</div>
+              <div class="fm-row"><span class="fm-n">当前为演示样例</span></div>
+              <div class="fm-row"><span class="fm-n">未连接业务系统</span></div>
+            </div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">全生命周期成本</span>
+              <span class="tag tag-outline">9 阶段 / 11 项</span>
+              <span class="spacer"></span>
+              <span class="tag tag-outline">演示数据</span>
+              <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>成本参数</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+<div class="pg-head">
+  <div>
+    <h1 class="pg-title">单件成本分阶段核算</h1>
+    <p class="pg-sub">按采购、制造、检验、包装和交付等阶段汇总单件成本。点击阶段可查看成本构成。</p>
+  </div>
+  <span class="spacer"></span>
+  <div class="row-wrap">
+    <div class="select-wrap" style="min-width:150px"><select class="select" id="r2-prod"></select></div>
+    <div class="select-wrap" style="min-width:130px"><select class="select" id="r2-plant"></select></div>
+    <div class="select-wrap" style="min-width:170px"><select class="select" id="r2-cus"></select></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-hd">
+    <span class="card-title">全生命周期九阶段</span>
+    <span class="card-sub">点击任一阶段，下方切换明细</span>
+    <span class="spacer"></span>
+    <span class="xs muted" id="r2-flow-note"></span>
+  </div>
+  <div class="card-bd">
+    <div class="cx-flow" id="r2-flow"></div>
+    <div style="margin-top:16px">
+      <div class="row-between" style="margin-bottom:6px">
+        <span class="cx-k">累计成本轨 · 每段长度 = 该阶段占比</span>
+        <span class="cx-mini" id="r2-cum-note"></span>
+      </div>
+      <div class="cx-cum" id="r2-cum"></div>
+    </div>
+  </div>
+</div>
+
+<div class="cx-g21" style="margin-top:16px">
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card">
+      <div class="card-hd">
+        <span class="stat-icon" data-icon="layers"></span>
+        <span class="card-title" id="r2-detail-title">阶段明细</span>
+        <span class="spacer"></span>
+        <span class="xs muted" id="r2-detail-meta"></span>
+      </div>
+      <div class="card-bd" id="r2-detail"></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">勾稽</span><span class="card-sub">三套口径必须相等，否则说明某处被改漏</span></div>
+      <div class="card-bd" id="r2-check" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span class="card-title">阶段成本表</span><span class="spacer"></span><span class="xs muted">元 / 件</span></div>
+    <div class="table-wrap">
+      <table class="cx-cmp">
+        <thead><tr><th>阶段</th><th class="n">金额</th><th class="n">占比</th><th class="n">累计</th></tr></thead>
+        <tbody id="r2-table"></tbody>
+        <tfoot><tr><td>合计</td><td class="n" id="r2-total">—</td><td class="n">100%</td><td class="n">—</td></tr></tfoot>
+      </table>
+    </div>
+    <div class="card-ft"><span class="xs muted">橙色行 = 当前选中阶段</span></div>
+  </div>
+</div>
+
+<div class="cx-note" style="margin-top:20px">
+  <b>成本阶段划分</b>　按本演示采用的工艺路线划分：管材入厂 → 下料 → 弯管 → 热气胀（加热+内高压+模内淬火）→ 热处理抛丸 → 机加切孔 → 检测 → 包装入库 → 干线交付。
+  制造管理费按各阶段直接成本占比分摊，尾差补到金额最大的阶段，所以九个阶段之和永远等于单件成本（见右下「勾稽」）。
+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           R6 · 报价与决策
+           ============================================================ -->
+      <section class="page" id="r6" data-pid="R6" data-title="报价与决策">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">经营分析与决策</span></div>
+            <div class="side-group">经营概况</div>
+            <button class="nav-item" data-goto="r0"><span data-icon="grid"></span>成本总览</button>
+            <div class="side-group">成本主线</div>
+            <button class="nav-item" data-goto="r1"><span data-icon="target"></span>订单成本预演</button>
+            <button class="nav-item" data-goto="r2"><span data-icon="layers"></span>全生命周期成本</button>
+            <button class="nav-item is-active" data-goto="r6"><span data-icon="file"></span>报价与决策</button>
+            <div class="side-group">运营执行</div>
+            <button class="nav-item" data-goto="r3"><span data-icon="calendar"></span>两厂产能调度</button>
+            <button class="nav-item" data-goto="r5"><span data-icon="chart"></span>成本偏差复盘</button>
+            <div class="side-group">系统设置</div>
+            <button class="nav-item" data-goto="r4"><span data-icon="sliders"></span>成本参数中心</button>
+            <div class="side-foot">
+              <div class="side-group">数据说明</div>
+              <div class="fm-row"><span class="fm-n">当前为演示样例</span></div>
+              <div class="fm-row"><span class="fm-n">未连接业务系统</span></div>
+            </div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">报价与决策</span>
+              <span class="tag tag-outline">3 方案</span>
+              <span class="spacer"></span>
+              <span class="tag tag-outline">演示数据</span>
+              <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>成本参数</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+<div class="pg-head">
+  <div>
+    <h1 class="pg-title">报价方案对比</h1>
+    <p class="pg-sub">对比自产、跨厂和外协方案的成本、毛利、交期及产能占用，并测算材料、运输和批量变化对毛利率的影响。</p>
+  </div>
+  <span class="spacer"></span>
+  <div class="row-wrap">
+    <span class="tag tag-outline" id="r6-order-tag"></span>
+    <button class="btn btn-primary btn-sm" id="r6-quote"><span data-icon="file" class="ico-sm"></span>生成报价单</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-hd">
+    <span class="stat-icon" data-icon="target"></span>
+    <span class="card-title">三方案对比</span>
+    <span class="card-sub" id="r6-sub"></span>
+    <span class="spacer"></span>
+    <span class="xs muted">报价单价统一按指导价，只比成本与交期</span>
+  </div>
+  <div class="table-wrap">
+    <table class="cx-cmp">
+      <thead>
+        <tr>
+          <th style="width:150px">方案</th>
+          <th class="n">单件成本</th>
+          <th class="n">单件毛利</th>
+          <th class="n">毛利率</th>
+          <th class="n">总毛利</th>
+          <th class="n">交期（天）</th>
+          <th class="n">产能占用</th>
+          <th>风险与约束</th>
+        </tr>
+      </thead>
+      <tbody id="r6-plans"></tbody>
+    </table>
+  </div>
+  <div class="card-ft"><span class="xs muted" id="r6-verdict"></span></div>
+</div>
+
+<div class="cx-g21" style="margin-top:16px">
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">敏感性网格 · 毛利率</span>
+      <span class="card-sub">行 = 材料价格变动，列 = 运费 / 批量变动</span>
+      <span class="spacer"></span>
+      <span class="xs muted" id="r6-sens-note"></span>
+    </div>
+    <div class="table-wrap">
+      <table class="cx-cmp" id="r6-sens"></table>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span class="card-title">报价建议</span></div>
+    <div class="card-bd" id="r6-advice" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+</div>
+
+<div class="cx-note" style="margin-top:20px">
+  <b>外协口径</b>　郑州经开区一家专做管件的老厂，按产品给到厂价（副车架 99、扭力梁 88、A 柱 67、电池包边框 138 元/件），
+  价格里含对方材料、加工与到我方的运费。我方另计来料检验 1.5 元/件与 3% 的供应风险管理费，所以<b>外协只比自产便宜 1–2 元/件</b>，
+  换来的是「不占产能」，代价是交期 12 天起、质量责任在对方、客户审核时关键工序外置要单独备案。
+  这也解释了为什么它只在产能排满（>90%）时才有意义 —— 省下的 1 块多抵不过一次停线的风险。
+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           R3 · 两厂产能调度
+           ============================================================ -->
+      <section class="page" id="r3" data-pid="R3" data-title="两厂产能调度">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">经营分析与决策</span></div>
+            <div class="side-group">经营概况</div>
+            <button class="nav-item" data-goto="r0"><span data-icon="grid"></span>成本总览</button>
+            <div class="side-group">成本主线</div>
+            <button class="nav-item" data-goto="r1"><span data-icon="target"></span>订单成本预演</button>
+            <button class="nav-item" data-goto="r2"><span data-icon="layers"></span>全生命周期成本</button>
+            <button class="nav-item" data-goto="r6"><span data-icon="file"></span>报价与决策</button>
+            <div class="side-group">运营执行</div>
+            <button class="nav-item is-active" data-goto="r3"><span data-icon="calendar"></span>两厂产能调度</button>
+            <button class="nav-item" data-goto="r5"><span data-icon="chart"></span>成本偏差复盘</button>
+            <div class="side-group">系统设置</div>
+            <button class="nav-item" data-goto="r4"><span data-icon="sliders"></span>成本参数中心</button>
+            <div class="side-foot">
+              <div class="side-group">数据说明</div>
+              <div class="fm-row"><span class="fm-n">当前为演示样例</span></div>
+              <div class="fm-row"><span class="fm-n">未连接业务系统</span></div>
+            </div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">两厂产能调度</span>
+              <span class="tag tag-outline">2 厂 · 4 周</span>
+              <span class="spacer"></span>
+              <span class="tag tag-outline">演示数据</span>
+              <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>成本参数</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+<div class="pg-head">
+  <div>
+    <h1 class="pg-title">两厂生产方案对比</h1>
+    <p class="pg-sub">按模具所在地、工序安排和厂际调拨成本，对比六安与合肥两厂的订单成本。调拨距离为演示参数，可在成本参数中调整。</p>
+  </div>
+  <span class="spacer"></span>
+  <div class="row-wrap">
+    <span class="tag tag-outline">两厂 · 两套区域口径</span>
+    <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>改参数试算</button>
+  </div>
+</div>
+
+<div class="cx-g2" id="r3-plants"></div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd">
+    <span class="card-title">在手订单 · 换厂成本对照</span>
+    <span class="card-sub">差额 = 换厂单件成本 − 当前厂单件成本，负值表示换过去更便宜</span>
+    <span class="spacer"></span>
+    <span class="xs muted" id="r3-note"></span>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>订单</th><th>产品 / 客户</th><th>当前厂</th>
+          <th class="num-cell">当前单件成本</th><th class="num-cell">换厂单件成本</th>
+          <th class="num-cell">差额</th><th class="num-cell">交期余量差</th><th>建议</th>
+        </tr>
+      </thead>
+      <tbody id="r3-table"></tbody>
+    </table>
+  </div>
+  <div class="card-ft"><span class="xs muted">换厂只看成本会漏掉交期与产能挤占：绿色建议是「成本更低且交期不吃紧」，灰色是「便宜但会挤掉更急的单」。</span></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd">
+    <span class="card-title">两厂未来四周排产（按单件节拍估算）</span>
+    <span class="card-sub">条长 = 该单占用的连续生产天数</span>
+    <span class="spacer"></span>
+    <span class="xs muted" id="r3-gantt-note"></span>
+  </div>
+  <div class="card-bd">
+    <div class="cx-gantt" id="r3-gantt"></div>
+  </div>
+</div>
+
+<div class="cx-g21" style="margin-top:16px">
+  <div class="card">
+    <div class="card-hd"><span class="card-title">厂际调拨账</span><span class="spacer"></span><span class="xs muted">半成品口径</span></div>
+    <div class="card-bd" id="r3-transfer" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span class="card-title">产能与瓶颈</span></div>
+    <div class="card-bd" id="r3-bottleneck" style="display:flex;flex-direction:column;gap:10px"></div>
+  </div>
+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           R5 · 成本偏差复盘
+           ============================================================ -->
+      <section class="page" id="r5" data-pid="R5" data-title="成本偏差复盘">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">经营分析与决策</span></div>
+            <div class="side-group">经营概况</div>
+            <button class="nav-item" data-goto="r0"><span data-icon="grid"></span>成本总览</button>
+            <div class="side-group">成本主线</div>
+            <button class="nav-item" data-goto="r1"><span data-icon="target"></span>订单成本预演</button>
+            <button class="nav-item" data-goto="r2"><span data-icon="layers"></span>全生命周期成本</button>
+            <button class="nav-item" data-goto="r6"><span data-icon="file"></span>报价与决策</button>
+            <div class="side-group">运营执行</div>
+            <button class="nav-item" data-goto="r3"><span data-icon="calendar"></span>两厂产能调度</button>
+            <button class="nav-item is-active" data-goto="r5"><span data-icon="chart"></span>成本偏差复盘</button>
+            <div class="side-group">系统设置</div>
+            <button class="nav-item" data-goto="r4"><span data-icon="sliders"></span>成本参数中心</button>
+            <div class="side-foot">
+              <div class="side-group">数据说明</div>
+              <div class="fm-row"><span class="fm-n">当前为演示样例</span></div>
+              <div class="fm-row"><span class="fm-n">未连接业务系统</span></div>
+            </div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">成本偏差复盘</span>
+              <span class="tag tag-outline">6 单已交付</span>
+              <span class="spacer"></span>
+              <span class="tag tag-outline">演示数据</span>
+              <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>成本参数</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+<div class="pg-head">
+  <div>
+    <h1 class="pg-title">已交付订单成本偏差</h1>
+    <p class="pg-sub">对比报价时的标准成本与交付后的实际成本，按材料、能源和运输等项目查看差异。</p>
+  </div>
+  <span class="spacer"></span>
+  <div class="row-wrap" id="r5-tags"></div>
+</div>
+
+<div class="kpi-strip" id="r5-kpi"></div>
+
+<div class="cx-g21" style="margin-top:16px">
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title">偏差归因 · 按成本项</span>
+      <span class="card-sub">右为超支，左为节约，单位万元</span>
+      <span class="spacer"></span>
+      <span class="xs muted" id="r5-dev-note"></span>
+    </div>
+    <div class="card-bd"><div class="cx-dev" id="r5-dev"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><span class="card-title">结论</span><span class="spacer"></span><span class="xs muted">可直接抄进月报</span></div>
+    <div class="card-bd" id="r5-findings" style="display:flex;flex-direction:column;gap:12px"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd">
+    <span class="card-title">订单级明细</span>
+    <span class="card-sub">偏差率 =（实际 − 标准）/ 标准</span>
+    <span class="spacer"></span>
+    <span class="xs muted">数量已按交付件数加权</span>
+  </div>
+  <div class="table-wrap">
+    <table class="table table-compact">
+      <thead>
+        <tr>
+          <th>订单</th><th>产品 / 客户</th><th>厂</th><th class="num-cell">数量</th>
+          <th class="num-cell">标准成本</th><th class="num-cell">实际成本</th>
+          <th class="num-cell">偏差额</th><th class="num-cell">偏差率</th><th>主要因子</th>
+        </tr>
+      </thead>
+      <tbody id="r5-table"></tbody>
+      <tfoot><tr><td colspan="4">合计（万元）</td><td class="num-cell" id="r5-std">—</td><td class="num-cell" id="r5-act">—</td><td class="num-cell" id="r5-diff">—</td><td class="num-cell" id="r5-rate">—</td><td></td></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+<div class="cx-note" style="margin-top:20px">
+  <b>口径</b>　实际成本 = 标准成本逐项乘以该单的实际偏差因子（材料 / 能源 / 人工 / 物流 / 质量五项），
+  辅材按能源偏差的 50%、设备按能源偏差的 30% 联动，包装按物流偏差的 40% 联动，管理费与资金占用随小计自动重算。
+  所以在参数中心改参数，这张表的「标准」和「实际」会一起动，差值不变 —— 偏差反映的是执行，不是口径。
+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           R4 · 成本参数中心
+           ============================================================ -->
+      <section class="page" id="r4" data-pid="R4" data-title="成本参数中心">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">经营分析与决策</span></div>
+            <div class="side-group">经营概况</div>
+            <button class="nav-item" data-goto="r0"><span data-icon="grid"></span>成本总览</button>
+            <div class="side-group">成本主线</div>
+            <button class="nav-item" data-goto="r1"><span data-icon="target"></span>订单成本预演</button>
+            <button class="nav-item" data-goto="r2"><span data-icon="layers"></span>全生命周期成本</button>
+            <button class="nav-item" data-goto="r6"><span data-icon="file"></span>报价与决策</button>
+            <div class="side-group">运营执行</div>
+            <button class="nav-item" data-goto="r3"><span data-icon="calendar"></span>两厂产能调度</button>
+            <button class="nav-item" data-goto="r5"><span data-icon="chart"></span>成本偏差复盘</button>
+            <div class="side-group">系统设置</div>
+            <button class="nav-item is-active" data-goto="r4"><span data-icon="sliders"></span>成本参数中心</button>
+            <div class="side-foot">
+              <div class="side-group">数据说明</div>
+              <div class="fm-row"><span class="fm-n">当前为演示样例</span></div>
+              <div class="fm-row"><span class="fm-n">未连接业务系统</span></div>
+            </div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">成本参数中心</span>
+              <span class="tag tag-outline">双区域 · 36 项</span>
+              <span class="spacer"></span>
+              <span class="tag tag-outline">演示数据</span>
+              <button class="btn btn-secondary btn-sm" data-goto="r4"><span data-icon="sliders" class="ico-sm"></span>成本参数</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+<div class="pg-head">
+  <div>
+    <h1 class="pg-title">两厂成本参数</h1>
+    <p class="pg-sub">分别维护六安、合肥两厂的材料到厂价、电价、工时费率、废品率、运价和周转天数。当前修改仅用于本次演示。</p>
+  </div>
+  <span class="spacer"></span>
+  <div class="row-wrap">
+    <button class="btn btn-ghost btn-sm" id="p-reset"><span data-icon="refresh" class="ico-sm"></span>恢复默认</button>
+    <span class="tag tag-outline" id="p-state">基准情景</span>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-hd">
+    <span class="stat-icon" data-icon="layers"></span>
+    <span class="card-title">区域口径</span>
+    <span class="card-sub">参数按「全域 → 区域 → 工厂」三层解析，先选一个区域，下面的表就是它的口径</span>
+  </div>
+  <div class="card-bd">
+    <div class="cx-regtabs" id="p-regtabs"></div>
+    <div class="cx-impact cx-impact-4" style="margin-top:14px" id="p-regcmp"></div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd">
+    <span class="stat-icon" data-icon="sliders"></span>
+    <span class="card-title">情景预设</span>
+    <span class="card-sub">点一下整套参数换掉，再手动微调</span>
+    <span class="spacer"></span>
+    <span class="xs muted" id="p-scen-desc"></span>
+  </div>
+  <div class="card-bd">
+    <div class="cx-scen" id="p-scen"></div>
+  </div>
+</div>
+
+<div class="cx-impact" style="margin-top:16px" id="p-impact"></div>
+
+<div class="card" style="margin-top:10px">
+  <div class="card-hd"><span class="card-title">改参数后，两个厂各自受影响多少</span></div>
+  <div class="card-bd" id="p-impact-plant"></div>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <div class="card-hd">
+    <span class="card-title">成本参数</span>
+    <span class="card-sub" id="p-scope-note">共 36 项，按用途分组</span>
+    <span class="spacer"></span>
+    <span class="xs muted">右侧是与本区域默认值的差</span>
+  </div>
+  <div class="cx-params" id="p-params"></div>
+  <div class="card-ft">
+    <span class="xs muted">参数改动只在本次会话内生效，刷新即恢复默认；正式版应落库并按「区域 + 版本 + 生效日期」留痕。</span>
+  </div>
+</div>
+
+<div class="cx-note" style="margin-top:20px">
+  <b>为什么按工厂维护参数</b>　演示数据中，两厂的材料、电价和人工费率分别设置。
+  <b>对比时应同时查看价格和生产效率差异。</b>
+  正式使用前，应以实际采购价、工时及物流合同价替换演示参数。
+</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="modal modal-lg" id="md-quote">
+        <div class="modal-hd">
+          <span class="modal-title">成本报价单</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="modal-bd"><div class="cx-quote" id="quote-body"></div></div>
+        <div class="modal-ft">
+          <button class="btn btn-secondary" data-close>关闭</button>
+          <button class="btn btn-primary" data-close><span data-icon="check" class="ico-sm"></span>确认报价</button>
+        </div>
+      </div>
+
+<aside class="qd-dock" id="qd-dock" data-tab="chat" aria-hidden="false">
+  <div class="qd-hd">
+    <div class="qd-tabs">
+      <button class="qd-tab is-on" data-qtab="chat">成本问答</button>
+      <button class="qd-tab" data-qtab="risk">风险预警<i class="qd-n" id="qd-n-risk">0</i></button>
+      <button class="qd-tab" data-qtab="act">实施建议<i class="qd-n" id="qd-n-act">0</i></button>
+    </div>
+  </div>
+
+  <div class="qd-persona">
+    <div class="qd-face">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="qdG" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#2FE0C0"/>
+            <stop offset="100%" stop-color="#8C7BF2"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="64" height="64" fill="url(#qdG)" opacity=".9"/>
+        <circle cx="32" cy="34" r="21" fill="#070C14" opacity=".22"/>
+        <path d="M17 28 L15.4 15.2 L27 20.4 Z" fill="#070D16"/>
+        <path d="M47 28 L48.6 15.2 L37 20.4 Z" fill="#070D16"/>
+        <ellipse cx="32" cy="35" rx="16.4" ry="14.2" fill="#070D16"/>
+        <path d="M24 33.4 q2.6-2.8 5.2 0" stroke="#2FE0C0" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+        <path d="M34.8 33.4 q2.6-2.8 5.2 0" stroke="#2FE0C0" stroke-width="2.1" fill="none" stroke-linecap="round"/>
+        <path d="M32 37.6 l1.9 1.7 -3.8 0 Z" fill="#B9A8FF"/>
+        <path d="M32 39.4 v2.2 M32 41.6 q-2.2 1.6-3.8 0 M32 41.6 q2.2 1.6 3.8 0"
+              stroke="#B9A8FF" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".85"/>
+        <path d="M22.4 38.4 h-6.6 M22.6 41.6 h-6 M41.6 38.4 h6.6 M41.4 41.6 h6"
+              stroke="#2FE0C0" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+      </svg>
+    </div>
+    <div class="qd-pi">
+      <div class="qd-pn">成本问答<span>演示数据</span></div>
+      <div class="qd-ps"><i class="qd-dot"></i>按当前参数计算 · <b id="qd-ver">基准参数</b></div>
+      <div class="qd-pb">
+        <button class="qd-pill" data-dock="reset"><span data-icon="refresh" class="ico-xs"></span>新对话</button>
+        <button class="qd-pill" data-qtab="lib"><span data-icon="list" class="ico-xs"></span>问题库</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="qd-body">
+    <section class="qd-pane is-on" data-pane="chat">
+      <div class="qa-log" id="qa-log"></div>
+    </section>
+    <section class="qd-pane" data-pane="risk">
+      <div class="qd-list" id="qd-risk"></div>
+    </section>
+    <section class="qd-pane" data-pane="act">
+      <div class="qd-list" id="qd-act"></div>
+    </section>
+    <section class="qd-pane" data-pane="lib">
+      <div class="qd-lib" id="qa-qs"></div>
+    </section>
+  </div>
+
+  <div class="qd-foot">
+    <div class="qa-chips" id="qa-chips"></div>
+    <div class="qa-ask">
+      <span class="qa-ask-ico" data-icon="message"></span>
+      <input class="qa-input" id="qa-input" type="text" autocomplete="off"
+             placeholder="说句话或打字，例如：成本为什么上升？">
+      <button class="qd-send" id="qa-send" title="发送"><span data-icon="send" class="ico-sm"></span></button>
+    </div>
+    <div class="qa-hint">结果按当前演示参数计算</div>
+  </div>
+</aside>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="hifi.js"></script>
+<script src="cost-engine.js"></script>
+<script src="qa-engine.js"></script>
+<script src="cost-app.js"></script>
+<script src="live-data.js"></script>
+</body>
+</html>

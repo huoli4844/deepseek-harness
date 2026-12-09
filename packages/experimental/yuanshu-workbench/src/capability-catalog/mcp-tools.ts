@@ -1,5 +1,6 @@
 /** MCP 目录按需检索工具：核对会话与连接身份后读取最新本地定义，不注册或替代远端工具执行。 */
 import type { Context } from '@deepseek-ai/cordis'
+import { mcpBusinessData } from './business-result.ts'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { BusinessForms } from '../plugins/yuanshu-business-forms/index.ts'
 import { field } from '../business-forms/model.ts'
@@ -28,7 +29,7 @@ export function registerMcpCatalogTools(ctx: Context, forms: BusinessForms, serv
         if (lease.session !== agent.session) throw new Error('会话归属不一致')
         const signal = AbortSignal.any([exec.signal, lifetime.signal, AbortSignal.timeout(30_000)])
         const result = await scope.mcpManager.projectionReader(server)('workbench_profile', signal)
-        const profile = field(field(result, 'structuredContent'), 'data')
+        const profile = mcpBusinessData(result)
         if (field(profile, 'user_id') !== lease.identity.user || String(field(profile, 'tenant_id')) !== String(lease.identity.tenant)) throw new Error('当前 MCP 连接身份与会话不一致')
         const source = `mcp:${api.replace(/\/+$/u, '')}:${server}:${lease.identity.tenant}:${lease.identity.user}`
         const snapshot = store.read(source)

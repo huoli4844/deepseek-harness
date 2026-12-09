@@ -33,7 +33,7 @@ it('queries the authorized route, selects a handler, and keeps reveal last', asy
   expect(p.onAction).toHaveBeenLastCalledWith('open', undefined)
 })
 
-it.each(['http', 'transport', 'invalid'] as const)('keeps reveal available after a %s query failure', async (failure) => {
+it.each(['http', 'transport', 'invalid'] as const)('应用查询%s失败时仍可通过授权路由交给系统默认应用打开', async (failure) => {
   vi.stubGlobal('fetch', vi.fn(async () => {
     if (failure === 'transport') throw new Error('offline')
     return failure === 'http' ? new Response(null, { status: 404 }) : Response.json({ invalid: true })
@@ -41,8 +41,8 @@ it.each(['http', 'transport', 'invalid'] as const)('keeps reveal available after
   const p = props()
   render(<FileRouteAction {...p} />)
   await act(async () => {})
-  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en['path.reveal'] })) })
-  expect(p.onAction).toHaveBeenCalledWith('reveal', undefined)
+  await act(async () => { fireEvent.click(screen.getByRole('button', { name: en['menu.defaultApp'] })) })
+  expect(p.onAction).toHaveBeenCalledWith('open', undefined)
 })
 
 it('does not query without a desktop and honors another pending gesture', async () => {

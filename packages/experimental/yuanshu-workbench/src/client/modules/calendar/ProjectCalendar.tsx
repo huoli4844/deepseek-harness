@@ -1,19 +1,10 @@
-/**
- * 工程日历 — 以日历视角看待全局的待办与已完成事项，事项关联项目任务。
- *
- * 默认月视图（大日历），可切换年视角；
- * 支持新增、编辑、删除事项；事项可关联到项目任务。
- * 后台个人日程（/personal/calendar-events）以只读方式并入日历展示；
- * 用户自建事项优先写入后台，写失败（后台契约暂不可用）时降级为本地
- * 保存（localStorage 持久化，刷新不丢）。
- */
-import { useMemo, useState } from 'react'
+/** 日程日历固定页面：月/年网格展示真实个人日程，编辑与删除等待后台回执，不混入演示任务。 */
+import { useCallback, useMemo, useState } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { taskTitles } from '../../core/fixtures.ts'
-import type { TaskId } from '../../core/model.ts'
-import { isoOf, useCalendarItems, type CalendarItem } from './calendar-shared.ts'
+import { calendarToday, isoOf, useCalendarItems, type CalendarItem } from './calendar-shared.ts'
 import { lunarLabel } from '../../core/lunar.ts'
+import { calendarItemSummary } from './calendar-viewmodel.ts'
 import { CalendarItemForm } from './CalendarItemForm.tsx'
 import css from './Calendar.module.css'
 
@@ -30,10 +21,11 @@ type ViewMode = 'month' | 'year'
  */
 export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
   const [view, setView] = useState<ViewMode>('month')
-  const today = useMemo(() => new Date(), [])
+  const today = useMemo(() => calendarToday(), [])
   // 锚点日期：月视图围绕它渲染；年视图用它取年份。
   const [anchor, setAnchor] = useState(today)
-  const { allItems, form, draft, setDraft, openAdd, openEdit, closeForm, saveItem, removeItem } = useCalendarItems()
+  const { allItems, legacyPresent, calendars, loading, busy, uncertain, error, notice, form, draft, setDraft,
+    openAdd, openEdit, closeForm, saveItem, removeItem } = useCalendarItems()
 
   /** 按日历视图平移锚点（月 / 年）。 */
   const shift = (direction: 1 | -1) => {
@@ -42,12 +34,6 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
     else next.setFullYear(next.getFullYear() + direction)
     setAnchor(next)
   }
-
-  /** 任务选项：来自工作台固定演示任务，label 已本地化。 */
-  const taskOptions = useMemo(() => (Object.keys(taskTitles) as TaskId[]).map(id => ({
-    id,
-    label: t(taskTitles[id]),
-  })), [t])
 
   /** 月视图的 42 个格子（周一开头）。 */
   const monthCells = useMemo(() => {
@@ -75,6 +61,7 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
   }, [allItems])
 
   const todayIso = isoOf(today)
+  const goToday = useCallback(() => { setAnchor(calendarToday()); setSelectedIso(todayIso) }, [todayIso])
   // 「当天事项」聚焦的日期（默认今天；点击日历格切换）。
   const [selectedIso, setSelectedIso] = useState(todayIso)
 
@@ -97,9 +84,9 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
             event.stopPropagation()
             openEdit(item)
           }}
-          title={`${item.time ?? ''} ${item.title}`}
+          title={calendarItemSummary(item)}
         >
-          {item.time !== undefined && <small>{item.time}</small>}
+          <small>{item.event.allDay ? '全天' : item.time}</small>
           <span>{item.title}</span>
         </button>
       ))}
@@ -108,6 +95,10 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
   }
 
   return <div className={css.screen}>
+    {loading && <p role="status">正在加载日程…</p>}
+    {error && !form && <p role="alert">{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {legacyPresent && <p role="status">检测到旧版本地事项，原缓存已保留，未自动上传或合并到当前账号。</p>}
     <div className={css.layout}>
       <div className={css.main}>
         {/* 周期导航：‹ 标题 › + 视角切换（月 / 年）+ 今天。 */}
@@ -129,7 +120,7 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
                 {t(`calendar.view.${mode}`)}
               </button>
             ))}
-            <Button variant="outline" onClick={() => { setAnchor(new Date()); setSelectedIso(todayIso) }}>{t('calendar.today')}</Button>
+            <Button variant="outline" onClick={goToday}>{t('calendar.today')}</Button>
           </div>
         </div>
 
@@ -174,7 +165,7 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
                 <ul className={css.dayTooltipList}>
                   {dayItems.map(item => <li key={item.id}>
                     <span className={`${css.planDot} ${css[`dot${item.status.charAt(0).toUpperCase()}${item.status.slice(1)}`] ?? ''}`} aria-hidden />
-                    {item.time !== undefined && <small>{item.time}</small>}
+                    <small>{item.event.allDay ? '全天' : item.time}</small>
                     <span>{item.title}</span>
                   </li>)}
                 </ul>
@@ -225,7 +216,10 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
       form={form}
       draft={draft}
       setDraft={setDraft}
-      taskOptions={taskOptions}
+      calendars={calendars}
+      busy={busy}
+      uncertain={uncertain}
+      error={error}
       onSave={saveItem}
       onRemove={removeItem}
       onClose={closeForm}

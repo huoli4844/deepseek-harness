@@ -7,7 +7,7 @@ export type QualityResource = typeof QUALITY_RESOURCES[number]
 export type QualityRecord = BusinessRecord
 export type QualityPeriod = 'year' | 'six-months'
 export type QualityRead = { readonly state: 'ready'; readonly rows: readonly QualityRecord[] }
-  | { readonly state: 'denied' | 'failure' }
+  | { readonly state: 'loading' | 'denied' | 'failure' }
 export type QualitySnapshot = Readonly<Record<QualityResource, QualityRead>>
 export type QualityState = 'loading' | 'ready' | 'denied' | 'failure' | 'missing' | 'unsupported' | 'empty'
 export type MetricId = 'records' | 'inspected' | 'defective' | 'exceptions' | 'inspectedTrend' | 'defectiveTrend'

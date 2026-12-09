@@ -1,4 +1,5 @@
 /** 当前员工的项目详情数据入口；只调用宿主同源代理，不处理界面状态。 */
+import type { ProjectDetailTab } from './project-selection-viewmodel.ts'
 import type { ProjectDetailData, ProjectDetailResource, ProjectRecord, ProjectResourceData } from './project-detail-model.ts'
 
 const resources: readonly ProjectDetailResource[] = ['budgets', 'finance-summary', 'purchase-orders', 'milestones', 'gates', 'stakeholders', 'documents', 'reports']
@@ -30,7 +31,10 @@ async function loadOne(code: string, resource: ProjectDetailResource, signal: Ab
 }
 
 /** 并发读取当前项目详情；调用方用 AbortSignal 防止旧项目响应覆盖。 */
-export async function loadProjectDetails(code: string, signal: AbortSignal): Promise<ProjectDetailData> {
-  const entries = await Promise.all(resources.map(async resource => [resource, await loadOne(code, resource, signal)] as const))
-  return Object.fromEntries(entries) as ProjectDetailData
+export async function loadProjectDetails(code: string, signal: AbortSignal, tab?: ProjectDetailTab): Promise<ProjectDetailData> {
+  const selected: readonly ProjectDetailResource[] = tab === undefined ? resources
+    : tab === 'cost' ? ['budgets', 'finance-summary'] : tab === 'procurement' ? ['purchase-orders']
+      : tab === 'progress' ? ['milestones', 'gates'] : tab === 'relations' ? ['stakeholders'] : ['documents', 'reports']
+  const entries = await Promise.all(selected.map(async resource => [resource, await loadOne(code, resource, signal)] as const))
+  return Object.fromEntries([...resources.map(resource => [resource, { failed: true }]), ...entries]) as ProjectDetailData
 }

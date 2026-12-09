@@ -105,6 +105,16 @@ export function IntegrationStatusDialog({
         {failure(api?.connected, api?.errorCode, api?.error)}
       </section>
 
+      <section className={css.row} aria-label="飞书账号">
+        <div className={css.head}>
+          <span className={css.dot} data-connected={snapshot?.feishu?.state === 'connected'}
+            data-pending={!snapshot?.feishu || snapshot.feishu.state === 'checking'} aria-hidden />
+          <strong>飞书账号</strong>
+          <span className={css.state}>{snapshot?.feishu?.status ?? '正在读取账号状态…'}</span>
+        </div>
+        <p className={css.meta}>{snapshot?.feishu?.detail ?? '飞书账号由插件管理中的飞书连接器提供。'}</p>
+      </section>
+
       <section className={css.row} aria-label="本地数据库">
         <div className={css.head}>
           <span className={css.dot} data-connected={database?.connected === true}

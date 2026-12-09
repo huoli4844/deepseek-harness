@@ -125,6 +125,7 @@
     "@deepseek-ai/dsh-client-ui-environment": "workspace:*"
   },
   "devDependencies": {
+    "@deepseek-ai/dsh-yuanshu-hangyu": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-doclib": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-skills": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-workbench": "workspace:*",

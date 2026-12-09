@@ -6,7 +6,7 @@ export const MATERIAL_RESOURCES = ['materials', 'material-categories', 'inventor
 export type MaterialResource = typeof MATERIAL_RESOURCES[number]
 export type MaterialPeriod = 'year' | 'six-months'
 export type MaterialRead = { readonly state: 'ready'; readonly rows: readonly BusinessRecord[] }
-  | { readonly state: 'failure' | 'denied' }
+  | { readonly state: 'loading' | 'failure' | 'denied' }
 export type MaterialSnapshot = Readonly<Record<MaterialResource, MaterialRead>>
 export type MaterialState = 'loading' | 'ready' | 'failure' | 'denied' | 'missing' | 'unsupported'
 export type MaterialMetricId = 'archives' | 'stockMaterials' | 'stockEntries' | 'warehouses' | 'arrivals' | 'stockChecks'

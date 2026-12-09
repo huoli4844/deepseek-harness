@@ -1,5 +1,6 @@
 /** 对照云端汇总与明细解析所选项目的财务数据，不依赖展示组件。 */
 import { listRegistrationProjects, requestProject } from './project-registration-api.ts'
+import { boundedRead } from '../../shared/bounded-read.ts'
 import type { ProjectCost } from './budget-model.ts'
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -72,17 +73,11 @@ export async function loadBudgetPortfolio(signal: AbortSignal, onProjects?: (pro
     if (projects.size === before) throw new Error('Incomplete project list')
   }
   const list = [...projects.entries()]
-  const rows = []
-  for (let i = 0; i < list.length; i += 4) {
-    signal.throwIfAborted()
-    const batch = await Promise.all(list.slice(i, i + 4).map(async ([code, project]) => {
-      const [budget, cost] = await Promise.allSettled([loadBudgets(code, signal), loadCosts(code, signal)])
-      return { code, name: project.name, managerName: project.managerName,
-        startDate: project.startDate, endDate: project.endDate,
-        budget: budget.status === 'fulfilled' ? budget.value : undefined,
-        cost: cost.status === 'fulfilled' ? cost.value : undefined }
-    }))
-    rows.push(...batch)
-  }
-  return rows
+  return boundedRead(list, 4, signal, async ([code, project], _index, taskSignal) => {
+    const [budget, cost] = await Promise.allSettled([loadBudgets(code, taskSignal), loadCosts(code, taskSignal)])
+    return { code, name: project.name, managerName: project.managerName,
+      startDate: project.startDate, endDate: project.endDate,
+      budget: budget.status === 'fulfilled' ? budget.value : undefined,
+      cost: cost.status === 'fulfilled' ? cost.value : undefined }
+  })
 }

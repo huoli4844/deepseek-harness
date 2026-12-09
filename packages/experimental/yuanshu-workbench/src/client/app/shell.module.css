@@ -787,6 +787,9 @@
   inset:0 0 0 auto;
   max-width:100%;
   z-index:40;
+  box-sizing:border-box;
+  border:1px solid var(--dsw-alias-border-l4);
+  border-radius:var(--dsw-radius-md);
   box-shadow:-8px 0 22px color-mix(in srgb,var(--work-line) 50%,transparent);
 }
 
@@ -800,3 +803,9 @@
     box-shadow:none;
   }
 }
+
+/* 悬浮模式的标题空白区负责移动，边角缩放由独立组件承担。 */
+.assistantRail[data-placement="floating"]:not(.railFullscreen) .railHeader { cursor: move; touch-action: none; }
+
+/* 默认浮窗在窄容器中也直接显示，员工主动关闭后仍保持隐藏。 */
+.assistantRail[data-placement="floating"]:not(.railFullscreen):not(.railCollapsed) { display: flex; }

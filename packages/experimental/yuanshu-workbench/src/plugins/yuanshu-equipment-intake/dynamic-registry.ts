@@ -9,6 +9,7 @@ import { ReportRequestError, type Credential } from '../yuanshu-work-records/ind
 import type { CreatePreview, DynamicCreate } from './dynamic-catalog.ts'
 import type { createSwaggerLookup } from './swagger-create-catalog.ts'
 
+import { publishBusinessSuccess } from '../yuanshu-business-flow-guide/success-events.ts'
 import { checkActionAccess } from './action-access.ts'
 interface EntryState {
   readonly at: number
@@ -125,6 +126,8 @@ export function createDynamicRegistry(forms: BusinessForms, lookup: ReturnType<t
         dispatched = true
         const receipt = await send(entry.action, entry.pathValues, payload, credential, signal)
         entry.draft = { ...entry.draft, receipt }
+        publishBusinessSuccess(forms, { id: entry.draft.id, session, method: 'POST', path: current.path,
+          title: current.title, recordId: receipt, receiptField: current.receiptField, pathParams: entry.pathValues })
         return { receipt }
       } catch (error) {
         if (!dispatched || (error instanceof ReportRequestError && definiteRejection.has(error.status))) throw error

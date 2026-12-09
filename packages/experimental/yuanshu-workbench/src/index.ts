@@ -44,6 +44,7 @@ import { registerAgentStoreRoutes } from './agent-store/routes.ts'
 import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
 import { registerFeedbackRoutes } from './feedback/routes.ts'
 import { registerConversationSyncRoutes } from './conversation-sync/routes.ts'
+import { registerDsBotBridgeRoutes } from './ds-bot-bridge/routes.ts'
 import z from '@deepseek-ai/schemastery'
 
 /** Stable plugin name shown by the Loader. */
@@ -396,6 +397,7 @@ export function apply(ctx: Context, config: Config): void {
     registerUserConfigRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
     registerFeedbackRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
     registerConversationSyncRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
+    registerDsBotBridgeRoutes(scope)
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {
     registerAgentStoreRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''),
@@ -472,7 +474,8 @@ export function apply(ctx: Context, config: Config): void {
       description: '按业务问题检索公司只读数据目录，实时查询当前员工有权限查看的业务数据。',
       path: fileURLToPath(new URL('../skills/yuanshu-api-query/SKILL.md', import.meta.url)),
       rank: 575,
-      guidance: '员工要查公司业务数据且工作台没有对应固定页面时，先把问题拆成业务对象与筛选条件，调用 yuanshu_api_search 检索目录；'
+      guidance: '企业分析优先yuanshu_business_data的tables/describe/query/dictionaries；按实时结构查询和服务端聚合，不把context样本或返回页数当总数。新八项企业分析不依赖原菜单权限，其他读取及全部写入权限不变。'
+        + '员工要查公司业务数据且工作台没有对应固定页面时，先把问题拆成业务对象与筛选条件，调用 yuanshu_api_search 检索目录；'
         + '命中多个时按业务对象与模块选择最接近的一条，必要时向员工确认。选中接口后调用 yuanshu_api_describe 读取参数与返回结构，再调用 yuanshu_api_query；摘要检索不含完整字段，检索遵循 next_offset，目录来自当前云端且不回退静态快照。path 原样使用检索结果，参数只用目录声明的名称，缺少必填条件先询问员工。'
         + '需要 MCP 特有能力时先用 yuanshu_mcp_search 查摘要，再用 yuanshu_mcp_describe 读选中工具的输入输出定义，实际执行仍使用授权 MCP 工具；不要重复拉取整个目录。'
         + '只读查询，不修改、不导出；查不到对应能力时如实说明无法查询，不编造数据。结果被裁剪时告知还有更多数据并请员工补充条件。',
@@ -547,6 +550,17 @@ export function apply(ctx: Context, config: Config): void {
               return
             }
             send(200, { total })
+            return
+          }
+          // 项目基础卡片不依赖MCP投影和逐项目汇总，先提供首屏，再由客户端后台补全。
+          if (req.method === 'GET' && section === 'project-operations' &&
+            new URL(req.url ?? '/', 'http://localhost').searchParams.get('basic') === '1') {
+            const [employee, cards] = await Promise.all([
+              loadEmployee(api, headers, signal), loadProjectCards(api, headers, signal, 20, false),
+            ])
+            if (!cards) { send(502); return }
+            send(200, { name: '', employee: { tenantId: employee.tenantId, userId: employee.userId },
+              rows: [], items: [], projects: cards })
             return
           }
           if (req.method === 'POST') {
@@ -1065,6 +1079,7 @@ export function apply(ctx: Context, config: Config): void {
       ['meeting-room-bookings', 'YuanShu meeting room booking API unavailable'],
       ['user-positions', 'YuanShu user position API unavailable'],
       ['projects', 'YuanShu project API unavailable'],
+      ['business-flows', 'YuanShu business flow API unavailable'],
       ['dicts', 'YuanShu dictionary API unavailable'],
       ['weekly-reports', 'YuanShu weekly report API unavailable'],
       ['daily-reports', 'YuanShu daily report API unavailable'],

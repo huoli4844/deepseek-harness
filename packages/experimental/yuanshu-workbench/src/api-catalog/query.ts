@@ -1,4 +1,6 @@
 /** 只读查询执行：按目录校验参数、注入员工凭证、裁剪响应；不依赖模型或界面。 */
+import { enterpriseRead } from '../business-forms/enterprise-read-policy.ts'
+import { parseEnterpriseJson } from '../plugins/yuanshu-enterprise-read/json.ts'
 import type { ApiCatalogEntry } from './model.ts'
 import { encodeParam, trimApiResponse } from './model.ts'
 
@@ -102,7 +104,8 @@ export async function queryApi(options: ApiQueryOptions): Promise<string> {
     headers,
     signal: AbortSignal.any([options.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
   })
-  const json: unknown = await response.json().catch(() => null)
+  const json: unknown = enterpriseRead(options.entry.path)
+    ? parseEnterpriseJson(await response.text()) : await response.json().catch(() => null)
   const business = field(json, 'code')
   if (!response.ok || field(json, 'success') === false
     || (business !== undefined && ![0, 200, 201, '0', '200', '201'].includes(business as number | string))) {

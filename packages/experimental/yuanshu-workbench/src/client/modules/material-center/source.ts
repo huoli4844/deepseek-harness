@@ -20,24 +20,29 @@ async function categories(signal: AbortSignal, read: typeof queryBusinessResourc
 }
 /** 一次读取绑定同一员工与租户，独立失败不污染其他面板；可注入 fake 验证读取。 */
 export function createMaterialCenterSource(read = queryBusinessResource) {
-  return async (signal: AbortSignal): Promise<MaterialSnapshot> => {
+  return async (signal: AbortSignal, publish?: (data: MaterialSnapshot) => void): Promise<MaterialSnapshot> => {
     const scoped = scopedBusinessRead(read)
-    const results = await Promise.all(MATERIAL_RESOURCES.map(async (resource): Promise<MaterialRead> => {
-      try {
-        signal.throwIfAborted()
-        const rows = resource === 'material-categories' ? await categories(signal, scoped)
-          : await completeBusinessRows(resource, signal, scoped)
-        signal.throwIfAborted()
-        return { state: 'ready', rows }
-      } catch (error) {
-        signal.throwIfAborted()
-        console.error('[yuanshu] material center read failed', resource, error)
-        return { state: error instanceof BusinessReadError && [401, 403].includes(error.status) ? 'denied' : 'failure' }
-      }
+    let snapshot: MaterialSnapshot = { materials: { state: 'loading' }, 'material-categories': { state: 'loading' },
+      inventory: { state: 'loading' }, arrivals: { state: 'loading' }, 'stock-checks': { state: 'loading' } }
+    await Promise.all(MATERIAL_RESOURCES.map(async (resource): Promise<void> => {
+      const result = await (async (): Promise<MaterialRead> => {
+        try {
+          signal.throwIfAborted()
+          const rows = resource === 'material-categories' ? await categories(signal, scoped)
+            : await completeBusinessRows(resource, signal, scoped)
+          signal.throwIfAborted()
+          return { state: 'ready', rows }
+        } catch (error) {
+          signal.throwIfAborted()
+          console.error('[yuanshu] material center read failed', resource, error)
+          return { state: error instanceof BusinessReadError && [401, 403].includes(error.status) ? 'denied' : 'failure' }
+        }
+      })()
+      signal.throwIfAborted()
+      snapshot = { ...snapshot, [resource]: result }
+      publish?.(snapshot)
     }))
     signal.throwIfAborted()
-    const failure = { state: 'failure' } as const
-    return { materials: results[0] ?? failure, 'material-categories': results[1] ?? failure, inventory: results[2] ?? failure,
-      arrivals: results[3] ?? failure, 'stock-checks': results[4] ?? failure }
+    return snapshot
   }
 }

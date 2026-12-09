@@ -1,164 +1,101 @@
-/**
- * 工程日历的数据层：同源代理 fetch、响应校验与降级。
- *
- * 走 `/yuanshu-workbench/personal/*` 同源代理（host 侧转发到元枢
- * `/api/v1/personal/*`），浏览器不直连后台。接口字段缺失时返回空列表，
- * 由页面自行降级为本地事项；写接口失败时抛出携带后台消息的错误，
- * 由页面决定是否降级为本地保存。
- */
-
-/** 后台日程原始行（宽松视图）。 */
-interface RawEvent {
-  readonly id: number
-  readonly title: string
-  /** 开始时刻（ISO 或 yyyy-MM-ddTHH:mm:ss）。 */
-  readonly startAt: string | undefined
+/** 个人日历同源数据层：校验业务回执与身份，错误交给页面保留表单；不降级为本地成功或直连数据库。 */
+import type { CalendarEvent, CalendarOption } from './calendar-model.ts'
+import { calendarItems, type calendarPayload } from './calendar-viewmodel.ts'
+const base = '/yuanshu-workbench/personal'
+/** 写入后无法核实回执时暂停重提，避免网络错误导致重复创建。 */
+export class CalendarWriteUncertain extends Error {
+  constructor() { super('操作结果尚未确认，请关闭弹窗后重新进入日历核对，避免重复提交') }
 }
-
-/** 同源代理的日历事件路径。 */
-const EVENTS_PATH = '/yuanshu-workbench/personal/calendar-events'
-/** 同源代理的日历列表路径。 */
-const CALENDARS_PATH = '/yuanshu-workbench/personal/calendars'
-
-/** 判断值是否为非空对象。 */
-function record(value: unknown): Record<string, unknown> | undefined {
+function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined
 }
-
-/** 只接受字符串，且过滤空白。 */
-function text(value: unknown): string | undefined {
-  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+const text = (value: unknown) => typeof value === 'string' ? value : ''
+function identifier(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 1) throw new Error('日历记录标识无效')
+  return value
 }
-
-/** 浏览器同源请求所需的鉴权头。 */
-function headers(): Record<string, string> {
-  return {
-    authorization: `Bearer ${localStorage.getItem('workbench-client-token') ?? ''}`,
-    'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
+/** 成功必须同时满足 HTTP 和业务状态；提交身份切换时不采用回执。 */
+async function request(path: string, signal: AbortSignal, method = 'GET', payload?: unknown): Promise<unknown> {
+  const token = localStorage.getItem('workbench-client-token'), tenant = localStorage.getItem('yuanshu-active-tenant')
+  if (!token || !tenant) throw new Error('请先登录并选择租户')
+  let response: Response
+  let body: unknown
+  try {
+    response = await fetch(base + path, { method, signal, cache: 'no-store', redirect: 'error',
+      headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant, accept: 'application/json',
+        ...(payload ? { 'content-type': 'application/json' } : {}) },
+      ...(payload ? { body: JSON.stringify(payload) } : {}) })
+    body = await response.json()
+  } catch (reason) {
+    if (method !== 'GET') throw new CalendarWriteUncertain()
+    throw reason
   }
-}
-
-/** 从多种响应形态中取出数组。 */
-function listOf(body: unknown): readonly unknown[] {
-  const data = record(record(body)?.data)
-  if (data === undefined) return []
-  for (const key of ['list', 'items', 'records'] as const) {
-    if (Array.isArray(data[key])) return data[key] as readonly unknown[]
+  signal.throwIfAborted()
+  if (token !== localStorage.getItem('workbench-client-token') || tenant !== localStorage.getItem('yuanshu-active-tenant')) {
+    if (method !== 'GET') throw new CalendarWriteUncertain()
+    throw new Error('账号或租户已切换，请重新打开日历')
   }
-  return []
-}
-
-/** 解析单个时刻字段：ISO、`yyyy-MM-ddTHH:mm:ss` 或整型 epoch 均可。 */
-function parseMoment(value: unknown): Date | undefined {
-  if (typeof value === 'number' && Number.isFinite(value)) {
-    const ms = value > 1e12 ? value : value * 1000
-    const date = new Date(ms)
-    return Number.isNaN(date.getTime()) ? undefined : date
+  if (method !== 'GET' && (response.status >= 500 || response.ok && (!object(body) || typeof body.code !== 'number'))) {
+    throw new CalendarWriteUncertain()
   }
-  const raw = text(value)
-  if (raw === undefined) return undefined
-  const parsed = new Date(raw)
-  return Number.isNaN(parsed.getTime()) ? undefined : parsed
-}
-
-/** 宽松解析日程行；缺标题或开始时刻的记录直接忽略。 */
-export function parseCalendarEvents(body: unknown): readonly RawEvent[] {
-  const result: RawEvent[] = []
-  for (const entry of listOf(body)) {
-    const row = record(entry)
-    if (row === undefined) continue
-    const id = row.id
-    const title = text(row.title) ?? text(row.name)
-    const start = parseMoment(row.start_at) ?? parseMoment(row.start) ?? parseMoment(row.begin_at)
-    if (typeof id !== 'number' || title === undefined || start === undefined) continue
-    result.push({ id, title, startAt: start.toISOString() })
+  if (!response.ok || !object(body) || !(body.code === 0 || body.code === 200)) {
+    const message = object(body) ? text(body.message) : ''
+    throw new Error(message && message.length <= 300 && !/[<>]|https?:\/\/|bearer/iu.test(message)
+      ? message : `日历服务操作失败（${response.status}），请检查后重试`)
   }
-  return result
+  return body.data
 }
-
-/** 拉取后台日程列表；任何失败返回空数组（页面降级为本地事项）。 */
-export async function fetchCalendarEvents(signal: AbortSignal): Promise<readonly RawEvent[]> {
-  const response = await fetch(EVENTS_PATH, { headers: headers(), signal })
-  if (!response.ok) return []
-  return parseCalendarEvents(await response.json() as unknown)
+function list(data: unknown): readonly unknown[] {
+  if (!object(data) || !Array.isArray(data.list)) throw new Error('日历列表响应不完整')
+  return data.list
 }
-
-/** 取默认日历 id（`is_default` 优先，否则取第一个）；失败返回 undefined。 */
-export async function fetchDefaultCalendarId(signal: AbortSignal): Promise<number | undefined> {
-  const response = await fetch(CALENDARS_PATH, { headers: headers(), signal })
-  if (!response.ok) return undefined
-  const calendars = listOf(await response.json() as unknown)
-  let first: number | undefined
-  for (const entry of calendars) {
-    const row = record(entry)
-    const id = row?.id
-    if (typeof id !== 'number') continue
-    if (row?.is_default === true) return id
-    first ??= id
-  }
-  return first
-}
-
-/** 写接口的响应体（失败时携带后台 message）。 */
-interface WriteResult {
-  readonly ok: boolean
-  readonly message: string | undefined
-  readonly status: number
-}
-
-/** 统一的写请求：透传状态码并提取后台消息。 */
-async function write(method: 'POST' | 'PUT' | 'DELETE', path: string, payload: unknown, signal: AbortSignal): Promise<WriteResult> {
-  const response = await fetch(path, {
-    method,
-    headers: { ...headers(), 'content-type': 'application/json' },
-    ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
-    signal,
+/** 按当前 CalendarEvent 契约解析全部字段；不静默丢弃异常行。 */
+export function parseCalendarEvents(body: unknown): readonly CalendarEvent[] {
+  if (!object(body)) throw new Error('日历响应无效')
+  return list(body.data).map((row) => {
+    if (!object(row) || !text(row.title) || typeof row.all_day !== 'boolean') throw new Error('日程字段不完整')
+    const start = text(row.all_day ? row.start_date : row.start_at)
+    if (!start) throw new Error('日程缺少开始日期或时间')
+    return { id: identifier(row.id), calendarId: identifier(row.calendar_id), title: text(row.title), allDay: row.all_day,
+      start, end: text(row.all_day ? row.end_date : row.end_at), description: text(row.description), location: text(row.location),
+      status: text(row.status), recurrenceRule: text(row.recurrence_rule), timezone: text(row.timezone) }
   })
-  const body = record(await response.json().catch(() => undefined))
-  const message = text(body?.message)
-  return { ok: response.ok, message, status: response.status }
 }
-
-/** 新建日程的载荷：时刻使用无时区后缀的本地时间（后台按固定布局解析）。 */
-export interface NewEventInput {
-  readonly calendarId: number
-  readonly title: string
-  /** 本地时刻 yyyy-MM-ddTHH:mm:ss。 */
-  readonly startAt: string
+/** 查询范围只采用后台已声明的 start/end 参数。 */
+export async function fetchCalendarEvents(signal: AbortSignal, range?: { readonly start: string; readonly end: string }) {
+  const query = range ? '?' + new URLSearchParams(range).toString() : ''
+  const rows = parseCalendarEvents({ data: await request('/calendar-events' + query, signal) })
+  calendarItems(rows)
+  return rows
 }
-
-/**
- * 在后台创建日程。
- * 注：后台 CreateEvent 的标题校验疑似存在缺陷（任何标题值都报
- * 「日程标题不能为空」），调用方需准备好失败降级为本地保存。
- */
-export async function createCalendarEvent(input: NewEventInput, signal: AbortSignal): Promise<WriteResult> {
-  return write('POST', EVENTS_PATH, {
-    calendar_id: input.calendarId,
-    title: input.title,
-    start_at: input.startAt,
-    status: 'planned',
-  }, signal)
+/** 获取真实日历选项，默认标志只用于选择已有日历，不自动创建。 */
+export async function fetchCalendars(signal: AbortSignal): Promise<readonly CalendarOption[]> {
+  return list(await request('/calendars', signal)).map((row) => {
+    if (!object(row) || !text(row.name)) throw new Error('日历字段不完整')
+    return { id: identifier(row.id), name: text(row.name), isDefault: row.is_default === true }
+  })
 }
-
-/** 更新后台日程。 */
-export async function updateCalendarEvent(
-  id: number,
-  title: string,
-  startAt: string,
-  done: boolean,
-  signal: AbortSignal,
-): Promise<WriteResult> {
-  return write('PUT', `${EVENTS_PATH}/${id}`, {
-    title,
-    start_at: startAt,
-    status: done ? 'done' : 'planned',
-  }, signal)
+/** 兼容已有默认日历读取入口。 */
+export async function fetchDefaultCalendarId(signal: AbortSignal) {
+  const rows = await fetchCalendars(signal)
+  return (rows.find(row => row.isDefault) ?? rows[0])?.id
 }
-
-/** 删除后台日程。 */
-export async function deleteCalendarEvent(id: number, signal: AbortSignal): Promise<WriteResult> {
-  return write('DELETE', `${EVENTS_PATH}/${id}`, undefined, signal)
+/** 仅检测旧版未隔离缓存是否存在；不展示其内容、不删除、不跨身份自动导入。 */
+export function hasLegacyCalendarItems(): boolean {
+  try {
+    const rows: unknown = JSON.parse(localStorage.getItem('workbench-calendar-items') ?? '[]')
+    return Array.isArray(rows) && rows.length > 0
+  } catch { return true }
+}
+/** 创建日程，调用方等待可验证的业务成功后再关闭。 */
+export function createCalendarEvent(payload: ReturnType<typeof calendarPayload>, signal: AbortSignal) {
+  return request('/calendar-events', signal, 'POST', payload)
+}
+/** 更新完整编辑字段，保留当前日历与后台状态原值。 */
+export function updateCalendarEvent(id: number, payload: ReturnType<typeof calendarPayload>, signal: AbortSignal) {
+  return request(`/calendar-events/${identifier(id)}`, signal, 'PUT', payload)
+}
+/** 删除日程，须由用户确认后调用。 */
+export function deleteCalendarEvent(id: number, signal: AbortSignal) {
+  return request(`/calendar-events/${identifier(id)}`, signal, 'DELETE')
 }

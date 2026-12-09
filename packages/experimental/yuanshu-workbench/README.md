@@ -219,3 +219,22 @@ Swagger 与已授权 MCP 定义缓存在本地 SQLite，仅保留各来源最新
 ## 个人配置同步
 
 设置中的“个人配置”默认显示完整 JSON。登录后读取本人云端配置，恢复个人页、主题、字号和问答栏偏好；修改后自动保存，失败保留本地待同步内容，可重试。技能包和智能体同步使用清单，安装仍经现有包管理流程。字段和同步边界见[个人配置说明](src/client/modules/personal-config/README.md)。
+
+### Hangyu conversation form scope
+
+Hangyu-owned conversations, identified by the native catalog's `retainedBy.yuanshuHangyu` count, do not mount Workbench business-form polling or composer blocks. Releasing that source restores ordinary enterprise form behavior. This presentation scope does not replace server authorization.
+
+
+### 项目经理详情
+
+项目管理选中项目后默认显示项目概览：目标与范围、负责人、客户、计划和实际日期、进度、预算执行及财务指标；可按需进入任务执行、风险与变更、交付与验收以及既有成本、采购、进度、协作和文档页。
+
+新增专题只读调用 `GET /api/v1/apps/shaoshi/projects/{code}`、`/{code}/finance-summary`、`/{code}/tasks`、`/{code}/risks`、`/{code}/changes`、`/{code}/deliveries`、`/{code}/acceptances`，由宿主透传当前员工和租户身份，不增加写权限。变更、交付、验收按后台分页；任务与风险接口无分页参数，按已加载列表本地分页，排序口径在界面标明。中文枚举取当前 Swagger 字段声明的字典接口，未知标签明确显示原值，不推断状态含义。
+
+验收：有权限时仅加载当前专题，可查看真实记录并分页；财务或字典受限时保留已取得的项目档案；项目主查询受限时显示权限提示；切换项目取消旧请求；缺失财务、日期和负责人不补零、不伪造。上述读取不触发后台写入。
+
+### 对话页面导航
+
+`yuanshu_workbench_navigate` 提供 `list`、`open`、`status` 三个动作。运行中的工作台按当前账号实际可见菜单发布导航目录，包含顶部项目管理、资料中心和个人页入口；已删除的旧菜单不会恢复。模型先从目录选取原始 target，再请求 open；project-operations 支持 project_code 和实际已注册的详情 tab。项目不在首屏时按编码读取正式项目详情后定位。未发布的筛选参数和任意 URL 不接受。
+
+导航不调用业务写接口。主会话及浏览器均沿用企业身份绑定，项目读取仍由后台鉴权；目录过期、目标不可见、项目访问失败或当前有可见表单时拒绝跳转。请求排队不等于完成，只有界面实际切换并回传 completed 后，AI 才可报告已打开；未完成请求会超时失败。现阶段导航桥接运行中的工作台智能问答，不控制外部浏览器。

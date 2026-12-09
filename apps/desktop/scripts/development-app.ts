@@ -41,6 +41,12 @@ function productName(): string {
   return FALLBACK_PRODUCT_NAME
 }
 
+/** 系统名称仅用作应用包单段文件名，过滤路径字符，不改变用户数据目录或应用标识。 */
+export function developmentBundleName(name: string): string {
+  const safe = name.replace(/[\p{Cc}\\/:]/gu, ' ').trim().slice(0, 100)
+  return `${safe || FALLBACK_PRODUCT_NAME}.app`
+}
+
 /**
  * Prepare and register a disposable .app without changing the installed Electron package.
  * @param options - Current workspace, Electron binary, and private development locations.
@@ -48,11 +54,11 @@ function productName(): string {
  */
 export function prepareDevelopmentApp(options: DevelopmentAppOptions): string {
   const source = dirname(dirname(dirname(options.electron)))
-  const bundle = join(options.directory, 'Harness Dev.app')
+  const displayName = productName()
+  const bundle = join(options.directory, developmentBundleName(displayName))
   const executable = join(bundle, 'Contents', 'MacOS', 'HarnessDev')
   const stamp = join(bundle, 'Contents', 'Resources', 'dsh-development.json')
   const launcher = developmentLauncher(options, bundle)
-  const displayName = productName()
   const identity = JSON.stringify({ ...options, displayName, launcher, plist: readFileSync(join(source, 'Contents', 'Info.plist'), 'utf8') })
   if (!existsSync(stamp) || readFileSync(stamp, 'utf8') !== identity) {
     rmSync(bundle, { recursive: true, force: true })

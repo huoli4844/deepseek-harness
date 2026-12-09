@@ -1,12 +1,12 @@
 .action {
   padding: 5px 10px;
-  border: none;
-  border-radius: 999px;
+  border: var(--dsh-quote-action-border, none);
+  border-radius: var(--dsh-quote-action-radius, 999px);
   corner-shape: round;
   background: var(--dsw-alias-button-floating-fill);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l3);
-  box-shadow: var(--dsw-elevation-panel);
-  color: var(--dsw-alias-label-primary);
+  box-shadow: var(--dsh-quote-action-shadow, var(--dsw-elevation-panel));
+  color: var(--dsh-quote-action-color, var(--dsw-alias-label-primary));
   font: var(--dsw-font-xs-13);
   cursor: pointer;
 }

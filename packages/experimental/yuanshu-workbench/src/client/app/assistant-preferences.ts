@@ -1,4 +1,4 @@
-/** 本机工作台问答栏偏好；旧配置及不可用的存储均按原布局打开。 */
+/** 本机工作台问答栏偏好；未配置时默认浮窗，已明确选择的布局继续保留。 */
 import { useState } from 'react'
 
 export interface AssistantPreferences {
@@ -8,12 +8,12 @@ export interface AssistantPreferences {
   openOnEdge: boolean
 }
 const key = 'yuanshu-workbench-assistant-preferences'
-const defaults: AssistantPreferences = { placement: 'embedded', closeOnKnowledge: false, openOnEdge: false, hideOnLeave: false }
+const defaults: AssistantPreferences = { placement: 'floating', closeOnKnowledge: false, openOnEdge: false, hideOnLeave: false }
 
 function readPreferences(): AssistantPreferences {
   try {
     const value = JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<AssistantPreferences> | null
-    return { placement: value?.placement === 'floating' ? 'floating' : 'embedded',
+    return { placement: value?.placement === 'embedded' ? 'embedded' : 'floating',
       hideOnLeave: value?.hideOnLeave === true,
       closeOnKnowledge: value?.closeOnKnowledge === true, openOnEdge: value?.openOnEdge === true }
   } catch { return defaults }

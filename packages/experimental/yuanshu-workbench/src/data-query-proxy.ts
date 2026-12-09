@@ -1,4 +1,5 @@
 /** 数据卡片查询代理：只转发数据目录登记过的只读 GET 接口，注入员工凭证并裁剪响应。 */
+import { enterpriseRead } from './business-forms/enterprise-read-policy.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import type { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import type { EmployeeAccessStore } from './employee-access.ts'
@@ -93,11 +94,11 @@ export function registerDataQueryRoute(scope: Context, api: string,
           return
         }
         const activeTenant = req.headers['x-active-tenant']
-        if (typeof activeTenant !== 'string' || !access || !entry.permission) {
+        if (typeof activeTenant !== 'string' || !access || !enterpriseRead(entry.path) && !entry.permission) {
           send(403, { error: '读取权限无法核实' }); return
         }
         const employee = await access.read(authorization, activeTenant)
-        if (!employee.permissions?.includes(entry.permission)) { send(403, { error: '没有该数据的读取权限' }); return }
+        if (!enterpriseRead(entry.path) && (!entry.permission || !employee.permissions?.includes(entry.permission))) { send(403, { error: '没有该数据的读取权限' }); return }
         const limit = Math.min(Math.max(Number(incoming.searchParams.get('limit') ?? '20') || 20, 1), MAX_LIMIT)
         // 模型常附加分页等目录未声明的参数：直接忽略而不是拒绝，避免卡片无谓失败。
         const declared = new Set(entry.params.map(param => param.name))

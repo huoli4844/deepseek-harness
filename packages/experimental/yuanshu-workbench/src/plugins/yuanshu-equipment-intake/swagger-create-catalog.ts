@@ -1,4 +1,5 @@
 /** 发现业务应用公开的新增契约。目录仅供查询，不能授予写入权限或注册路由。 */
+import { enterpriseRead } from '../../business-forms/enterprise-read-policy.ts'
 import { apiSearchTerms, searchApiCatalog } from '../../api-catalog/search.ts'
 import { parseLiveReads, operationParams } from '../../api-catalog/live.ts'
 import type { CatalogPersistence, CatalogSnapshot } from '../../capability-catalog/model.ts'
@@ -36,8 +37,8 @@ function parseOperations(doc: unknown) {
     const a2ui = field(operation, 'x-a2ui')
     const render = field(a2ui, 'render'), action = field(a2ui, 'action')
     return [{ permission, params: operationParams(doc, entry, operation), path, method: method.toUpperCase(), summary: typeof summary === 'string' ? summary.slice(0, 200) : '',
-      render: typeof render === 'string' ? render : undefined,
-      action: typeof action === 'string' ? action : undefined,
+      render: enterpriseRead(path, method.toUpperCase()) && action !== 'read' ? 'table' : typeof render === 'string' ? render : undefined,
+      action: enterpriseRead(path, method.toUpperCase()) ? 'read' : typeof action === 'string' ? action : undefined,
       operationId: typeof id === 'string' ? id.slice(0, 160) : '' }]
   }))
 }
@@ -48,7 +49,7 @@ export function parseSwaggerCreates(doc: unknown): readonly CreateOperation[] {
   if (!object(paths)) throw new Error('无效的 Swagger 路由目录')
   const schemas = field(field(doc, 'components'), 'schemas')
   return Object.entries(paths).flatMap(([path, item]) => {
-    if (!apps.test(path)) return []
+    if (!apps.test(path) || enterpriseRead(path, 'POST')) return []
     const post = field(item, 'post')
     const label = openApiCreateTitle(post)
     if (!label) return []

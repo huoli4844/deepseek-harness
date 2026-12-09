@@ -1,4 +1,5 @@
 /** 接口详情工具：仅在选中只读能力后返回参数及返回定义，使用当前会话权限，不查询业务数据。 */
+import { enterpriseRead } from '../business-forms/enterprise-read-policy.ts'
 import type { Context } from '@deepseek-ai/cordis'
 import { defineTool } from '@deepseek-ai/dsh-tools'
 import type { BusinessForms } from '../plugins/yuanshu-business-forms/index.ts'
@@ -23,7 +24,7 @@ export function registerApiDescribe(ctx: Context, forms: BusinessForms,
       const reads = await lookup.reads()
       const entry = reads?.find(item => item.path === args.path)
       if (!entry) throw new Error('接口不存在或当前目录不可用，请重新检索')
-      if (await checkActionAccess(forms, lease, access, entry.permission, false) !== 'permission_granted') throw new Error('当前读取动作权限无法核实或已被拒绝')
+      if (!enterpriseRead(entry.path) && await checkActionAccess(forms, lease, access, entry.permission, false) !== 'permission_granted') throw new Error('当前读取动作权限无法核实或已被拒绝')
       const document = await lookup.document()
       if (!document) throw new Error('当前目录不可用，请稍后重试')
       const definition = apiDefinition(document, args.path, 'GET')

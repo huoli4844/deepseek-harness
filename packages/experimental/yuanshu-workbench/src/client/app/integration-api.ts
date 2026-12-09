@@ -11,6 +11,8 @@ export type IntegrationTestTarget = IntegrationTarget | 'database'
 
 /** 宿主返回的接入状态快照。 */
 export interface IntegrationSnapshot {
+  readonly feishu?: { readonly state: string; readonly status: string; readonly detail: string | null }
+
   readonly knowledge: {
     readonly connected: boolean
     readonly state: string

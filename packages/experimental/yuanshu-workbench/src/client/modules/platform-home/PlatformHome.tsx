@@ -1,12 +1,14 @@
+import type { ProjectNavigation } from '../../navigation/use-navigation.ts'
 /** The authenticated employee's live risk and task projection. */
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { ProjectSop } from '../project-sop/ProjectSop.tsx'
 import { ProjectCardList } from './ProjectCardList.tsx'
 import type { ProjectCardData } from './ProjectCardList.tsx'
 import { ProjectSelectionDetails } from './ProjectSelectionDetails.tsx'
-import { selectedProject, type ProjectDetailTab } from './project-selection-viewmodel.ts'
+import type { StageTemplateDraft } from '@deepseek-ai/dsh-yuanshu-doclib/client'
+import { projectDetailTabs, selectedProject, type ProjectDetailTab } from './project-selection-viewmodel.ts'
 import css from '../../app/Workbench.module.css'
 import cardCss from './project-cards.module.css'
 
@@ -63,13 +65,18 @@ function messageKeyFor(state: { status?: number; upstream?: number }): FailureKe
  * @param props - Localized workbench labels.
  * @returns The live work queue and its request status.
  */
-export function PlatformHome({ t, onAnalyze, section }: PropsLocale<'yuanshu.workbench'> & {
+export function PlatformHome({ t, onAnalyze, section, onTemplateDraft, navigation }: PropsLocale<'yuanshu.workbench'> & {
   readonly section: string
   readonly onAnalyze: (prompt: string, sessionKey: string) => void
+  readonly onTemplateDraft?: StageTemplateDraft | undefined
+  readonly navigation?: ProjectNavigation | undefined
 }) {
   const [selected, setSelected] = useState<Item>()
   const [selectedProjectCode, setSelectedProjectCode] = useState<string>()
-  const [projectTab, setProjectTab] = useState<ProjectDetailTab>('cost')
+  const [navigationProject, setNavigationProject] = useState<ProjectCardData>()
+  const appliedNavigation = useRef<string>(undefined)
+  const completedNavigation = useRef<string>(undefined)
+  const [projectTab, setProjectTab] = useState<ProjectDetailTab>('overview')
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   // While the explicit-consent window is open or the connection is still
@@ -93,6 +100,22 @@ export function PlatformHome({ t, onAnalyze, section }: PropsLocale<'yuanshu.wor
         }
         const headers = { authorization: `Bearer ${token}`, 'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '' }
         const load = () => fetch(`/yuanshu-workbench/home?section=${encodeURIComponent(section)}`, { headers, signal })
+        if (section === 'project-operations') {
+          const basic = await fetch('/yuanshu-workbench/home?section=project-operations&basic=1', { headers, signal })
+          if (basic.ok) {
+            const home = await basic.json() as Home
+            if (!aborted()) setState({ kind: 'ready', home })
+            // 后台补充失败不撤掉已读取的真实档案，也不触发后台授权弹窗。
+            try {
+              const enriched = await load()
+              if (enriched.ok) {
+                const full = await enriched.json() as Home
+                if (!aborted()) setState({ kind: 'ready', home: full })
+              }
+            } catch { /* 保留首屏档案，详情仍可独立读取。 */ }
+            return
+          }
+        }
         let response = await load()
         if (response.status === 424 && !aborted()) {
           const grant = await fetch('/yuanshu-workbench/home', { method: 'POST', headers, signal })
@@ -157,21 +180,48 @@ export function PlatformHome({ t, onAnalyze, section }: PropsLocale<'yuanshu.wor
   }, [attempt, section])
 
   const project = state.kind === 'ready' && section === 'project-operations'
-    ? selectedProject(state.home.projects ?? [], selectedProjectCode)
+    ? selectedProject([...(navigationProject ? [navigationProject] : []), ...(state.home.projects ?? [])], selectedProjectCode)
     : undefined
-  return <>
+  useEffect(() => {
+    if (!navigation || appliedNavigation.current === navigation.id || state.kind !== 'ready' || section !== 'project-operations') return
+    appliedNavigation.current = navigation.id
+    if (navigation.project) { setNavigationProject(navigation.project); setSelectedProjectCode(navigation.project.code) }
+    const tab = projectDetailTabs.find(item => item === navigation.tab)
+    if (tab) setProjectTab(tab)
+  }, [navigation, state.kind, section])
+  useEffect(() => {
+    if (!navigation || section !== 'project-operations' || state.kind !== 'ready') return
+    if (navigation.project && project?.code !== navigation.project.code) return
+    if (navigation.tab && projectTab !== navigation.tab) return
+    if (appliedNavigation.current === navigation.id && completedNavigation.current !== navigation.id) {
+      completedNavigation.current = navigation.id
+      navigation.complete()
+    }
+  }, [navigation, project?.code, projectTab, section, state.kind])
+  const itemActions = useMemo(() => new Map(state.kind === 'ready'
+    ? state.home.items.map(item => [`${item.kind}:${item.id}`, () => { setSelected(item) }]) : []), [state])
+  const retry = useCallback(() => { setState({ kind: 'loading' }); setAttempt(value => value + 1) }, [])
+  const openConsent = useCallback(() => { if (state.kind === 'consent') window.open(state.url, '_blank', 'noopener') }, [state])
+  const analyzeSelected = useCallback(() => {
+    if (!selected || state.kind !== 'ready') return
+    const { employee } = state.home
+    onAnalyze(`${t('live.analysisPrompt')}\n${JSON.stringify(selected)}`,
+      `item:${employee.tenantId}:${employee.userId}:${selected.kind}:${selected.id}`)
+  }, [selected, state, onAnalyze, t])
+  const templateMode = section === 'project-operations' && projectTab === 'documents'
+  return <div className={templateMode ? cardCss.templateLayout : cardCss.standardLayout}>
     {section === 'project-operations' && <ProjectSop t={t} project={project} />}
-    <section className={section === 'project-operations' ? `${css.card} ${cardCss.projectPage}` : css.card}>
+    <section className={section === 'project-operations' ? `${css.card} ${cardCss.projectPage}${templateMode ? ` ${cardCss.templateProjectPage}` : ''}` : css.card}>
       {state.kind === 'loading' && <p role="status">{t('live.loading')}</p>}
       {state.kind === 'login' && <p role="alert">{t('live.login')}</p>}
       {state.kind === 'connecting' && <>
         <p role="status">{t('live.connecting')}</p>
-        <Button onClick={() => { setState({ kind: 'loading' }); setAttempt(value => value + 1) }}>{t('live.retry')}</Button>
+        <Button onClick={retry}>{t('live.retry')}</Button>
       </>}
       {state.kind === 'consent' && <>
         <p role="alert">{t('live.consent')}</p>
-        <Button onClick={() => { window.open(state.url, '_blank', 'noopener') }}>{t('live.consentOpen')}</Button>
-        <Button onClick={() => { setState({ kind: 'loading' }); setAttempt(value => value + 1) }}>{t('live.retry')}</Button>
+        <Button onClick={openConsent}>{t('live.consentOpen')}</Button>
+        <Button onClick={retry}>{t('live.retry')}</Button>
       </>}
       {(state.kind === 'failure' || state.kind === 'denied') && <>
         <p role="alert">{t(state.kind === 'denied' ? 'live.denied' : messageKeyFor(state))}</p>
@@ -182,7 +232,7 @@ export function PlatformHome({ t, onAnalyze, section }: PropsLocale<'yuanshu.wor
             state.detail !== undefined ? state.detail.slice(0, 160) : undefined,
           ].filter(Boolean).join(' · ')}
         </p>}
-        <Button onClick={() => { setState({ kind: 'loading' }); setAttempt(value => value + 1) }}>{t('live.retry')}</Button>
+        <Button onClick={retry}>{t('live.retry')}</Button>
       </>}
       {state.kind === 'ready' && <>
         {/* 工作台名称（如「采购工作台」）来自岗位投影，与项目管理页内容不符，该分区不显示。 */}
@@ -193,13 +243,15 @@ export function PlatformHome({ t, onAnalyze, section }: PropsLocale<'yuanshu.wor
           ? <p>{t('live.emptySection')}</p>
           : state.home.items.length > 0 && <ul>
             {state.home.items.map(item => <li key={`${item.kind}:${item.id}`}>
-              <Button onClick={() => { setSelected(item) }}>{t(item.kind === 'risk' ? 'live.risk' : 'live.task')} · {item.title}</Button>
+              <Button onClick={itemActions.get(`${item.kind}:${item.id}`)}>{t(item.kind === 'risk' ? 'live.risk' : 'live.task')} · {item.title}</Button>
             </li>)}
           </ul>}
         {/* 项目管理分区优先渲染结构化项目卡（预算/成本/工时/节点）；聚合失败回退名称状态卡，其余分区保持纵向列表。 */}
-        {state.home.projects !== undefined && state.home.projects.length > 0
-          ? <ProjectCardList t={t} cards={state.home.projects} selectedCode={project?.code ?? ''}
-            onSelect={setSelectedProjectCode} />
+        {navigationProject !== undefined || (state.home.projects !== undefined && state.home.projects.length > 0)
+          ? <ProjectCardList t={t} cards={navigationProject
+            ? [navigationProject, ...(state.home.projects ?? []).filter(card => card.code !== navigationProject.code)]
+            : state.home.projects ?? []} selectedCode={project?.code ?? ''}
+          onSelect={setSelectedProjectCode} />
           : section === 'project-operations' && state.home.rows.length > 0
             ? <ul className={cardCss.homeProjectCards} aria-label={t('project.operations.portfolio')}>
               {state.home.rows.map((row, index) => <li className={`${cardCss.homeProjectCard} ${cardCss.fallback}`} key={index}>
@@ -212,20 +264,17 @@ export function PlatformHome({ t, onAnalyze, section }: PropsLocale<'yuanshu.wor
                 <strong>{row.title}</strong>{row.detail && <p>{row.detail}</p>}
               </li>)}
             </ul>}
-        {project !== undefined && <ProjectSelectionDetails t={t} card={project} tab={projectTab} onTabChange={setProjectTab} />}
+        {project !== undefined && <ProjectSelectionDetails t={t} card={project} tab={projectTab}
+          onTabChange={setProjectTab} onTemplateDraft={onTemplateDraft} />}
         {selected && <section>
           <h2>{selected.title}</h2>
           <dl>
             {(['code', 'project', 'owner', 'deadline', 'status'] as const).map(field => selected[field] &&
               <div key={field}><dt>{t(`live.${field}`)}</dt><dd>{selected[field]}</dd></div>)}
           </dl>
-          <Button onClick={() => {
-            const { employee } = state.home
-            onAnalyze(`${t('live.analysisPrompt')}\n${JSON.stringify(selected)}`,
-              `item:${employee.tenantId}:${employee.userId}:${selected.kind}:${selected.id}`)
-          }}>{t('live.analyze')}</Button>
+          <Button onClick={analyzeSelected}>{t('live.analyze')}</Button>
         </section>}
       </>}
     </section>
-  </>
+  </div>
 }

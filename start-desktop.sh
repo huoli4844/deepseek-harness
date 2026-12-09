@@ -19,7 +19,10 @@
 # - 必须清除外层注入的 NODE_OPTIONS / ELECTRON_RUN_AS_NODE，并使用
 #   .local-tools/node-current（v24.22.3），否则 pnpm / electron 会挂起。
 # - DSH_DESKTOP_WEB_LOGIN=1：使用 web 端同款元枢登录页。
-# - 日志：.local-tools/desktop-dev.log（启动）、.local-tools/build.log（编译）。
+# - 桌面开发入口会复用健康的航宇本地数据服务，或从同级 hangyu-backend
+#   启动已配置的 Python 环境。缺少环境时工作台照常启动，航宇数据页提示不可用。
+# - 日志：.local-tools/desktop-dev.log（启动）、.local-tools/build.log（编译）、
+#   apps/desktop/.desktop-dev/hangyu-backend.log（航宇本地数据服务）。
 
 set -u
 
@@ -27,7 +30,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOG_FILE="$ROOT/.local-tools/desktop-dev.log"
 BUILD_LOG="$ROOT/.local-tools/build.log"
 PID_FILE="$ROOT/.local-tools/desktop-dev.pid"
-PATTERN="desktop-build/development/Harness Dev.app"
+PATTERN="desktop-build/development/.*[.]app/Contents/MacOS/"
 CLIENT_PKG="$ROOT/packages/experimental/yuanshu-workbench"
 CLIENT_ARTIFACT="$CLIENT_PKG/lib/client.js"
 TSDOWN_BIN="$ROOT/node_modules/.bin/tsdown"
@@ -67,8 +70,28 @@ build_workbench() {
     exit 1
   fi
   mkdir -p "$(dirname "$BUILD_LOG")"
+  # 原生模型及目录选择契约已迁移；同步整组客户端，避免旧接口与重复插槽注册。
+  echo "同步模型目录、远程接口与工作区选择组件 ……"
+  if ! "$TSC_BIN" -b "$ROOT/packages/api/remotes/tsconfig.json" "$ROOT/packages/client/ui-model-selection/tsconfig.json" \
+    "$ROOT/packages/client/ui-directory-picker-browse/tsconfig.json" "$ROOT/packages/client/ui-directory-picker-native/tsconfig.json" \
+    "$ROOT/packages/host/directory-picker-auto/tsconfig.json" "$ROOT/packages/client/ui-workspace/tsconfig.json" \
+    "$ROOT/packages/client/ui-settings-models/tsconfig.json" "$ROOT/packages/client/ui-settings-subagent/tsconfig.json" \
+    "$ROOT/packages/experimental/liveshare/tsconfig.json" >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
   local pkg
-  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$CLIENT_PKG"; do
+  for pkg in "$ROOT/packages/api/remotes" "$ROOT/packages/client/ui-model-selection" \
+    "$ROOT/packages/client/ui-directory-picker-browse" "$ROOT/packages/client/ui-directory-picker-native" \
+    "$ROOT/packages/host/directory-picker-auto" "$ROOT/packages/client/ui-workspace" \
+    "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" \
+    "$ROOT/packages/experimental/liveshare"; do
+    if ! ( cd "$pkg" && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+      tail -20 "$BUILD_LOG" >&2
+      exit 1
+    fi
+  done
+  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-hangyu" "$CLIENT_PKG"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"
     if ! ( cd "$pkg" && "$TSC_BIN" -b tsconfig.host.json tsconfig.client.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       echo "错误：${pkg##*/} 编译失败，最后 20 行日志：" >&2

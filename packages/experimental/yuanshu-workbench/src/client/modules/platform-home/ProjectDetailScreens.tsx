@@ -1,14 +1,14 @@
 /** 五个项目详情页的纯展示；只消费项目视图模型，不读取网络或凭据。 */
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { WorkbenchKey } from '../../core/locales/locales.ts'
-import type { ProjectDetailTab } from './project-selection-viewmodel.ts'
+import type { LegacyProjectDetailTab } from './project-selection-viewmodel.ts'
 import type { DetailTableRow, ProjectDetailView } from './project-detail-viewmodel.ts'
 import { detailMissingKey, sortDetailRows } from './project-detail-viewmodel.ts'
 import css from './project-detail.module.css'
 
 type TableKey = Extract<WorkbenchKey, `prj.detail.${string}`>
 
-const columns: Record<ProjectDetailTab, readonly TableKey[]> = {
+const columns: Record<LegacyProjectDetailTab, readonly TableKey[]> = {
   cost: ['prj.detail.costItem', 'prj.detail.budgetColumn', 'prj.detail.actualColumn', 'prj.detail.committedColumn', 'prj.detail.forecastColumn'],
   procurement: ['prj.detail.orderCode', 'prj.detail.orderContent', 'prj.detail.supplier', 'prj.detail.amount', 'prj.detail.deliveryDate', 'prj.detail.status'],
   progress: ['prj.detail.stage', 'prj.detail.planDate', 'prj.detail.owner', 'prj.detail.deliverables', 'prj.detail.status'],
@@ -33,7 +33,7 @@ function Metrics({ t, values }: {
 /** 允许点击表头排序的项目记录表。 */
 function Records({ t, tab, rows, sortColumn, descending, onSort, widths, onResizeStart }: {
   readonly t: WorkbenchT
-  readonly tab: ProjectDetailTab
+  readonly tab: LegacyProjectDetailTab
   readonly rows: readonly DetailTableRow[]
   readonly sortColumn: number
   readonly descending: boolean
@@ -67,7 +67,7 @@ function Records({ t, tab, rows, sortColumn, descending, onSort, widths, onResiz
 /** 根据当前标签呈现与原型一致的指标、阶段和记录结构。 */
 export function ProjectDetailScreens({ t, tab, view, sortColumn, descending, onSort, widths, onResizeStart }: {
   readonly t: WorkbenchT
-  readonly tab: ProjectDetailTab
+  readonly tab: LegacyProjectDetailTab
   readonly view: ProjectDetailView
   readonly sortColumn: number
   readonly descending: boolean
@@ -84,10 +84,7 @@ export function ProjectDetailScreens({ t, tab, view, sortColumn, descending, onS
     { label: 'prj.detail.actual', value: view.cost.actual === undefined ? undefined : amount(view.cost.actual) },
     { label: 'prj.detail.margin', value: view.cost.margin === undefined ? undefined : amount(view.cost.margin) },
   ] as const : tab === 'procurement' ? [
-    { label: 'prj.detail.budget', value: undefined },
     { label: 'prj.detail.purchaseCount', value: view.procurement.total === undefined ? undefined : String(view.procurement.total) },
-    { label: 'prj.detail.inTransit', value: undefined },
-    { label: 'prj.detail.savings', value: undefined },
   ] as const : tab === 'progress' ? [
     { label: 'prj.card.stage', value: view.progress.currentStageKey === undefined
       ? view.progress.currentStage : t(view.progress.currentStageKey) },
@@ -95,12 +92,7 @@ export function ProjectDetailScreens({ t, tab, view, sortColumn, descending, onS
       ? undefined : `${view.progress.progressPercent}%` },
     { label: 'prj.detail.milestoneCount', value: view.progress.total === undefined
       ? undefined : String(view.progress.total) },
-  ] as const : tab === 'relations' ? [
-    { label: 'prj.detail.satisfaction', value: undefined },
-    { label: 'prj.detail.received', value: undefined },
-    { label: 'prj.detail.receivable', value: undefined },
-    { label: 'prj.detail.overdue', value: undefined },
-  ] as const : [{ label: 'prj.detail.documentCount', value: total === undefined ? undefined : String(total) }] as const
+  ] as const : tab === 'relations' ? [] : [{ label: 'prj.detail.documentCount', value: total === undefined ? undefined : String(total) }] as const
   return <div className={css.page}>
     {total !== undefined && <div className={css.pageHeading}><span>{t('prj.detail.recordCount', { count: String(total) })}</span></div>}
     <Metrics t={t} values={metrics} />
@@ -112,14 +104,6 @@ export function ProjectDetailScreens({ t, tab, view, sortColumn, descending, onS
     </ol>}
     <Records t={t} tab={tab} rows={rows} sortColumn={sortColumn} descending={descending} onSort={onSort}
       widths={widths} onResizeStart={onResizeStart} />
-    {tab === 'relations' && <aside className={css.notice}><strong>{t('prj.detail.communication')}</strong><p>{t('prj.detail.noCommunication')}</p></aside>}
-    {tab === 'documents' && <aside className={css.notice}><strong>{t('prj.detail.generation')}</strong>
-      <p>{t('prj.detail.noGeneration')}</p>
-      <div className={css.templates}>{([
-        'prj.detail.templateInitiation', 'prj.detail.templateDesign', 'prj.detail.templatePurchase',
-        'prj.detail.templateWeekly', 'prj.detail.templateAcceptance', 'prj.detail.templateClosure',
-      ] as const).map(key => <div key={key}><span>{t(key)}</span><button type="button" disabled
-        title={t('prj.detail.noGeneration')}>{t('prj.detail.generation')}</button></div>)}</div>
-    </aside>}
+
   </div>
 }

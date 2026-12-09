@@ -165,6 +165,7 @@ export async function loadProjectCards(
   headers: Readonly<Record<string, string>>,
   signal: AbortSignal,
   limit = PROJECT_LIMIT,
+  includeFacts = true,
 ): Promise<readonly ProjectCard[] | undefined> {
   const data = await readData(`${api}/api/v1/apps/shaoshi/projects?page=1&page_size=${limit}`, headers, signal)
   const items = record(data)?.items
@@ -180,7 +181,7 @@ export async function loadProjectCards(
       ? []
       : [{ row, code, name, stage, status }]
   })
-  const facts = await Promise.all(rows.map(({ code }) => loadCardFacts(api, code, headers, signal)))
+  const facts = includeFacts ? await Promise.all(rows.map(({ code }) => loadCardFacts(api, code, headers, signal))) : []
   return rows.map(({ row, code, name, stage, status }, index) => ({
     code,
     name,

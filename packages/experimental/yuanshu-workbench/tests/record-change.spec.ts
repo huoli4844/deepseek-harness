@@ -1,4 +1,5 @@
 /** 验证对话只打开人工界面，用户确认后宿主才执行单条编辑或删除。 */
+import { onBusinessSuccess } from '../src/plugins/yuanshu-business-flow-guide/success-events.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { createTestSession } from './session-fixture.ts'
@@ -60,7 +61,7 @@ function fixture() {
   const read = vi.fn(async () => ({ userId: 8, tenantId: '7', roles: [], permissions }))
   const registry = createRecordChangeRegistry(forms, lookup, api, { read })
   const writes = () => request.mock.calls.filter(call => ['PUT', 'DELETE'].includes(call[1]?.method ?? ''))
-  return { registry, session: session.id, request, writes, read,
+  return { registry, forms, session: session.id, request, writes, read,
     changeRecord() { current = { ...current, name: '外部修改' } } }
 }
 
@@ -68,6 +69,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 
 it('删除只生成确认草稿，取消不写入，点击确认后只发送一次 DELETE', async () => {
   const f = fixture()
+  const notified = vi.fn(); onBusinessSuccess(f.forms, notified)
   const first = await f.registry.open(f.session, 'deleteCustomer', 41, {}, signal)
   expect(first).toMatchObject({ kind: 'delete', target: '原客户 · C-41 · ID 41' })
   expect(first).not.toHaveProperty('path')
@@ -79,10 +81,12 @@ it('删除只生成确认草稿，取消不写入，点击确认后只发送一�
   await expect(f.registry.submit(f.session, credential, { id: draft.id }, signal)).resolves.toEqual({ completed: true })
   expect(f.writes()).toHaveLength(1)
   expect(f.writes()[0]?.[1]?.method).toBe('DELETE')
+  expect(notified).not.toHaveBeenCalled()
 })
 
 it('编辑预填旧值，人工提交有效变更后才发送 PUT', async () => {
   const f = fixture()
+  const notified = vi.fn(); onBusinessSuccess(f.forms, notified)
   const draft = await f.registry.open(f.session, 'updateCustomer', 41, { name: '新客户' }, signal)
   expect(draft.original).toEqual({ code: 'C-41', name: '原客户' })
   expect(draft.content).toEqual({ code: 'C-41', name: '新客户' })
@@ -93,6 +97,7 @@ it('编辑预填旧值，人工提交有效变更后才发送 PUT', async () => 
     .resolves.toEqual({ completed: true })
   expect(f.writes()).toHaveLength(1)
   expect(f.writes()[0]?.[1]?.body).toBe(JSON.stringify({ code: 'C-41', name: '新客户' }))
+  expect(notified).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ method: 'PUT', recordId: '41' }))
 })
 
 it('权限撤回或记录被外部修改时拒绝写入', async () => {

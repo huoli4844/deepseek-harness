@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { roleIds } from '../src/client/core/fixtures.ts'
 import { flattenEntries } from '../src/client/core/menu-model.ts'
-import { landingForRole, menuForRole, POSITION_MENUS } from '../src/client/core/position-menus.ts'
+import { landingForRole, menuForRole } from '../src/client/core/position-menus.ts'
 import type { ViewId } from '../src/client/core/model.ts'
 
 /** 取指定分组的菜单项标识，子项一并展开。 */
@@ -23,10 +23,11 @@ describe('岗位菜单配置', () => {
     }
   })
 
-  it('经营管理岗位包含经营重点和经营视角五屏，其他岗位不出现', () => {
+  it('经营管理岗位不再显示经营重点和经营视角', () => {
     const management = idsInGroup('executive', 'business')
-    expect(management).toContain('priorities')
-    expect(management).toEqual(expect.arrayContaining(['operator-overview', 'operator-decisions', 'operator-evidence']))
+    expect(management).not.toContain('priorities')
+    expect(management).not.toContain('operator-overview')
+    expect(management).not.toContain('operator-decisions')
     expect(idsInGroup('procurement', 'business')).not.toContain('priorities')
     expect(idsInGroup('equipment', 'business')).not.toContain('operator-overview')
   })
@@ -46,20 +47,20 @@ describe('岗位菜单配置', () => {
     expect(idsInGroup('executive', 'business')).toContain('human-center')
   })
 
-  it('项目岗位保留全部业务模块，周报已移入我的工作', () => {
+  it('项目岗位保留业务中心，周报仍在我的工作', () => {
     const business = idsInGroup('project', 'business')
     expect(business).toEqual(expect.arrayContaining([
-      'customer-resources', 'equipment-ledger',
-      'finance-center', 'work-hours',
+      'finance-center', 'quality-center', 'procurement-center',
     ]))
     expect(business).not.toContain('weekly-daily-reports')
     expect(idsInGroup('project', 'work')).toContain('weekly-daily-reports')
   })
 
-  it('执行岗位只保留设备与工时，周报在公共分组中', () => {
+  it('执行岗位不再显示设备台账与工时，周报保留在公共分组', () => {
     for (const role of ['operator', 'equipment'] as const) {
       const business = idsInGroup(role, 'business')
-      expect(business).toEqual(expect.arrayContaining(['equipment-ledger', 'work-hours']))
+      expect(business).not.toContain('equipment-ledger')
+      expect(business).not.toContain('work-hours')
       expect(business).not.toContain('weekly-daily-reports')
       expect(idsInGroup(role, 'work')).toContain('weekly-daily-reports')
       expect(business).not.toContain('customer-resources')
@@ -67,11 +68,12 @@ describe('岗位菜单配置', () => {
     }
   })
 
-  it('每个岗位的置顶项都真实存在于业务应用并保留默认落地页', () => {
+  it('所有岗位移除旧业务入口，但保留页面路由的默认落地', () => {
     for (const role of roleIds) {
       const business = idsInGroup(role, 'business')
-      for (const pinned of POSITION_MENUS[role].pinned) expect(business).toContain(pinned)
-      if (landingForRole(role) !== 'dashboard') expect(business).toContain(landingForRole(role))
+      for (const removed of ['priorities', 'operator-overview', 'project-operations', 'customer-resources', 'equipment-ledger', 'work-hours']) {
+        expect(business).not.toContain(removed)
+      }
     }
     expect(landingForRole('executive')).toBe('priorities')
     expect(landingForRole('project')).toBe('project-operations')

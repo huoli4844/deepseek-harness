@@ -3,6 +3,7 @@
 /** 安装版必带并默认启用的元枢业务包。 */
 export const YUANSHU_DESKTOP_BUNDLES = [
   '@deepseek-ai/dsh-yuanshu-doclib',
+  '@deepseek-ai/dsh-yuanshu-hangyu',
   '@deepseek-ai/dsh-yuanshu-workbench',
   '@deepseek-ai/dsh-yuanshu-skills',
 ] as const

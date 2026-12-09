@@ -1,12 +1,11 @@
-/* 提升特异性到元素+类，稳定压过 Modal 默认的 .dialog 宽度/圆角/阴影，保证铺满窗口。 */
-div.surface {
-  position: fixed;
-  inset: var(--dsh-frame-chrome-top, 0px) 0 0;
-  width: auto;
-  padding: 0;
-  border-radius: 0;
-  box-shadow: none;
-  animation: none;
+/* 主页面随 Harness 内容区伸缩，不创建覆盖宿主导航的浮层。 */
+.surface {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .root {
@@ -19,6 +18,7 @@ div.surface {
      窄窗口抽屉模式下由 TSX 将该变量置 0，菜单栏浮层不占轨。 */
   grid-template-columns: var(--nav-width, 184px) minmax(0, 1fr) auto;
   position: relative;
+  flex: 1 1 auto;
   height: 100%;
   min-width: 0;
   min-height: 0;
@@ -356,14 +356,14 @@ div.surface {
 /* §6.4：内容区标题与强调文字不得超过侧栏菜单 13px，层级只用字重与灰度区分。
    特异性 (0,2,1) 高于各业务模块的 .xxx h2 / .xxx strong 等规则。 */
 .root .content :is(h1, h2, h3, h4, h5, h6) {
-  font-size: 13px;
+  font-size: var(--work-content-heading-size, 13px);
   font-weight: 600;
   line-height: 1.5;
   letter-spacing: normal;
 }
 .root .content :is(strong, b, dd) {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--work-content-value-size, 13px);
+  font-weight: var(--work-content-value-weight, 600);
 }
 /* DSH 复选框标签固定 14px，内容区统一压到侧栏菜单同款 13px。 */
 .root .content label:has(input[type='checkbox']) {
@@ -1782,6 +1782,91 @@ div.surface {
 }
 .groupPending p {
   color: var(--work-muted);
+}
+.groupPendingAction {
+  margin-top: 12px;
+  padding: 6px 14px;
+  border: 0.5px solid var(--work-line);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.groupPendingAction:hover {
+  border-color: var(--work-accent);
+  color: var(--work-accent);
+}
+.groupsScreen {
+  display: grid;
+  gap: 12px;
+}
+.dsBotPanel {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 0.5px solid var(--work-line);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-1);
+}
+.dsBotHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.dsBotChat {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  min-height: 220px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.dsBotLine {
+  padding: 8px 10px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.dsBotMine {
+  background: var(--work-accent);
+  color: #fff;
+  justify-self: end;
+  max-width: 82%;
+}
+.dsBotHint {
+  margin: 0;
+  color: var(--work-muted);
+}
+.dsBotComposer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+  align-items: end;
+}
+.dsBotComposer textarea {
+  resize: vertical;
+  padding: 8px;
+  border: 0.5px solid var(--work-line);
+  border-radius: var(--dsw-radius-md);
+  background: inherit;
+  color: inherit;
+  font: inherit;
+}
+.dsBotComposer button {
+  padding: 8px 16px;
+  border: 0.5px solid var(--work-line);
+  border-radius: var(--dsw-radius-md);
+  background: inherit;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.dsBotComposer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 /* AI 助理页预期目标清单：紧凑列表，样式贴近个人页介绍文案。 */
 .aiAssistantGoals {

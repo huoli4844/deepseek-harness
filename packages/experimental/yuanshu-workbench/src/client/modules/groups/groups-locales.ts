@@ -67,6 +67,13 @@ export const groupsEn = {
   'group.market': 'Marketing and sales',
   'group.support': 'Supply and organization',
   'groups.pendingNotice': 'Pending until all position AI agents are online. Please wait.',
+  'groups.botTeamHint': 'The DS Bot team opens in the conversation area; its Bots are listed in the left sidebar.',
+  'groups.openBotTeam': 'Open the Bot team',
+  'groups.botChatTitle': 'DS Bot chat',
+  'groups.botChatEmpty': 'No messages yet.',
+  'groups.botChatPlaceholder': 'Type a message, Enter to send.',
+  'groups.botChatSend': 'Send',
+  'groups.botChatUnavailable': 'DS Bot is not reachable',
 } as const
 
 export const groupsZh = {
@@ -137,4 +144,11 @@ export const groupsZh = {
   'group.market': '市场与销售',
   'group.support': '供应与组织',
   'groups.pendingNotice': '等待各岗位 AI 智能体上线后使用。请等待。',
+  'groups.botTeamHint': 'DS Bot 团队在会话区打开，机器人列表位于左侧边栏。',
+  'groups.openBotTeam': '打开 Bot 团队',
+  'groups.botChatTitle': 'DS Bot 工作群对话',
+  'groups.botChatEmpty': '还没有对话记录。',
+  'groups.botChatPlaceholder': '输入消息，回车发送。',
+  'groups.botChatSend': '发送',
+  'groups.botChatUnavailable': 'DS Bot 暂不可达',
 }

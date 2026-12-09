@@ -86,21 +86,21 @@ export function OpenTargetButton(props: OpenTargetButtonProps): ReactNode {
   const { applications, defaultId, kind, t } = props
   const [menuOpen, setMenuOpen] = useState(false)
   const { pending, act } = useOpenTargetGesture(props.execute, props.report)
-  // Files open through an application whenever one is registered: the OS-marked
-  // default when the Host reported one, else the first entry in the Shell's
-  // preference order. Reveal is only promoted with no registered application, so
-  // a missing default marker never hides the applications behind it.
+  // 已知关联优先使用系统默认项，其次使用系统返回的首项；仅查询成功且为空时默认定位文件。
   const preferred = kind === 'file'
     ? applications.find(app => app.id === defaultId) ?? applications[0]
     : applications.find(app => app.id === defaultId)
   const disabled = pending || props.busy === true || props.loading === true
   const hasMenu = props.loading === true || props.failed || applications.length + (kind === 'file' ? 1 : 0) > 1
-  const revealDefault = kind === 'file' && preferred === undefined && props.loading !== true
-  const primaryLabel = preferred === undefined ? t('path.reveal') : t('open.title', { app: preferred.name })
+  // 查询失败不等于没有关联应用；保留系统默认打开，让操作系统在用户点击时解析。
+  const defaultFallback = kind === 'file' && props.failed && preferred === undefined
+  const revealDefault = kind === 'file' && preferred === undefined && props.loading !== true && !defaultFallback
+  const primaryLabel = defaultFallback ? t('menu.defaultApp')
+    : preferred === undefined ? t('path.reveal') : t('open.title', { app: preferred.name })
   const run = useCallback((operation: OpenTargetOperation): void => { setMenuOpen(false); act(operation) }, [act])
   const onMenuClose = useCallback((): void => { setMenuOpen(false) }, [])
   const onMenuSelect = useCallback((id: string): void => {
-    run(id === 'reveal' ? { kind: 'reveal' } : { kind: 'application', id: id.slice(4) })
+    run(id === 'reveal' ? { kind: 'reveal' } : id === 'default' ? { kind: 'default' } : { kind: 'application', id: id.slice(4) })
   }, [run])
   const primary = (): void => {
     if (revealDefault) { run({ kind: 'reveal' }); return }
@@ -124,6 +124,7 @@ export function OpenTargetButton(props: OpenTargetButtonProps): ReactNode {
       align="end"
       onClose={onMenuClose}
       items={[
+        ...(defaultFallback ? [{ id: 'default', label: t('menu.defaultApp'), icon: <IconRightUpOutlineRegular /> }] : []),
         ...applications.map(app => ({
           id: `app:${app.id}`,
           icon: <ApplicationIcon key={app.icon} source={app.icon} />,
@@ -144,7 +145,7 @@ export function OpenTargetButton(props: OpenTargetButtonProps): ReactNode {
               aria-keyshortcuts={props.shortcut?.aria}
               data-open-path-open={kind === 'file' && !props.prominent ? '' : undefined}
               data-open-path-unpreviewable={props.prominent ? '' : undefined} onClick={primary}>
-              {icon}{(props.prominent) && (revealDefault ? t('path.reveal') : t('path.open'))}
+              {icon}{(props.prominent) && (defaultFallback ? t('menu.defaultApp') : revealDefault ? t('path.reveal') : t('path.open'))}
             </button>
           </Tooltip>
           {hasMenu && <button

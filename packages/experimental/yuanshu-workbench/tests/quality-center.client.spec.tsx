@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 质量中心渲染验证降级、期间切换、明细排序分页和刷新；图表引擎隔离，避免依赖画布。 */
+/** 质量中心渲染验证降级、期间切换、明细排序分页和切页加载；图表引擎隔离，避免依赖画布。 */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
@@ -47,9 +47,9 @@ it('质量读取受限时顶部统计卡片不可操作', async () => {
   await waitFor(() => { expect(within(card).getByText('权限受限')).toBeTruthy() })
   expect(card.hasAttribute('disabled')).toBe(true)
 })
-it('有权限的数据正常显示，受限和未接入指标不冒充零；期间可切换且刷新可恢复', async () => {
+it('有权限的数据正常显示，受限和未接入指标不冒充零；期间可切换且重新进入页面会自动加载', async () => {
   const source = vi.fn(async () => snapshot)
-  render(<QualityCenter t={t} source={source} />)
+  const view = render(<QualityCenter t={t} source={source} />)
   await screen.findByRole('img', { name: '检验数量趋势' })
   expect(screen.getAllByText('权限受限').length).toBeGreaterThan(0)
   expect(screen.getAllByText('暂不支持统计').length).toBe(3)
@@ -57,7 +57,9 @@ it('有权限的数据正常显示，受限和未接入指标不冒充零；期�
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'year' } })
   expect(screen.getByRole('combobox')).toHaveProperty('value', 'year')
   expect(screen.queryByRole('heading', { name: '质量中心' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '刷新' }))
+  expect(screen.queryByRole('button', { name: '刷新' })).toBeNull()
+  view.unmount()
+  render(<QualityCenter t={t} source={source} />)
   await waitFor(() => { expect(source).toHaveBeenCalledTimes(2) })
 })
 it('明细展示准确总数、完整列表分页及中文结论，排序先于分页', async () => {

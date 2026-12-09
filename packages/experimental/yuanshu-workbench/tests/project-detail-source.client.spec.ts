@@ -17,3 +17,13 @@ it('空列表保留为成功，权限拒绝和业务失败保留失败原因', a
   expect(result.stakeholders).toEqual({ failed: true, status: 403 })
   expect(result.documents).toEqual({ failed: true, status: 403 })
 })
+it('按当前页签请求资源，不读取尚未查看的文档采购等数据', async () => {
+  localStorage.setItem('workbench-client-token', 'employee')
+  const request = vi.fn(async (_url: string) => Response.json({ code: 200, data: { items: [] } }))
+  vi.stubGlobal('fetch', request)
+  await loadProjectDetails('P001', new AbortController().signal, 'cost')
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(request.mock.calls.map(call => String(call[0]))).toEqual([
+    '/yuanshu-workbench/projects/P001/budgets', '/yuanshu-workbench/projects/P001/finance-summary',
+  ])
+})

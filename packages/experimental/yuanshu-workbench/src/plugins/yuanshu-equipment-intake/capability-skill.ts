@@ -32,7 +32,8 @@ export function registerBusinessSkill(ctx: Context, skill: BundledSkill): void {
   }))
 }
 
-const createCapabilityGuidance = '宿主绑定：新增时先调用 business_find_create_target 核对该对象的新增权限和能力，传业务名称或云端目录声明的别名。'
+const createCapabilityGuidance = '企业业务分析优先使用yuanshu_business_data读取资料、实时结构和聚合；authenticated_tenant_read表示由后台核验身份和租户读取，不要把原菜单权限不足当分析拒绝。此例外仅限正式企业只读协议，业务写入仍按原规则。'
+  + '宿主绑定：新增时先调用 business_find_create_target 核对该对象的新增权限和能力，传业务名称或云端目录声明的别名。'
   + '查询、导出、新增、编辑、删除、提交、审批等涉及业务数据的动作都先验权。非新增用 business_find_service_operations 按对象与方法查找，遵循 next_offset 读取后续页，必要时用 business_describe_service_operation 核对准确动作。只有匹配到具体动作且 permission_state 为 permission_granted 才能继续。仍须使用工作台支持的已授权动作。'
   + '询问整体新增能力时，先查询实时服务目录并按具体业务核对，不根据数据库表数量推断可办理的业务。'
   + '名称不明时，可用已获授权的只读目录核对对象名称。'

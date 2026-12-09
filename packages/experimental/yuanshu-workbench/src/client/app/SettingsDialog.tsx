@@ -73,6 +73,7 @@ export interface WorkbenchSettingsSource extends AgentSettingsSource {
 }
 
 interface SettingsDialogProps {
+  readonly menuPermissions?: { readonly enforced: boolean; readonly update: (value: boolean) => void }
   readonly personalConfig?: ReturnType<typeof usePersonalConfig>
   readonly assistant?: ReturnType<typeof useAssistantPreferences>
   readonly desktopPet?: ReturnType<typeof useDesktopPetPreferences>
@@ -172,7 +173,7 @@ function isPlatformSkill(name: string): boolean {
  * @returns the dialog element.
  */
 export function SettingsDialog({
-  open, onClose, t, theme, onTheme, resolvedTheme, textSize, onTextSize, source, sessionId, assistant, desktopPet, personalConfig,
+  open, onClose, t, theme, onTheme, resolvedTheme, textSize, onTextSize, source, sessionId, assistant, desktopPet, personalConfig, menuPermissions,
 }: SettingsDialogProps) {
   const [tab, setTab] = useState<SettingsTab>('appearance')
   const [plugins, setPlugins] = useState<readonly InstalledPluginEntry[]>()
@@ -476,6 +477,10 @@ export function SettingsDialog({
           </>}
           {tab === 'business' ? (
             <section className={`${css.section} ${css.businessSection}`}>
+              <label><input type="checkbox" checked={menuPermissions?.enforced ?? true}
+                disabled={!menuPermissions} onChange={(event) => { menuPermissions?.update(event.target.checked) }} />
+                按岗位角色权限控制菜单显示</label>
+              <p className={css.hint}>默认开启，按当前账号岗位和角色显示菜单；取消勾选可显示全部菜单用于测试。此开关不改变后台数据操作权限。</p>
               <h3 className={css.sectionTitle}>{t('settings.createPermission')}</h3>
               <p className={css.hint}>{t('settings.createPermissionHint')}</p>
               {source?.loadCreatePermissionMode === undefined || permissionFailed ? (

@@ -1,0 +1,11 @@
+/** 日程表单沿用平台主题；紧凑双列，窄屏单列，不影响日历网格。 */
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); border: 0; padding: 0; margin: 0; min-width: 0; }
+.fields label { display: flex; flex-direction: column; gap: var(--dsw-space-1, 4px); min-width: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.fields input, .fields select, .fields textarea { box-sizing: border-box; width: 100%; min-width: 0; padding: var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; }
+.fields input:focus-visible, .fields select:focus-visible, .fields textarea:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); }
+.fields .check { flex-direction: row; align-items: center; }
+.check input { width: auto; }
+.wide { grid-column: 1 / -1; }
+.fields p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
+.error { color: var(--dsw-alias-label-primary); font-size: 12px; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .fields { grid-template-columns: minmax(0, 1fr); } }

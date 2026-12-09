@@ -1,4 +1,5 @@
 /** 业务登记宿主：只为已绑定会话打开预填表单，不提供模型写入能力。 */
+import { enterpriseRead } from '../../business-forms/enterprise-read-policy.ts'
 import { CapabilityCatalogStore } from '../../capability-catalog/store.ts'
 import { projectDeletePath } from './project-delete-preview.ts'
 import type { Context } from '@deepseek-ai/cordis'
@@ -99,6 +100,8 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       forms.browser(agent.id, lease.credential)
       if (!result.operations) return JSON.stringify(result)
       const operations = await Promise.all(result.operations.map(async ({ permission, ...summary }) => {
+        if (enterpriseRead(summary.path, summary.method)) return { ...summary, permission_state: 'authenticated_tenant_read',
+          analysis_tool: 'yuanshu_business_data', notice: '企业只读分析，非新增表单；身份与租户业务绑定由后台验证。' }
         const workflow = summary.path === projectDeletePath && summary.method === 'DELETE'
           && summary.render === 'confirm' && summary.action === 'delete'
           ? { batch_review: '权限通过后，按当前租户、登录人及请求日期通过已授权只读查询取得全部匹配项目编码。将编码列表作为 record_ids、changes 为空对象，调用 business_open_record_change。多个项目共用一次人工确认，宿主逐项提交。' } : {}
@@ -149,15 +152,16 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       if (lease.session !== agent.session) throw new Error('会话归属不一致')
       const operation = await lookup.operation(args.operation_id)
       if (!operation) return JSON.stringify({ state: 'not_found_or_catalog_unavailable' })
-      const permission = await checkActionAccess(forms, lease, access, operation.permission, false)
+      const analysis = enterpriseRead(operation.path, operation.method)
+      const permission = analysis ? 'authenticated_tenant_read' : await checkActionAccess(forms, lease, access, operation.permission, false)
       const create = await lookup.dynamicOperation(args.operation_id)
       const fields = await lookup.operationFields(args.operation_id)
       return JSON.stringify({ ...operation, permission_state: permission, fields: fields ?? [],
-        create_form_supported: Boolean(create),
-        limitations: [...(!operation.permission ? ['permission_mapping_missing'] : []),
+        create_form_supported: Boolean(create), ...(analysis ? { analysis_tool: 'yuanshu_business_data', read_only: true } : {}),
+        limitations: [...(!analysis && !operation.permission ? ['permission_mapping_missing'] : []),
           ...(operation.params === undefined ? ['unsupported_or_missing_parameters'] : []),
           ...(fields?.some(def => def.unsupported) ? ['unsupported_fields_present'] : []),
-          ...(!create && operation.method === 'POST' ? ['create_contract_or_request_or_receipt_not_supported'] : [])] })
+          ...(!analysis && !create && operation.method === 'POST' ? ['create_contract_or_request_or_receipt_not_supported'] : [])] })
     },
   }))
   return { ...dynamic, changes, lookup }

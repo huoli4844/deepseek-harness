@@ -1,4 +1,4 @@
-/** 经营分析页容器：读取授权投影并处理刷新与导航。 */
+/** 经营分析页容器：读取授权投影并处理导航。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { useWorkbenchPage } from '../../app/page-api.ts'
@@ -15,8 +15,6 @@ export function BusinessAnalysisScreen({ t }: { readonly t: WorkbenchT }) {
   const [operating, setOperating] = useState<OperatingSnapshot>()
   const [history, setHistory] = useState<History>()
   const [loading, setLoading] = useState(true)
-  const [revision, setRevision] = useState(0)
-  const refresh = useCallback(() => { setRevision(value => value + 1) }, [])
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
@@ -28,12 +26,13 @@ export function BusinessAnalysisScreen({ t }: { readonly t: WorkbenchT }) {
       if (!controller.signal.aborted) { setSnapshot(finance); setOperating(operations); setLoading(false) }
     })
     return () => { controller.abort() }
-  }, [revision])
+  }, [])
   const values = useMemo(() => Object.fromEntries(
     PORTFOLIO_METRICS.map(metric => [metric, portfolioValue(snapshot, metric)]),
   ) as Record<typeof PORTFOLIO_METRICS[number], string>, [snapshot])
+  const openProjects = useCallback(() => { selectView('project-operations') }, [selectView])
   return <BusinessAnalysisView t={t} history={history} values={values} snapshot={snapshot} operating={operating} loading={loading}
     openDomain={selectView}
-    unavailable={!loading && snapshot === undefined} onRefresh={refresh}
-    onProjects={() => { selectView('project-operations') }} />
+    unavailable={!loading && snapshot === undefined}
+    onProjects={openProjects} />
 }

@@ -1,3 +1,9 @@
+import { navigationTargets } from '../navigation/viewmodel.ts'
+import { useWorkbenchNavigation } from '../navigation/use-navigation.ts'
+import { useMenuPermissions } from './use-menu-permissions.ts'
+import { visibleRoleMenus } from '../core/role-menu-visibility.ts'
+import { FloatingAssistantHandles } from './FloatingAssistantHandles.tsx'
+import { useFloatingAssistant } from './use-floating-assistant.ts'
 import { usePersonalConfig } from '../modules/personal-config/index.ts'
 import { MaterialCenter } from '../modules/material-center/index.ts'
 import { FinanceCenter } from '../modules/finance-center/index.ts'
@@ -11,7 +17,7 @@ import { ProcurementCenter } from '../modules/procurement-center/index.ts'
  * 菜单页面组件（每个导航项对应一个独立 Screen 文件）；自身只负责导航栏、
  * 路由分发、全局弹窗与智能体会话浮窗。
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react'
 import { WorkbenchAppearanceContext } from './workbench-appearance.ts'
@@ -43,7 +49,6 @@ import { ExecutionSnapshot, MethodCards, MethodChecks } from './page-parts.tsx'
 import {
   Button,
   Input,
-  Modal,
   IconSettingsOutlineRegular,
   IconSparkleRegular,
   IconLayersOutlineRegular,
@@ -91,7 +96,7 @@ import { workbenchVersion } from '../workbench-config.ts'
 import type { WorkgroupKind } from '../core/data/workgroup-data.ts'
 import type { WorkbenchKey } from '../core/locales/locales.ts'
 import { menuLabelFor } from '../core/menu-model.ts'
-import { landingForRole, menuForRole } from '../core/position-menus.ts'
+import { landingForRole } from '../core/position-menus.ts'
 import { roleFixtures, roleGroups, roleIds, taskTitles } from '../core/fixtures.ts'
 import { methodFor, type MethodStage } from '../core/data/methodology-data.ts'
 import { workItemsForRole, positionScenarios, type WorkStatus } from '../core/data/scenario-data.ts'
@@ -141,6 +146,8 @@ import shell from './shell.module.css'
 
 interface WorkbenchInjected {
   readonly openAssistant: (role: string, prompt?: string) => Promise<SessionReference>
+  /** 只暂存模板及提示语到指定对话，发送由员工点击。 */
+  readonly stageTemplateDraft: (sessionId: SessionId, file: File, prompt: string) => void
   readonly onReturn: () => void
   /** 右栏内切换到指定工作区（打开最近会话或新建），不触发宿主面板跳转；由 apply 闭包注入。 */
   readonly openWorkspace: (workspaceId: WorkspaceId) => Promise<SessionReference | undefined>
@@ -230,6 +237,7 @@ export function Workbench(props: WorkbenchProps) {
     actions,
     onReturn,
     openAssistant,
+    stageTemplateDraft,
     openSession,
     createWorkspaceSession,
     renderSlot,
@@ -436,7 +444,7 @@ export function Workbench(props: WorkbenchProps) {
   const clockTime = now.toLocaleTimeString(undefined, { hour12: false })
   const clockDate = now.toLocaleDateString(undefined, { month: '2-digit', day: '2-digit', weekday: 'short' })
 
-  // 接入状态：挂载即读取；全部连通时每六十分钟刷新，未连通时十五秒重试（测试版定时同步）。
+  // 接入状态：弹窗打开时每三秒读取账号状态；关闭后连通时每六十分钟刷新，未连通时十五秒重试。
   useEffect(() => {
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -455,7 +463,7 @@ export function Workbench(props: WorkbenchProps) {
           .map(value => new Date(value).getTime())
           .filter(value => Number.isFinite(value))
         if (stamps.length > 0) setSyncAt(new Date(Math.max(...stamps)))
-        next = snapshot.knowledge.connected && snapshot.api.connected ? 3_600_000 : 15_000
+        next = integrationOpen ? 3000 : snapshot.knowledge.connected && snapshot.api.connected ? 3_600_000 : 15_000
       } catch {
         if (!alive) return
         setIntegrationFailed(true)
@@ -468,7 +476,7 @@ export function Workbench(props: WorkbenchProps) {
       alive = false
       if (timer !== undefined) clearTimeout(timer)
     }
-  }, [])
+  }, [integrationOpen])
 
   /** 手动测试一项接入；只有成功回执才刷新顶栏同步时间。 */
   const runIntegrationTest = (target: IntegrationTestTarget, sync = false) => {
@@ -576,7 +584,17 @@ export function Workbench(props: WorkbenchProps) {
             : view === 'business-analysis' ? t('module.businessAnalysis')
               : t(view === 'team' ? 'nav.groups' : menuLabelFor(view) ?? 'nav.assistant')
   // 菜单按岗位画像组装：公共项恒定，业务应用随岗位原型、置顶与隐藏变化。
-  const menuSections = menuForRole(role)
+  const menuPermissions = useMenuPermissions()
+  const menuSections = visibleRoleMenus(menuPermissions.enforced,
+    [...identity.user.roleCodes, ...identity.user.roles],
+    identity.profile.filter(entry => entry.id === 'position' && entry.field.tier === 'live').flatMap(entry => entry.field.value ? [entry.field.value] : []),
+    identity.user.tier === 'live' && identity.fetchedAt !== undefined)
+  const visibleBusinessIds = menuSections.find(section => section.id === 'business')?.entries
+    .flatMap(entry => [entry.id, ...(entry.children ?? []).map(child => child.id)]) ?? []
+  const allBusinessIds = visibleRoleMenus(false, [], [], false).find(section => section.id === 'business')?.entries
+    .flatMap(entry => [entry.id, ...(entry.children ?? []).map(child => child.id)]) ?? []
+  const hiddenCurrentView = menuPermissions.enforced && allBusinessIds.includes(view) && !visibleBusinessIds.includes(view)
+  useEffect(() => { if (hiddenCurrentView) actions.navigate('dashboard') }, [hiddenCurrentView, actions])
   const startAssistantSession = (prompt?: string, sessionKey: string = role) => {
     setAssistantLoading(true)
     setAssistantError(false)
@@ -590,6 +608,15 @@ export function Workbench(props: WorkbenchProps) {
     setAssistantExpanded(true)
     startAssistantSession(prompt, sessionKey)
   }
+  const prepareTemplateDraft = useCallback(async (file: File, prompt: string, signal: AbortSignal) => {
+    const reference = assistantReference ?? await openAssistant(role)
+    if (signal.aborted) return
+    setAssistantReference(reference)
+    setAssistantRailOpen(true)
+    setAssistantExpanded(true)
+    setAssistantTab('chat')
+    stageTemplateDraft(reference.sessionId, file, prompt)
+  }, [assistantReference, openAssistant, role, stageTemplateDraft])
   // 桌面端进入工作台即为当前岗位建立原生会话，右栏直接显示 DSH 默认对话界面。
   // 首次打开软件时后台连接与会话服务常未就绪，首调容易失败：
   // 这里失败后自动重试（间隔 3 秒、最多 3 次），期间保持加载态；仍失败才显示错误横幅。
@@ -702,7 +729,8 @@ export function Workbench(props: WorkbenchProps) {
   const navIconOnly = navMinimized || navWidth < 100
   const navEffective = navMinimized ? 64 : navWidth
   const narrowRail = rootWidth > 0 && rootWidth <= 1180
-  const railVisible = assistantRailOpen && (!narrowRail || assistantExpanded || assistantFull)
+  const floatingAssistant = useFloatingAssistant(placement === 'floating' && !assistantFull && windowMode.mode === 'workbench')
+  const railVisible = assistantRailOpen && (placement === 'floating' || !narrowRail || assistantExpanded || assistantFull)
   const dockedWidth = narrowRail ? Math.min(assistantWidth, rootWidth * 0.55) : assistantWidth
   const pointerInAssistant = useRef(false)
   useEffect(() => {
@@ -738,6 +766,16 @@ export function Workbench(props: WorkbenchProps) {
     setFeedback('')
     if (contentRef.current !== null) contentRef.current.scrollTop = 0
   }
+  const navigateFromAssistant = useCallback((target: string) => {
+    const entry = navigationTargets(menuSections, t).find(item => item.id === target)
+    if (!entry) return
+    const menuView = menuSections.flatMap(section => section.entries).find(item => item.id === target)?.id
+    if (target === 'project-operations' || target === 'doclib' || target === 'personal-pages') actions.navigate(target)
+    else if (menuView) actions.navigate(menuView)
+    setNavOpen(false)
+    if (contentRef.current) contentRef.current.scrollTop = 0
+  }, [actions, menuSections, t])
+  const navigation = useWorkbenchNavigation(assistantReference?.sessionId, navigationTargets(menuSections, t), view, navigateFromAssistant)
   const selectPosition = (next: RoleId) => {
     actions.changeRole(next)
     selectView(landingForRole(next))
@@ -862,6 +900,7 @@ export function Workbench(props: WorkbenchProps) {
   // 下发给各菜单页面组件的共享上下文；字段清单见 WorkbenchPageApi。
   const page: WorkbenchPageApi = {
     t, state, actions, role, view, fixture, taskKey: key,
+    openBotTeam: onReturn,
     draft, execution, text, versions, initial, suggestedStructure, methodReady, currentTitle, method, practice, stage,
     workItems, workStatus, openWorkItems, groups, activeGroup, activeGroupFollowUps, legacyFollowUps,
     positionCase, positionDelivery, incomingPositionDeliveries, unread, taskDeliveries,
@@ -883,7 +922,7 @@ export function Workbench(props: WorkbenchProps) {
   const appearanceClasses = [appearance.theme, resolvedTheme === 'light' && appearance.light,
     appearance[theme], appearance[textSize]].filter(Boolean).join(' ')
   const panel = (
-    <Modal open headless title={t('panel')} onClose={onReturn} className={`${css.surface}`} backdropBlur={false}>
+    <div className={css.surface} aria-label={t('panel')}>
       <WorkbenchPageContext.Provider value={page}>
         {doclib !== undefined && <OutputSyncMount sessions={doclib.sessions} remote={doclib.remote}
           workspaces={doclib.workspaces} activeSessionId={assistantReference?.sessionId} />}
@@ -1167,7 +1206,7 @@ export function Workbench(props: WorkbenchProps) {
               aria-label={t('rail.resize')}
               onPointerDown={beginNavResize}
             />
-            <div ref={contentRef} className={`${css.content} ${contentHidden ? css.contentHidden : ''}`}>
+            <div ref={contentRef} data-workbench-content className={`${css.content} ${contentHidden ? css.contentHidden : ''}`}>
               {/* 各页不再渲染顶部大标题，内容直接从顶部开始。 */}
               {view === 'personal-pages' ? <PersonalPages t={t} /> : view === 'doclib' ? (
                 doclib === undefined
@@ -1210,13 +1249,15 @@ export function Workbench(props: WorkbenchProps) {
                   <ReportTasks t={t} />
                 </>
               ) : view === 'position-operations' ? (
-                <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation} />
+                <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation}
+                  onTemplateDraft={prepareTemplateDraft} navigation={navigation} />
               ) : view === 'business-analysis' ? (
                 <BusinessAnalysisScreen t={t} />
               ) : liveHome ? (
                 view === 'assistant' ? (
                   <>
-                    <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation} />
+                    <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation}
+                      onTemplateDraft={prepareTemplateDraft} navigation={navigation} />
                     <NotificationsScreen t={t} />
                   </>
                 ) : view === 'dashboard' ? (
@@ -1224,7 +1265,8 @@ export function Workbench(props: WorkbenchProps) {
                 ) : ['priorities', 'methods', 'project-operations'].includes(view)
                   ? (
                     <>
-                      <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation} />
+                      <PlatformHome key={view} t={t} section={view} onAnalyze={openRoleConversation}
+                        onTemplateDraft={prepareTemplateDraft} navigation={navigation} />
                     </>
                   )
                   : view === 'work-methods' ? (
@@ -1295,9 +1337,9 @@ export function Workbench(props: WorkbenchProps) {
             }}
             data-placement={placement}
             aria-label={t('conversation.railTitle')}
-            style={assistantFull ? undefined : { width: assistantWidth }}
+            style={assistantFull ? undefined : { width: assistantWidth, ...floatingAssistant.style }}
           >
-            {assistantFull ? null : (
+            {assistantFull || placement === 'floating' ? null : (
               <div
                 className={`${shell.railResizer} ${windowMode.mode === 'chat' ? windowCss.chatHidden : ''}`}
                 role="separator"
@@ -1306,9 +1348,12 @@ export function Workbench(props: WorkbenchProps) {
                 onPointerDown={beginRailResize}
               />
             )}
-            <div className={`${shell.railHeader} ${windowMode.mode === 'chat' ? windowCss.chatHeader : ''}`}>
+            {placement === 'floating' && !assistantFull && windowMode.mode === 'workbench' && <FloatingAssistantHandles
+              onResize={floatingAssistant.resize} onKeyboardResize={floatingAssistant.keyboardResize} />}
+            <div className={`${shell.railHeader} ${windowMode.mode === 'chat' ? windowCss.chatHeader : ''}`}
+              onPointerDown={floatingAssistant.drag}>
               {windowMode.mode === 'chat' && <div className={windowCss.windowModeActions}>
-                <span data-window-drag>智能问答</span>
+                <span data-window-drag>元枢工作台</span>
                 <button type="button" onClick={() => { void switchWindowMode('pet') }}>
                   <span className={windowCss.windowModeIcon} style={{ maskImage: `url("${petModeIcon}")` }} aria-hidden="true" />
                   桌宠
@@ -1558,6 +1603,7 @@ export function Workbench(props: WorkbenchProps) {
               void switchWindowMode('pet').catch(() => { clearPetVoice() })
             }} />}
           <SettingsDialog
+            menuPermissions={menuPermissions}
             assistant={{ ...assistant, update: personalConfig.assistant }}
             desktopPet={desktopPet}
             personalConfig={personalConfig}
@@ -1574,7 +1620,7 @@ export function Workbench(props: WorkbenchProps) {
           />
         </div>
       </WorkbenchPageContext.Provider>
-    </Modal>
+    </div>
   )
   const petPortal = windowMode.mode === 'pet' ? createPortal(
     <DesktopPetWindow preferences={desktopPet.preferences} reminder={desktopPetTodos.reminder}

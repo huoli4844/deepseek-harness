@@ -1,66 +1,61 @@
-/** 日历事项新增/编辑弹窗：日历页与岗位工作台共用同一份表单。 */
+/** 日程固定页面编辑弹窗：字段来自个人日程契约，等待提交回执并保留失败输入，不读取接口或编造枚举。 */
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { Button, Input } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
-import type { TaskId } from '../../core/model.ts'
-import { STATUSES, type CalendarDraft, type CalendarStatus, type FormState } from './calendar-shared.ts'
-import css from './Calendar.module.css'
-
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { WorkbenchModal } from '../../shared/BusinessFormModal.tsx'
+import type { CalendarDraft, CalendarOption, FormState } from './calendar-model.ts'
+import css from './calendar-form.module.css'
 type WorkbenchT = PropsLocale<'yuanshu.workbench'>['t']
-
+/** 表单与容器边界：页面仅传入草稿、真实日历及操作状态。 */
 export interface CalendarItemFormProps {
   readonly t: WorkbenchT
   readonly form: FormState
   readonly draft: CalendarDraft
+  readonly calendars: readonly CalendarOption[]
   readonly setDraft: (draft: CalendarDraft) => void
-  readonly taskOptions: readonly { readonly id: TaskId; readonly label: string }[]
+  readonly busy: boolean
+  readonly uncertain?: boolean
+  readonly error: string
   readonly onSave: () => void
   readonly onRemove: () => void
   readonly onClose: () => void
 }
-
-/** 渲染事项表单弹窗；form 为空时不渲染。 */
-export function CalendarItemForm({ t, form, draft, setDraft, taskOptions, onSave, onRemove, onClose }: CalendarItemFormProps) {
-  if (form === undefined) return null
-  return <Modal
-    open
-    title={form.kind === 'add' ? t('calendar.formAdd') : t('calendar.formEdit')}
-    closeLabel={t('close')}
-    onClose={onClose}
+/** 删除单独确认；保存请求期间禁止关闭和重复点击，失败留在原弹窗。 */
+export function CalendarItemForm({ t, form, draft, calendars, setDraft, busy, uncertain, error,
+  onSave, onRemove, onClose }: CalendarItemFormProps) {
+  if (!form) return null
+  const deleting = form.kind === 'delete'
+  return <WorkbenchModal open title={deleting ? '确认删除日程' : form.kind === 'add' ? '新增日程' : '编辑日程'}
+    closeLabel={t('close')} onClose={onClose}
     footer={<>
-      {form.kind === 'edit' && <Button variant="outline" onClick={onRemove}>{t('calendar.remove')}</Button>}
-      <Button variant="primary" onClick={onSave}>{t('calendar.save')}</Button>
-      <Button onClick={onClose}>{t('cancel')}</Button>
-    </>}
-  >
-    <label className={css.formRow}>
-      <span>{t('calendar.title')}</span>
-      <Input value={draft.title} onChange={(event) => { setDraft({ ...draft, title: event.target.value }) }} />
-    </label>
-    <label className={css.formRow}>
-      <span>{t('calendar.fieldDate')}</span>
-      <input type="date" className={css.nativeInput} value={draft.date}
-        onChange={(event) => { setDraft({ ...draft, date: event.target.value }) }} />
-    </label>
-    <label className={css.formRow}>
-      <span>{t('calendar.fieldTime')}</span>
-      <input type="time" className={css.nativeInput} value={draft.time}
-        onChange={(event) => { setDraft({ ...draft, time: event.target.value }) }} />
-    </label>
-    <label className={css.formRow}>
-      <span>{t('calendar.fieldStatus')}</span>
-      <select className={css.nativeInput} value={draft.status}
-        onChange={(event) => { setDraft({ ...draft, status: event.target.value as CalendarStatus }) }}>
-        {STATUSES.map(status => <option key={status} value={status}>{t(`calendar.status.${status}`)}</option>)}
-      </select>
-    </label>
-    <label className={css.formRow}>
-      <span>{t('calendar.fieldTask')}</span>
-      <select className={css.nativeInput} value={draft.taskId}
-        onChange={(event) => { setDraft({ ...draft, taskId: event.target.value }) }}>
-        <option value="">{t('calendar.taskNone')}</option>
-        {taskOptions.map(option => <option key={option.id} value={String(option.id)}>{option.label}</option>)}
-      </select>
-    </label>
-  </Modal>
+      {form.kind === 'edit' && <Button variant="outline" disabled={busy || uncertain} onClick={onRemove}>删除</Button>}
+      <Button variant="primary" disabled={busy || uncertain || !deleting && !calendars.length} onClick={onSave}>
+        {busy ? '正在处理…' : deleting ? '确认删除' : '保存'}</Button>
+      <Button disabled={busy} onClick={onClose}>取消</Button>
+    </>}>
+    {error && <p className={css.error} role="alert">{error}</p>}
+    {deleting ? <p>确认删除「{draft.title}」？删除后将从后台移除。</p> : <fieldset className={css.fields} disabled={busy}>
+      <label className={css.wide}>标题<input value={draft.title}
+        onChange={(e) => { setDraft({ ...draft, title: e.target.value }) }} /></label>
+      <label>所属日历<select value={draft.calendarId} onChange={(e) => { setDraft({ ...draft, calendarId: e.target.value }) }}>
+        <option value="">请选择日历</option>{calendars.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
+      </select></label>
+      <label className={css.check}><input type="checkbox" checked={draft.allDay}
+        onChange={(e) => { setDraft({ ...draft, allDay: e.target.checked }) }} />全天日程</label>
+      <label>开始日期<input type="date" value={draft.date} onChange={(e) => { setDraft({ ...draft, date: e.target.value }) }} /></label>
+      {!draft.allDay && <label>开始时间<input type="time" value={draft.time}
+        onChange={(e) => { setDraft({ ...draft, time: e.target.value }) }} /></label>}
+      <label>结束日期<input type="date" value={draft.endDate}
+        onChange={(e) => { setDraft({ ...draft, endDate: e.target.value }) }} /></label>
+      {!draft.allDay && <label>结束时间<input type="time" value={draft.endTime}
+        onChange={(e) => { setDraft({ ...draft, endTime: e.target.value }) }} /></label>}
+      <label className={css.wide}>地点<input value={draft.location}
+        onChange={(e) => { setDraft({ ...draft, location: e.target.value }) }} /></label>
+      <label className={css.wide}>说明<textarea rows={3} value={draft.description}
+        onChange={(e) => { setDraft({ ...draft, description: e.target.value }) }} /></label>
+      {draft.status && <p className={css.wide}>后台状态：{draft.status}</p>}
+      {draft.recurrenceRule && <p className={css.wide}>重复规则：{draft.recurrenceRule}（保留后台原值）</p>}
+      <p className={css.wide}>时间按北京时间填写与展示。未定义的状态及重复规则保留后台原值。</p>
+      {!calendars.length && <p className={css.wide}>暂无可用日历，请先在后台创建个人日历。</p>}
+    </fieldset>}
+  </WorkbenchModal>
 }

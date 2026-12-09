@@ -71,3 +71,21 @@ it('MCP 目录核对当前连接身份，不能通过本地缓存读取他人能
   expect(scope.mcpManager.refreshCatalog).toHaveBeenCalledTimes(1)
   expect(definition).not.toContain('Bearer secret')
 })
+it('只有新八项分析入口不依赖旧菜单权限，其他接口继续拒绝未授权读取', async () => {
+  const { ctx, forms, exec, tools } = fixture()
+  const path = '/api/v1/apps/deepseek-harness/business-flows'
+  const doc = { paths: Object.fromEntries([path, '/api/v1/other'].map(key => [key, { get: { summary: '流程', operationId: key,
+    responses: { 200: { content: { 'application/json': { schema: { type: 'object' } } } } } } }])) }
+  const request = vi.fn(async (url: RequestInfo | URL) => {
+    const href = url instanceof URL ? url.href : typeof url === 'string' ? url : url.url
+    return Response.json(href.endsWith('/openapi.json') ? doc : { code: 200, data: { items: [], total: 0 } })
+  })
+  vi.stubGlobal('fetch', request)
+  vi.mocked(checkActionAccess).mockResolvedValue('permission_denied')
+  const lookup = createSwaggerLookup('https://service.test', exec.signal)
+  registerApiQueryTools(ctx as never, forms as never, 'https://service.test', lookup)
+  await expect(tools.get('yuanshu_api_describe')!.execute({ path }, exec)).resolves.toContain('responses')
+  await expect(tools.get('yuanshu_api_query')!.execute({ path }, exec)).resolves.toContain('total')
+  await expect(tools.get('yuanshu_api_query')!.execute({ path: '/api/v1/other' }, exec)).rejects.toThrow('权限')
+  vi.mocked(checkActionAccess).mockResolvedValue('permission_granted')
+})

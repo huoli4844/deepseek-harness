@@ -1,3 +1,4 @@
+import { feishuAccountReader, type FeishuAccountStatus } from './feishu-account-status.ts'
 /** 元枢后台接入状态：MCP 服务目录、Swagger 接口数量、本地能力数据库与消息中间件占位。 */
 import type { CatalogDatabaseHealth } from './capability-catalog/model.ts'
 import type { Context } from '@deepseek-ai/cordis'
@@ -7,6 +8,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 
 /** 单次检测结果，checkedAt 为空表示尚未检测过。 */
 export interface IntegrationSnapshot {
+  readonly feishu?: FeishuAccountStatus
+
   readonly knowledge: {
     readonly connected: boolean
     /** MCP 运行时状态：connected / connecting / waiting-authorization / failed 等。 */
@@ -177,6 +180,7 @@ export function registerIntegrationStatus(scope: Context, options: {
   readonly databaseHealth?: () => CatalogDatabaseHealth | undefined
   readonly refreshCatalog?: () => Promise<{ paths: number; operations: number }>
 }): void {
+  const feishu = feishuAccountReader(scope)
   let knowledge: KnowledgeState | undefined
   let api: ApiState | undefined
   let lastRestartAt = 0
@@ -207,6 +211,7 @@ export function registerIntegrationStatus(scope: Context, options: {
         checkedAt: database ? new Date().toISOString() : null,
         state: database ? database.connected ? 'connected' : 'failed' : 'not-ready' },
       message: { connected: false },
+      feishu: feishu(),
     }
   }
 

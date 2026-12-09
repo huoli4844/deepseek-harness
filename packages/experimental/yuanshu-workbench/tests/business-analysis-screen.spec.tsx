@@ -12,7 +12,7 @@ it('项目成本超预算时显示复核提示，签约数据缺失时保留空�
   const values = Object.fromEntries(entries) as Record<typeof PORTFOLIO_METRICS[number], string>
   const { container } = render(<BusinessAnalysisView t={(key: string) => key} values={values} snapshot={snapshot}
     operating={undefined} history={{}} loading={false} unavailable={false}
-    onRefresh={() => {}} openDomain={() => {}} onProjects={() => {}} />)
+    openDomain={() => {}} onProjects={() => {}} />)
   expect(container.textContent).toContain('120.0%')
   expect(container.textContent).toContain('businessAnalysis.budgetAction')
   expect(container.textContent).toContain('businessAnalysis.trendMissing')

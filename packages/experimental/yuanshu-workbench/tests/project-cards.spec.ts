@@ -133,3 +133,12 @@ describe('loadProjectCards 项目卡聚合', () => {
     expect(cards?.[0]?.nextMilestone).toBeUndefined()
   })
 })
+
+it('基础项目卡首屏不等待逐项目预算工时里程碑', async () => {
+  const request = stubBackend()
+  vi.stubGlobal('fetch', request)
+  const cards = await loadProjectCards('https://test.invalid', headers, new AbortController().signal, 20, false)
+  expect(cards?.[0]?.code).toBe('SAZD260902')
+  expect(cards?.[0]?.budgetTotal).toBeUndefined()
+  expect(request).toHaveBeenCalledTimes(1)
+})

@@ -1,8 +1,7 @@
 /** 质量面板使用平台主题与紧凑栅格；顶部固定，图表和明细在独立区域滚动。 */
 .page { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; gap: var(--dsw-space-3, 12px); }
-.toolbar { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
-.controls { display: flex; align-items: center; gap: var(--dsw-space-2, 8px); }
-.controls select { font: inherit; font-size: 12px; padding: var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); }
+.controls { display: flex; align-items: center; gap: var(--dsw-space-1, 4px); }
+.controls select { font: inherit; font-size: 12px; padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); }
 .kpi { display: grid; justify-items: center; align-content: center; text-align: center; min-width: 0; min-height: 68px; gap: var(--dsw-space-1, 4px); padding: var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
 .kpi:disabled { cursor: default; }

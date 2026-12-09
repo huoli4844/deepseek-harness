@@ -1,10 +1,13 @@
+import type { WorkbenchT } from '../../app/page-api.ts'
 /** 项目选择与详情值的纯计算；缺失数据保持占位，不推算回款和利润。 */
 import type { ProjectCardData } from './ProjectCardList.tsx'
 
-export type ProjectDetailTab = 'cost' | 'procurement' | 'progress' | 'relations' | 'documents'
+export type LegacyProjectDetailTab = 'cost' | 'procurement' | 'progress' | 'relations' | 'documents'
 
-/** 项目详情标签顺序与原型一致。 */
+/** 面向项目经理的详情入口，默认先看概览。 */
+export type ProjectDetailTab = LegacyProjectDetailTab | 'overview' | 'tasks' | 'governance' | 'delivery'
 const detailTabKeys: Record<ProjectDetailTab, true> = {
+  overview: true, tasks: true, governance: true, delivery: true,
   cost: true, procurement: true, progress: true, relations: true, documents: true,
 }
 export const projectDetailTabs: readonly ProjectDetailTab[] = Object.keys(detailTabKeys)
@@ -26,4 +29,15 @@ export function costExecutionRate(card: ProjectCardData): number | undefined {
   return budget !== undefined && budget > 0 && card.actualTotal !== undefined
     ? Math.round(card.actualTotal / budget * 100)
     : undefined
+}
+
+/** 保留原有页签文案，新增管理专题使用中文名称。 */
+export function projectDetailTabLabel(tab: ProjectDetailTab, t: WorkbenchT): string {
+  switch (tab) {
+    case 'overview': return '项目概览'
+    case 'tasks': return '任务执行'
+    case 'governance': return '风险与变更'
+    case 'delivery': return '交付与验收'
+    default: return t(`prj.detail.${tab}`)
+  }
 }

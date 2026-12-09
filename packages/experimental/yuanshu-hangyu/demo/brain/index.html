@@ -1,0 +1,2144 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>元枢智慧脑 · 中枢协作总览</title>
+<link rel="stylesheet" href="brain-shell.css?v=20261209-full1">
+<link rel="stylesheet" href="brain-operating.css?v=20261208-factory-nav">
+<link rel="stylesheet" href="brain-executive.css">
+<link rel="stylesheet" href="brain-order-preview.css?v=20261208-progress-click-2">
+<link rel="stylesheet" href="brain-charts.css">
+<link rel="stylesheet" href="brain-manufacturing.css?v=20261208-factory-nav">
+<link rel="stylesheet" href="brain-equipment.css?v=20261208-factory-nav">
+<link rel="stylesheet" href="brain-agents.css?v=20261208-load">
+<link rel="stylesheet" href="brain-analysis.css?v=20261209-stream1">
+<link rel="stylesheet" href="brain-sync.css">
+<link rel="stylesheet" href="brain-attention.css">
+<link rel="stylesheet" href="brain-execution.css">
+<style>
+  :root {
+    --bg: #040a14;
+    --cy: #35e0ff; --bl: #4f8dff; --gr: #3ce6a0; --am: #ffc94d; --pu: #b18cff;
+    --department-card-width: 218px;
+    --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #dfeaf5; user-select: none; -webkit-user-select: none;
+  }
+  #space { position: fixed; inset: 0; z-index: 0; cursor: default; }
+  #space.hover-ball { cursor: grab; }
+  #space.grabbing { cursor: grabbing; }
+
+  /* 扫描线 + 暗角 */
+  .scanlines {
+    position: fixed; inset: 0; z-index: 1; pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(2, 6, 12, .55) 100%),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, .014) 0 1px, transparent 1px 3px);
+  }
+
+  /* ===== 顶栏 ===== */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 4;
+    display: flex; align-items: center; gap: 14px;
+    padding: 10px 18px;
+    background: linear-gradient(180deg, rgba(4, 10, 20, .9), rgba(4, 10, 20, .35) 80%, transparent);
+    font-family: var(--mono); font-size: 11px; letter-spacing: 1px;
+  }
+  .badge-live {
+    font-size: 9px; letter-spacing: 1.5px; color: #ff5f6b;
+    border: 1px solid rgba(255, 95, 107, .55); border-radius: 3px;
+    background: rgba(255, 95, 107, .08); padding: 2px 7px;
+    animation: blink 1.4s ease-in-out infinite; white-space: nowrap;
+  }
+  .tb-logo { color: var(--cy); text-shadow: 0 0 8px var(--cy); margin-right: 0; }
+  .tb-title { font-size: 13px; font-weight: 800; letter-spacing: 2px; white-space: nowrap; }
+  .tb-title em { font-style: normal; font-weight: 500; color: #7fa3c2; margin-left: 10px; letter-spacing: 2.5px; font-size: 9.5px; }
+  .tb-r { margin-left: auto; display: flex; gap: 16px; color: #6f92b5; white-space: nowrap; }
+  .tb-r b { color: #eaf6ff; font-weight: 700; text-shadow: 0 0 6px rgba(53, 224, 255, .5); }
+  .tb-clock { color: #eaf6ff; letter-spacing: 2px; }
+  .tb-live { color: #3ce6a0; animation: blink 1.6s ease-in-out infinite; }
+  /* AI 对话入口 */
+  .ai-fab {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: linear-gradient(135deg, rgba(53, 224, 255, .14), rgba(177, 140, 255, .14));
+    border: 1px solid rgba(53, 224, 255, .5); border-radius: 3px;
+    color: #bfe9ff; font: 600 10px/1 var(--mono); letter-spacing: 1.5px;
+    padding: 4px 9px; cursor: pointer; transition: all .25s; white-space: nowrap;
+  }
+  .ai-fab:hover { box-shadow: 0 0 12px rgba(53, 224, 255, .45); color: #fff; border-color: rgba(53, 224, 255, .8); }
+  /* AI 对话抽屉 */
+  #ai-chat {
+    position: fixed; right: 18px; top: 62px; bottom: 70px; width: 326px; z-index: 30;
+    background: linear-gradient(165deg, rgba(10, 19, 33, .96), rgba(7, 13, 23, .94));
+    border: 1px solid rgba(110, 170, 230, .35); border-radius: 8px;
+    box-shadow: 0 0 34px rgba(10, 50, 110, .5);
+    display: none; flex-direction: column; overflow: hidden;
+    font-family: var(--mono);
+    transform: translateX(18px); opacity: 0; transition: transform .28s ease, opacity .28s ease;
+  }
+  #ai-chat.open { display: flex; transform: none; opacity: 1; }
+  .ai-hd { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid rgba(110, 170, 230, .2); font-size: 11px; letter-spacing: 1.5px; color: #bfe9ff; cursor: move; user-select: none; touch-action: none; }
+  .ai-hd .dot { width: 7px; height: 7px; border-radius: 50%; background: #3ce6a0; box-shadow: 0 0 8px #3ce6a0; animation: blink 1.6s ease-in-out infinite; }
+  .ai-x { margin-left: auto; background: none; border: none; color: #628db3; font: 12px/1 var(--mono); cursor: pointer; padding: 2px 4px; }
+  .ai-x:hover { color: #bfe9ff; }
+  #ai-msgs { flex: 1; overflow-y: auto; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 9px; }
+  .msg { max-width: 88%; padding: 7px 10px; border-radius: 8px; font-size: 11px; line-height: 1.7; white-space: pre-wrap; }
+  .msg.user { align-self: flex-end; background: rgba(53, 224, 255, .14); border: 1px solid rgba(53, 224, 255, .3); color: #d9f4ff; border-bottom-right-radius: 2px; }
+  .msg.ai { align-self: flex-start; background: rgba(177, 140, 255, .10); border: 1px solid rgba(177, 140, 255, .28); color: #e6ddff; border-bottom-left-radius: 2px; }
+  .msg.ai.typing { color: #7fa3c2; border-style: dashed; }
+  .ai-in { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid rgba(110, 170, 230, .2); }
+  .ai-in input {
+    flex: 1; background: rgba(12, 22, 38, .9); border: 1px solid rgba(110, 170, 230, .35);
+    border-radius: 4px; color: #d9efff; font: 11px var(--mono); padding: 7px 9px; outline: none; transition: border-color .2s;
+  }
+  .ai-in input:focus { border-color: rgba(53, 224, 255, .6); }
+  .ai-in button {
+    background: linear-gradient(135deg, rgba(53, 224, 255, .2), rgba(177, 140, 255, .2));
+    border: 1px solid rgba(53, 224, 255, .5); border-radius: 4px;
+    color: #bfe9ff; font: 600 10px/1 var(--mono); letter-spacing: 1px; padding: 0 12px; cursor: pointer; transition: all .2s;
+  }
+  .ai-in button:hover { color: #fff; box-shadow: 0 0 10px rgba(53, 224, 255, .4); }
+  /* 语音 / 通话图标按钮（与输入框同高的线性图标风格） */
+  .ai-in .ic-btn {
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(12, 22, 38, .9); border: 1px solid rgba(110, 170, 230, .35); border-radius: 4px;
+    color: #7fa3c2; width: 30px; flex: none; padding: 0; cursor: pointer; transition: all .2s;
+  }
+  .ai-in .ic-btn:hover { color: #53e0ff; border-color: rgba(53, 224, 255, .6); box-shadow: 0 0 8px rgba(53, 224, 255, .3); }
+  .ai-in .ic-btn.rec { color: #ff8585; border-color: rgba(255, 120, 120, .7); box-shadow: 0 0 8px rgba(255, 120, 120, .35); animation: blink 1s ease-in-out infinite; }
+  /* 语音通话覆盖层 */
+  #ai-chat { position: fixed; }
+  #ai-call {
+    position: absolute; inset: 0; z-index: 2; background: rgba(6, 12, 22, .97);
+    display: none; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
+  }
+  #ai-call.open { display: flex; }
+  .call-avatar {
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 1px solid rgba(53, 224, 255, .6); color: #35e0ff; font-size: 26px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 24px rgba(53, 224, 255, .35); animation: blink 1.8s ease-in-out infinite;
+  }
+  .call-st { font-size: 11px; color: #7fa3c2; letter-spacing: 1.5px; }
+  .call-time { font-size: 24px; color: #eef7ff; font-family: var(--mono); letter-spacing: 2px; }
+  .call-tr { font-size: 10px; color: #9fc3e4; max-width: 82%; text-align: center; min-height: 30px; line-height: 1.7; }
+  .call-end-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 4px; }
+  .call-end {
+    width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+    background: rgba(255, 90, 90, .15); border: 1px solid rgba(255, 120, 120, .65);
+    color: #ffb3b3; font-size: 16px; transition: all .2s;
+  }
+  .call-end:hover { background: rgba(255, 90, 90, .3); box-shadow: 0 0 14px rgba(255, 90, 90, .4); }
+  .call-end-wrap span { font-size: 9px; letter-spacing: 2px; color: #d98a8a; }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+  /* ===== 顶栏仿真控制条 ===== */
+  .tb-sim { display: flex; align-items: center; gap: 7px; margin-left: 4px; min-width: 0; }
+  .sim-btn {
+    font-family: var(--mono); font-size: 10.5px; letter-spacing: 1px;
+    color: #bfe9ff; background: rgba(53, 224, 255, .07);
+    border: 1px solid rgba(53, 224, 255, .35); border-radius: 4px;
+    padding: 4px 10px; cursor: pointer; transition: all .25s; white-space: nowrap;
+  }
+  .sim-btn:hover:not(:disabled) { background: rgba(53, 224, 255, .16); box-shadow: 0 0 12px rgba(53, 224, 255, .3); }
+  .sim-btn:disabled { opacity: .35; cursor: default; }
+  .sim-btn.primary {
+    color: #041220; font-weight: 800;
+    background: var(--cy); border-color: var(--cy);
+    box-shadow: 0 0 14px rgba(53, 224, 255, .45);
+  }
+  .sim-btn.primary:hover:not(:disabled) { background: #6ce9ff; box-shadow: 0 0 20px rgba(53, 224, 255, .6); }
+  .tk {
+    display: inline-flex; align-items: center; gap: 7px;
+    flex: 0 1 340px; min-width: 0; margin-left: 6px;
+    color: #9fc3e4; letter-spacing: .5px;
+  }
+  .tk-dot { width: 7px; height: 7px; border-radius: 50%; background: #54789c; flex: 0 0 auto; transition: background .3s, box-shadow .3s; }
+  .tk[data-mode="run"] .tk-dot { background: var(--cy); box-shadow: 0 0 9px var(--cy); animation: blink 1s ease-in-out infinite; }
+  .tk[data-mode="disp"] .tk-dot { background: var(--pu); box-shadow: 0 0 10px var(--pu); animation: blink .7s ease-in-out infinite; }
+  .tk[data-mode="back"] .tk-dot { background: var(--gr); box-shadow: 0 0 9px var(--gr); }
+  .tk[data-mode="pause"] .tk-dot { background: var(--am); box-shadow: 0 0 9px var(--am); }
+  .tk[data-mode="done"] .tk-dot { background: var(--gr); box-shadow: 0 0 12px var(--gr); }
+  .tk .tk-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tk-prog { font-family: var(--mono); color: #6f92b5; white-space: nowrap; }
+  .tk-prog b { color: var(--cy); text-shadow: 0 0 6px rgba(53, 224, 255, .4); }
+
+  /* ===== HUD 部门卡 ===== */
+  .card {
+    position: fixed; z-index: 3; width: var(--department-card-width);
+    padding: 10px 12px 9px;
+    background: linear-gradient(160deg, rgba(13, 24, 40, .82), rgba(8, 15, 26, .78));
+    border: 1px solid color-mix(in srgb, var(--c) 42%, rgba(120, 180, 240, .12));
+    border-left: 2px solid var(--c);
+    border-radius: 6px;
+    box-shadow: 0 0 18px color-mix(in srgb, var(--c) 12%, transparent), inset 0 0 22px rgba(20, 40, 70, .25);
+    font-size: 11px; cursor: grab;
+    transition: box-shadow .3s, transform .3s, border-color .3s;
+  }
+  .card.dragging, .chip.dragging { transition: none !important; cursor: grabbing !important; z-index: 6; opacity: .95; }
+  .card.active {
+    border-color: var(--c);
+    box-shadow: 0 0 32px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 26px color-mix(in srgb, var(--c) 12%, transparent);
+  }
+  .card:hover, .card.flash {
+    border-color: var(--c);
+    box-shadow: 0 0 30px color-mix(in srgb, var(--c) 34%, transparent), inset 0 0 26px color-mix(in srgb, var(--c) 8%, transparent);
+    transform: translateY(-1px);
+  }
+  .c-cy { --c: var(--cy); } .c-bl { --c: var(--bl); } .c-gr { --c: var(--gr); }
+  .c-am { --c: var(--am); } .c-pu { --c: var(--pu); }
+  .c-head { display: flex; align-items: center; gap: 7px; }
+  .c-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--c); box-shadow: 0 0 8px var(--c);
+    animation: blink 2.2s ease-in-out infinite;
+  }
+  .c-head b { font-size: 12.5px; letter-spacing: 1px; }
+  .c-tag {
+    margin-left: auto; font-family: var(--mono); font-size: 8.5px; letter-spacing: 1.5px;
+    color: color-mix(in srgb, var(--c) 80%, #fff 20%);
+    border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
+    border-radius: 3px; padding: 1px 5px;
+  }
+  .c-sub { margin-top: 4px; color: #8fb0cc; font-size: 10.5px; }
+  .c-val { margin-top: 6px; display: flex; align-items: baseline; font-family: var(--mono); }
+  .c-val .v { font-size: 21px; font-weight: 800; color: var(--c); text-shadow: 0 0 10px color-mix(in srgb, var(--c) 55%, transparent); }
+  .c-val i { font-style: normal; font-size: 9.5px; color: #7396b8; letter-spacing: 1px; margin-left: 6px; }
+  .c-val .c-up { font-size: 10px; color: color-mix(in srgb, var(--c) 75%, #fff 25%); margin-left: auto; letter-spacing: .5px; }
+  .c-bar { margin-top: 6px; height: 4px; border-radius: 2px; background: rgba(90, 140, 190, .16); overflow: hidden; }
+  .c-bar span {
+    display: block; height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent), var(--c));
+    box-shadow: 0 0 8px var(--c);
+    transition: width .5s ease;
+  }
+  .c-meta { margin-top: 6px; font-family: var(--mono); font-size: 9px; color: #628db3; letter-spacing: .4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-meta b { color: #9fc3e4; font-weight: 600; }
+  .c-meta .ok { color: var(--gr); }
+
+  .p-l1 { left: 18px; top: 17%; }
+  .p-l2 { left: 18px; top: 42%; }
+  .p-l3 { left: 18px; top: min(67%, calc(100% - 380px)); }   /* 竖向等距（17/42/67）+ 钳制不压左下日志 */
+  .p-r1 { right: 18px; top: 11%; }
+  .p-r2 { right: 18px; top: 30%; }
+  .p-r3 { right: 18px; top: 49%; }
+  .p-r4 { right: 18px; top: min(68%, calc(100% - 315px)); }  /* 竖向等距（11/30/49/68）+ 钳制不压右下工位 */
+  .p-bc { left: 50%; bottom: 34px; transform: translateX(-50%); }
+  .p-bc:hover, .p-bc.flash { transform: translateX(-50%) translateY(-1px); }
+
+  /* ===== 智能体芯片（球内侧） ===== */
+  .chip {
+    position: fixed; z-index: 3;
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 11px;
+    background: rgba(12, 22, 38, .8);
+    border: 1.5px dashed color-mix(in srgb, var(--pu) 55%, transparent);
+    border-radius: 999px;
+    font-size: 11px; color: #e7ddff; cursor: grab;
+    box-shadow: 0 0 14px rgba(177, 140, 255, .18);
+    transition: box-shadow .3s, border-color .3s;
+  }
+  .chip.active { border-style: solid; border-color: var(--pu); box-shadow: 0 0 30px rgba(177, 140, 255, .55); }
+  .chip:hover, .chip.flash { border-style: solid; border-color: var(--pu); box-shadow: 0 0 24px rgba(177, 140, 255, .45); }
+  .chip .ai {
+    font-family: var(--mono); font-size: 8px; font-weight: 800; letter-spacing: 1px;
+    color: #fff; background: var(--pu); border-radius: 3px; padding: 1px 4px;
+  }
+  .chip .st { width: 6px; height: 6px; border-radius: 50%; background: var(--pu); box-shadow: 0 0 7px var(--pu); animation: blink 1.8s ease-in-out infinite; }
+  .p-tc { left: 50%; top: 11%; transform: translateX(-50%); }
+  .p-tl { left: 32.5%; top: 12.5%; transform: translateX(-50%); }
+  .p-tr { left: 67.5%; top: 12.5%; transform: translateX(-50%); }
+
+  /* ===== 点击明细浮层：正在处理 / 已完成 ===== */
+  #pop {
+    position: fixed; z-index: 7; width: 256px;
+    padding: 10px 12px 11px;
+    background: linear-gradient(160deg, rgba(13, 24, 40, .94), rgba(8, 15, 26, .92));
+    border: 1px solid rgba(110, 170, 230, .4); border-top: 2px solid var(--pc, #35e0ff);
+    border-radius: 6px;
+    box-shadow: 0 0 26px rgba(10, 40, 80, .5), inset 0 0 24px rgba(16, 36, 64, .25);
+    font-size: 11px; display: none;
+  }
+  #pop.show { display: block; animation: popin .18s ease-out; }
+  @keyframes popin { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .pp-head { display: flex; align-items: center; gap: 7px; }
+  .pp-head b { font-size: 12.5px; letter-spacing: 1px; }
+  .pp-head .c-tag { margin-left: 0; }
+  .pp-x { margin-left: auto; color: #628db3; font-family: var(--mono); font-size: 11px; cursor: pointer; padding: 0 3px; }
+  .pp-x:hover { color: #ff5f6b; }
+  .pp-sub { margin-top: 3px; color: #8fb0cc; font-size: 10px; }
+  .pp-sec { margin-top: 9px; font-family: var(--mono); font-size: 9px; letter-spacing: 1.5px; color: #7fa3c2; display: flex; align-items: baseline; }
+  .pp-sec b { color: #bfe9ff; margin-left: 5px; }
+  .pp-item { margin-top: 5px; display: flex; gap: 6px; align-items: baseline; color: #a9c6e2; line-height: 1.45; }
+  .pp-item .ic { flex: 0 0 auto; font-size: 10px; }
+  .pp-doing .ic { color: var(--am); animation: blink 1.2s ease-in-out infinite; }
+  .pp-done .ic { color: var(--gr); }
+  .pp-item .pp-time { margin-left: auto; flex: 0 0 auto; font-family: var(--mono); font-size: 8.5px; color: #54789c; }
+  .pp-empty { color: #628db3; font-style: italic; }
+  .pp-done-list { max-height: 118px; overflow-y: auto; scrollbar-width: thin; }
+
+  /* ===== 数据面板（中枢计数 / 智能体日志 / 五大工位） ===== */
+  .panel {
+    position: fixed; z-index: 3;
+    background: linear-gradient(160deg, rgba(11, 20, 34, .88), rgba(7, 13, 23, .84));
+    border: 1px solid rgba(110, 170, 230, .24);
+    border-radius: 6px;
+    box-shadow: 0 0 18px rgba(10, 40, 80, .35), inset 0 0 24px rgba(16, 36, 64, .22);
+    font-family: var(--mono);
+    padding: 8px 11px;
+  }
+  .pn-h { font-size: 9px; letter-spacing: 1.8px; color: #7fa3c2; display: flex; align-items: center; }
+  .pn-h b { color: #bfe9ff; }
+  .pn-h .chipx {
+    margin-left: auto; font-size: 8px; letter-spacing: 1px; color: #bfe9ff;
+    border: 1px solid rgba(53, 224, 255, .4); border-radius: 2px; padding: 0 4px;
+  }
+  /* 面板收起按钮：悬停面板时出现 */
+  .pn-x {
+    display: none; margin-left: 6px; background: none; border: none; padding: 0 2px;
+    font: 600 9px/1 var(--mono); letter-spacing: 1px; color: #628db3; cursor: pointer;
+  }
+  .pn-x:hover { color: #bfe9ff; }
+  .panel:hover .pn-x { display: inline; }
+  .p-log.collapsed .logp-b, .p-desks.collapsed #deskcv { display: none; }
+
+  .p-offic { left: 18px; top: 50px; width: 226px; }
+  .of-big { display: flex; align-items: baseline; margin-top: 5px; }
+  .of-big b { font-size: 27px; font-weight: 800; color: #eaf6ff; letter-spacing: 1px; text-shadow: 0 0 12px rgba(53, 224, 255, .55); }
+  .of-big i { font-style: normal; font-size: 8.5px; color: #628db3; margin-left: 8px; letter-spacing: 1px; line-height: 1.5; }
+  .of-sub { margin-top: 5px; font-size: 9px; color: #8fb0cc; letter-spacing: .5px; }
+  .of-sub b { color: var(--gr); }
+  .of-stats { margin-top: 5px; padding-top: 5px; border-top: 1px solid rgba(110, 170, 230, .16); font-size: 9px; color: #628db3; letter-spacing: .5px; }
+  .of-stats b { color: #eaf6ff; }
+
+  .p-log { left: 18px; bottom: 30px; width: 322px; }
+  .logp-b { margin-top: 5px; height: 112px; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; }
+  .log-line { display: flex; align-items: center; gap: 6px; font-size: 9.5px; line-height: 14px; white-space: nowrap; min-width: 0; }
+  .log-line .lt { color: #54789c; flex: 0 0 auto; }
+  .log-line .ltag { font-weight: 800; flex: 0 0 auto; letter-spacing: .5px; }
+  .log-line .lm { color: #a9c6e2; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; }
+  .log-line .lst { font-style: normal; font-size: 8px; letter-spacing: 1px; padding: 0 4px; border-radius: 2px; border: 1px solid; flex: 0 0 auto; }
+  .st-live  { color: var(--gr); border-color: rgba(60, 230, 160, .5); }
+  .st-work  { color: var(--cy); border-color: rgba(53, 224, 255, .5); }
+  .st-watch { color: var(--pu); border-color: rgba(177, 140, 255, .5); }
+  .st-done  { color: #7fa3c2; border-color: rgba(127, 163, 194, .45); }
+  .st-warn  { color: var(--am); border-color: rgba(255, 201, 77, .5); }
+
+  .p-desks { right: 18px; bottom: 28px; }
+  #deskcv { display: block; margin-top: 4px; }
+
+  /* ===== 底部跑马灯 / 角标 ===== */
+  .marquee {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+    padding: 5px 0 6px; overflow: hidden; white-space: nowrap;
+    background: linear-gradient(0deg, rgba(4, 10, 20, .92), transparent);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px; color: #7fa3c2;
+  }
+  .marquee .mq { display: inline-block; padding-left: 100%; animation: marq 36s linear infinite; }
+  .marquee .mq b { color: var(--cy); } .marquee .mq i { font-style: normal; color: var(--gr); }
+  @keyframes marq { to { transform: translateX(-100%); } }
+  .corner {
+    position: fixed; right: 18px; bottom: 136px; z-index: 4;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 1.5px; color: #628db3;
+    text-align: right; line-height: 1.8;
+  }
+  .corner b { color: var(--cy); }
+  .corner .ho b { color: var(--gr); }
+
+  /* 插件内容区较窄时，辅助面板移到底部，保留全部数据与交互。 */
+  @media (max-width: 1420px) {
+    .p-offic, .p-log, .p-desks, .p-bc { bottom: 68px; top: auto; }
+    .p-offic { left: 12px; width: 19%; }
+    .p-log { left: calc(19% + 20px); width: 25%; }
+    .p-desks { right: calc(var(--department-card-width) + 24px); width: 32%; }
+    .p-bc { left: auto; right: 12px; transform: none; }
+    .p-bc:hover, .p-bc.flash { transform: translateY(-1px); }
+    #deskcv { width: 100% !important; }
+    .corner { bottom: 28px; right: 12px; font-size: 9px; }
+    .tb-title em { display: none; }
+  }
+  @media (max-width: 1360px) {
+    .tk { flex-basis: 220px; }
+    #st-nodes, #st-disk { display: none; }
+    .tb-r { gap: 12px; }
+  }
+  @media (max-width: 1250px) {
+    .topbar { gap: 8px; padding-inline: 10px; }
+    .tb-r { gap: 8px; }
+    .p-offic { width: 19%; }
+    .p-log { width: 24%; }
+    .p-desks { width: 30%; }
+  }
+  @media (max-width: 1120px) { .tk { display: none; } }
+  @media (max-width: 1180px) {
+    :root { --department-card-width: 184px; }
+    .card { padding: 8px 10px 8px; }
+    .c-val .v { font-size: 16px; }
+    .p-l1 { top: 15%; } .p-l2 { top: 40%; } .p-l3 { top: min(65%, calc(100% - 380px)); }
+    .p-r1 { top: 10%; } .p-r2 { top: 28%; } .p-r3 { top: 46%; } .p-r4 { top: min(64%, calc(100% - 315px)); }
+  }
+  @media (max-width: 900px) {
+    :root { --department-card-width: 150px; }
+    .card { font-size: 10px; }
+    .c-sub { display: none; }
+    .chip { font-size: 10px; padding: 4px 9px; }
+    .tb-r span:not(.tb-live) { display: none; }
+    .p-offic, .p-log, .p-desks, .p-bc { bottom: 66px; }
+    .p-offic { width: 21%; }
+    .p-log { left: calc(21% + 18px); width: 25%; }
+    .p-desks { width: 30%; }
+  }
+  @media (max-height: 700px) and (max-width: 1420px) {
+    .card { padding: 5px 9px; }
+    .c-sub { display: none; }
+    .c-val { margin-top: 2px; }
+    .c-bar, .c-meta { margin-top: 3px; }
+    .p-offic, .p-log, .p-desks, .p-bc { bottom: 52px; padding: 6px 8px; }
+    .of-big { margin-top: 2px; }
+    .of-big b { font-size: 20px; }
+    .of-sub, .of-stats { margin-top: 2px; padding-top: 2px; }
+    .logp-b { height: 66px; }
+    #deskcv { height: 42px !important; }
+    .corner { bottom: 25px; }
+  }
+</style>
+<link rel="stylesheet" href="brain-dispatch-tokens.css?v=20261209-neural28">
+<link rel="stylesheet" href="brain-dispatch-theme.css">
+<link rel="stylesheet" href="brain-panel-analysis.css?v=20261208-analysis-charts">
+<link rel="stylesheet" href="brain-neural.css?v=20261209-neural28">
+<link rel="stylesheet" href="brain-neural-windows.css?v=20261209-neural28">
+<link rel="stylesheet" href="brain-neural-order.css?v=20261209-neural28">
+<link rel="stylesheet" href="brain-2026-theme.css?v=20261208">
+</head>
+<body class="hangyu-dispatch-theme">
+<button type="button" class="brain-max-btn" id="brain-max-btn" aria-pressed="false" aria-label="进入全屏" title="全屏">
+  <svg class="is-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M20 15v5h-5M4 15v5h5"/></svg>
+  <svg class="is-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M20 15h-5v5M4 15h5v5"/></svg>
+</button>
+<div class="brain-nav-sensor" id="brain-nav-sensor" aria-hidden="true"></div>
+<nav class="brain-orbit-nav" id="brain-orbit-nav" aria-label="元枢智慧脑视角切换">
+  <div class="brain-orbit-glow"></div>
+  <button type="button" class="brain-nav-item is-active" data-brain-view="dispatch" aria-current="page">
+    <span class="brain-nav-index">枢</span><span>智能调度</span>
+  </button>
+  <button type="button" class="brain-nav-item" data-brain-view="overview"><span>全局经营总览</span></button>
+  <button type="button" class="brain-nav-item" data-brain-view="factory">
+    <span class="brain-nav-index">造</span><span>智能工厂</span>
+  </button>
+  <button type="button" class="brain-nav-item" data-brain-view="analysis">
+    <span class="brain-nav-index">析</span><span>实时分析</span>
+  </button>
+  <div class="brain-nav-hint">触顶唤醒 · 点击切换视角</div>
+</nav>
+
+<main class="brain-alt-views" aria-live="polite">
+  <section class="brain-view factory-view" data-brain-panel="factory" aria-label="智能工厂">
+    <div class="view-intro">
+      <span class="view-kicker">工厂群空间实态</span>
+      <strong>一张工业地形，承载全部基地脉搏</strong>
+      <p>查看生产、资源、人员与订单运行情况。</p>
+    </div>
+    <div class="view-status-rail">
+      <span><i class="status-light"></i>空间链路已就绪</span>
+      <span>北京时间 <b id="factory-clock">--:--:--</b></span>
+      <span>数据口径 <b>制造运行</b></span>
+    </div>
+    <div class="factory-atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="factory-map-stage">
+      <svg class="factory-map" viewBox="0 0 960 520" role="img" aria-label="中国工厂分布地图">
+        <defs>
+          <pattern id="map-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+            <path d="M 28 0 L 0 0 0 28" class="map-grid-line" />
+          </pattern>
+          <filter id="map-glow"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <clipPath id="china-clip"><path d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/></clipPath>
+        </defs>
+        <g class="map-shadow-stack" aria-hidden="true">
+          <path transform="translate(0 28)" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
+          <path transform="translate(0 18)" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
+          <path transform="translate(0 9)" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
+        </g>
+        <path class="map-land" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
+        <rect class="map-grid" x="90" y="55" width="730" height="425" clip-path="url(#china-clip)" />
+        <g class="map-province-lines" clip-path="url(#china-clip)" aria-hidden="true">
+          <path d="M190 170 270 224 255 348M310 105 332 204 287 382M386 92 402 192 367 437M472 102 458 228 488 427M558 115 546 230 576 405M650 132 615 247 657 345M743 164 684 238 739 316M149 277 247 274 337 296 452 280 546 302 708 354"/>
+        </g>
+        <path class="map-pulse-route" d="M642 284 C620 268 604 276 590 286 S548 322 517 348 S454 337 421 319" filter="url(#map-glow)"/>
+        <path class="map-coast-scan" d="M706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316" />
+        <g class="map-islands"><path d="M763 352q18 19 8 49-17-16-14-37Z"/><path d="M693 438q12 8 3 20-15-6-10-15Z"/></g>
+      </svg>
+      <div class="factory-node node-hefei" tabindex="0" data-factory="hefei" aria-label="合肥工厂，查看运行实态"><i></i><span>合肥</span></div>
+      <div class="factory-node node-luan" tabindex="0" data-factory="luan" aria-label="六安工厂，查看运行实态"><i></i><span>六安</span></div>
+      <div class="factory-node node-xian is-secondary" tabindex="0" data-factory="xian" aria-label="西北基地点位"><i></i><span>西北基地</span></div>
+      <div class="factory-node node-chengdu is-secondary" tabindex="0" data-factory="chengdu" aria-label="西南基地点位"><i></i><span>西南基地</span></div>
+      <div class="factory-node node-shenzhen is-secondary" tabindex="0" data-factory="south" aria-label="华南基地点位"><i></i><span>华南基地</span></div>
+      <div class="map-axis map-axis-north">N</div>
+      <div class="map-depth-label">中国制造网络 · 2.5D 空间投影</div>
+    </div>
+    <aside class="factory-inspector" id="factory-inspector" aria-live="polite">
+      <div class="inspector-beacon"></div>
+      <div class="inspector-heading"><span id="factory-zone">皖中制造集群</span><b id="factory-name">合肥工厂</b></div>
+      <dl>
+        <div><dt>实时运行状态</dt><dd id="factory-running">空间点位在线 · 业务数据待接入</dd></div>
+        <div><dt>设备与资源</dt><dd id="factory-resource">— — — <em>接口待接入</em></dd></div>
+        <div><dt>当班人员</dt><dd id="factory-people">— — — <em>接口待接入</em></dd></div>
+        <div><dt>订单与节拍</dt><dd id="factory-orders">— — — <em>接口待接入</em></dd></div>
+      </dl>
+      <p>将鼠标移入地图点位，或使用键盘聚焦查看基地实态。</p>
+    </aside>
+    <div class="factory-legend"><span><i></i>重点工厂</span><span><i></i>节点</span><span><i></i>协同链路</span></div>
+  </section>
+
+  <section class="brain-view equipment-view" data-brain-panel="equipment" aria-label="设备资源实态">
+    <div class="view-intro compact"><span class="view-kicker">设备资源实态</span><strong>让产能从设备轮廓中浮现</strong><p>设备台账、负载和健康度等待接口接入。</p></div>
+    <div class="resource-orbit" aria-hidden="true"><i></i><i></i><i></i><b>设备<br>资源场</b></div>
+    <div class="resource-lane lane-a"><span>加工中心</span><b>— — —</b><em>待接入</em></div>
+    <div class="resource-lane lane-b"><span>检测设备</span><b>— — —</b><em>待接入</em></div>
+    <div class="resource-lane lane-c"><span>保障设备</span><b>— — —</b><em>待接入</em></div>
+    <div class="resource-lane lane-d"><span>物流装备</span><b>— — —</b><em>待接入</em></div>
+    <div class="resource-footprint"><span>资源利用率</span><i></i><span>健康度</span><i></i><span>维护窗口</span><i></i></div>
+  </section>
+
+  <section class="brain-view agents-view" data-brain-panel="agents" aria-label="智能体实态">
+    <div class="view-intro compact"><span class="view-kicker">智能体实态</span><strong>从任务路由看见协同意识</strong><p>节点展示当前能力编组，实时任务数据等待接入。</p></div>
+    <div class="agent-constellation">
+      <svg viewBox="0 0 700 460" aria-hidden="true"><g><path d="M350 230 132 120M350 230 112 318M350 230 296 62M350 230 420 68M350 230 590 128M350 230 604 322M350 230 360 410"/></g></svg>
+      <div class="agent-core"><i></i><b>元枢<br>协同核</b><span>监听中</span></div>
+      <div class="agent-node agent-n1">调度智能体<em>待接入</em></div>
+      <div class="agent-node agent-n2">工艺智能体<em>待接入</em></div>
+      <div class="agent-node agent-n3">排产智能体<em>待接入</em></div>
+      <div class="agent-node agent-n4">质量智能体<em>待接入</em></div>
+      <div class="agent-node agent-n5">采购智能体<em>待接入</em></div>
+      <div class="agent-node agent-n6">仓储智能体<em>待接入</em></div>
+      <div class="agent-node agent-n7">交付智能体<em>待接入</em></div>
+    </div>
+  </section>
+
+  <section class="brain-view analysis-view" data-brain-panel="analysis" aria-label="实时分析">
+    <div class="an-shell" data-an-shell></div>
+  </section>
+
+  <section class="brain-view people-view" data-brain-panel="people" aria-label="全员动态">
+    <div class="view-intro compact"><span class="view-kicker">全员动态</span><strong>组织不是名单，是持续流动的协作波</strong><p>岗位、人员与事件流等待员工工作台数据接入。</p></div>
+    <div class="people-radar"><i></i><i></i><i></i><b>组织<br>脉冲</b></div>
+    <div class="people-stream">
+      <div><span>计划与工艺</span><i></i><b>— — —</b><em>字段待定</em></div>
+      <div><span>制造与质量</span><i></i><b>— — —</b><em>字段待定</em></div>
+      <div><span>供应与仓储</span><i></i><b>— — —</b><em>字段待定</em></div>
+      <div><span>设备与保障</span><i></i><b>— — —</b><em>字段待定</em></div>
+    </div>
+    <div class="people-signal"><span>事件流</span><b>等待组织动态接口</b><i></i></div>
+  </section>
+</main>
+
+<canvas id="space"></canvas>
+<div class="scanlines"></div>
+
+<header class="topbar">
+  <span class="badge-live">● 实时数据流</span>
+  <span class="tb-logo">◉</span>
+  <span class="tb-title">元枢智慧脑<em>11 智能节点 · 全链路即一张图 · 全域协同一张图</em></span>
+  <div class="tb-sim">
+    <button class="sim-btn primary" id="sim-run">▶ 订单调度</button>
+    <button class="sim-btn" id="sim-pause" disabled>⏸ 暂停</button>
+    <button class="sim-btn" id="sim-speed" title="切换倍速">×1</button>
+    <button class="sim-btn" id="sim-reset" disabled>↺ 复位</button>
+    <span class="tk" id="sim-tk-w" data-mode="idle"><span class="tk-dot"></span><span class="tk-txt" id="sim-tk">待机</span></span>
+    <span class="tk-prog">事件 <b id="sim-ev">0/9</b></span>
+  </div>
+  <div class="tb-r">
+    <span>信号量 <b id="st-sig">2143</b></span>
+    <span>交接量 <b id="st-hd">36</b></span>
+    <span id="st-nodes">节点 <b>11</b></span>
+    <span id="st-disk" hidden>盘面 <b id="disk-n">—</b></span>
+    <span class="tb-clock" id="st-clock">--:--</span>
+    <span class="tb-live">● 在线</span>
+    <button class="ai-fab" id="ai-btn">⌬ AI 对话</button>
+  </div>
+</header>
+
+<!-- 中枢计数面板 -->
+<div class="panel p-offic">
+  <div class="pn-h">▪ 智能体中枢 · 11 节点 <span class="chipx">共享</span></div>
+  <div class="of-big"><b id="of-tasks">7,203</b><i>本月已完成任务<br>11 角色并行运转</i></div>
+  <div class="of-sub">▲ 今日已完成 <b id="of-24">247</b> 任务 · 全域自动流转</div>
+  <div class="of-stats">例行 <b>97.0%</b> · 自主 <b id="of-auto">88.9%</b> · 人工介入 <b>0</b></div>
+</div>
+
+<!-- 智能体日志 -->
+<div class="panel p-log">
+  <div class="pn-h">▪ 智能体日志 <span class="chipx" id="log-cnt">实时</span><button class="pn-x" id="log-x">✕ 收起</button></div>
+  <div class="logp-b" id="logb"></div>
+</div>
+
+<!-- 岗位负载波形条（与节点一一对应） -->
+<div class="panel p-desks">
+  <div class="pn-h">▪ 岗位负载 · 11 岗位一一对应 · 实时波形 <span class="chipx">24小时</span><button class="pn-x" id="desks-x">✕ 收起</button></div>
+  <canvas id="deskcv" width="1120" height="116" style="width:560px;height:58px"></canvas>
+</div>
+
+<div class="marquee"><span class="mq" id="mq"><b>⌖ 拖拽</b> 旋转球体 · <b>拖动卡片 / 芯片</b> 重排 · <b>滚轮</b> 缩放 · <b>点击卡片</b> 派发信号 · 顶部 <b>▶ 订单调度</b> 启动全流程 · 交接流水 · 计划部 ⇄ 中枢 · 排产智能体 ⇄ 中枢 · 工艺组 ⇄ 中枢 · 采购部 ⇄ 仓储部 齐套协同 · <i>全程无人值守</i> · 证据链 优先级 / 路径 / 日历 / 设备 / 齐套匹配 / 冻结 / 复核 · <b>信号优先</b> · 异常 0 · 冻结单解冻 12/12 · 达交 23/25 · </span></div>
+<div class="corner"><div class="ho">交接 · <b id="ho-line">全链路监听中 · 暂无交接</b></div><div>中枢焦点 : <b id="centre-name">元枢智慧脑</b></div></div>
+
+<!-- AI 实时对话抽屉 -->
+<div id="ai-chat">
+  <div class="ai-hd" id="ai-hd"><span class="dot"></span><b>元枢智慧脑 · 实时对话</b><button class="ai-x" id="ai-x">✕</button></div>
+  <div id="ai-msgs"></div>
+  <div class="ai-in"><input id="ai-inp" placeholder="输入消息，回车发送…" /><button class="ic-btn" id="ai-mic" title="语音输入"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="21"/></svg></button><button class="ic-btn" id="ai-call-btn" title="语音通话"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg></button><button id="ai-send">发送</button></div>
+  <div id="ai-call">
+    <div class="call-avatar">◉</div>
+    <div class="call-st" id="call-st">正在接通…</div>
+    <div class="call-time" id="call-time">00:00</div>
+    <div class="call-tr" id="call-tr"></div>
+    <div class="call-end-wrap"><button class="call-end" id="call-end">✕</button><span>挂断</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= 基础 ================= */
+  var canvas = document.getElementById("space");
+  var ctx = canvas.getContext("2d");
+  var W = 0, H = 0, DPR = 1, cX = 0, cY = 0, SR = 186, RB = 86, DR = 475;
+  var ballCache = null, haloCache = null, sweepCache = null, scanGradCache = null;   /* 球体 / 光晕 / 扫掠楔 / 扫描带离屏缓存（resize 时重建） */
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 1.5);   /* 1.5 封顶：高分屏像素量减半，性能大头 */
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = W * DPR; canvas.height = H * DPR;
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    cX = W / 2; cY = H / 2 + 6;
+    SR = Math.min(W, H) * 0.165;   /* 大脑再缩小一档：四周组件留出更多展示空间 */
+    RB = SR * 0.46;
+    DR = Math.min(W, H) * 0.47;    /* 双曲盘面基础半径（保持铺展） */
+    ballCache = null; haloCache = null; scanGradCache = null;
+    if (CONNS) { refreshRects(); layoutColumns(); }
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  /* ================= 连接目标：8 部门 + 3 智能体 ================= */
+  var CONNS = [
+    { id: "s1", pos: "p-l1", name: "计划部",   en: "计划",   role: "订单接入 · 插单核对",        col: "#35e0ff", tag: "DEPT",  sig: 12, watch: false, meta: "队列 0 · 在岗 1" },
+    { id: "s2", pos: "p-l2", name: "工艺组",   en: "工艺",   role: "工单拆分 · 工艺版本校对",    col: "#4f8dff", tag: "DEPT",  sig: 9,  watch: false, meta: "版本 R2 · 审批链 ARC-01" },
+    { id: "s8", pos: "p-r4", name: "采购部",   en: "采购",   role: "补货下单 · 供应商到料跟踪",  col: "#ffc94d", tag: "WATCH", sig: 17, watch: true,  meta: "在途 3 · 到料 87min" },
+    { id: "s4", pos: "p-l3", name: "设备部",   en: "设备",   role: "设备资质 · 改派核对",        col: "#35e0ff", tag: "DEPT",  sig: 8,  watch: false, meta: "设备 42 台 · 阈值内" },
+    { id: "s5", pos: "p-r1", name: "物流部",   en: "物流",   role: "配送转运 · 齐套到料",        col: "#3ce6a0", tag: "DEPT",  sig: 11, watch: false, meta: "路径优化 · −40min" },
+    { id: "s6", pos: "p-r2", name: "车间执行", en: "执行",   role: "冻结解冻 · 执行进度监控",    col: "#3ce6a0", tag: "WATCH", sig: 15, watch: true,  meta: "解冻 12/12 · 无加班" },
+    { id: "s7", pos: "p-r3", name: "质量部",   en: "质量",   role: "异常识别 · 事件复核",        col: "#3ce6a0", tag: "WATCH", sig: 13, watch: true,  meta: "异常 0 · 复核清零 ✓" },
+    { id: "s9", pos: "p-bc", name: "仓储部",   en: "仓储",   role: "库位余量 · 齐套出库",        col: "#ffc94d", tag: "WATCH", sig: 10, watch: true,  meta: "库位 96% · 齐套 ✓" },
+    { id: "a1", pos: "p-tc", name: "调度智能体", en: "调度",   role: "中枢协同 · 全程监控汇总", col: "#b18cff", tag: "AI",    sig: 42, watch: true,  meta: "模型 q3 · 自主执行" },
+    { id: "a3", pos: "p-tl", name: "排产智能体", en: "排产",   role: "生产排程复算 · 班次窗口", col: "#b18cff", tag: "AI",    sig: 36, watch: false, meta: "负载 94% · 换机 2 次" },
+    { id: "a2", pos: "p-tr", name: "工艺智能体", en: "工艺AI", role: "工艺校核 · 协同校验",     col: "#b18cff", tag: "AI",    sig: 21, watch: false, meta: "版本 R2 · 偏差 1.5mm" }
+  ];
+  var elCache = {};
+  var CLS = { "#35e0ff": "cy", "#4f8dff": "bl", "#3ce6a0": "gr", "#ffc94d": "am", "#b18cff": "pu" };
+  CONNS.forEach(function (c, ix) {
+    var el;
+    if (c.tag === "AI") {
+      el = document.createElement("div");
+      el.className = "chip " + c.pos;
+      el.innerHTML = '<span class="st"></span><b>' + c.name + '</b><span class="ai">AI</span>';
+    } else {
+      c.open = 1 + Math.floor(Math.random() * 5);
+      c.ofM = c.open + 5 + Math.floor(Math.random() * 12);
+      c.load = 1.5 + Math.random() * 7;
+      el = document.createElement("div");
+      el.className = "card c-" + CLS[c.col] + " " + c.pos;
+      el.innerHTML =
+        '<div class="c-head"><span class="c-dot"></span><b>' + c.name + '</b><span class="c-tag">' + c.en + '</span></div>' +
+        '<div class="c-sub">' + c.role + '</div>' +
+        '<div class="c-val"><span class="v">' + c.open + '</span><i>待办 / 共 ' + c.ofM + '</i><span class="c-up" id="up-' + c.id + '">' + c.load.toFixed(1) + '%</span></div>' +
+        '<div class="c-bar"><span id="bar-' + c.id + '" style="width:14%"></span></div>' +
+        '<div class="c-meta"><span class="ok">● 在线</span> · 信号 <b id="sg-' + c.id + '">' + c.sig + '</b> · ' + c.meta + '</div>';
+    }
+    makeDraggable(el, ix);
+    document.body.appendChild(el);
+    elCache[c.id] = el;
+    c.el = el;
+    /* HUD 元素引用一次性缓存（此前每帧 querySelector/getElementById 44 次） */
+    c.barEl = el.querySelector(".c-bar span");
+    c.vEl = el.querySelector(".c-val .v");
+    c.upEl = el.querySelector(".c-up");
+    c.sgEl = el.querySelector(".c-meta b");
+    c.pt = { x: cX, y: cY };          /* 球面连接点（平滑跟随） */
+    c.nodeIx = 0;                      /* 球面锚点索引（每帧更新） */
+    c.act = 0.2 + Math.random() * 0.3; /* 活跃度（进度条） */
+    c.up = 0;
+    c.burst = 0;                       /* 锚点/脉冲爆发包络 */
+    c.pending = null;                  /* 正在处理的事项 */
+    c.done = [c.role + " · 本批次 ✓", "例行巡检 · 无异常 ✓"];  /* 已完成事项（种子） */
+  });
+
+  /* 卡片矩形缓存：拖动/缩放窗口时刷新，帧循环零布局读取 */
+  function refreshRects() {
+    CONNS.forEach(function (c) { c._rect = c.el.getBoundingClientRect(); });
+  }
+  setInterval(refreshRects, 600);
+  /* 左右两列竖向等距分布：实测相邻面板（智能体中枢/日志/五大工位）的真实占位，把卡片中心均匀铺进面板之间的安全带（手动拖过的卡片不重排） */
+  function layoutColumns() {
+    var H2 = window.innerHeight;
+    var compact = window.matchMedia("(max-width: 1420px)").matches;
+    function panelRect(sel) {
+      var e = document.querySelector(sel);
+      if (!e) return null;
+      var r = e.getBoundingClientRect();
+      return (r.height > 0 && r.width > 0) ? r : null;
+    }
+    var offic = panelRect(".p-offic"), logP = panelRect(".p-log"), desks = panelRect(".p-desks"), cornerP = panelRect(".corner");
+    var rB1 = compact ? (s9cBottom() - 12) : desks ? desks.top - 16 : H2 - 322;
+    if (cornerP && !compact) rB1 = Math.min(rB1, cornerP.top - 14);   /* 宽屏时避让右侧角标 */
+    function s9cBottom() {
+      var warehouse = CONNS[ixOf("s9")];
+      return warehouse ? warehouse.el.getBoundingClientRect().top : H2 - 140;
+    }
+    var cols = [
+      { ids: ["s1", "s2", "s4"], b0: compact ? 68 : offic ? offic.bottom + 16 : 118,
+        b1: compact ? Math.min(offic ? offic.top : H2, logP ? logP.top : H2) - 12 : logP ? logP.top - 16 : H2 - 392 },
+      { ids: ["s5", "s6", "s7", "s8"], b0: 62, b1: rB1 }
+    ];
+    cols.forEach(function (col) {
+      var n = col.ids.length;
+      var b0 = Math.min(col.b0, H2 - 140), b1 = Math.max(b0 + 70, Math.min(col.b1, H2 - 60));
+      col.ids.forEach(function (id, k) {
+        var c2 = CONNS[ixOf(id)];
+        if (!c2 || c2.dragged) return;
+        var ch = c2.el.offsetHeight || 112;
+        var available = b1 - b0;
+        var top = b0 + (available - ch) * (n === 1 ? 0.5 : k / (n - 1));
+        c2.el.style.top = Math.max(56, top) + "px";
+        c2.el.style.left = ""; c2.el.style.right = "";   /* 恢复类定位的水平锚点 */
+      });
+    });
+    /* 仓储部：贴近「智能体日志」面板右侧（留 26px 间距），底边与日志面板对齐 */
+    var s9c = CONNS[ixOf("s9")];
+    if (s9c && !s9c.dragged) {
+      if (compact) {
+        s9c.el.style.left = ""; s9c.el.style.top = ""; s9c.el.style.bottom = "";
+        s9c.el.style.right = ""; s9c.el.style.transform = "";
+      } else if (logP) {
+        var ch9 = s9c.el.offsetHeight || 112;
+        s9c.el.style.left = (logP.right + 26) + "px";
+        s9c.el.style.top = Math.max(56, logP.bottom - ch9) + "px";
+        s9c.el.style.bottom = "auto"; s9c.el.style.right = "auto";
+        s9c.el.style.transform = "none";   /* 清除 p-bc 的 translateX(-50%) */
+      } else {   /* 窄屏日志面板隐藏：回退到底部居中默认位 */
+        s9c.el.style.left = ""; s9c.el.style.top = ""; s9c.el.style.right = ""; s9c.el.style.transform = "";
+      }
+    }
+  }
+  layoutColumns();
+  /* 面板收起/展开：悬停日志/岗位负载面板出现 ✕，点击收起内容（再点展开），并重算左右列布局 */
+  function bindPanelToggle(btnId, sel) {
+    var btn = document.getElementById(btnId);
+    var panel = document.querySelector(sel);
+    if (!btn || !panel) return;
+    btn.addEventListener("click", function () {
+      var col = panel.classList.toggle("collapsed");
+      btn.textContent = col ? "▸ 展开" : "✕ 收起";
+      refreshRects(); layoutColumns();
+    });
+  }
+  bindPanelToggle("log-x", ".p-log");
+  bindPanelToggle("desks-x", ".p-desks");
+  /* ================= AI 实时对话（演示） ================= */
+  var aiChat = document.getElementById("ai-chat"), aiMsgs = document.getElementById("ai-msgs"),
+      aiInp = document.getElementById("ai-inp"), aiFab = document.getElementById("ai-btn");
+  function aiPush(cls, txt) {
+    var d = document.createElement("div");
+    d.className = "msg " + cls;
+    d.textContent = txt;
+    aiMsgs.appendChild(d);
+    aiMsgs.scrollTop = aiMsgs.scrollHeight;
+    return d;
+  }
+  function aiReplyFor(q) {
+    if (/你好|您好|hello|hi/i.test(q)) return "你好，我是元枢智慧脑调度中枢。当前 11 个节点全部在线，可以随时为你查询订单进度、异常状态或节点负载。";
+    if (/订单|工单|进度/.test(q)) return "当前订单队列：在制 25 单，其中订单-025（紧急插单）由排产智能体复算班次窗口后已插入计划部队列；预计完工 583 min · 达交 23/25。";
+    if (/异常|告警|风险/.test(q)) return "全链路异常 0：质量部复核清零 ✓，冻结单 12/12 已解冻，插单风险预检通过。如出现新异常，调度智能体会在捕获后 1 秒内自动分发至责任部门。";
+    if (/齐套|物料|到料|库存|库位/.test(q)) return "齐套状态：缺件 0 · 可开工。采购部在途 3 单（最近到料 87min），仓储部库位占用 96%、齐套出库正常，物流部路径优化节省 40min。";
+    if (/排产|排程|班次/.test(q)) return "排产智能体（模型 q3 · 负载 94%）正在做生产排程复算：本班次窗口无冲突，换机 2 次，插单-025 已排入最早可执行窗口。";
+    if (/设备/.test(q)) return "设备部管辖 42 台设备，全部资质在阈值内；S04 设备匹配核对已由工艺智能体完成协同校验（偏差 1.5mm 内）。";
+    if (/工艺|版本/.test(q)) return "工艺版本 R2 校验通过，偏差 1.5mm；工艺组审批链 ARC-01 已闭环，工艺智能体持续做协同校验。";
+    var pool = [
+      "收到。该事项已纳入中枢协作链路，相关节点会在下一个执行窗口自动流转。",
+      "已在证据链中登记本次询问 · 优先级：例行。需要查看具体节点状态可点击对应卡片。",
+      "明白。如需完整流转，可点击顶部「订单调度」查看 9 事件全流程。",
+      "该请求已分派至调度智能体做监控汇总，回传结果会实时记入智能体日志。"
+    ];
+    return pool[(aiReplyFor._k = (aiReplyFor._k || 0) + 1) % pool.length];
+  }
+  var aiSeeded = false;
+  function aiDoSend() {
+    var v = aiInp.value.trim();
+    if (!v) return;
+    aiPush("user", v);
+    aiInp.value = "";
+    var tp = aiPush("ai typing", "思考中…");
+    setTimeout(function () {
+      tp.remove ? tp.remove() : aiMsgs.removeChild(tp);
+      aiPush("ai", aiReplyFor(v));
+    }, 520 + Math.random() * 480);
+  }
+  var AI_SEED = [
+    ["ai", "你好，我是元枢智慧脑 · 调度中枢。11 个节点全部在线，可随时查询订单进度、异常状态、齐套物料与排产班次。"],
+    ["user", "订单-025 现在到哪一步了？"],
+    ["ai", "订单-025（紧急插单）：工艺组已完成工单拆分，工艺智能体校验通过（偏差 1.5mm 内）。当前处于「排程复算」窗口，排产智能体负载 94%、换机 2 次，预计完工 583 min · 达交 23/25。"],
+    ["user", "有没有异常或告警？"],
+    ["ai", "全链路异常 0：质量部复核清零 ✓、冻结单 12/12 已解冻、插单风险预检通过。若出现新异常，我会在捕获后 1 秒内自动分发至责任部门。"],
+    ["user", "齐套情况如何？缺料吗？"],
+    ["ai", "齐套核对：缺件 0 · 可开工。采购部在途 3 单（最近到料 87min），仓储部库位占用 96%、齐套出库正常，物流部路径优化节省 40min。"]
+  ];
+  aiFab.addEventListener("click", function () {
+    var open = aiChat.classList.toggle("open");
+    if (open && !aiSeeded) {
+      aiSeeded = true;
+      AI_SEED.forEach(function (m) { aiPush(m[0], m[1]); });
+    }
+  });
+  /* 对话抽屉可拖动：按住标题栏拖动（✕ 按钮除外），位置钳制在窗口范围内 */
+  var aiHd = document.getElementById("ai-hd"), aiDragSt = null;
+  aiHd.addEventListener("pointerdown", function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains("ai-x")) return;
+    var r = aiChat.getBoundingClientRect();
+    aiDragSt = { id: e.pointerId, ox: e.clientX - r.left, oy: e.clientY - r.top };
+    try { aiHd.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  aiHd.addEventListener("pointermove", function (e) {
+    if (!aiDragSt || e.pointerId !== aiDragSt.id) return;
+    aiChat.style.left = Math.max(6, Math.min(window.innerWidth - 120, e.clientX - aiDragSt.ox)) + "px";
+    aiChat.style.top = Math.max(50, Math.min(window.innerHeight - 130, e.clientY - aiDragSt.oy)) + "px";
+    aiChat.style.right = "auto"; aiChat.style.bottom = "auto";
+    aiChat.style.transform = "none";
+  });
+  aiHd.addEventListener("pointerup", function () { aiDragSt = null; });
+  aiHd.addEventListener("pointercancel", function () { aiDragSt = null; });
+  /* 语音输入（演示）：点击开始录音，约 2.2s 自动生成语音消息 + 转写应答 */
+  var aiMic = document.getElementById("ai-mic"), aiCallBtn = document.getElementById("ai-call-btn");
+  var micTimer = null, voiceK = 0;
+  var VOICE_Q = ["查询当前订单进度", "报告异常状态", "齐套物料盘点"];
+  aiMic.addEventListener("click", function () {
+    if (micTimer) return;
+    aiMic.classList.add("rec");
+    var recMsg = aiPush("user", "🎤 正在录音…");
+    micTimer = setTimeout(function () {
+      micTimer = null;
+      aiMic.classList.remove("rec");
+      var q = VOICE_Q[voiceK++ % VOICE_Q.length];
+      recMsg.textContent = "🎤 语音消息 · 2.6″\n转写：" + q;
+      var tp = aiPush("ai typing", "思考中…");
+      setTimeout(function () {
+        tp.remove ? tp.remove() : aiMsgs.removeChild(tp);
+        aiPush("ai", aiReplyFor(q));
+      }, 560 + Math.random() * 440);
+    }, 2200);
+  });
+  /* 语音通话（演示）：接通动画 + 计时 + 实时转写字幕 + 挂断生成纪要 */
+  var callEl = document.getElementById("ai-call"), callSt = document.getElementById("call-st"),
+      callTime = document.getElementById("call-time"), callTr = document.getElementById("call-tr"),
+      callEndBtn = document.getElementById("call-end");
+  var callTimer = null, callSec = 0, callTrK = 0;
+  var CALL_TR = [
+    "「查一下异常状态」 → 全链路异常 0 · 复核清零 ✓",
+    "「订单-025 什么时候完工」 → 预计 583 min · 达交 23/25",
+    "「采购在途还有多久」 → 在途 3 单 · 最近到料 87min",
+    "「很好，继续保持」 → 收到 · 已记入值班纪要"
+  ];
+  function callStop() {
+    if (callTimer) { clearInterval(callTimer); callTimer = null; }
+    callEl.classList.remove("open");
+  }
+  aiCallBtn.addEventListener("click", function () {
+    aiChat.classList.add("open");
+    if (!aiSeeded) { aiSeeded = true; AI_SEED.forEach(function (m) { aiPush(m[0], m[1]); }); }
+    callEl.classList.add("open");
+    callSec = 0; callTrK = 0;
+    callSt.textContent = "正在接通…";
+    callTime.textContent = "00:00";
+    callTr.textContent = "";
+    callTimer = setInterval(function () {
+      callSec++;
+      if (callSec === 1) callSt.textContent = "通话中 · 实时语音转写已开启";
+      var m2 = Math.floor(callSec / 60), s2 = callSec % 60;
+      callTime.textContent = (m2 < 10 ? "0" : "") + m2 + ":" + (s2 < 10 ? "0" : "") + s2;
+      if (callSec >= 3 && (callSec - 3) % 4 === 0) callTr.textContent = CALL_TR[callTrK++ % CALL_TR.length];
+    }, 1000);
+  });
+  callEndBtn.addEventListener("click", function () {
+    var dur = callSec;
+    callStop();
+    aiPush("ai", "📞 语音通话已结束 · 时长 " + dur + " 秒 · 转写内容已生成通话纪要并归档证据链。");
+  });
+  document.getElementById("ai-x").addEventListener("click", function () { aiChat.classList.remove("open"); });
+  document.getElementById("ai-send").addEventListener("click", aiDoSend);
+  aiInp.addEventListener("keydown", function (e) { if (e.key === "Enter") aiDoSend(); });
+  function targetOf(c) {
+    var r = c._rect || (c._rect = c.el.getBoundingClientRect());
+    var x = Math.max(r.left, Math.min(cX, r.right));
+    var y = Math.max(r.top, Math.min(cY, r.bottom));
+    return { x: x, y: y };
+  }
+
+  /* ================= 卡片 / 芯片手动拖动（连线随位置自动跟随） ================= */
+  function makeDraggable(el, ix) {
+    var drag = null;
+    el.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      var r = el.getBoundingClientRect();
+      drag = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, moved: false, id: e.pointerId };
+      el.classList.add("dragging");
+      try { el.setPointerCapture(e.pointerId); } catch (err) { /* 旧内核忽略 */ }
+      e.preventDefault();
+    });
+    el.addEventListener("pointermove", function (e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
+      if (!drag.moved) {
+        if (Math.abs(dx) + Math.abs(dy) < 5) return;
+        drag.moved = true;
+        /* 关键：清除 right / bottom / transform，否则与 top 同时生效会把卡片拉高（仓储部 bug） */
+        el.style.right = "auto"; el.style.bottom = "auto"; el.style.transform = "none";
+      }
+      el.style.left = Math.max(6, Math.min(W - 80, drag.ox + dx)) + "px";
+      el.style.top = Math.max(46, Math.min(H - 54, drag.oy + dy)) + "px";
+      CONNS[ix]._rect = el.getBoundingClientRect();   /* 拖动中即时刷新矩形缓存 */
+    });
+    function up(e) {
+      if (!drag || e.pointerId !== drag.id) return;
+      var moved = drag.moved;
+      drag = null;
+      el.classList.remove("dragging");
+      if (moved) CONNS[ix].dragged = true;   /* 手动拖过：退出自动等距重排 */
+      if (!moved) { burst(ix, 3); showPop(ix); }   /* 未位移视为点击：派发信号 + 弹出事项明细 */
+    }
+    el.addEventListener("pointerup", up);
+    el.addEventListener("pointercancel", up);
+  }
+
+  /* ================= 点击明细浮层：正在处理 / 已完成 ================= */
+  var popEl = null, popIx = -1;
+  function padHM() { var d = new Date(); return pad2(d.getHours()) + ":" + pad2(d.getMinutes()); }
+  function renderPop() {
+    if (popIx < 0 || !popEl) return;
+    var c = CONNS[popIx];
+    popEl.style.setProperty("--pc", c.col);
+    var doing = c.pending
+      ? '<div class="pp-item pp-doing"><span class="ic">▶</span><span>' + c.pending + '</span><span class="pp-time">' + padHM() + '</span></div>'
+      : '<div class="pp-item pp-empty">暂无 · 待命中</div>';
+    var doneItems = c.done.length
+      ? c.done.slice(-6).reverse().map(function (d) {
+          return '<div class="pp-item pp-done"><span class="ic">✓</span><span>' + d + '</span></div>';
+        }).join("")
+      : '<div class="pp-item pp-empty">暂无完成记录</div>';
+    popEl.innerHTML =
+      '<div class="pp-head"><span class="c-dot" style="background:' + c.col + ';box-shadow:0 0 8px ' + c.col + '"></span>' +
+      '<b>' + c.name + '</b><span class="c-tag" style="color:' + c.col + ';border-color:' + hexA(c.col, .5) + '">' + c.en + '</span>' +
+      '<span class="pp-x">✕</span></div>' +
+      '<div class="pp-sub">' + c.role + '</div>' +
+      '<div class="pp-sec">▶ 正在处理 <b>' + (c.pending ? 1 : 0) + '</b></div>' + doing +
+      '<div class="pp-sec">✓ 已完成 <b>' + c.done.length + '</b></div>' +
+      '<div class="pp-done-list">' + doneItems + '</div>';
+  }
+  function showPop(ix) {
+    if (!popEl) {
+      popEl = document.createElement("div");
+      popEl.id = "pop";
+      popEl.addEventListener("pointerdown", function (e) { e.stopPropagation(); });
+      popEl.addEventListener("click", function (e) {
+        if (e.target && e.target.className === "pp-x") hidePop();
+      });
+      document.body.appendChild(popEl);
+    }
+    popIx = ix;
+    renderPop();
+    var r = CONNS[ix].el.getBoundingClientRect();
+    var left = (r.left + r.width / 2 < W / 2) ? r.right + 12 : r.left - 268;
+    left = Math.max(8, Math.min(W - 264, left));
+    popEl.style.left = left + "px";
+    popEl.style.top = Math.max(56, Math.min(H - 250, r.top - 4)) + "px";
+    popEl.classList.add("show");
+  }
+  function hidePop() { popIx = -1; if (popEl) popEl.classList.remove("show"); }
+
+  /* ================= 3D 球面节点 ================= */
+  var N = 210, GA = Math.PI * (3 - Math.sqrt(5));
+  var nodes = [];
+  for (var i = 0; i < N; i++) {
+    var y = 1 - (i / (N - 1)) * 2, rr = Math.sqrt(Math.max(0, 1 - y * y)), th = GA * i;
+    nodes.push({ x: Math.cos(th) * rr, y: y, z: Math.sin(th) * rr, big: Math.random() < 0.08 });
+  }
+  var links = [];
+  for (i = 0; i < N; i++) {
+    var nb = 0;
+    for (var j = i + 1; j < N && nb < 4; j++) {
+      var dx = nodes[i].x - nodes[j].x, dy = nodes[i].y - nodes[j].y, dz = nodes[i].z - nodes[j].z;
+      if (dx * dx + dy * dy + dz * dz < 0.115) { links.push([i, j]); nb++; }
+    }
+  }
+  var rotA = new Array(N), prjA = new Array(N);
+
+  /* ================= 星空 / 光轨粒子 ================= */
+  var stars = [];
+  var starCols = ["#9fd8ff", "#cfe6ff", "#ffffff", "#ffd9a8", "#a8ffe0"];
+  for (i = 0; i < 230; i++) {
+    stars.push({ x: Math.random(), y: Math.random(), r: 0.4 + Math.random() * 1.2, ph: Math.random() * 6.28, sp: 0.4 + Math.random() * 1.2, dx: 0.0035 + Math.random() * 0.011, dy: 0.0015 + Math.random() * 0.005, col: starCols[(Math.random() * starCols.length) | 0], big: Math.random() < 0.05, s4: 3 + Math.random() * 3 });
+  }
+  /* 银河带：斜向柔和云带 + 沿带密布星点 */
+  var MILKY = [];
+  for (i = 0; i < 5; i++) {
+    MILKY.push({ t: 0.15 + i * 0.18 + (Math.random() - 0.5) * 0.06, off: (Math.random() - 0.5) * 0.10, w: 0.9 + Math.random() * 0.7, col: i % 2 ? "#1d3f78" : "#17335f", a: 0.20 + Math.random() * 0.12 });
+  }
+  var bandStars = [];
+  for (i = 0; i < 160; i++) {
+    bandStars.push({ bt: Math.random(), bo: (Math.random() + Math.random() + Math.random() - 1.5) * 0.16, r: 0.4 + Math.random() * 1.0, ph: Math.random() * 6.28, sp: 0.4 + Math.random() * 1.0 });
+  }
+  /* 科幻背景：星云团 / 上升数据粒 */
+  var NEB = [
+    { x: 0.18, y: 0.30, r: 0.55, col: "#12336e", a: 0.34, sp: 0.11, ph: 0.7 },
+    { x: 0.82, y: 0.24, r: 0.50, col: "#0e4a5e", a: 0.30, sp: 0.09, ph: 2.6 },
+    { x: 0.50, y: 0.86, r: 0.60, col: "#1a2b6b", a: 0.26, sp: 0.07, ph: 4.4 },
+    { x: 0.72, y: 0.66, r: 0.52, col: "#2a1b5e", a: 0.30, sp: 0.10, ph: 5.5 },
+    { x: 0.30, y: 0.62, r: 0.46, col: "#0c2c52", a: 0.26, sp: 0.08, ph: 1.9 }
+  ];
+  var MOTES = [];
+  for (i = 0; i < 42; i++) {
+    MOTES.push({ x: Math.random(), y: Math.random(), sp: 0.010 + Math.random() * 0.022, s: 5 + Math.random() * 8, col: Math.random() < 0.7 ? "#35e0ff" : "#3ce6a0" });
+  }
+  /* 流星（随机间隔划过） */
+  var comets = [];
+  for (i = 0; i < 3; i++) comets.push({ on: false, x: 0, y: 0, vx: 0, vy: 0, life: 0, next: 2 + Math.random() * 6 });
+
+  /* ================= 贾维斯等离子球（球心常动能量核：轨道粒子 + 能量弧） ================= */
+  var PLASMA = { parts: [], arcs: [] };
+  (function () {
+    var tones = ["#ffffff", "#d8f4ff", "#8fe2ff", "#53d7ff"];
+    for (var p = 0; p < 110; p++) {
+      PLASMA.parts.push({
+        rf: 0.36 + Math.random() * 0.64,             /* 轨道半径占比（避开中心文字静区） */
+        e: 0.72 + Math.random() * 0.28,              /* 轨道纵向压扁（立体感） */
+        tilt: Math.random() * 3.1416,                /* 轨道平面倾角 */
+        sp: (0.35 + Math.random() * 1.3) * (Math.random() < 0.5 ? -1 : 1),
+        ph: Math.random() * 6.2832,
+        wf: 0.5 + Math.random() * 1.4, wp: Math.random() * 6.2832,
+        sz: 2.5 + Math.random() * 5.5,
+        col: tones[(Math.random() * tones.length) | 0],
+        fl: 0.4 + Math.random() * 0.6                /* 闪烁幅度 */
+      });
+    }
+    for (p = 0; p < 7; p++) {
+      PLASMA.arcs.push({
+        rf: 0.38 + Math.random() * 0.54,
+        e: 0.78 + Math.random() * 0.22,
+        tilt: Math.random() * 3.1416,
+        sp: (0.25 + Math.random() * 0.7) * (Math.random() < 0.5 ? -1 : 1),
+        a0: Math.random() * 6.2832,
+        len: 0.6 + Math.random() * 1.8,
+        ph: Math.random() * 6.2832
+      });
+    }
+  })();
+
+  /* 中央标题暗晕精灵：径向渐变（中心 rgba(5,13,26,.6) → 边缘全透明），无边框软压暗 */
+  var titlePad = null;
+  function buildTitlePad() {
+    var c = document.createElement("canvas"); c.width = 256; c.height = 256;
+    var g = c.getContext("2d");
+    var gr = g.createRadialGradient(128, 128, 8, 128, 128, 128);
+    gr.addColorStop(0, "rgba(5, 13, 26, .60)");
+    gr.addColorStop(0.55, "rgba(5, 13, 26, .34)");
+    gr.addColorStop(1, "rgba(5, 13, 26, 0)");
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    titlePad = c;
+  }
+
+  /* ================= 状态 ================= */
+  var rotX = -0.32, rotY = 0.6, velX = 0, velY = 0, zoom = 1;
+  var dragging = false, lx = 0, ly = 0, curR = 186;   /* curR：当前帧球体半径（命中检测用） */
+  var signals = 2143, handoffs = 36, tasksDone = 7203;
+  var sim = { on: false, paused: false, sp: 0, elapsed: 0 };  /* 提前声明：环境循环的延迟表达式会读取 sim.on */
+  var elSig = document.getElementById("st-sig");
+  var elHd = document.getElementById("st-hd");
+  var elTasks = document.getElementById("of-tasks");
+  var elCentre = document.getElementById("centre-name");
+  var elHo = document.getElementById("ho-line");
+  var pulses = [];
+  var brainFlash = 0, brainFlashCol = "#35e0ff";  /* 大脑内部流转到达时的球缘闪光 */
+  window.__dbg = { hd: 0, arr: 0 };
+
+  function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+  canvas.addEventListener("pointerdown", function (e) {
+    hidePop();
+    /* 只有指针压住球体（含 8px 容差）才允许拖动旋转 */
+    var dx0 = e.clientX - cX, dy0 = e.clientY - cY;
+    if (Math.sqrt(dx0 * dx0 + dy0 * dy0) > curR + 8) return;
+    dragging = true; lx = e.clientX; ly = e.clientY;
+    canvas.classList.add("grabbing");
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!dragging) {   /* 悬停球体时光标变化提示可拖拽 */
+      var hx = e.clientX - cX, hy = e.clientY - cY;
+      canvas.classList.toggle("hover-ball", Math.sqrt(hx * hx + hy * hy) <= curR + 8);
+      return;
+    }
+    var dx = e.clientX - lx, dy = e.clientY - ly;
+    lx = e.clientX; ly = e.clientY;
+    rotY += dx * 0.005; rotX += dy * 0.0045;
+    rotX = Math.max(-1.15, Math.min(1.15, rotX));
+    velY = dx * 0.005; velX = dy * 0.0045;
+  });
+  function endDrag() { dragging = false; canvas.classList.remove("grabbing"); }
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+  canvas.addEventListener("wheel", function (e) {
+    e.preventDefault();
+    zoom = Math.max(0.65, Math.min(1.6, zoom * (1 - e.deltaY * 0.0011)));
+  }, { passive: false });
+  /* 提供给探针 */
+  window.__rot = function () { return [rotX, rotY]; };
+  window.__sim = function () { return { on: sim.on, elapsed: Math.round(sim.elapsed * 10) / 10, q: simQ.length, frames: frameCount }; };
+
+  /* ================= 智能体日志 ================= */
+  var logb = document.getElementById("logb");
+  var STC = { "实时": "live", "执行中": "work", "监听中": "watch", "完成": "done", "告警": "warn" };
+  function log(tag, col, msg, st) {
+    var d = new Date();
+    var line = document.createElement("div");
+    line.className = "log-line";
+    line.innerHTML =
+      '<span class="lt">' + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds()) + '</span>' +
+      '<b class="ltag" style="color:' + col + '">' + tag + '</b>' +
+      '<span class="lm">' + msg + '</span>' +
+      '<i class="lst st-' + (STC[st] || "done") + '">' + st + '</i>';
+    logb.appendChild(line);
+    while (logb.children.length > 9) logb.removeChild(logb.firstChild);
+  }
+  var AMBIENT = [
+    "例行巡检 · 全节点无异常",
+    "批量草稿已备 · 36 条待发",
+    "质量增益 +16.3% · 本班次 2 项闭环",
+    "等待窗口重排 · 90s 后继续",
+    "监控画面抓取 · 帧率正常",
+    "供应商报价核对 · 3 单通过",
+    "库位预占核销 · ✓",
+    "班次窗口复算 · 无冲突",
+    "证据链归档 · 齐套匹配",
+    "工艺版本 R2 校验 · 通过",
+    "路径优化重跑 · −12min",
+    "冻结单巡查 · 12/12 已解冻",
+    "插单风险预检 · 订单-025 紧急",
+    "齐套核对 · 缺件 0 · 可开工"
+  ];
+  (function ambientLog() {
+    setTimeout(function () {
+      if (!sim.on) {   /* 仿真期间静默环境日志，保证事件文字可读 */
+        var c = CONNS[Math.floor(Math.random() * CONNS.length)];
+        var sts = ["监听中", "实时", "执行中"];
+        log(c.en, c.col, AMBIENT[Math.floor(Math.random() * AMBIENT.length)], sts[Math.floor(Math.random() * sts.length)]);
+        tasksDone += Math.floor(Math.random() * 3);
+        elTasks.textContent = fmt(tasksDone);
+      }
+      ambientLog();
+    }, (sim.on ? 9000 : 2400) + Math.random() * 2800);
+  })();
+
+  /* ================= 时钟 ================= */
+  var elClk = document.getElementById("st-clock");
+  function tickClk() {
+    var d = new Date();
+    elClk.textContent = pad2(d.getHours()) + ":" + pad2(d.getMinutes());
+  }
+  setInterval(tickClk, 5000); tickClk();
+
+  /* ================= 信号派发 / 回传 / 中枢中继 ================= */
+  /* 信息流名称池：环境信号随机携带 */
+  var FLOW_NAMES = ["证据链回传", "排程复算", "工单拆分核对", "齐套到料核对", "设备资质核验", "解冻指令下发", "异常识别复核", "库位核销", "插单风险预检", "路径优化"];
+  function spawn(ix, dir, label, strong) {
+    var c = CONNS[ix];
+    pulses.push({ dir: dir, t: 0, c: ix, spd: 0.55 + Math.random() * 0.35, col: dir > 0 ? c.col : "#3ce6a0", label: label || null });
+    signals++; elSig.textContent = signals;
+    c.burst = strong ? 1 : Math.max(c.burst, 0.4);
+    if (dir > 0 && label) { c.pending = label; if (popIx === ix) renderPop(); }
+    if (dir > 0 && c.open !== undefined) {
+      c.open = Math.min(c.ofM, c.open + 1);
+      c.load = Math.min(97, c.load + 1.5 + Math.random() * 2);
+    }
+    if (dir > 0 && strong) {
+      log(c.en, c.col, "下发 · " + (label || flowName()), "执行中");
+      elCentre.textContent = c.name;
+      clearTimeout(spawn._ct);
+      spawn._ct = setTimeout(function () { elCentre.textContent = "元枢智慧脑"; }, 3200);
+    }
+  }
+  function flowName() { return FLOW_NAMES[Math.floor(Math.random() * FLOW_NAMES.length)]; }
+  function burst(ix, n) {
+    var c = CONNS[ix];
+    if (c.tag === "AI") {
+      /* 智能体发起 → 经中枢中继流转到随机部门（节点→大脑→节点） */
+      var depts = [];
+      CONNS.forEach(function (cc, i2) { if (cc.tag !== "AI") depts.push(i2); });
+      for (var k = 0; k < n; k++) {
+        setTimeout(function () {
+          relay(ix, depts[Math.floor(Math.random() * depts.length)], "手动派发 · " + c.name);
+        }, k * 240);
+      }
+    } else {
+      for (var k2 = 0; k2 < n; k2++) setTimeout(function () { spawn(ix, 1, "手动派发 · " + c.name, true); }, k2 * 160);
+    }
+  }
+
+  /* ===== 中枢中继：A 节点 → 大脑（球内神经链路流转）→ B 节点 =====
+     hop1  ：A 卡片 → 大脑锚点
+     brain ：大脑内部（入口锚点 → 球心 → 出口锚点，贝塞尔曲线）
+     hop2  ：大脑锚点 → B 卡片（到达后结算 + 绿色回执） */
+  function relay(fromIx, toIx, label) {
+    var A = CONNS[fromIx], B = CONNS[toIx];
+    signals++; elSig.textContent = signals;
+    A.burst = 1;
+    A.act = Math.min(1, A.act + 0.3);
+    pulses.push({ kind: "hop1", from: fromIx, to: toIx, t: 0, spd: 0.62 + Math.random() * 0.25, col: A.col, label: label || flowName() });
+    log(A.en, A.col, "发起流转 · " + (label || flowName()) + " → " + B.name, "执行中");
+  }
+  /* 中继到达结算 */
+  function settle(pl) {
+    if (pl.dir !== undefined) { arrive(pl); return; }
+    if (pl.kind === "hop1") {
+      /* 进入大脑内部：入口锚点 → 球心 → 出口锚点 */
+      pulses.push({ kind: "brain", from: pl.from, to: pl.to, t: 0, spd: 0.8, col: pl.col, label: pl.label });
+    } else if (pl.kind === "brain") {
+      brainFlash = 1; brainFlashCol = pl.col;
+      pulses.push({ kind: "hop2", from: pl.from, to: pl.to, t: 0, spd: 0.62 + Math.random() * 0.25, col: CONNS[pl.to].col, label: pl.label, mode: pl.mode || null });
+      if (pl.mode !== "mon") brainSet("流转中 · " + CONNS[pl.from].name + " → " + CONNS[pl.to].name, simBrain.m === "idle" ? "disp" : simBrain.m);
+    } else { /* hop2 到达目标节点 */
+      var A = CONNS[pl.from], B = CONNS[pl.to];
+      window.__dbg.arr++;
+      B.el.classList.add("flash");
+      setTimeout(function () { B.el.classList.remove("flash"); }, 480);
+      B.act = Math.min(1, B.act + 0.3);
+      B.sig++;
+      if (pl.mode === "mon") {
+        /* 监控转递到达智能体：只收录，不计交接/任务 */
+        elHo.textContent = A.name + " → 中枢 → " + B.name + " · 监控数据已收录";
+        log(B.en, B.col, "监控汇总 · 收录 " + A.name + " 数据 ✓", "监听中");
+      } else {
+        handoffs++; window.__dbg.hd = handoffs;
+        elHd.textContent = handoffs;
+        tasksDone++; elTasks.textContent = fmt(tasksDone);
+        if (B.open !== undefined) B.open = Math.min(B.ofM, B.open + 1);
+        if (B.pending) { B.done.push(B.pending + " ✓"); B.pending = null; }
+        B.done.push((pl.label || "协同流转") + " ✓");
+        elHo.textContent = A.name + " → 中枢 → " + B.name + " · 流转完成 ✓";
+        log(B.en, B.col, "接收 · " + (pl.label || "") + " ✓ · 已执行", "完成");
+        setTimeout(function () { spawn(pl.to, -1, "回执 · " + B.name, false); }, 300 + Math.random() * 300);
+      }
+      if (popIx === pl.to) renderPop();
+    }
+  }
+  /* 环境中继流：智能体 → 部门（经大脑）周期发生（仿真期间静默） */
+  (function relayLoop() {
+    setTimeout(function () {
+      if (!sim.on) {
+        var agents = [], depts = [];
+        CONNS.forEach(function (c, i2) { (c.tag === "AI" ? agents : depts).push(i2); });
+        relay(agents[Math.floor(Math.random() * agents.length)], depts[Math.floor(Math.random() * depts.length)], flowName());
+      }
+      relayLoop();
+    }, (sim.on ? 12000 : 5200) + Math.random() * 3600);
+  })();
+  /* 常规派发（大脑 → 节点直连；仿真期间静默） */
+  (function loop() {
+    /* 加权随机派发：全程监听节点更活跃 */
+    var pool = [];
+    CONNS.forEach(function (c, ix) { var w = c.watch ? 3 : 1; for (var k = 0; k < w; k++) pool.push(ix); });
+    setTimeout(function () {
+      if (!sim.on) spawn(pool[Math.floor(Math.random() * pool.length)], 1, flowName(), false);
+      loop();
+    }, (sim.on ? 4000 : 620) + Math.random() * 750);
+  })();
+  setInterval(function () {  /* 周期性集群脉冲（仿真期间静默） */
+    if (sim.on) return;
+    for (var k = 0; k < 3; k++) {
+      var ix = Math.floor(Math.random() * CONNS.length);
+      setTimeout(function (cc) { return function () { spawn(cc, 1, flowName(), false); }; }(ix), k * 180);
+    }
+  }, 6400);
+
+  /* ================= 渲染辅助 ================= */
+  function hexA(h, a) {
+    var n = parseInt(h.slice(1), 16);
+    return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + Math.max(0, Math.min(1, a)).toFixed(3) + ")";
+  }
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  /* ================= 性能优化：辉光精灵图 + 离屏缓存（消除逐点 shadowBlur / 逐帧渐变） ================= */
+  var _softSpr = {}, _dotSpr = {};
+  function softSprite(col) {   /* 纯软辉光（无芯点）：扇区辉光 / 枢钮光晕 */
+    var s = _softSpr[col];
+    if (!s) {
+      var cv = document.createElement("canvas"); cv.width = cv.height = 128;
+      var g = cv.getContext("2d");
+      var gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, hexA(col, .55)); gr.addColorStop(0.4, hexA(col, .18)); gr.addColorStop(1, hexA(col, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      s = _softSpr[col] = cv;
+    }
+    return s;
+  }
+  function dotSprite(col) {    /* 辉光 + 芯点：传输光点 / 拖尾 / 锚点 */
+    var s = _dotSpr[col];
+    if (!s) {
+      var cv = document.createElement("canvas"); cv.width = cv.height = 32;
+      var g = cv.getContext("2d");
+      var gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, hexA(col, .95)); gr.addColorStop(0.28, hexA(col, .5)); gr.addColorStop(1, hexA(col, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+      g.fillStyle = "#eef9ff"; g.globalAlpha = .9;
+      g.beginPath(); g.arc(16, 16, 2.6, 0, 6.2832); g.fill();
+      s = _dotSpr[col] = cv;
+    }
+    return s;
+  }
+  function drawGlow(col, x, y, size, alpha) {   /* 以 size 直径绘制辉光点 */
+    ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+    ctx.drawImage(dotSprite(col), x - size / 2, y - size / 2, size, size);
+    ctx.globalAlpha = 1;
+  }
+  function buildBallCache() {   /* 中央球体渐变离屏（半径 RB0，绘制时缩放） */
+    var r = Math.ceil(SR * 0.46), s = r * 2 + 8;
+    var cv = document.createElement("canvas"); cv.width = cv.height = s;
+    var g = cv.getContext("2d");
+    var gr = g.createRadialGradient(s / 2 - r * 0.35, s / 2 - r * 0.4, r * 0.1, s / 2, s / 2, r);
+    gr.addColorStop(0, "#13253d"); gr.addColorStop(0.55, "#0a1626");
+    gr.addColorStop(0.92, "#071120"); gr.addColorStop(1, "#0d2238");
+    g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, r, 0, 6.2832); g.fill();
+    return ballCache = { cv: cv, r0: r };
+  }
+  function buildHaloCache() {   /* 外环光晕带离屏（窄带，绘制时缩放 + globalAlpha 呼吸） */
+    var r0 = Math.ceil(SR * 1.012), s = r0 * 2 + 8;
+    var cv = document.createElement("canvas"); cv.width = cv.height = s;
+    var g = cv.getContext("2d");
+    var gr = g.createRadialGradient(s / 2, s / 2, SR * 0.995, s / 2, s / 2, r0);
+    gr.addColorStop(0, "rgba(53, 224, 255, 0)");
+    gr.addColorStop(0.4, "rgba(53, 224, 255, .09)");
+    gr.addColorStop(0.62, "rgba(90, 205, 255, .07)");
+    gr.addColorStop(1, "rgba(53, 224, 255, 0)");
+    g.fillStyle = gr; g.beginPath(); g.arc(s / 2, s / 2, r0, 0, 6.2832); g.fill();
+    return haloCache = { cv: cv, r0: r0 };
+  }
+  function buildSweepCache() {   /* 雷达扫掠光楔（conic 渐变圆盘，绘制时绕球心慢转） */
+    var s = 512;
+    var cv = document.createElement("canvas"); cv.width = cv.height = s;
+    var g = cv.getContext("2d");
+    if (g.createConicGradient) {
+      var cg = g.createConicGradient(0, s / 2, s / 2);
+      cg.addColorStop(0, "rgba(60, 190, 255, .11)");
+      cg.addColorStop(0.16, "rgba(60, 190, 255, 0)");
+      cg.addColorStop(1, "rgba(60, 190, 255, 0)");
+      g.fillStyle = cg;
+      g.beginPath(); g.moveTo(s / 2, s / 2); g.arc(s / 2, s / 2, s / 2 - 2, 0, 6.2832); g.closePath(); g.fill();
+    }
+    return sweepCache = { cv: cv };
+  }
+  /* 球面链路 / 节点透明度分层样式（消除每帧字符串拼接 GC） */
+  var LINK_STYLES = [];
+  for (var _ls = 0; _ls < 12; _ls++) LINK_STYLES.push("rgba(95, 216, 255, " + (0.028 + 0.15 * (_ls / 11) * (_ls / 11)).toFixed(3) + ")");
+  var NODE_STYLES = [[], []];
+  for (var _ns = 0; _ns < 10; _ns++) {
+    var _na = 0.16 + 0.65 * Math.pow(_ns / 9, 2);
+    NODE_STYLES[0].push("rgba(120, 214, 255, " + (_na * 0.8).toFixed(3) + ")");
+    NODE_STYLES[1].push("rgba(210, 242, 255, " + _na.toFixed(3) + ")");
+  }
+
+  /* ================= 模拟仿真（与原型 SIM-C 同一 9 事件流程） ================= */
+  var SIM_SPEEDS = [1, 2, 4];
+  var SIM_SCALE = 1.9;   /* 事件时长放大系数：×1 档全程约 100 秒，保证文字可读 */
+  var SIM_EVENTS = [
+    { id: "EV-01", ev: "S01 订单接入核对", node: "s1", say: "插单 ORD-025（P0）· 交期风险预检", dur: 5.4 },
+    { id: "EV-02", ev: "S02 工单拆分核对", node: "s2", aux: "a2", say: "拆分 WO-014-01…04 · 工艺智能体协同校核", dur: 6.2 },
+    { id: "EV-03", ev: "S03 生产排程核对", node: "a3", say: "排程复算 · 换机 2 次 · 负载 94%", dur: 6.0 },
+    { id: "EV-04", ev: "S04 设备匹配核对", node: "s4", say: "设备 42 台资质阈值内匹配", dur: 5.0 },
+    { id: "EV-05", ev: "S05 配送转运核对", node: "s5", say: "路径优化 −40min · 齐套到料核对", dur: 5.0 },
+    { id: "EV-06", ev: "S06 执行监控核对", node: "s6", say: "冻结解冻 12/12 · 无加班", dur: 5.6 },
+    { id: "EV-07", ev: "S07 异常识别复核", node: "s7", aux: "a1", say: "异常 0 · 调度智能体协同复核", dur: 5.6 },
+    { id: "EV-08", ev: "中枢汇总 · 预测重算", node: "a1", say: "全量回传汇总 · 重算完工预测", dur: 4.6 },
+    { id: "EV-09", ev: "S09 完工输出 · 闭环", node: null, say: "预计 583 min · ¥284,300 · 达交 23/25", dur: 4.2 }
+  ];
+  var simQ = [];
+  var simBrain = { s: "元枢智慧脑 · 待机", m: "idle" };
+  var MOOD = { idle: "#54789c", run: "#35e0ff", disp: "#b18cff", back: "#3ce6a0", done: "#3ce6a0" };
+  var runBtn = document.getElementById("sim-run");
+  var pauseBtn = document.getElementById("sim-pause");
+  var speedBtn = document.getElementById("sim-speed");
+  var resetBtn = document.getElementById("sim-reset");
+  var tkW = document.getElementById("sim-tk-w");
+  var elTk = document.getElementById("sim-tk");
+  var elEv = document.getElementById("sim-ev");
+
+  function setTk(txt, mode) { elTk.textContent = txt; tkW.setAttribute("data-mode", mode || "idle"); }
+  function brainSet(s, m) { simBrain.s = s; simBrain.m = m; }
+  function ixOf(id) { for (var i = 0; i < CONNS.length; i++) if (CONNS[i].id === id) return i; return -1; }
+  function evCard(ix, on) { if (ix >= 0) CONNS[ix].el.classList.toggle("active", !!on); }
+
+  function simBuild() {
+    simQ.length = 0;
+    var t = 1.2;
+    SIM_EVENTS.forEach(function (ev, ei) {
+      var nix = ev.node ? ixOf(ev.node) : -1;
+      var aix = ev.aux ? ixOf(ev.aux) : -1;
+      simQ.push({ at: t, fn: function () {
+        elEv.textContent = (ei + 1) + "/9";
+        setTk(ev.id + " " + ev.ev + " · " + ev.say, "disp");
+        if (nix >= 0) {
+          evCard(nix, true); spawn(nix, 1, ev.ev, true); spawn(nix, 1, null, false);
+          brainSet("分发中 · " + CONNS[nix].name, "disp");
+          log(CONNS[nix].en, CONNS[nix].col, ev.ev + " · " + ev.say, "执行中");
+        } else {
+          brainSet("中枢汇总 · 输出闭环", "disp");
+          log("中枢", "#35e0ff", ev.ev + " · " + ev.say, "执行中");
+        }
+        if (aix >= 0) {
+          evCard(aix, true);
+          /* 协同：主节点 → 大脑内部 → 协同智能体（中枢中继流转） */
+          relay(nix >= 0 ? nix : ixOf("a1"), aix, ev.ev + " · 协同校核");
+          log(CONNS[aix].en, CONNS[aix].col, "协同校核 · 已介入", "监听中");
+        }
+      }});
+      simQ.push({ at: t + ev.dur * SIM_SCALE * 0.6, fn: function () {
+        if (nix >= 0) { spawn(nix, -1, "回传 · " + CONNS[nix].name, false); spawn(nix, -1, null, false); brainSet("回传确认 · " + CONNS[nix].name, "back"); }
+        else brainSet("闭环确认 · 全量收敛", "back");
+      }});
+      simQ.push({ at: t + ev.dur * SIM_SCALE, fn: function () {
+        evCard(nix, false); evCard(aix, false);
+        if (nix >= 0) log(CONNS[nix].en, CONNS[nix].col, "回传确认 ✓ · 事件闭合", "完成");
+        if (ei < SIM_EVENTS.length - 1) setTk(ev.id + " 已回传 ✓ · 下一事件下发中", "run");
+      }});
+      t += ev.dur * SIM_SCALE + 1.4;
+    });
+    /* 中枢汇总前：多个监听节点向大脑回传汇聚 */
+    simQ.push({ at: t - 2.2, fn: function () {
+      ["s6", "s7", "s9"].forEach(function (nid, k) {
+        setTimeout(function () {
+          var wix = ixOf(nid);
+          spawn(wix, -1, "汇总回传 · " + CONNS[wix].name, false);
+        }, k * 420);
+      });
+    }});
+    simQ.push({ at: t + 0.8, fn: simFinish });
+  }
+  function simTick(dt) {
+    if (!sim.on || sim.paused) return;
+    sim.elapsed += dt * SIM_SPEEDS[sim.sp];
+    while (simQ.length && simQ[0].at <= sim.elapsed) simQ.shift().fn();
+  }
+  /* 仿真时钟用自调度 setTimeout 驱动（独立于渲染 rAF：后台标签页不暂停，进度始终推进） */
+  var simLast = Date.now();
+  (function simLoop() {
+    setTimeout(function () {
+      var now = Date.now();
+      var dt = Math.min(0.12, Math.max(0.001, (now - simLast) / 1000));
+      simLast = now;
+      simTick(dt);
+      simLoop();
+    }, 100);
+  })();
+  function simFinish() {
+    sim.on = false;
+    CONNS.forEach(function (c) { c.el.classList.remove("active"); });
+    brainSet("闭环完成 · 全链路收敛", "done");
+    setTk("调度完成 · 预计 583 min（较人工 −40）· ¥284,300 · 达交 23/25 · 全程无人值守", "done");
+    log("中枢", "#35e0ff", "闭环完成 · 583 min · ¥284,300 · 达交 23/25", "完成");
+    elCentre.textContent = "元枢智慧脑";
+    elHo.textContent = "闭环完成 · 全链路收敛 ✓";
+    runBtn.textContent = "↻ 重新下单"; runBtn.disabled = false;
+    pauseBtn.disabled = true; pauseBtn.textContent = "⏸ 暂停";
+    resetBtn.disabled = false;
+  }
+  runBtn.addEventListener("click", function () {
+    if (sim.on) return;
+    sim.on = true; sim.paused = false; sim.elapsed = 0;
+    simBuild();
+    runBtn.textContent = "执行中…"; runBtn.disabled = true;
+    pauseBtn.disabled = false; resetBtn.disabled = false;
+    brainSet("感知中 · 载入第 65 分钟快照", "run");
+    setTk("调度启动 · 9 事件按时间线下发至 8 部门与 3 智能体（监听节点全程关注）", "run");
+    log("中枢", "#35e0ff", "调度启动 · 9 事件时间线下发 · 无人值守", "实时");
+  });
+  pauseBtn.addEventListener("click", function () {
+    if (!sim.on) return;
+    sim.paused = !sim.paused;
+    pauseBtn.textContent = sim.paused ? "▶ 继续" : "⏸ 暂停";
+    setTk(sim.paused ? "调度已暂停 · 进度 " + elEv.textContent : "调度继续 · ×" + SIM_SPEEDS[sim.sp], sim.paused ? "pause" : "run");
+  });
+  speedBtn.addEventListener("click", function () {
+    sim.sp = (sim.sp + 1) % SIM_SPEEDS.length;
+    speedBtn.textContent = "×" + SIM_SPEEDS[sim.sp];
+    if (sim.on && !sim.paused) setTk("速度切换 · ×" + SIM_SPEEDS[sim.sp] + " · 事件继续下发", "run");
+  });
+  resetBtn.addEventListener("click", function () {
+    sim.on = false; sim.paused = false; sim.elapsed = 0; simQ.length = 0;
+    CONNS.forEach(function (c) { c.el.classList.remove("active"); });
+    brainSet("元枢智慧脑 · 待机", "idle");
+    setTk("已复位", "idle");
+    elEv.textContent = "0/9";
+    elCentre.textContent = "元枢智慧脑";
+    runBtn.textContent = "▶ 订单调度"; runBtn.disabled = false;
+    pauseBtn.disabled = true; pauseBtn.textContent = "⏸ 暂停";
+    resetBtn.disabled = true;
+  });
+  /* 探针 / 演示自动启动 */
+  if (location.search.indexOf("autoplay") > -1) setTimeout(function () { runBtn.click(); }, 700);
+
+  /* ================= 岗位负载波形（与节点一一对应：8 部门 + 3 智能体） ================= */
+  var deskcv = document.getElementById("deskcv");
+  var dctx = deskcv.getContext("2d");
+  var DESKS = CONNS.map(function (c, ix) { return { ix: ix, label: c.en }; });
+  DESKS.forEach(function (d) {
+    d.buf = []; for (var k = 0; k < 56; k++) d.buf.push(0);
+  });
+  var deskFrame = 0;
+  function drawDesks(t) {
+    deskFrame++;
+    if (deskFrame % 3 === 0) {
+      DESKS.forEach(function (d) {
+        var c = CONNS[d.ix];
+        var v = 0.12 + c.act * 0.75 + c.burst * 0.55 + Math.random() * 0.10;
+        d.buf.push(Math.min(1.2, v)); d.buf.shift();
+      });
+    }
+    dctx.setTransform(2, 0, 0, 2, 0, 0);
+    dctx.clearRect(0, 0, 560, 58);
+    var cw = 560 / DESKS.length;
+    DESKS.forEach(function (d, di) {
+      var c = CONNS[d.ix];
+      var x0 = di * cw;
+      dctx.font = '600 8px "PingFang SC", "Microsoft YaHei", sans-serif';
+      dctx.textAlign = "left"; dctx.textBaseline = "alphabetic";
+      dctx.fillStyle = hexA(c.col, 0.55 + 0.45 * Math.min(1, c.burst * 2 + c.act));
+      dctx.fillText(d.label, x0 + 4, 10);
+      /* 中线 */
+      dctx.strokeStyle = "rgba(110, 170, 230, .18)";
+      dctx.lineWidth = 1;
+      dctx.beginPath(); dctx.moveTo(x0 + 4, 34); dctx.lineTo(x0 + cw - 6, 34); dctx.stroke();
+      /* 波形 */
+      dctx.strokeStyle = hexA(c.col, 0.55 + 0.45 * c.burst);
+      dctx.shadowColor = c.col; dctx.shadowBlur = c.burst > 0.25 ? 7 : 0;
+      dctx.lineWidth = 1.2;
+      dctx.beginPath();
+      d.buf.forEach(function (v2, k2) {
+        var px = x0 + 4 + k2 * (cw - 10) / 55;
+        var py = 34 - v2 * 20 * (0.5 + 0.5 * Math.sin(k2 * 0.55 + t * 3));
+        if (k2 === 0) dctx.moveTo(px, py); else dctx.lineTo(px, py);
+      });
+      dctx.stroke();
+      dctx.shadowBlur = 0;
+      if (di < DESKS.length - 1) {
+        dctx.strokeStyle = "rgba(110, 170, 230, .14)";
+        dctx.beginPath(); dctx.moveTo(x0 + cw - 1, 3); dctx.lineTo(x0 + cw - 1, 55); dctx.stroke();
+      }
+    });
+  }
+
+  /* ================= 渲染循环 ================= */
+  function rotate(p) {
+    var cy = Math.cos(rotY), sy = Math.sin(rotY);
+    var x1 = p.x * cy + p.z * sy, z1 = p.z * cy - p.x * sy;
+    var cx = Math.cos(rotX), sx = Math.sin(rotX);
+    return { x: x1, y: p.y * cx - z1 * sx, z: p.y * sx + z1 * cx };
+  }
+  var T0 = Date.now(), lastT = T0, frameCount = 0;
+  function frame() {
+    if (document.body.classList.contains('neural-dispatch-ready')) { requestAnimationFrame(frame); return; }
+    frameCount++;
+    var now = Date.now();
+    var dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+    lastT = now;
+    var t = (now - T0) / 1000;
+    /* 仅手动控制：松手惯性缓停，不自动旋转 */
+    if (!dragging) {
+      rotY += velY; rotX += velX;
+      rotX = Math.max(-1.15, Math.min(1.15, rotX));
+      velX *= 0.94; velY *= 0.94;
+    }
+    var breath = 1 + Math.sin(t * 1.1) * 0.012;
+    var R = SR * zoom * breath;
+    curR = R;
+    /* burst 包络衰减（半衰期 0.45s） */
+    CONNS.forEach(function (c) {
+      if (c.burst > 0) { c.burst *= Math.pow(0.5, dt / 0.45); if (c.burst < 0.01) c.burst = 0; }
+      c.act *= 0.992;
+    });
+
+    /* 拖影淡出 + 星空 */
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = "rgba(4, 10, 20, .34)";
+    ctx.fillRect(0, 0, W, H);
+    /* 银河云带（斜向拉伸软辉光） */
+    MILKY.forEach(function (ml) {
+      var mx2 = (0.10 + ml.t * 0.80 + ml.off * 0.707) * W;
+      var my3 = (0.92 - ml.t * 0.80 + ml.off * 0.707) * H;
+      var mw2 = ml.w * Math.min(W, H) * 0.8, mh3 = mw2 * 0.36;
+      ctx.save();
+      ctx.translate(mx2, my3);
+      ctx.rotate(-0.615);
+      ctx.globalAlpha = ml.a * (0.8 + 0.2 * Math.sin(t * 0.3 + ml.t * 9));
+      ctx.drawImage(softSprite(ml.col), -mw2 / 2, -mh3 / 2, mw2, mh3);
+      ctx.restore();
+    });
+    ctx.globalAlpha = 1;
+    /* 沿银河带密布的细星 */
+    ctx.fillStyle = "#dceeff";
+    bandStars.forEach(function (bs) {
+      bs.bt = (bs.bt + 0.0012 * dt) % 1;
+      var bx = (0.10 + bs.bt * 0.80 + bs.bo * 0.707) * W;
+      var by = (0.92 - bs.bt * 0.80 + bs.bo * 0.707) * H;
+      ctx.globalAlpha = 0.08 + 0.20 * (0.5 + 0.5 * Math.sin(t * bs.sp + bs.ph));
+      ctx.fillRect(bx, by, bs.r, bs.r);
+    });
+    ctx.globalAlpha = 1;
+    /* 主星野：彩色星点漂移 + 亮星十字光芒 */
+    stars.forEach(function (s) {
+      s.x = (s.x + s.dx * dt) % 1;   /* 星野视差漂移 */
+      s.y = (s.y + s.dy * dt) % 1;
+      var a = 0.10 + 0.22 * (0.5 + 0.5 * Math.sin(t * s.sp + s.ph));
+      ctx.globalAlpha = a;
+      ctx.fillStyle = s.col;
+      ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+      if (s.big) {
+        var sx2 = s.x * W, sy3 = s.y * H, s4 = s.r * s.s4 + 3;
+        ctx.strokeStyle = hexA(s.col, a * 0.85);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(sx2 - s4, sy3); ctx.lineTo(sx2 + s4, sy3);
+        ctx.moveTo(sx2, sy3 - s4); ctx.lineTo(sx2, sy3 + s4);
+        ctx.stroke();
+        drawGlow("#e8f6ff", sx2, sy3, 12, a * 1.6);
+      }
+    });
+    ctx.globalAlpha = 1;
+
+    /* ===== 深空动态背景：星云呼吸 / 雷达扫掠 / 上升数据粒（六边网格已移除，避免地板砖感） ===== */
+    NEB.forEach(function (nb2) {
+      var nx = (nb2.x + Math.sin(t * nb2.sp + nb2.ph) * 0.045) * W;
+      var ny = (nb2.y + Math.cos(t * nb2.sp * 0.8 + nb2.ph) * 0.045) * H;
+      var ns = nb2.r * Math.min(W, H) * (1 + 0.08 * Math.sin(t * 0.5 + nb2.ph));
+      ctx.globalAlpha = nb2.a * (0.75 + 0.25 * Math.sin(t * 0.4 + nb2.ph));
+      ctx.drawImage(softSprite(nb2.col), nx - ns / 2, ny - ns / 2, ns, ns);
+    });
+    ctx.globalAlpha = 1;
+    if (!sweepCache) buildSweepCache();
+    var sws = Math.min(W, H) * 1.45;
+    ctx.save();
+    ctx.translate(cX, cY);
+    ctx.rotate(t * 0.16);
+    ctx.globalAlpha = 0.6 + 0.2 * Math.sin(t * 0.6);
+    ctx.drawImage(sweepCache.cv, -sws / 2, -sws / 2, sws, sws);
+    ctx.restore();
+    ctx.globalAlpha = 1;
+    MOTES.forEach(function (m2) {
+      var my2 = ((m2.y - t * m2.sp) % 1 + 1) % 1;
+      drawGlow(m2.col, m2.x * W, my2 * H, m2.s, 0.10 + 0.10 * Math.sin(t * 2 + m2.x * 40));
+    });
+    /* 流星划过 */
+    comets.forEach(function (cm) {
+      if (!cm.on) {
+        cm.next -= dt;
+        if (cm.next <= 0) {
+          cm.on = true;
+          cm.x = -0.08 + Math.random() * 0.5; cm.y = 0.04 + Math.random() * 0.3;
+          var an2 = 0.45 + Math.random() * 0.4, sp2 = 0.30 + Math.random() * 0.22;
+          cm.vx = Math.cos(an2) * sp2; cm.vy = Math.sin(an2) * sp2;
+          cm.life = 1.0 + Math.random() * 0.5;
+        }
+        return;
+      }
+      cm.x += cm.vx * dt; cm.y += cm.vy * dt; cm.life -= dt;
+      if (cm.life <= 0 || cm.x > 1.25 || cm.y > 1.25) { cm.on = false; cm.next = 4 + Math.random() * 7; return; }
+      var fade = Math.min(1, cm.life);
+      var px2 = cm.x * W, py2 = cm.y * H;
+      ctx.strokeStyle = "rgba(180, 228, 255, " + (0.34 * fade).toFixed(3) + ")";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(px2 - cm.vx * W * 0.11, py2 - cm.vy * H * 0.11);
+      ctx.lineTo(px2, py2);
+      ctx.stroke();
+      drawGlow("#bfe6ff", px2, py2, 10, 0.45 * fade);
+    });
+    /* 角部 HUD 装饰弧（左下 / 右上大圆虚线弧缓慢转动） */
+    ctx.lineWidth = 1;
+    [[0, H, 1], [W, 0, -1]].forEach(function (cn, ci) {
+      var cr = Math.min(W, H) * 0.55;
+      ctx.strokeStyle = "rgba(110, 190, 255, .10)";
+      ctx.setLineDash([3, 10]);
+      ctx.lineDashOffset = (ci ? -1 : 1) * t * 12;
+      ctx.beginPath(); ctx.arc(cn[0], cn[1], cr, 0, 6.2832); ctx.stroke();
+      ctx.strokeStyle = "rgba(110, 190, 255, .06)";
+      ctx.setLineDash([1, 14]);
+      ctx.lineDashOffset = (ci ? 1 : -1) * t * 8;
+      ctx.beginPath(); ctx.arc(cn[0], cn[1], cr * 0.8, 0, 6.2832); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+    /* 纵向扫描光带（缓存渐变对象，屏幕缓慢下移） */
+    if (!scanGradCache) {
+      scanGradCache = ctx.createLinearGradient(0, 0, 0, H * 0.22);
+      scanGradCache.addColorStop(0, "rgba(80, 200, 255, 0)");
+      scanGradCache.addColorStop(0.5, "rgba(80, 200, 255, .045)");
+      scanGradCache.addColorStop(1, "rgba(80, 200, 255, 0)");
+    }
+    var sy2 = ((t * 0.06) % 1.3) * H - H * 0.22;
+    ctx.save();
+    ctx.translate(0, sy2);
+    ctx.fillStyle = scanGradCache;
+    ctx.fillRect(0, 0, W, H * 0.22);
+    ctx.restore();
+
+    /* 外环光晕（薄薄一层，窄带呼吸，紧贴球体；离屏缓存 drawImage，零逐帧渐变） */
+    if (!haloCache) buildHaloCache();
+    var hScale = (R * 1.012) / haloCache.r0;
+    var hW = haloCache.cv.width * hScale;
+    ctx.globalAlpha = 0.7 + 0.3 * Math.sin(t * 1.15);
+    ctx.drawImage(haloCache.cv, cX - hW / 2, cY - hW / 2, hW, hW);
+    ctx.globalAlpha = 1;
+
+    /* 轨道环（紧贴球体） */
+    ctx.strokeStyle = "rgba(110, 190, 255, .13)";
+    ctx.lineWidth = 1;
+    ctx.setLineDash([2, 9]);
+    ctx.lineDashOffset = -t * 14;
+    ctx.beginPath(); ctx.arc(cX, cY, R * 1.0, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = "rgba(110, 190, 255, .07)";
+    ctx.setLineDash([1, 12]);
+    ctx.lineDashOffset = t * 10;
+    ctx.beginPath(); ctx.arc(cX, cY, R * 1.012, 0, 6.2832); ctx.stroke();
+    /* 外环游标 */
+    for (var oc = 0; oc < 2; oc++) {
+      var oa = t * (oc ? -0.35 : 0.5) + oc * 2.6;
+      var ox = cX + Math.cos(oa) * R * 1.0, oy = cY + Math.sin(oa) * R * 1.0;
+      ctx.fillStyle = oc ? "rgba(60, 230, 160, .8)" : "rgba(53, 224, 255, .8)";
+      ctx.shadowColor = oc ? "#3ce6a0" : "#35e0ff"; ctx.shadowBlur = 6;
+      ctx.beginPath(); ctx.arc(ox, oy, 2.2, 0, 6.2832); ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.setLineDash([]);
+    /* 光晕环本体：细描边 */
+    ctx.strokeStyle = "rgba(90, 200, 255, .12)";
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(cX, cY, R * 1.0, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = "rgba(60, 230, 160, .07)";
+    ctx.beginPath(); ctx.arc(cX, cY, R * 1.012, 0, 6.2832); ctx.stroke();
+    ctx.lineWidth = 1;
+
+    /* 外围边界圆 */
+    var hubRf = Math.max(0.52, Math.min(1.05, (R / DR) + 0.075));
+    ctx.strokeStyle = "rgba(150, 200, 250, .10)";
+    ctx.beginPath(); ctx.arc(cX, cY, DR * (hubRf + 0.17), 0, 6.2832); ctx.stroke();
+
+    /* 旋转 + 投影全部节点 */
+    for (var i = 0; i < N; i++) {
+      var q = rotate(nodes[i]);
+      rotA[i] = q;
+      var k = 1 / (1 - q.z * 0.24);
+      prjA[i] = { x: cX + q.x * R * k, y: cY + q.y * R * k, k: k, z: q.z };
+    }
+
+    /* 发光叠加层开始 */
+    ctx.globalCompositeOperation = "lighter";
+
+    /* 中央能量球（离屏缓存 drawImage） */
+    if (!ballCache) buildBallCache();
+    var bScale = RB / ballCache.r0;
+    var bW = ballCache.cv.width * bScale;
+    ctx.drawImage(ballCache.cv, cX - bW / 2, cY - bW / 2, bW, bW);
+    /* 贾维斯等离子球：青色能量罩 + 轨道粒子 + 旋转能量弧（常动；亮度收敛，不冲淡周边文字） */
+    ctx.globalAlpha = 0.16;
+    var amR = R * 0.88;
+    ctx.drawImage(softSprite("#35c8ff"), cX - amR, cY - amR, amR * 2, amR * 2);
+    ctx.globalAlpha = 1;
+    var PJ, pa, pr2, pu, pv, pcT, psT, ppx, ppy;
+    for (var pp = 0; pp < PLASMA.parts.length; pp++) {
+      PJ = PLASMA.parts[pp];
+      pa = PJ.ph + t * PJ.sp;
+      pr2 = R * PJ.rf * (0.92 + 0.08 * Math.sin(t * PJ.wf + PJ.wp));
+      if (pr2 < R * 0.32) continue;                /* 中心静区：不遮挡中央标题 */
+      pu = Math.cos(pa) * pr2; pv = Math.sin(pa) * pr2 * PJ.e;
+      pcT = Math.cos(PJ.tilt); psT = Math.sin(PJ.tilt);
+      ppx = cX + pu * pcT - pv * psT; ppy = cY + pu * psT + pv * pcT;
+      var pal = 0.14 + PJ.fl * (0.22 + 0.20 * Math.sin(t * (1.5 + PJ.sp) + PJ.wp));
+      drawGlow(PJ.col, ppx, ppy, PJ.sz * 0.8, Math.min(0.72, pal));
+    }
+    for (pp = 0; pp < PLASMA.arcs.length; pp++) {
+      var AC = PLASMA.arcs[pp], k3, aa3, rr3, uu3, vv3, px4, py4;
+      pcT = Math.cos(AC.tilt); psT = Math.sin(AC.tilt);
+      ctx.beginPath();
+      for (k3 = 0; k3 <= 14; k3++) {
+        aa3 = AC.a0 + t * AC.sp + (k3 / 14) * AC.len;
+        rr3 = R * AC.rf;
+        uu3 = Math.cos(aa3) * rr3; vv3 = Math.sin(aa3) * rr3 * AC.e;
+        px4 = cX + uu3 * pcT - vv3 * psT; py4 = cY + uu3 * psT + vv3 * pcT;
+        if (k3 === 0) ctx.moveTo(px4, py4); else ctx.lineTo(px4, py4);
+      }
+      var aal = 0.13 + 0.17 * (0.5 + 0.5 * Math.sin(t * 0.9 + AC.ph));
+      ctx.strokeStyle = hexA("#4fb6ff", aal); ctx.lineWidth = 2.6; ctx.stroke();
+      ctx.strokeStyle = hexA("#d9f6ff", Math.min(1, aal * 1.6)); ctx.lineWidth = 1.0; ctx.stroke();
+    }
+    /* 赤道光环 */
+    ctx.strokeStyle = "rgba(53, 224, 255, .30)";
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([10, 7]);
+    ctx.lineDashOffset = -t * 22;
+    ctx.beginPath(); ctx.ellipse(cX, cY, RB * 1.06, RB * 0.30, -0.16, 0, 6.2832); ctx.stroke();
+    ctx.setLineDash([]);
+    /* 球缘辉光（颜色随中枢状态切换：待机灰青 / 感知青 / 分发紫 / 回传绿） */
+    var mc = MOOD[simBrain.m] || MOOD.idle;
+    ctx.strokeStyle = hexA(mc, 0.30 + 0.14 * Math.sin(t * 1.1));
+    ctx.lineWidth = 2;
+    ctx.shadowColor = mc; ctx.shadowBlur = simBrain.m === "idle" ? 16 : 24;
+    ctx.beginPath(); ctx.arc(cX, cY, RB, 0, 6.2832); ctx.stroke();
+    ctx.shadowBlur = 0;
+    /* 中枢中继到达闪光（大脑内部流转完成瞬间） */
+    if (brainFlash > 0.01) {
+      ctx.strokeStyle = hexA(brainFlashCol, 0.5 * brainFlash);
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = brainFlashCol; ctx.shadowBlur = 22;
+      ctx.beginPath(); ctx.arc(cX, cY, RB, 0, 6.2832); ctx.stroke();
+      ctx.shadowBlur = 0;
+      brainFlash *= Math.pow(0.5, dt / 0.18);
+    }
+
+    /* ===== 球缘涟漪：波环由球缘一直扩散到最外围边界圆，亮度随距离衰减直至消失 ===== */
+    var hubRfR = Math.max(0.52, Math.min(1.05, (R / DR) + 0.075));
+    var rMax = DR * (hubRfR + 0.17);
+    for (var rp = 0; rp < 3; rp++) {
+      var prog = (t * 0.22 + rp / 3) % 1;
+      var rr = R + prog * (rMax - R);
+      var fade = 1 - prog;
+      var ra = 0.16 * fade * fade * (0.75 + 0.25 * Math.sin(t * 2 + rp * 2.1));
+      ctx.strokeStyle = hexA(mc, ra);
+      ctx.lineWidth = 1.3 - prog * 0.5;
+      ctx.beginPath(); ctx.arc(cX, cY, rr, 0, 6.2832); ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+
+    /* ===== 贾维斯式全息效果：HUD 内环（反向旋转虚线弧 + 三段游走弧） ===== */
+    ctx.setLineDash([14, 22]);
+    ctx.lineDashOffset = -t * 26;
+    ctx.strokeStyle = "rgba(120, 225, 255, .16)";
+    ctx.beginPath(); ctx.arc(cX, cY, RB * 0.78, 0, 6.2832); ctx.stroke();
+    ctx.setLineDash([6, 30]);
+    ctx.lineDashOffset = t * 34;
+    ctx.strokeStyle = "rgba(120, 225, 255, .11)";
+    ctx.beginPath(); ctx.arc(cX, cY, RB * 0.55, 0, 6.2832); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "rgba(150, 240, 255, .22)";
+    for (var ha2 = 0; ha2 < 3; ha2++) {
+      var aa2 = t * (ha2 === 1 ? -0.7 : 0.45) + ha2 * 2.1;
+      ctx.beginPath(); ctx.arc(cX, cY, RB * 0.9, aa2, aa2 + 0.7); ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+
+    /* 球面神经链路（透明度分层，预生成样式） */
+    ctx.lineWidth = 1;
+    links.forEach(function (lk) {
+      var a = prjA[lk[0]], b = prjA[lk[1]];
+      var depth = ((rotA[lk[0]].z + rotA[lk[1]].z) / 2 + 1) / 2;
+      ctx.strokeStyle = LINK_STYLES[Math.max(0, Math.min(11, Math.round((depth * depth * 11))))];
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    });
+    /* 球面节点（透明度分层，预生成样式） */
+    for (i = 0; i < N; i++) {
+      var p = prjA[i], d = (p.z + 1) / 2;
+      var ti = Math.max(0, Math.min(9, Math.round(d * 9)));
+      var sz = (nodes[i].big ? 2.6 : 1.35) * p.k * (0.7 + 0.5 * d);
+      ctx.fillStyle = NODE_STYLES[nodes[i].big ? 1 : 0][ti];
+      ctx.beginPath(); ctx.arc(p.x, p.y, sz, 0, 6.2832); ctx.fill();
+    }
+
+    /* 每个连接挑选朝向本卡（z>0.08）且方向最匹配的球面节点作为「连接节点」；
+       已被本帧其他连接占用的节点不再复用——锚点永不聚合到同一点 */
+    var claimed = {};
+    CONNS.forEach(function (c) {
+      var tg = targetOf(c);
+      var vx = (tg.x - cX) / R, vy = (tg.y - cY) / R;
+      var vl = Math.sqrt(vx * vx + vy * vy) || 1;
+      vx /= vl; vy /= vl;
+      var best = -2, bi = 0;
+      for (var i2 = 0; i2 < N; i2++) {
+        if (claimed[i2]) continue;
+        var q = rotA[i2];
+        if (q.z < 0.08) continue;
+        var s = q.x * vx + q.y * vy + q.z * 0.20;
+        if (s > best) { best = s; bi = i2; }
+      }
+      claimed[bi] = 1;
+      c.nodeIx = bi;
+      var pj = prjA[bi];
+      c.pt.x += (pj.x - c.pt.x) * 0.16;
+      c.pt.y += (pj.y - c.pt.y) * 0.16;
+      c._tg = tg;
+
+      /* 球面锚点 → 卡片连线（两段实色模拟渐隐：球端亮 → 卡端淡） */
+      var mx3 = (c.pt.x + tg.x) / 2, my3 = (c.pt.y + tg.y) / 2;
+      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = hexA(c.col, 0.42);
+      ctx.beginPath(); ctx.moveTo(c.pt.x, c.pt.y); ctx.lineTo(mx3, my3); ctx.stroke();
+      ctx.strokeStyle = hexA(c.col, 0.10);
+      ctx.beginPath(); ctx.moveTo(mx3, my3); ctx.lineTo(tg.x, tg.y); ctx.stroke();
+      /* 连接节点光环（辉光精灵 + 细环） */
+      drawGlow(c.col, c.pt.x, c.pt.y, 18, 0.5);
+      ctx.strokeStyle = c.col;
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath(); ctx.arc(c.pt.x, c.pt.y, 4.5 + Math.sin(t * 2.4 + bi) * 1.1, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = 1;
+    });
+
+    /* ===== 光点传输（含中枢中继：节点→大脑内部神经链路→节点） ===== */
+    for (var pi = pulses.length - 1; pi >= 0; pi--) {
+      var pl = pulses[pi];
+      pl.t += dt * pl.spd;
+      var tt = Math.min(1, pl.t);
+      var fx, fy, tx2, ty2;
+      if (pl.kind === "brain") {
+        /* 大脑内部：入口锚点 → 球心 → 出口锚点（贝塞尔，实时跟随旋转投影） */
+        var NA = CONNS[pl.from], NB2 = CONNS[pl.to];
+        var P0 = prjA[NA.nodeIx] || { x: cX, y: cY }, P2 = prjA[NB2.nodeIx] || { x: cX, y: cY };
+        /* 流转路径微光 */
+        ctx.strokeStyle = hexA(pl.col, 0.08 + 0.10 * Math.sin(tt * 3.14));
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(P0.x, P0.y);
+        ctx.quadraticCurveTo(cX, cY, P2.x, P2.y);
+        ctx.stroke();
+        /* 头部 + 拖尾（贝塞尔取样，辉光精灵） */
+        for (var tl = 3; tl >= 0; tl--) {
+          var u = Math.max(0, tt - tl * 0.055);
+          var v = 1 - u;
+          var bx = v * v * P0.x + 2 * v * u * cX + u * u * P2.x;
+          var by = v * v * P0.y + 2 * v * u * cY + u * u * P2.y;
+          if (tl === 0) { fx = bx; fy = by; }
+          drawGlow(pl.col, bx, by, tl === 0 ? 15 : 9 - tl * 1.6, tl === 0 ? 0.95 : 0.5 - tl * 0.12);
+        }
+      } else if (pl.kind) {
+        /* 中继段：hop1 = 卡片→大脑锚点；hop2 = 大脑锚点→卡片 */
+        var c2 = CONNS[pl.kind === "hop1" ? pl.from : pl.to];
+        if (pl.kind === "hop1") { fx = c2._tg.x; fy = c2._tg.y; tx2 = c2.pt.x; ty2 = c2.pt.y; }
+        else { fx = c2.pt.x; fy = c2.pt.y; tx2 = c2._tg.x; ty2 = c2._tg.y; }
+        /* 拖尾（辉光精灵） */
+        for (var tl2 = 3; tl2 >= 0; tl2--) {
+          var ttx = Math.max(0, tt - tl2 * 0.05);
+          var px = fx + (tx2 - fx) * ttx, py = fy + (ty2 - fy) * ttx;
+          if (tl2 === 0) { fx = px; fy = py; }
+          drawGlow(pl.col, px, py, tl2 === 0 ? 14 : 8 - tl2 * 1.4, Math.max(0, tl2 === 0 ? 0.95 : 0.5 - tl2 * 0.12));
+        }
+      } else {
+        /* 常规光点：dir>0 下发（大脑→卡片）/ dir<0 回传（卡片→大脑） */
+        var c3 = CONNS[pl.c];
+        if (pl.dir > 0) { fx = c3.pt.x; fy = c3.pt.y; tx2 = c3._tg.x; ty2 = c3._tg.y; }
+        else { fx = c3._tg.x; fy = c3._tg.y; tx2 = c3.pt.x; ty2 = c3.pt.y; }
+        /* 拖尾（辉光精灵） */
+        for (var tl3 = 3; tl3 >= 0; tl3--) {
+          var ttx3 = Math.max(0, tt - tl3 * 0.05);
+          var px3 = fx + (tx2 - fx) * ttx3, py3 = fy + (ty2 - fy) * ttx3;
+          if (tl3 === 0) { fx = px3; fy = py3; }
+          drawGlow(pl.col, px3, py3, tl3 === 0 ? 14 : 8 - tl3 * 1.4, Math.max(0, tl3 === 0 ? 0.95 : 0.5 - tl3 * 0.12));
+        }
+      }
+      /* 信息流名称标签：跟随头部光点移动（起点/到达两端淡出，避免锚点处堆叠） */
+      if (pl.label) {
+        var la = Math.max(0, Math.min(1, Math.min(tt / 0.18, (1.12 - tt) / 0.22)));
+        if (la > 0.02) {
+          ctx.globalCompositeOperation = "source-over";
+          ctx.font = '600 9px "PingFang SC", "Microsoft YaHei", sans-serif';
+          var lw = ctx.measureText(pl.label).width;
+          var bx2 = Math.max(4, Math.min(W - lw - 14, fx - lw / 2 - 5));
+          var by2 = Math.max(4, fy - 22);
+          ctx.globalAlpha = la * 0.92;
+          ctx.fillStyle = "rgba(6, 14, 26, .74)";
+          rrect(bx2, by2, lw + 10, 14, 6); ctx.fill();
+          ctx.strokeStyle = hexA(pl.col, .6); ctx.lineWidth = 1;
+          rrect(bx2, by2, lw + 10, 14, 6); ctx.stroke();
+          ctx.fillStyle = "#eaf6ff";
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText(pl.label, bx2 + (lw + 10) / 2, by2 + 7.5);
+          ctx.globalAlpha = 1;
+          ctx.globalCompositeOperation = "lighter";
+        }
+      }
+      if (pl.t >= 1.12) {
+        pulses.splice(pi, 1);
+        settle(pl);
+      }
+    }
+
+    /* 中央标题（回到普通叠加模式绘制；背后一层柔和径向暗晕，无边框、向四周透明渐隐） */
+    ctx.globalCompositeOperation = "source-over";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+    var tw1 = ctx.measureText("元 枢 智 慧 脑").width;
+    ctx.font = '400 8px "PingFang SC", "Microsoft YaHei", sans-serif';
+    var tw2 = ctx.measureText("元枢核心 · " + CONNS.length + " 节点").width;
+    if (!titlePad) buildTitlePad();
+    var pw2 = Math.max(tw1, tw2) + 90, ph2 = 110;
+    ctx.drawImage(titlePad, cX - pw2 / 2, cY - ph2 / 2, pw2, ph2);
+    ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = "rgba(233, 248, 255, .96)";
+    ctx.shadowColor = "#35e0ff"; ctx.shadowBlur = 12;
+    ctx.fillText("元 枢 智 慧 脑", cX, cY - 6);
+    ctx.shadowBlur = 0;
+    ctx.font = '400 8px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = "rgba(160, 208, 242, .92)";
+    ctx.fillText("元枢核心 · " + CONNS.length + " 节点", cX, cY + 13);
+
+    /* 中枢状态胶囊（仿真状态机） */
+    var mc2 = MOOD[simBrain.m] || MOOD.idle;
+    ctx.font = '600 10.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+    var stw = ctx.measureText(simBrain.s).width;
+    var pw = stw + 26, ph = 20;
+    var py0 = Math.min(cY + R + 16, H - 40);   /* 胶囊移到球体下缘之外，不遮挡球心亮核（缩放过大时贴屏底） */
+    var px0 = cX - pw / 2;
+    ctx.fillStyle = "rgba(8, 16, 28, .82)";
+    rrect(px0, py0, pw, ph, 10); ctx.fill();
+    ctx.strokeStyle = mc2; ctx.lineWidth = 1;
+    ctx.shadowColor = mc2; ctx.shadowBlur = simBrain.m === "idle" ? 0 : 9;
+    rrect(px0, py0, pw, ph, 10); ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = simBrain.m === "idle" ? "#9fc3e4" : "#eef7ff";
+    ctx.fillText(simBrain.s, cX, py0 + ph / 2 + 0.5);
+
+    /* 五大工位波形（隔帧重绘降负载） */
+    if (frameCount % 2 === 0) drawDesks(t);
+
+    /* HUD 数字刷新（缓存元素引用 + 每 5 帧一次，替代每帧 44 次 DOM 查询） */
+    if (frameCount % 5 === 0) {
+      CONNS.forEach(function (c) {
+        if (c.barEl) c.barEl.style.width = Math.min(96, 10 + c.act * 88).toFixed(1) + "%";
+        if (c.vEl) c.vEl.textContent = c.open !== undefined ? c.open : c.sig;
+        if (c.upEl) {
+          c.load = Math.max(0.8, c.load * 0.9975);
+          c.upEl.textContent = c.load.toFixed(1) + "%";
+        }
+        if (c.sgEl) c.sgEl.textContent = c.sig;
+      });
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  /* 到达结算：外发→卡片闪烁+回传；回传→中枢计数 */
+  function arrive(pl) {
+    var c = CONNS[pl.c];
+    var el = c.el;
+    window.__dbg.arr++;
+    el.classList.add("flash");
+    setTimeout(function () { el.classList.remove("flash"); }, 480);
+    c.act = Math.min(1, c.act + 0.3);
+    if (pl.dir > 0) {
+      c.sig++;
+      c.up++;
+      if (popIx === pl.c) renderPop();
+      setTimeout(function () { spawn(pl.c, -1, null, false); }, 260 + Math.random() * 320);
+    } else {
+      handoffs++;
+      window.__dbg.hd = handoffs;
+      elHd.textContent = handoffs;
+      tasksDone++;
+      elTasks.textContent = fmt(tasksDone);
+      if (c.open !== undefined) c.open = Math.max(0, c.open - 1);
+      if (c.pending) { c.done.push(c.pending + " ✓"); c.pending = null; }
+      if (popIx === pl.c) renderPop();
+      elHo.textContent = c.name + " → 中枢 · 交接完成 ✓";
+      log(c.en, c.col, "回传确认 ✓ · " + (pl.label || flowName()), "完成");
+      /* 实时监控链：监听节点的回传不定时经大脑内部转递至调度智能体（全程监控汇总），可见送达 */
+      var a1ix = ixOf("a1");
+      if (c.watch && a1ix >= 0 && pl.c !== a1ix && Math.random() < 0.6) {
+        pulses.push({ kind: "brain", from: pl.c, to: a1ix, t: 0, spd: 0.8, col: c.col, label: "监控转递 · " + c.name, mode: "mon" });
+        log("中枢", "#35e0ff", "实时监控 · " + c.name + " 数据经中枢转递至调度智能体", "监听中");
+      }
+    }
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+<script src="brain-operating-data.js"></script>
+<script src="brain-executive-data.js"></script>
+<script src="brain-executive-model.js"></script>
+<script src="brain-operating-ui.js?v=20261209-neural28"></script>
+<script src="brain-sync-data.js"></script>
+<script src="brain-sync-model.js"></script>
+<script src="brain-sync.js"></script>
+<script src="brain-attention-data.js"></script>
+<script src="brain-attention-model.js"></script>
+<script src="brain-attention.js"></script>
+<script src="brain-executive.js?v=20261208-order-preview"></script>
+<script src="brain-manufacturing-data.js"></script>
+<script src="brain-manufacturing-model.js"></script>
+<script src="brain-manufacturing.js?v=20261208-factory-nav"></script>
+<script src="brain-execution.js"></script>
+<script src="brain-equipment-data.js"></script>
+<script src="brain-equipment-model.js"></script>
+<script src="brain-equipment-view.js?v=20261208-factory-nav"></script>
+<script src="brain-equipment.js"></script>
+<script src="brain-agents-data.js"></script>
+<script src="brain-agents-model.js?v=20261208-load"></script>
+<script src="brain-agents-view.js?v=20261208-progress-click-2"></script>
+<script src="brain-agents.js?v=20261208-progress-click-2"></script>
+<script src="brain-analysis-model.js"></script>
+<script src="brain-owl-data.js?v=20261209-owl2"></script>
+<script src="brain-schedule-content.js?v=20261209-schedule11"></script>
+<script src="brain-schedule-view.js?v=20261209-schedule11"></script>
+<script src="brain-dispatch-sim.js?v=20261209-schedule11"></script>
+<script src="brain-analysis-conversation.js?v=20261209-dialog1"></script>
+<script src="brain-analysis-view.js?v=20261209-brain1"></script>
+<script src="brain-analysis.js?v=20261209-brain3"></script>
+<script src="brain-shell.js?v=20261209-neural28"></script>
+<script src="brain-order-preview-data.js"></script>
+<script src="brain-order-preview-model.js?v=20261208-reference"></script>
+<script src="brain-order-preview-view.js?v=20261208-progress-click-2"></script>
+<script src="brain-order-preview-progress.js?v=20261208-progress-click-2"></script>
+<script src="brain-order-preview.js?v=20261208-progress-click-2"></script>
+<script src="brain-charts.js?v=20261209-neural28"></script>
+<script src="brain-panel-analysis-charts.js"></script>
+<script src="brain-panel-analysis-model.js?v=20261208-charts"></script>
+<script src="brain-panel-analysis.js?v=20261209-neural28"></script>
+<script src="brain-2026-enhance.js?v=20261208"></script>
+<script src="brain-neural-catalog.js?v=20261209-neural28"></script>
+<script src="brain-neural-factory.js?v=20261209-neural28"></script>
+<script src="brain-neural-order-data.js?v=20261209-neural28"></script>
+<script src="brain-neural-order-model.js?v=20261209-neural28"></script>
+<script src="brain-neural-model.js?v=20261209-neural28"></script>
+<script src="brain-neural-view.js?v=20261209-neural28"></script>
+<script src="brain-neural-activity.js?v=20261209-neural28"></script>
+<script src="brain-neural-access-model.js?v=20261209-neural28"></script>
+<script src="brain-neural-access.js?v=20261209-neural28"></script>
+<script src="brain-neural-routing.js?v=20261209-neural28"></script>
+<script src="brain-neural-monitor.js?v=20261209-neural28"></script>
+<script src="brain-neural-panels.js?v=20261209-neural28"></script>
+<script src="brain-neural-windows.js?v=20261209-neural28"></script>
+<script src="brain-neural-hover.js?v=20261209-neural28"></script>
+<script src="brain-neural-people.js?v=20261209-neural28"></script>
+<script src="brain-neural-details.js?v=20261209-neural28"></script>
+<script src="brain-neural-order-view.js?v=20261209-neural28"></script>
+<script src="brain-neural-order.js?v=20261209-neural28"></script>
+<script src="brain-neural-analysis.js?v=20261209-neural28"></script>
+<script src="brain-neural.js?v=20261209-neural28"></script>
+</body>
+</html>

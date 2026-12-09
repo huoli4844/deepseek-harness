@@ -1,4 +1,5 @@
 /** 单条记录变更宿主：定位目标、隔离会话，人工确认后才发送编辑或删除请求。 */
+import { publishBusinessSuccess } from '../yuanshu-business-flow-guide/success-events.ts'
 import { bindOperationPath, parsePathValues } from '../../business-forms/operation-path.ts'
 import { randomUUID } from 'node:crypto'
 import { dynamicPayload, type DynamicField } from '../../business-forms/dynamic-record.ts'
@@ -256,6 +257,9 @@ export function createRecordChangeRegistry(forms: BusinessForms, lookup: Lookup,
         await call(api, bindOperationPath(action.path, entry.pathValues), action.method, credential, signal,
           entry.previewToken === undefined ? values?.payload : { preview_token: entry.previewToken })
         entry.draft = { ...entry.draft, completed: true }
+        if (entry.draft.kind === 'edit') publishBusinessSuccess(forms, { id: entry.draft.id, session,
+          method: action.method, path: action.path, title: entry.draft.title, recordId: String(entry.recordId),
+          receiptField: 'id', pathParams: entry.pathValues })
         return { completed: true }
       } catch (error) {
         if (dispatched && !(error instanceof ReportRequestError && definiteRejection.has(error.status))) {

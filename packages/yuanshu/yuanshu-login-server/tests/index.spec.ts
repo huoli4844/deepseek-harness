@@ -68,9 +68,22 @@ function setup(rejection: 401 | 403 | undefined): {
   return { route, response, responseState, disposers, entryUrl }
 }
 
-function request(headers: Record<string, string>): IncomingMessage {
-  return { headers } as IncomingMessage
+function request(headers: Record<string, string>, remoteAddress?: string): IncomingMessage {
+  return { headers, socket: { remoteAddress } } as IncomingMessage
 }
+
+it.each(['127.0.0.1', '::1', '192.0.2.8', undefined])('旧离线请求头不能绕过认证：%s', async (address) => {
+  const { route, response, responseState, entryUrl } = setup(401)
+  await route.handler(request({ host: 'localhost', 'x-yuanshu-offline-login': '1' }, address), response)
+  expect(responseState.status).toBe(401)
+  expect(entryUrl).not.toHaveBeenCalled()
+})
+
+it('旧离线请求头不能绕过Host和Origin围栏', async () => {
+  const { route, response, responseState } = setup(403)
+  await route.handler(request({ host: 'evil.test', 'x-yuanshu-offline-login': '1' }, '127.0.0.1'), response)
+  expect(responseState.status).toBe(403)
+})
 
 it('declares the nested authentication service used by Connection admission', () => {
   expect(inject).toContain('connection.authentication')
@@ -164,6 +177,6 @@ it('releases all web-server routes when the plugin context is disposed', async (
   context = undefined
   await active?.fiber.dispose()
 
-  expect(disposers).toHaveLength(4)
+  expect(disposers).toHaveLength(5)
   for (const dispose of disposers) expect(dispose).toHaveBeenCalledOnce()
 })

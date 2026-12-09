@@ -166,6 +166,9 @@ it('copies no macOS tarball into the Windows package set', () => {
           if (entry.isDirectory() && existsSync(new URL(`${entry.name}/SKILL.md`, root))) assets.push(`skills/${entry.name}/SKILL.md`)
         }
       }
+      if (name === '@deepseek-ai/dsh-yuanshu-hangyu') {
+        assets.push('demo/brain/index.html', 'demo/cost/index.html', 'demo/cost/cost-app.js', 'demo/cost/hifi.css')
+      }
       for (const asset of assets) {
         mkdirSync(join(folder, asset, '..'), { recursive: true })
         writeFileSync(join(folder, asset), '')

@@ -1,6 +1,5 @@
 /** 财务中心沿用物资、质量中心的紧凑栅格与主题令牌。 */
 .page { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; gap: var(--dsw-space-3, 12px); }
-.toolbar { display: flex; justify-content: flex-end; align-items: center; gap: var(--dsw-space-2, 8px); }
 .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); }
 .kpi { display: grid; justify-items: center; align-content: center; text-align: center; gap: var(--dsw-space-1, 4px); min-width: 0; min-height: 68px; padding: var(--dsw-space-2, 8px) var(--dsw-space-4, 16px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
 .kpi:disabled { cursor: default; }

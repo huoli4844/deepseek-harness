@@ -1,0 +1,93 @@
+/* 依员工要求，模板区域保留独立阅读高度，不按项目上方内容的剩余空间压缩。 */
+.browser {
+  display: grid;
+  grid-template-columns: minmax(0, var(--template-directory-share, 30%)) var(--dsw-space-3, 12px) minmax(0, 1fr);
+  height: var(--dsw-template-reader-height, 40rem);
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--dsw-alias-label-primary);
+}
+.listPane, .previewPane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--dsw-space-2, 8px);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--dsw-space-3, 12px);
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+}
+.collection { display: grid; gap: var(--dsw-space-1, 4px); }
+.browser :is(input, select, button) {
+  box-sizing: border-box;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px);
+  background: var(--dsw-alias-bg-primary);
+}
+.browser button { cursor: pointer; }
+.browser button:disabled { cursor: default; opacity: 0.55; }
+.browser button:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.browser :is(button, input, select):focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+.collection select { width: 100%; }
+.search { display: flex; align-items: center; gap: var(--dsw-space-1, 4px); }
+.search input { flex: 1; width: 100%; }
+.fileList { display: flex; flex-direction: column; flex: 1; gap: var(--dsw-space-1, 4px); overflow: auto; min-height: 0; }
+.tree { list-style: none; padding: 0; margin: 0; min-width: 0; }
+.tree .tree { padding-inline-start: var(--dsw-space-3, 12px); }
+.tree summary, .tree .file {
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: var(--dsw-radius-sm);
+  padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-align: start;
+}
+.tree summary { cursor: pointer; }
+.tree summary:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.tree .file { display: flex; align-items: center; gap: var(--dsw-space-2, 8px); border-color: transparent; background: transparent; }
+.tree .file[aria-pressed='true'] {
+  border-color: var(--dsw-alias-brand-primary);
+  background: var(--dsw-alias-fill-selected);
+  color: var(--dsw-alias-brand-primary);
+}
+.divider { display: grid; place-items: center; cursor: col-resize; touch-action: none; }
+.divider::before {
+  content: '';
+  width: 2px;
+  height: 100%;
+  background: var(--dsw-alias-border-l3);
+}
+.divider:hover::before, .divider:focus-visible::before, .divider:active::before { background: var(--dsw-alias-brand-primary); }
+.hint, .total { color: var(--dsw-alias-label-secondary); }
+.previewHeader { display: flex; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); justify-content: space-between; align-items: center; }
+.previewHeader > span { min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.previewHeader .primary { background: var(--dsw-alias-brand-primary); border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-label-primary-inverted); }
+.previewHeader .primary:hover:not(:disabled) { background: var(--dsw-alias-brand-primary); }
+.previewBody { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; overflow: auto; background: var(--dsw-alias-bg-layer-1); border-radius: var(--dsw-radius-sm); }
+.previewBody iframe { width: 100%; height: 100%; flex: 1; min-height: 0; border: 0; }
+.previewBody img { max-width: 100%; height: auto; object-fit: contain; }
+.previewBody > p { padding: var(--dsw-space-3, 12px); }
+.textPreview { padding: var(--dsw-space-3, 12px); }
+.textPreview pre { margin: 0; font: inherit; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notice { margin: 0; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+@container project-content (max-width: 480px) {
+  .browser { grid-template-columns: minmax(0, 1fr); height: auto; row-gap: var(--dsw-space-3, 12px); }
+  .divider { display: none; }
+  .fileList { min-height: 24em; max-height: 32em; }
+  .previewBody { min-height: 24em; }
+}
+
+
+/* 图标复用资料库组件，长文件名只截断文字，不压缩类型标识。 */
+.folderLabel { display: inline-flex; align-items: center; gap: var(--dsw-space-2, 8px); max-width: calc(100% - 1em); vertical-align: middle; }
+.fileName { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

@@ -1,12 +1,13 @@
 /** 财务中心纯展示：项目投入与财务单据分开呈现，缺失公司财务口径有明确提示。 */
 import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ReactNode } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { ChartView } from '../../charts/ChartView.tsx'
 import type { ChartSpec } from '../../charts/model.ts'
 import type { FinanceBoard, FinanceDetailId, FinanceMetric, FinanceSeries } from './model.ts'
 import { financeMoney } from './presentation.ts'
 import { FinanceDashboardPanels } from './FinanceDashboardPanels.tsx'
 import { FinanceBudgetCategories } from './FinanceBudgetCategories.tsx'
+import { CompactOverview } from '../../shared/CompactOverview.tsx'
 import css from './finance-center.module.css'
 
 const names: Readonly<Record<FinanceMetric['id'] | FinanceSeries['id'], string>> = {
@@ -23,20 +24,23 @@ const hints: Readonly<Record<FinanceSeries['id'], string>> = {
 const statuses = { loading: '正在加载', denied: '权限受限', failure: '读取失败，请刷新重试',
   missing: '部分字段缺失或数据不完整', unsupported: '公司级口径待接入', ready: '已就绪' } as const
 
-export function FinanceScreen({ board, loading, onDetails, contractLedger }: {
+export function FinanceScreen({ board, loading, onDetails, contractLedger, actions }: {
   readonly board: FinanceBoard
   readonly loading: boolean
   readonly onDetails: (id: FinanceDetailId) => void
   readonly contractLedger?: ReactNode
+  readonly actions?: ReactNode
 }) {
-  return <><div className={css.kpis}>{board.metrics.filter(item =>
+  const detailActions = useMemo(() => new Map(board.charts.map(item =>
+    [item.id, () => { onDetails(item.id) }])), [board.charts, onDetails])
+  return <><CompactOverview actions={actions}><div className={css.kpis}>{board.metrics.filter(item =>
     !['revenue', 'cash', 'profit'].includes(item.id)).map(item => <button type="button" className={css.kpi} key={item.id}
     disabled={item.state !== 'ready'} aria-label={`查看${names[item.id]}明细`} title={names[item.id]}
     onClick={() => { onDetails(item.id) }}>
     <span>{names[item.id]}</span><strong>{item.state === 'ready'
       ? item.unit === 'yuan' ? financeMoney(item.value) : item.value?.toLocaleString('zh-CN')
       : '— — —'}</strong>{item.state !== 'ready' && <small>{statuses[item.state]}</small>}
-  </button>)}</div>
+  </button>)}</div></CompactOverview>
   <div className={css.scroll}><FinanceDashboardPanels board={board} onDetails={onDetails} />
     <div className={css.grid}>{board.charts.filter(item =>
       !['contractTrend', 'paymentTrend'].includes(item.id)).map((item) => {
@@ -49,7 +53,7 @@ export function FinanceScreen({ board, loading, onDetails, contractLedger }: {
         data-project-chart={item.id === 'projectComparison'}>
         <header><h2>{names[item.id]}</h2><Button size="sm" variant="toolbar" disabled={item.state !== 'ready'}
           aria-label={`查看${names[item.id]}明细`} title="查看明细" icon={<IconChevronRightOutlineRegular size={14} />}
-          onClick={() => { onDetails(item.id) }} /></header><p>{hints[item.id]}</p>
+          onClick={detailActions.get(item.id)} /></header><p>{hints[item.id]}</p>
         {spec ? <div className={css.chart}><ChartView spec={spec} /></div>
           : <div className={css.state} role={item.state === 'failure' ? 'alert' : 'status'}>
             {loading ? '正在加载' : item.state === 'ready' ? '暂无记录' : statuses[item.state]}</div>}

@@ -1,4 +1,5 @@
 /** 用可更新的模拟云端目录验证新资源登记和人工保存，不写线上数据。 */
+import { onBusinessSuccess } from '../src/plugins/yuanshu-business-flow-guide/success-events.ts'
 import { afterEach, expect, it, vi } from 'vitest'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import { createTestSession } from './session-fixture.ts'
@@ -53,6 +54,7 @@ function fixture(previewEnabled = false) {
 
 it('仅联调模式可预览未声明权限的接口，模拟提交不发出业务写请求', async () => {
   const f = fixture(true)
+  const notified = vi.fn(); onBusinessSuccess(f.forms, notified)
   await expect(f.lookup.dynamicTargets('检验记录')).resolves.toEqual([])
   const [preview] = await f.lookup.previewTargets('检验记录') ?? []
   if (!preview) throw new Error('未发现联调表单')
@@ -67,6 +69,7 @@ it('仅联调模式可预览未声明权限的接口，模拟提交不发出业�
   expect(f.registry.pending(f.id)).toMatchObject({ simulated: true, content: { name: '修改后' } })
   expect(f.read).not.toHaveBeenCalled()
   expect(f.writes()).toHaveLength(0)
+  expect(notified).not.toHaveBeenCalled()
 
   const normal = fixture()
   await expect(normal.lookup.previewTargets('检验记录')).resolves.toEqual([])
@@ -90,6 +93,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 it('刷新后发现从未登记的业务，人工编辑后才向正式地址提交原类型枚举并取得回执', async () => {
   const f = fixture()
   await expect(f.lookup.dynamicTargets('检验单')).resolves.toEqual([])
+  const notified = vi.fn(); onBusinessSuccess(f.forms, notified)
   const draft = await open(f)
   expect(draft).toMatchObject({ title: '检验记录', content: { name: '初稿', status: '1' } })
   expect(draft.content).not.toHaveProperty('extraneous')
@@ -104,6 +108,7 @@ it('刷新后发现从未登记的业务，人工编辑后才向正式地址提�
   expect(url).toEqual(new URL(api + path))
   expect(options?.body).toBe(JSON.stringify({ name: '人工改名', status: 0 }))
   expect(f.writes()).toHaveLength(1)
+  expect(notified).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ method: 'POST', recordId: '910', receiptField: 'id' }))
 })
 
 it('字段不合规、权限撤回或发布的契约改变时不发出写请求', async () => {
@@ -121,6 +126,7 @@ it('字段不合规、权限撤回或发布的契约改变时不发出写请求'
 
 it('明确拒绝后允许重试，回执缺失则保留最终编辑且禁止重复保存', async () => {
   const f = fixture()
+  const notified = vi.fn(); onBusinessSuccess(f.forms, notified)
   f.responses.unshift(new Response(null, { status: 422 }), Response.json({ code: 0, data: {} }))
   const draft = await open(f)
   const input = { id: draft.id, content: { name: '最终内容', status: '0' } }
@@ -129,6 +135,7 @@ it('明确拒绝后允许重试，回执缺失则保留最终编辑且禁止重�
   expect(f.registry.pending(f.id)).toMatchObject({ uncertain: true, content: input.content })
   await expect(f.registry.submit(f.id, credential, input, signal)).rejects.toMatchObject({ status: 409 })
   expect(f.writes()).toHaveLength(2)
+  expect(notified).not.toHaveBeenCalled()
 })
 
 it('拒绝任意地址、缺权限声明和不完整的枚举定义', () => {
