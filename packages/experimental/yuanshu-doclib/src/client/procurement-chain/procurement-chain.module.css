@@ -5,10 +5,10 @@
   flex-direction: column;
   gap: var(--dsw-space-4, 16px);
   min-width: 0;
-  padding: var(--dsw-space-4, 16px);
-  border: 1px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-primary);
+  padding: 0 0 var(--dsw-space-3, 12px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 
 .topbar {
@@ -65,7 +65,7 @@
   min-width: 128px;
   padding: var(--dsw-space-3, 12px);
   border: 1px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-md);
+  border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-1);
   transition: border-color .15s ease;
 }

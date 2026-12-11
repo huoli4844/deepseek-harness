@@ -9,7 +9,8 @@
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  padding: var(--dsw-space-2, 8px);
+  gap: var(--dsw-space-3, 12px);
+  padding: var(--dsw-space-3, 12px);
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
@@ -66,11 +67,12 @@
   /* 目录名过长时只省略，不把左侧栏撑宽。 */
   min-width: 0;
   min-height: 0;
-  padding: var(--dsw-space-3, 12px) var(--dsw-space-2, 8px);
+  padding: 0 var(--dsw-space-3, 12px) 0 0;
   overflow: hidden;
-  border: 1px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-primary);
+  border: 0;
+  border-inline-end: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: 0;
+  background: transparent;
 }
 /* 左右区域之间的拖动分隔条：鼠标悬停或键盘聚焦时高亮。 */
 .railSplitter {
@@ -158,11 +160,10 @@
   }
 }
 .railItemActive {
-  border-color: var(--dsw-alias-border-l4);
-  background: var(--dsw-alias-bg-secondary);
+  border-color: transparent;
+  background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
-  font-weight: 600;
-  box-shadow: inset 3px 0 var(--dsw-alias-brand-primary);
+  font-weight: 500;
 }
 .railItem:focus-visible,
 .railListItem:focus-visible,
@@ -233,11 +234,10 @@
   }
 }
 .railListItemActive {
-  border-color: var(--dsw-alias-border-l4);
-  background: var(--dsw-alias-bg-secondary);
+  border-color: transparent;
+  background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
-  font-weight: 600;
-  box-shadow: inset 2px 0 var(--dsw-alias-brand-primary);
+  font-weight: 500;
 }
 
 .railItemDot {
@@ -318,11 +318,11 @@
   gap: 10px;
   min-width: 0;
   min-height: 0;
-  padding: var(--dsw-space-4, 16px);
+  padding: 0;
   overflow: hidden;
-  border: 1px solid var(--dsw-alias-border-l4);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-primary);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .mainHead {
   display: flex;
