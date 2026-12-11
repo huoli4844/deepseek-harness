@@ -15,6 +15,8 @@ const clusterIndex: Readonly<Record<string, number>> = {
   logistics: 6, agent: 4, input: 1, activity: 0, decision: 2, output: 3,
 }
 const roleIndex = { brain: 0, agent: 4, input: 1, activity: 0, decision: 2, output: 3 }
+/** 聚类图元固定预分配，切换聚合布局时只改显隐，不重建整个 graphic 组。 */
+const CLUSTER_SLOTS = 16
 
 /** 在同一个 ECharts 实例内绘制稳定拓扑；拖动空白旋转，Shift 拖动平移，滚轮缩放。 */
 export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, initial: Network,
@@ -48,10 +50,10 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     points.length = 0; texts.length = 0; links.length = 0; clusterHalos.length = 0; clusterLabels.length = 0
     instance.setOption({ graphic: [{ id: 'neural-root', type: 'group', $action: 'replace', children: [
       ...nebulaShapes(),
-      ...(spec.clusters ?? []).flatMap((_, i) => [
+      ...Array.from({ length: CLUSTER_SLOTS }, (_, i) => [
         { type: 'circle', name: `neural-cluster-halo-${i}`, silent: true, z: 1, shape: {} },
         { type: 'text', name: `neural-cluster-label-${i}`, silent: true, z: 9 },
-      ]),
+      ]).flat(),
       ...spec.edges.map((_, i) => ({ type: 'line', name: `neural-link-${i}`, silent: true, shape: {} })),
       ...spec.nodes.flatMap((_, i) => [
         { type: 'circle', name: `neural-point-${i}`, silent: true, z: 10, shape: {} },
@@ -90,11 +92,12 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     const cx = instance.getWidth() / 2 + panX, cy = instance.getHeight() / 2 + panY - 8
     const radius = Math.min(instance.getWidth() * 0.39, instance.getHeight() * 0.38) * zoom
     nebula?.(yaw * 0.7, pitch, radius, cx, cy, colors)
-    spec.clusters?.forEach((cluster, i) => {
-      const halo = clusterHalos[i], label = clusterLabels[i]
-      if (!halo || !label) return
+    for (let i = 0; i < CLUSTER_SLOTS; i++) {
+      const cluster = spec.clusters?.[i], halo = clusterHalos[i], label = clusterLabels[i]
+      if (!halo || !label) continue
+      if (!cluster) { halo.ignore = label.ignore = true; continue }
       const members = spec.nodes.filter(node => node.category === cluster.key && !node.hidden)
-      if (!members.length) return
+      if (!members.length) { halo.ignore = label.ignore = true; continue }
       halo.ignore = label.ignore = false
       const p = projectNeural(cluster, yaw, pitch, radius, cx, cy)
       const tint = color(clusterIndex[cluster.key] ?? 0)
@@ -105,7 +108,7 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
         text: `${cluster.label} · ${members.length}`, fill: tint,
         font: '11px "PingFang SC", sans-serif', align: 'center', backgroundColor: 'rgba(4,10,20,.55)',
         padding: [2, 5], opacity: 0.72 + Math.max(0, p.z) * 0.25 } })
-    })
+    }
     projected = spec.nodes.map((node) => {
       const p = projectNeural({ x: node.x, y: node.y, z: node.z ?? 0 }, yaw, pitch, radius, cx, cy)
       const fixed = pinned.get(node.key)
@@ -248,8 +251,7 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
   palette(); build(); draw(); frame = requestAnimationFrame(animate)
   return {
     update: (next) => {
-      const clusterChanged = (next.clusters?.length ?? 0) !== (spec.clusters?.length ?? 0)
-      const changed = next.nodes.length !== spec.nodes.length || next.edges.length !== spec.edges.length || clusterChanged
+      const changed = next.nodes.length !== spec.nodes.length || next.edges.length !== spec.edges.length
       const active = next.edges.find(edge => edge.active)
       const signature = active ? `${active.source}/${active.target}/${next.pulse ?? 0}` : ''
       if (signature !== packetKey) { packetAt = performance.now(); packetKey = signature }

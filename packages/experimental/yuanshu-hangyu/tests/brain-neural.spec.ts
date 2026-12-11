@@ -176,6 +176,17 @@ it('按类型聚合把同类节点收进独立星云，切回自动布局不保�
   expect(auto.clusters).toBeUndefined()
 })
 
+it('连续切换聚合布局不会清空星云节点和聚类坐标', () => {
+  for (let round = 1; round <= 9; round++) {
+    click('[data-nn-cluster-layout]')
+    const spec = currentGraph()
+    if (spec.kind !== 'agent-network') throw new Error('缺少神经网络')
+    expect(spec.nodes.length, `第 ${round} 次切换节点数`).toBeGreaterThan(0)
+    expect(spec.nodes.some(node => !node.hidden), `第 ${round} 次切换可见节点`).toBe(true)
+    expect(Boolean(spec.clusters), `第 ${round} 次切换聚类状态`).toBe(round % 2 === 0)
+  }
+})
+
 it('异构接入覆盖两厂八条链路，设备计数随工厂筛选收敛', () => {
   expect(document.querySelector('[data-nn-systems]')).toBeNull()
   expect(document.querySelector('[data-neural-metric="resources"]')).toBeNull()
