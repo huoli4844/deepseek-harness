@@ -25,7 +25,7 @@ it('每个基地展示三维物件、经营气泡与悬停详情', () => {
   expect(document.querySelectorAll('[data-live-feed] li')).toHaveLength(4)
   expect(document.querySelector('[data-live="orders"]')?.textContent).toBe('86')
   expect(document.querySelector('[data-geo-icon="drone"]')).toBeTruthy()
-  expect(Array.from(document.querySelectorAll('.geo-tag-text')).some((node) => node.textContent?.includes('无人机 1200'))).toBe(true)
+  expect(Array.from(document.querySelectorAll('.geo-tag-text')).some(node => node.textContent?.includes('无人机 1200'))).toBe(true)
   expect(document.querySelectorAll('.geo-route')).toHaveLength(0)
   expect(document.querySelectorAll('.geo-provinces path')).toHaveLength(34)
   document.querySelector('[data-geo-city="shenyang"]')!.dispatchEvent(new MouseEvent('mouseenter', { clientX: 300, clientY: 240 }))

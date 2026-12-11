@@ -12,7 +12,7 @@ it('没有工作台服务时注册独立业务入口，卸载后清理页面、�
   let child: Context | undefined
   const owner = parent.plugin((ctx: Context) => { child = ctx })
   await owner.await()
-  if (!child) throw new Error("测试上下文未就绪")
+  if (!child) throw new Error('测试上下文未就绪')
   const root = child
   try {
     await root.plugin(SlotRegistry).await()
