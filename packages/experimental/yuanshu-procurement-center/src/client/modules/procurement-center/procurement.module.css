@@ -1,0 +1,49 @@
+/** 采购中心布局：复用平台颜色与圆角，顶部固定、综合面板独立滚动，不覆盖宿主导航。 */
+.page {
+  --purchase-gap: 0.75rem;
+  display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0;
+  gap: var(--purchase-gap); color: var(--dsw-alias-label-primary); font-size: 13px;
+}
+.total { display: flex; align-items: center; gap: var(--purchase-gap); }
+.hint, .metric > span, .supplier small, .details dt { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.overview { flex: none; }
+.cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--purchase-gap); }
+.metric, .panel, .orders { border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.metric { padding: var(--dsw-space-3, 12px); display: grid; justify-items: center; align-content: center; gap: var(--dsw-space-2, 8px); min-width: 0; text-align: center; }
+.metric strong { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
+.page p { margin: 0.5rem 0 0; line-height: 1.5; font-size: 12px; }
+.insights { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: var(--purchase-gap); flex: none; }
+.panel { padding: var(--dsw-space-4, 16px); min-width: 0; }
+.panel h2 { margin: 0; font-size: 13px; font-weight: 500; }
+.focusCards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--purchase-gap); margin-top: var(--purchase-gap); }
+.focusCards button { height: auto; min-height: 4.5rem; padding: 0.5rem; display: flex; flex-direction: column; gap: var(--purchase-gap); font-size: 12px; }
+.focusCards strong { font-size: 13px; font-weight: 500; }
+.supplier { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.25rem var(--purchase-gap); margin-top: 0.5rem; font-size: 12px; }
+.supplier > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.supplier b { font-weight: 500; font-variant-numeric: tabular-nums; }
+.track { height: 0.375rem; align-self: center; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); overflow: hidden; }
+.track i { display: block; height: 100%; background: var(--dsw-alias-brand-primary); }
+.supplier small { font-size: 11px; }
+.search { flex: none; flex-wrap: wrap; }
+.search > :first-child { max-width: 22rem; flex: 1; min-width: 8rem; }
+.search select { padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: inherit; font-size: 12px; }
+.orders { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; overflow: hidden; }
+.tableRegion { flex: 1 1 auto; min-height: 0; overflow: auto; }
+.tableRegion > div:first-child { overflow: visible; border: 0; }
+.tableRegion p { padding: var(--purchase-gap); }
+.total { flex: none; justify-content: center; margin: var(--dsw-space-2, 8px) var(--purchase-gap) 0; padding: var(--dsw-space-2, 8px); border: 0.5px solid var(--dsw-alias-border-l4); background: var(--dsw-alias-bg-layer-1); border-radius: var(--dsw-radius-sm); font-size: 12px; }
+.details { margin: 0; display: grid; gap: 1rem; }
+.details div { display: grid; grid-template-columns: 8rem 1fr; gap: var(--purchase-gap); }
+.details dd { margin: 0; overflow-wrap: anywhere; font-size: 13px; }
+@media (max-width: 1100px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 880px) {
+  .page { height: auto; }
+  .insights { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tableRegion { max-height: 28rem; }
+}
+
+.boardScroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding-right: 0.25rem; }
+@media(max-width:880px) { .boardScroll { overflow: visible; } }
+
+.period { padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: inherit; font-size: 12px; }

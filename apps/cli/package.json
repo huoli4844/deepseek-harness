@@ -122,7 +122,16 @@
     "@deepseek-ai/dsh-office-frame-forwarding-bundle": "workspace:*",
     "@deepseek-ai/dsh-client-ui-voice-conversation": "workspace:*",
     "@deepseek-ai/dsh-session-auto-resume": "workspace:*",
-    "@deepseek-ai/dsh-client-ui-environment": "workspace:*"
+    "@deepseek-ai/dsh-client-ui-environment": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-work-records": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-engineering-calendar": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-project-management": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-material-center": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-quality-center": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-finance-center": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-human-center": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-my-tasks": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-ai-assistant": "workspace:*"
   },
   "devDependencies": {
     "@deepseek-ai/dsh-yuanshu-hangyu": "workspace:*",

@@ -1,0 +1,16 @@
+/** 内容区外壳继承宿主主题，不覆盖宿主导航。 */
+.root {
+  --work-line: var(--dsw-alias-border-l4);
+  --work-muted: var(--dsw-alias-label-secondary);
+  --work-text: var(--dsw-alias-label-primary);
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--dsw-space-3, 12px);
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-base);
+  font-size: 13px;
+}

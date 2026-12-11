@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 验证祖先主题切换触发画布更新，帧合并及卸载清理，不依赖真实 Canvas。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { observeChartTheme } from '../src/client/charts/theme-observer.ts'
+import { observeChartTheme } from '../../yuanshu-doclib/src/client/charts/theme-observer.ts'
 afterEach(() => { document.body.replaceChildren(); vi.unstubAllGlobals() })
 it('工作台主题属性与祖先样式变化合并更新，不依赖业务数据变更', async () => {
   const workbench = document.createElement('section'), chart = document.createElement('div')

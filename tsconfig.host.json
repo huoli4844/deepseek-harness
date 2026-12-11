@@ -343,6 +343,8 @@
     "packages/yuanshu/yuanshu-login-server/tests/**/*.ts"
   ],
   "references": [
+    { "path": "./packages/experimental/yuanshu-work-records/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-engineering-calendar/tsconfig.host.json" },
     { "path": "./packages/boot/remote-config" },
     { "path": "./packages/experimental/im-bundle" },
     { "path": "./packages/experimental/im" },
@@ -712,6 +714,8 @@
     { "path": "./packages/connector/notion" },
     { "path": "./packages/connector/tencent-docs" },
     { "path": "./packages/experimental/yuanshu-workbench/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-ai-assistant/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-procurement-center/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-doclib/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-skills/tsconfig.host.json" },
     { "path": "./packages/yuanshu/yuanshu-login-server" },

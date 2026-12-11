@@ -14,7 +14,7 @@ const targets = [{ id: 'procurement-center', title: '采购中心' },
   { id: 'project-operations', title: '项目管理', tabs: [{ id: 'documents', title: '文档生成' }] }]
 beforeEach(() => { localStorage.setItem('workbench-client-token', 'token'); localStorage.setItem('yuanshu-active-tenant', '1') })
 afterEach(() => { localStorage.clear(); cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
-it('从当前岗位导航获取目录，不把隐藏中心及已删旧入口当作可用页面', () => {
+it('从当前岗位导航获取目录，并将已迁移的采购中心保留为外部面板目标', () => {
   const result = navigationTargets(visibleRoleMenus(true, ['采购专员'], [], true), t)
   expect(result.some(item => item.id === 'procurement-center')).toBe(true)
   expect(result.some(item => item.id === 'human-center')).toBe(false)

@@ -4,11 +4,12 @@ import type { NavigationTarget } from '../../navigation/model.ts'
 import type { MenuSection } from '../core/menu-model.ts'
 import type { WorkbenchT } from '../app/page-api.ts'
 
-/** 仅包含实际可用菜单和顶部公共入口，不恢复已删除业务菜单。 */
+/** 仅包含实际可用菜单和已迁移的外部业务面板，不恢复其他已删除业务菜单。 */
 export function navigationTargets(sections: readonly MenuSection[], t: WorkbenchT): readonly NavigationTarget[] {
   const targets: NavigationTarget[] = sections.flatMap(section => section.entries.flatMap(entry =>
     [entry, ...(entry.children ?? [])].map(item => ({ id: item.id, title: t(item.label) }))))
-  return [...targets, { id: 'doclib', title: '资料中心' }, { id: 'personal-pages', title: '个人页' },
+  return [...targets, { id: 'procurement-center', title: '采购中心' },
+    { id: 'doclib', title: '资料中心' }, { id: 'personal-pages', title: '个人页' },
     { id: 'project-operations', title: '项目管理',
       tabs: projectDetailTabs.map(id => ({ id, title: projectDetailTabLabel(id, t) })) }]
 }

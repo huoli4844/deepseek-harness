@@ -1,7 +1,7 @@
 /** 周产能与成本条的共享契约测试；不启动图表引擎、不读取业务事实。 */
 import { expect, it } from 'vitest'
-import { parseChartSpec } from '../src/client/charts/model.ts'
-import { chartOptions } from '../src/client/charts/viewmodel.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
+import { chartOptions } from '../../yuanshu-doclib/src/client/charts/viewmodel.ts'
 
 const palette = ['cyan', 'green', 'orange', 'red', 'blue']
 it('成本构成条的序列同栈，金额合计与横轴上限一致', () => {

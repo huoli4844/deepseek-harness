@@ -199,6 +199,7 @@ body.neural-dispatch-ready:not(.brain-alt-view) > .brain-max-btn { display: none
 .nn-legend .nn-task-focus { margin-left: 5px; border-color: var(--dsw-hangyu-line-strong); }
 .nn-legend .nn-task-focus[aria-pressed=true] { opacity: 1; background: var(--dsw-hangyu-selected); color: var(--dsw-hangyu-cyan); border-color: var(--dsw-hangyu-cyan); }
 .nn-legend .nn-task-focus[aria-pressed=false] { opacity: 1; }
+.nn-legend .nn-cluster-layout[aria-pressed=true] { color: var(--dsw-hangyu-violet); border-color: var(--dsw-hangyu-violet); }
 .nn-task-row { position: relative; }
 .nn-task-row .nn-task { padding-right: 35px; }
 .nn-task-ai { position: absolute; right: 7px; top: 24px; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; background: var(--dsw-hangyu-selected); color: var(--dsw-hangyu-cyan); border: 1px solid var(--dsw-hangyu-line-strong); border-radius: 4px; cursor: pointer; }

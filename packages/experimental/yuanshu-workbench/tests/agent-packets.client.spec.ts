@@ -1,6 +1,6 @@
 /** 顺序信息包的时间契约测试；不启动图表引擎或依赖网络。 */
 import { expect, it } from 'vitest'
-import { agentPacketPhase } from '../src/client/charts/agent-packets.ts'
+import { agentPacketPhase } from '../../yuanshu-doclib/src/client/charts/agent-packets.ts'
 
 it('信息先汇入，归集期间不跨球体，随后从外侧端口分发', () => {
   expect(agentPacketPhase(500, 0)).toMatchObject({ inbound: true, visible: true })

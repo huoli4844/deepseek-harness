@@ -915,3 +915,28 @@
     transition-duration: 0s;
   }
 }
+
+/* 一级分组沿用导航尺寸；二级行只增加缩进，不改变内容面板布局。 */
+.panelGroup { min-width: 0; }
+.panelGroupToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+@media (hover: hover) { .panelGroupToggle:hover { background: var(--dsw-alias-interactive-bg-hover); } }
+.panelGroupToggle[data-active] { color: var(--dsw-alias-label-primary); }
+.panelGroupToggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.panelGroupChildren { padding-inline-start: 14px; }
+
+.panelGroupLabel { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panelGroupChevron { display: flex; align-items: center; margin-inline-start: auto; }

@@ -9,17 +9,29 @@ export function ensureDevelopmentProfilePlugin(profileDir: string, name: string,
   const manifestPath = join(profileDir, 'package.json')
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {
     dependencies?: Record<string, string>
+    dsh?: { profile?: { bundles?: string[] } }
   }
   const destination = join(profileDir, 'node_modules', ...name.split('/'))
-  if (existsSync(destination)) return
-  if (!existsSync(join(sourceDir, 'package.json'))) {
+  manifest.dependencies ??= {}
+  if (!existsSync(destination) && !existsSync(join(sourceDir, 'package.json'))) {
     throw new Error(`desktop development: bundled plugin ${name} is missing from ${sourceDir}`)
   }
-  mkdirSync(dirname(destination), { recursive: true })
-  symlinkSync(sourceDir, destination, process.platform === 'win32' ? 'junction' : 'dir')
-  manifest.dependencies ??= {}
+  let changed = false
+  if (!existsSync(destination)) {
+    mkdirSync(dirname(destination), { recursive: true })
+    symlinkSync(sourceDir, destination, process.platform === 'win32' ? 'junction' : 'dir')
+    changed = true
+  }
   if (manifest.dependencies[name] === undefined) {
     manifest.dependencies[name] = `link:${relative(profileDir, sourceDir)}`
-    writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`)
+    changed = true
   }
+  manifest.dsh ??= {}
+  manifest.dsh.profile ??= {}
+  manifest.dsh.profile.bundles ??= []
+  if (!manifest.dsh.profile.bundles.includes(name)) {
+    manifest.dsh.profile.bundles.push(name)
+    changed = true
+  }
+  if (changed) writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`)
 }

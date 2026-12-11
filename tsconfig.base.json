@@ -774,9 +774,20 @@
       "@deepseek-ai/dsh-workspace": ["./packages/workspace/workspace/src"],
       "@deepseek-ai/dsh-workspace-changes": ["./packages/deliverables/workspace-changes/src"],
       "@deepseek-ai/dsh-yuanshu-doclib": ["./packages/experimental/yuanshu-doclib/src"],
+      "@deepseek-ai/dsh-yuanshu-engineering-calendar": ["./packages/experimental/yuanshu-engineering-calendar/src"],
+      "@deepseek-ai/dsh-yuanshu-hangyu": ["./packages/experimental/yuanshu-hangyu/src"],
       "@deepseek-ai/dsh-yuanshu-login-server": ["./packages/yuanshu/yuanshu-login-server/src"],
       "@deepseek-ai/dsh-yuanshu-skills": ["./packages/experimental/yuanshu-skills/src"],
-      "@deepseek-ai/dsh-yuanshu-workbench": ["./packages/experimental/yuanshu-workbench/src"]
+      "@deepseek-ai/dsh-yuanshu-work-records": ["./packages/experimental/yuanshu-work-records/src"],
+      "@deepseek-ai/dsh-yuanshu-workbench": ["./packages/experimental/yuanshu-workbench/src"],
+      "@deepseek-ai/dsh-yuanshu-procurement-center": ["./packages/experimental/yuanshu-procurement-center/src"]
+      ,"@deepseek-ai/dsh-yuanshu-project-management": ["./packages/experimental/yuanshu-project-management/src"]
+      ,"@deepseek-ai/dsh-yuanshu-material-center": ["./packages/experimental/yuanshu-material-center/src"]
+      ,"@deepseek-ai/dsh-yuanshu-quality-center": ["./packages/experimental/yuanshu-quality-center/src"]
+      ,"@deepseek-ai/dsh-yuanshu-finance-center": ["./packages/experimental/yuanshu-finance-center/src"]
+      ,"@deepseek-ai/dsh-yuanshu-human-center": ["./packages/experimental/yuanshu-human-center/src"]
+      ,"@deepseek-ai/dsh-yuanshu-ai-assistant": ["./packages/experimental/yuanshu-ai-assistant/src"]
+      ,"@deepseek-ai/dsh-yuanshu-my-tasks": ["./packages/experimental/yuanshu-my-tasks/src"]
       // END generated package aliases
     }
   }

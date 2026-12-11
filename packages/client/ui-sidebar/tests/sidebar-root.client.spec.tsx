@@ -299,6 +299,8 @@ describe('SidebarRoot shell', () => {
     [{ DSH_CLIENT_VERSION: '1.2.3' }, '1.2.3'],
     [{ DSH_CLIENT_COMMIT_HASH: 'abcdef0', DSH_CLIENT_VERSION: '1.2.3' }, '1.2.3-abcdef0'],
   ])('omits unavailable build-version suffixes from %j', (environment, expected) => {
+    vi.stubEnv('DSH_CLIENT_COMMIT_HASH', undefined)
+    vi.stubEnv('DSH_CLIENT_GIT_DIRTY', undefined)
     for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value)
     render(<SidebarRoot
       drawer={false} animating={false}
@@ -774,4 +776,22 @@ it.each([false, true])('moves hidden sidebar focus only to an available opener (
   const expected = hasOpener ? screen.getByRole('button', { name: 'Open navigation' }) : previous
   expect(document.activeElement).toBe(expected)
   if (hasOpener) expect(expected.hasAttribute('data-dsh-automatic-focus')).toBe(true)
+})
+
+/** 分组只改变菜单结构，展开子项仍使用原始面板标识。 */
+it('将同组面板显示在可折叠一级菜单下，普通面板保持独立', () => {
+  const group = { id: 'business', label: 'Business center' }
+  mountShell({ panels: [
+    { id: 'projects' as SidebarPanelMetadata['id'], label: 'Projects', order: 1 },
+    { id: 'purchasing' as SidebarPanelMetadata['id'], label: 'Purchasing', order: 2, group },
+    { id: 'quality' as SidebarPanelMetadata['id'], label: 'Quality', order: 3, group },
+  ] })
+  expect(screen.getAllByRole('button', { name: 'Business center' })).toHaveLength(1)
+  expect(screen.getByRole('button', { name: 'Purchasing' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Business center' }))
+  expect(screen.getByRole('button', { name: 'Business center' }).getAttribute('aria-expanded')).toBe('false')
+  expect(screen.queryByRole('button', { name: 'Purchasing' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Projects' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Business center' }))
+  expect(screen.getByRole('button', { name: 'Quality' })).toBeTruthy()
 })

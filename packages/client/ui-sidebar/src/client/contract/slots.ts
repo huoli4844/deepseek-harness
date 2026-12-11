@@ -130,6 +130,9 @@ export interface SidebarPanelTrailingOwnerProps {
 
 /** Serializable metadata for one active global panel list registration. */
 export interface SidebarPanelMetadata {
+  /** 可选的一级分组，面板本身作为二级菜单。 */
+  readonly group?: { readonly id: string; readonly label: string }
+
   /** List id and matching main panel key. */
   id: MainPanelId
   /** Ascending row order; ties retain registration order. */

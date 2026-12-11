@@ -3,8 +3,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import { zh } from '../src/client/core/locales/locales.ts'
-import { FlowChainView, ProcurementChain } from '../src/client/modules/procurement-chain/ProcurementChain.tsx'
-import { ADMIN_TEMPLATE, DEV_TEMPLATE, FINANCE_TEMPLATE, HR_TEMPLATE, MATERIALS_TEMPLATE, QUALITY_TEMPLATE, SUPPLIER_TEMPLATE } from '../src/client/modules/procurement-chain/procurement-chain-model.ts'
+import { FlowChainView, ProcurementChain } from '../../yuanshu-doclib/src/client/procurement-chain/ProcurementChain.tsx'
+import { ADMIN_TEMPLATE, DEV_TEMPLATE, FINANCE_TEMPLATE, HR_TEMPLATE, MATERIALS_TEMPLATE, QUALITY_TEMPLATE, SUPPLIER_TEMPLATE } from '../../yuanshu-doclib/src/client/procurement-chain/procurement-chain-model.ts'
 
 afterEach(() => {
   cleanup()

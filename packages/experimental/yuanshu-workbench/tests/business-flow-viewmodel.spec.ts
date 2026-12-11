@@ -1,7 +1,7 @@
 /** 验证大图谱与回环关系的自动排布；不依赖网络或界面。 */
 import { describe, expect, it } from 'vitest'
-import type { FlowCatalog } from '../src/client/modules/business-flow/model.ts'
-import { layoutFlow, selectFlowGroup, showAdjacentEdgeLabel } from '../src/client/modules/business-flow/viewmodel.ts'
+import type { FlowCatalog } from '../../yuanshu-doclib/src/client/business-flow/model.ts'
+import { layoutFlow, selectFlowGroup, showAdjacentEdgeLabel } from '../../yuanshu-doclib/src/client/business-flow/viewmodel.ts'
 
 describe('业务流程图谱自动排布', () => {
   it('保留回环图的全部节点关系，主链不再按固定列数折返', () => {

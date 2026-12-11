@@ -30,7 +30,7 @@
         load: resource.load[0], samples: Array(30).fill(resource.load[0]), resource: resource,
         cadence: { first: process ? 5100 : 900, period: process ? 8300 : 4700 }, next: process ? 5100 : 900, sequence: 0, busyUntil: 0, detail: unit.role, steps: unit.steps };
     });
-    return { profiles: profiles, elapsed: 0, baseAt: source.clockAt, source: source,
+    return { profiles: profiles, elapsed: 0, baseAt: source.clockAt, source: source, focusCaseId: null,
       messages: source.history.map(function (item) { return Object.assign({}, item); }).sort(function (a, b) { return Date.parse(b.occurredAt) - Date.parse(a.occurredAt); }),
       cpu: Array(30).fill(64), gpu: Array(30).fill(66), throughput: Array(30).fill(0), tokens: Array(30).fill(0),
       tokenTotal: profiles.reduce(function (sum, item) { return sum + item.tokens; }, 0), messageTotal: source.history.length };
@@ -98,12 +98,20 @@
       traffic: curve('消息处理速率', ['消息 / 秒'], [state.throughput], '条/秒'),
       tokens: curve('智慧脑与智能体 Token 消耗速率', ['Token / 秒'], [state.tokens], 'Token/s') };
   }
-  function inbox(state, tab) {
-    return { tabs: categories.map(function (category) { return { id: category.id, name: category.name,
-      count: state.messages.filter(function (message) { return category.id === 'all' || message.category === category.id; }).length }; }),
-    records: state.messages.filter(function (message) { return tab === 'all' || message.category === tab; }).slice(0, 30),
-    reviews: state.source.reviews.map(function (review) { return Object.assign({}, review,
-      { waitMinutes: Math.floor((state.baseAt + state.elapsed - Date.parse(review.requestedAt)) / 60000) }); }) };
+  /** “与我相关”取当前选中任务案例与待人工审核消息，范围随任务监控切换。 */
+  function isMine(state, message) {
+    return message.category === 'review' || (!!state.focusCaseId && message.caseId === state.focusCaseId);
+  }
+  function matches(state, message, tab, mine) {
+    return (tab === 'all' || message.category === tab) && (!mine || isMine(state, message));
+  }
+  function inbox(state, tab, mine) {
+    return { mineCount: state.messages.filter(function (message) { return isMine(state, message); }).length,
+      tabs: categories.map(function (category) { return { id: category.id, name: category.name,
+        count: state.messages.filter(function (message) { return matches(state, message, category.id, mine); }).length }; }),
+      records: state.messages.filter(function (message) { return matches(state, message, tab, mine); }).slice(0, 30),
+      reviews: state.source.reviews.map(function (review) { return Object.assign({}, review,
+        { waitMinutes: Math.floor((state.baseAt + state.elapsed - Date.parse(review.requestedAt)) / 60000) }); }) };
   }
   window.HangyuNeuralActivity = { profileOf: profileOf, scheduleOf: scheduleOf, create: create, advance: advance, departments: departments, charts: charts, inbox: inbox };
 })();

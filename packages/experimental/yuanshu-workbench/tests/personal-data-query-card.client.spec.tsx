@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import type { LocaleKeysOf } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { DataQueryCard } from '../src/client/modules/personal-pages/DataQueryCard.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'
-vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: object }) =>
+vi.mock('../../yuanshu-doclib/src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: object }) =>
   <div role="img" aria-label="阶段分布">{JSON.stringify(spec)}</div> }))
 const translations: Record<string, string> = zh
 const t = (key: LocaleKeysOf<'yuanshu.workbench'>, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {})

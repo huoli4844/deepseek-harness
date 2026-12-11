@@ -6,6 +6,7 @@ import { previewEn, previewZh } from './locales-preview.ts'
 /** 资料库英文键集。 */
 export const en = {
   'doclib.panel': 'Document Library',
+  'doclib.tab.work-methods': '工作方法',
   'doclib.tab.personal': 'Personal Files',
   'doclib.tab.drive-personal': 'Personal Drive',
   'doclib.tab.drive-public': 'Shared Drive',
@@ -205,6 +206,7 @@ export const en = {
 /** 资料库中文键集，与英文键一一对应。 */
 export const zh: Record<keyof typeof en, string> = {
   'doclib.panel': '资料库',
+  'doclib.tab.work-methods': '工作方法',
   'doclib.tab.personal': '个人资料',
   'doclib.tab.drive-personal': '个人网盘',
   'doclib.tab.drive-public': '公共网盘',

@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { expect, it } from 'vitest'
 import { z } from 'zod'
-import { parseChartSpec } from '../../yuanshu-workbench/src/client/charts/model.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
 
 it('四厂各自的排程、产出、资源与跨厂方向一致', async () => {
   const root=resolve('packages/experimental/yuanshu-hangyu/demo/brain')

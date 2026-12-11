@@ -63,7 +63,8 @@
     function reset() {
       root.dataset.nnDetailsEnabled = 'false';
       var defaults = layout(root.clientWidth, root.clientHeight);
-      windows.forEach(function (item) { apply(item, defaults[item.id]); item.element.hidden = item.id === 'node' || item.id === 'people'; });
+      // 默认只保留任务监控与消息中心，其余浮窗按需开启，避免首屏遮挡星云。
+      windows.forEach(function (item) { apply(item, defaults[item.id]); item.element.hidden = item.id !== 'tasks' && item.id !== 'inbox'; });
       root.dispatchEvent(new CustomEvent('hangyu-reset-agent-cards'));
       sync(); window.dispatchEvent(new CustomEvent('hangyu-neural-render'));
     }

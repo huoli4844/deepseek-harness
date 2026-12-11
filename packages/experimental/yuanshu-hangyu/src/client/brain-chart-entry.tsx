@@ -1,8 +1,8 @@
 /** 静态经营演示的图表适配入口；只将受控 ChartSpec 交给共享 ChartView，不实现业务图形或读取接口。 */
 import { createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { ChartView } from '@deepseek-ai/dsh-yuanshu-workbench/src/client/charts/ChartView.tsx'
-import { parseChartSpec } from '@deepseek-ai/dsh-yuanshu-workbench/src/client/charts/model.ts'
+import { ChartView } from '@deepseek-ai/dsh-yuanshu-doclib/src/client/charts/ChartView.tsx'
+import { parseChartSpec } from '@deepseek-ai/dsh-yuanshu-doclib/src/client/charts/model.ts'
 
 const roots = new Map<Element, Root>()
 

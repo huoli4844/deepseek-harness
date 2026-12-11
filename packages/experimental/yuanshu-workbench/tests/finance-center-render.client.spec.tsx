@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach } from 'vitest'
-vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: {
+vi.mock('../../yuanshu-doclib/src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: {
   spec: { title: string; kind: string; data?: { labels: readonly string[]; series: readonly { name: string }[] } }
 }) => <div role="img" aria-label={spec.title} data-kind={spec.kind}
   data-series={spec.data?.series.map(item => item.name).join('、')}

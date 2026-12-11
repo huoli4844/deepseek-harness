@@ -14,7 +14,10 @@
     "src/css-modules.d.ts"
   ],
   "references": [
-    { "path": "../../util/crypto" },
+    { "path": "../../client/ui-settings/tsconfig.client.json" },
+    {
+      "path": "../../util/crypto"
+    },
     {
       "path": "../../../vendor/cordis"
     },

@@ -1,6 +1,2 @@
-/** 从主题状态色构造图表序列色，避开浅色主题接近黑色的通用品牌文字色。 */
-export function chartPalette(read: (name: string) => string): string[] {
-  const tokens = ['state-info-primary', 'state-success-primary', 'state-warn-primary',
-    'state-error-primary', 'state-business-primary']
-  return tokens.map(token => read(`--dsw-alias-${token}`).trim())
-}
+/** 共享图表兼容出口；统一实现归资料中心公共组件维护。 */
+export * from '@deepseek-ai/dsh-yuanshu-doclib/client'

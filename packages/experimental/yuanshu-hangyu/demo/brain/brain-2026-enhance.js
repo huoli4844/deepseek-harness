@@ -26,9 +26,6 @@
       return total + (isFinite(value) ? Number(value) : 0);
     }, 0);
   };
-  var avg = function (list, pick) {
-    return list.length ? sum(list, pick) / list.length : 0;
-  };
 
   /** 生成一枚摘要卡。 */
   function chip(label, value, unit, note, tone) {
@@ -66,28 +63,8 @@
     if (!panel) return;
     var plants = plantList();
     if (!plants.length) return;
-    var revenue = sum(plants, function (plant) { return plant.actual; });
-    var target = sum(plants, function (plant) { return plant.target; });
-    var cost = sum(plants, function (plant) { return plant.costs.actual.reduce(function (a, b) { return a + b; }, 0); });
-    var budget = sum(plants, function (plant) { return plant.costs.budget.reduce(function (a, b) { return a + b; }, 0); });
-    var gross = revenue - cost;
-    var margin = revenue ? gross / revenue * 100 : 0;
-    var delivery = avg(plants, function (plant) { return plant.delivery; });
-    var quality = avg(plants, function (plant) { return plant.quality; });
-    var cash = sum(plants, function (plant) { return plant.cash; });
-    var cashTarget = sum(plants, function (plant) { return plant.cashTarget; });
-    var overdue = sum(plants, function (plant) { return plant.overdue; });
-    var backlog = sum(plants, function (plant) { return plant.backlog; });
-    var marginTarget = D.executive.marginTarget || 20;
-
-    var items = [
-      chip("交付及时率", delivery.toFixed(1), "%", "目标 ≥ " + (D.executive.deliveryTarget || 96) + "%", delivery < (D.executive.deliveryTarget || 96) ? "warn" : "good"),
-      chip("质量合格率", quality.toFixed(1), "%", "目标 ≥ " + (D.executive.qualityTarget || 98.5) + "%", quality < (D.executive.qualityTarget || 98.5) ? "warn" : "good"),
-      chip("现金回收", pct(cash, cashTarget), "%", nf(cash) + " / " + nf(cashTarget) + " 万元", cash / cashTarget < 0.95 ? "warn" : "good"),
-      chip("逾期应收", nf(overdue), "万元", nf(overdue / (cash + overdue) * 100, 1) + "% 占应收", "bad"),
-      chip("在手订单", nf(backlog), "万元", "四厂合计 · 交付压力", "")
-    ];
-    mount(panel, panel.querySelector(".ceo-metrics"), "overview-strip", strip(items));
+    // 全局经营总览已内置订单、交付、现金、质量与组织指标，移除旧版重复摘要条。
+    mount(panel, null, "overview-strip", "");
 
     // 四厂对比行补充交付、质量、现金三个口径。
     panel.querySelectorAll(".ceo-plant-facts button").forEach(function (button) {

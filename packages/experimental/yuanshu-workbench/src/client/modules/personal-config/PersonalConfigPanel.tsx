@@ -14,7 +14,7 @@ export function PersonalConfigPanel({ value, status, onRetry }: {
     <div className={css.toolbar}><span role={status.phase === 'error' ? 'alert' : 'status'}>{phases[status.phase]}</span>
       <Button variant="outline" disabled={status.phase === 'saving' || status.phase === 'loading'} onClick={onRetry}>重试同步</Button></div>
     {status.message && <p className={css.hint}>{status.message}</p>}
-    <p className={css.hint}>主题、字号、个人页和问答栏设置自动同步。技能包与智能体保存使用清单，文件安装仍通过包管理完成。</p>
+    <p className={css.hint}>个人页和问答栏设置自动同步。主题与字体使用 Harness 原生外观；旧配置字段保留兼容。技能包与智能体保存使用清单，文件安装仍通过包管理完成。</p>
     <pre className={css.json} aria-label="个人配置 JSON">{configurationJson(value) || '尚未取得个人配置'}</pre>
   </section>
 }

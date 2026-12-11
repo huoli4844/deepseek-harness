@@ -62,7 +62,7 @@ it('顶栏 Web 入口用浏览器图标申请票据并打开免登录地址', as
   expect(screen.queryByRole('button', { name: '消息通知' })).toBeNull()
 })
 
-async function bench() {
+async function bench(withBusinessPanels = false) {
   const runtime = await SlotTestRuntime.create()
   runtimes.add(runtime)
   const locale = new LocaleRuntime(runtime.ctx)
@@ -85,9 +85,15 @@ async function bench() {
   runtime.ctx.provide('remote.workspace', {} as never)
   await runtime.declare({
     main: { kind: 'keyed', scope: 'root' },
+    'shell.overlay': { kind: 'list', scope: 'root' },
     'sidebar.panellist': { kind: 'list', scope: 'root' },
   })
+  if (withBusinessPanels) {
+    runtime.ctx.slots.register({ name: 'main', key: 'yuanshu-my-tasks' }, () => null)
+    runtime.ctx.slots.register({ name: 'main', key: 'yuanshu-project-management' }, () => null)
+  }
   await runtime.mount({ inject, apply })
+  runtime.renderSlot('shell.overlay', {})
   runtime.renderSlot('main', {}, { entryKey: 'yuanshu-workbench' })
   return { selectPanel, startSession }
 }
@@ -104,7 +110,7 @@ it('在资料中心下方打开统一个人页入口', async () => {
 
 it('顶栏展示所有岗位指标，切换当前岗位仍保留全局预览', async () => {
   await bench()
-  const dialog = screen.getByRole('dialog', { name: '元枢工作台' })
+  const dialog = screen.getByRole('dialog', { name: '岗位工作台' })
   const metrics = within(dialog).getByLabelText('全部可用指标')
   expect(within(metrics).getByText('采购工程师 · 准时到货率')).toBeDefined()
   expect(within(metrics).getByText('人资经理 · 招聘计划完成率')).toBeDefined()
@@ -128,7 +134,7 @@ it('设置页显示本机已注册智能体及其加载状态', async () => {
 
 it('shows every business module in the project position view', async () => {
   await bench()
-  const dialog = screen.getByRole('dialog', { name: '元枢工作台' })
+  const dialog = screen.getByRole('dialog', { name: '岗位工作台' })
   fireEvent.change(within(dialog).getByRole('combobox', { name: '当前岗位视角' }), { target: { value: 'project' } })
   const navigation = within(dialog).getByRole('navigation')
   // 业务模块按岗位平铺在「业务应用」分组，不再挂在岗位运营二级菜单下。
@@ -424,4 +430,18 @@ it('自动收起偏好恢复后，鼠标和焦点都离开才收起', async () =
   fireEvent.mouseEnter(rail)
   fireEvent.mouseLeave(rail)
   expect(toggle.getAttribute('aria-pressed')).toBe('false')
+})
+
+it('重新打开岗位工作台后停留在岗位首页，历史任务页不再抢占插件入口', async () => {
+  const saved = createWorkbenchStore().spec.init()
+  localStorage.setItem('yuanshu-workbench.v2', JSON.stringify({ ...saved, view: 'tasks' }))
+  const { selectPanel } = await bench(true)
+  await waitFor(() => {
+    const page = document.querySelector('[data-workbench-content]')
+    expect(page).not.toBeNull()
+    expect(page?.querySelector('button')).not.toBeNull()
+  })
+  expect(document.querySelector('div[aria-label="岗位工作台"]')).not.toBeNull()
+  expect(selectPanel.mock.calls.every(([id]) => id === 'yuanshu-workbench')).toBe(true)
+  expect(screen.queryByText('打开工作记录')).toBeNull()
 })

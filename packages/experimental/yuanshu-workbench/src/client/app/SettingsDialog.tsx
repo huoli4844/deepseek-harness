@@ -1,11 +1,4 @@
-/**
- * 工作台设置弹窗：左侧分类页签，右侧内容区。
- *
- * 只负责展示与回调，主题/字号由工作台外壳应用到自身子树；插件与技能数据由宿主
- * 通过 injected face 提供，缺少 Remote 服务时降级为不可用提示。
- * 弹窗经 Modal 挂到 document.body，收不到工作台根节点的主题令牌，
- * 因此按当前主题在弹窗根节点重新声明同一套令牌。
- */
+/** 工作台设置正文与兼容弹窗；外观由 Harness 原生主题和字体统一管理，不再提供独立调色板。 */
 import { PersonalConfigPanel, type usePersonalConfig } from '../modules/personal-config/index.ts'
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Button, Modal, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -19,7 +12,6 @@ import type { useAssistantPreferences } from './assistant-preferences.ts'
 import type { useDesktopPetPreferences } from './desktop-pet.ts'
 import { DesktopPetSettings } from './DesktopPetSettings.tsx'
 import { WindowModeSettings } from './WindowModeSettings.tsx'
-import appearance from './workbench-appearance.module.css'
 import css from './SettingsDialog.module.css'
 
 export type WorkbenchTheme = 'dark' | 'light' | 'system' | 'pine' | 'sand' | 'plum'
@@ -72,7 +64,10 @@ export interface WorkbenchSettingsSource extends AgentSettingsSource {
   readonly saveCreatePermissionMode?: (mode: CreatePermissionMode) => Promise<void>
 }
 
-interface SettingsDialogProps {
+/** 设置正文与兼容弹窗共用的配置和动作。 */
+export interface SettingsDialogProps {
+  /** 原生设置选中分类；设置后直接渲染正文，不创建弹窗或内部导航。 */
+  readonly section?: SettingsTab
   readonly menuPermissions?: { readonly enforced: boolean; readonly update: (value: boolean) => void }
   readonly personalConfig?: ReturnType<typeof usePersonalConfig>
   readonly assistant?: ReturnType<typeof useAssistantPreferences>
@@ -91,22 +86,13 @@ interface SettingsDialogProps {
   readonly sessionId?: string | undefined
 }
 
-const THEMES: readonly WorkbenchTheme[] = ['system', 'light', 'dark', 'pine', 'sand', 'plum']
-const THEME_LABELS = {
-  system: 'settings.theme.system',
-  dark: 'settings.theme.dark',
-  light: 'settings.theme.light',
-  pine: 'settings.theme.pine',
-  sand: 'settings.theme.sand',
-  plum: 'settings.theme.plum',
-} as const satisfies Record<WorkbenchTheme, string>
-const SIZES: readonly WorkbenchTextSize[] = ['small', 'normal', 'large']
 /** 新建表单权限校验模式；取值与宿主 create-permission-mode 保持一致。 */
 type CreatePermissionMode = 'enforce' | 'bypass'
 /** 业务设置里权限校验的候选选项：不控制在前，作为测试期默认展示顺序。 */
 const PERMISSION_MODES: readonly CreatePermissionMode[] = ['bypass', 'enforce']
 const PLUGINS_PER_PAGE = 8
-type SettingsTab = 'appearance' | 'mode' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages' | 'personalConfig'
+/** 原生设置分类与兼容页签的稳定标识。 */
+export type SettingsTab = 'appearance' | 'mode' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages' | 'personalConfig'
 const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'mode', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalPages', 'personalConfig']
 
 /**
@@ -173,9 +159,11 @@ function isPlatformSkill(name: string): boolean {
  * @returns the dialog element.
  */
 export function SettingsDialog({
-  open, onClose, t, theme, onTheme, resolvedTheme, textSize, onTextSize, source, sessionId, assistant, desktopPet, personalConfig, menuPermissions,
+  section, open, onClose, t, source, sessionId,
+  assistant, desktopPet, personalConfig, menuPermissions,
 }: SettingsDialogProps) {
-  const [tab, setTab] = useState<SettingsTab>('appearance')
+  const [selectedTab, setTab] = useState<SettingsTab>('appearance')
+  const tab = section ?? selectedTab
   const [plugins, setPlugins] = useState<readonly InstalledPluginEntry[]>()
   const [failed, setFailed] = useState(false)
   const [skills, setSkills] = useState<readonly InstalledSkillEntry[]>()
@@ -205,19 +193,19 @@ export function SettingsDialog({
     setNoticeError(false)
     setPluginPage(0)
     setTab('appearance')
-    void source.loadPlugins()
+    if (section === undefined || section === 'plugins') void source.loadPlugins()
       .then((list) => { if (alive) setPlugins(list) })
       .catch((error: unknown) => {
         console.error('[yuanshu-workbench] 读取已安装插件失败', error)
         if (alive) setFailed(true)
       })
-    void source.loadSkills(sessionId)
+    if (section === undefined || section === 'skills') void source.loadSkills(sessionId)
       .then((list) => { if (alive) setSkills(list) })
       .catch((error: unknown) => {
         console.error('[yuanshu-workbench] 读取技能目录失败', error)
         if (alive) setSkillsFailed(true)
       })
-    void source.loadSkillPackages()
+    if (section === undefined || section === 'skills' || section === 'skillPackages') void source.loadSkillPackages()
       .then((list) => { if (alive) setPackages(list) })
       .catch((error: unknown) => {
         console.error('[yuanshu-workbench] 读取技能包清单失败', error)
@@ -226,7 +214,7 @@ export function SettingsDialog({
           setPackagesError(error instanceof Error && error.message.trim() !== '' ? error.message : undefined)
         }
       })
-    if (source.loadCreatePermissionMode !== undefined) {
+    if ((section === undefined || section === 'business') && source.loadCreatePermissionMode !== undefined) {
       void source.loadCreatePermissionMode()
         .then((mode) => { if (alive) { setPermissionMode(mode); setPermissionFailed(false) } })
         .catch((error: unknown) => {
@@ -235,7 +223,7 @@ export function SettingsDialog({
         })
     }
     return () => { alive = false }
-  }, [open, source, sessionId])
+  }, [open, source, sessionId, section])
 
   // 插件按卡片分页展示；只有超过一页时才渲染分页条。
   const pluginTotalPages = Math.max(1, Math.ceil((plugins?.length ?? 0) / PLUGINS_PER_PAGE))
@@ -386,305 +374,270 @@ export function SettingsDialog({
     </ul>
   )
 
+  const content = (
+    <div className={section ? css.embedded : css.layout}>
+      {!section && <div className={css.tabs} role="tablist" aria-label={t('settings.title')} aria-orientation="vertical">
+        {TAB_ORDER.map(value => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            id={`workbench-settings-tab-${value}`}
+            aria-controls="workbench-settings-panel"
+            aria-selected={tab === value}
+            tabIndex={tab === value ? 0 : -1}
+            className={tab === value ? css.tabActive : css.tab}
+            onClick={() => { setTab(value) }}
+            onKeyDown={(event) => {
+              const index = TAB_ORDER.indexOf(value)
+              const next = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? (index + 1) % TAB_ORDER.length
+                : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? (index + TAB_ORDER.length - 1) % TAB_ORDER.length
+                  : event.key === 'Home' ? 0 : event.key === 'End' ? TAB_ORDER.length - 1 : -1
+              if (next < 0) return
+              event.preventDefault()
+              const nextTab = TAB_ORDER[next]
+              if (nextTab === undefined) return
+              setTab(nextTab)
+              document.getElementById(`workbench-settings-tab-${nextTab}`)?.focus()
+            }}
+          >{value === 'personalConfig' ? '个人配置' : t(`settings.tab.${value}`)}</button>
+        ))}
+      </div>}
+      <div className={css.panel} role={section ? undefined : 'tabpanel'} id={section ? undefined : 'workbench-settings-panel'}
+        aria-labelledby={section ? undefined : `workbench-settings-tab-${tab}`}>
+        {tab === 'personalConfig' && <PersonalConfigPanel value={personalConfig?.value}
+          status={personalConfig?.status ?? { phase: 'loading' }} onRetry={retryPersonalConfig} />}
+        {tab === 'appearance' && <section className={css.section}>
+          <p className={css.hint}>工作台及业务插件统一使用 Harness 的默认外观，跟随系统设置中的主题与字体。</p>
+          <p className={css.hint}>请在原生设置的“外观”中统一调整，不再单独设置工作台主题和文字缩放。</p>
+        </section>}
+        {tab === 'mode' && <>
+          <WindowModeSettings />
+          {assistant && <AssistantPanelSettings {...assistant} t={t} />}
+          {desktopPet && <DesktopPetSettings value={desktopPet.preferences} onChange={desktopPet.update} />}
+        </>}
+        {tab === 'business' ? (
+          <section className={`${css.section} ${css.businessSection}`}>
+            <label><input type="checkbox" checked={menuPermissions?.enforced ?? true}
+              disabled={!menuPermissions} onChange={(event) => { menuPermissions?.update(event.target.checked) }} />
+              按岗位角色权限控制菜单显示</label>
+            <p className={css.hint}>默认开启，按当前账号岗位和角色显示菜单；取消勾选可显示全部菜单用于测试。此开关不改变后台数据操作权限。</p>
+            <h3 className={css.sectionTitle}>{t('settings.createPermission')}</h3>
+            <p className={css.hint}>{t('settings.createPermissionHint')}</p>
+            {source?.loadCreatePermissionMode === undefined || permissionFailed ? (
+              <p className={css.hint}>{t('settings.createPermissionUnavailable')}</p>
+            ) : permissionMode === undefined ? (
+              <p className={css.hint}>{t('settings.loading')}</p>
+            ) : (
+              <>
+                <div className={css.options} role="group" aria-label={t('settings.createPermission')}>
+                  {PERMISSION_MODES.map(mode => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={permissionMode === mode ? css.optionActive : css.option}
+                      aria-pressed={permissionMode === mode}
+                      disabled={busy !== undefined}
+                      onClick={() => {
+                        if (source.saveCreatePermissionMode === undefined) return
+                        setBusy('permissionMode')
+                        setNotice(undefined)
+                        setNoticeError(false)
+                        void source.saveCreatePermissionMode(mode)
+                          .then(() => { setPermissionMode(mode) })
+                          .catch((error: unknown) => {
+                            console.error('[yuanshu-workbench] 保存权限校验开关失败', error)
+                            setNotice(t('settings.createPermissionFailed'))
+                            setNoticeError(true)
+                          })
+                          .finally(() => { setBusy(undefined) })
+                      }}
+                    >{t(mode === 'enforce' ? 'settings.createPermissionEnforce' : 'settings.createPermissionBypass')}</button>
+                  ))}
+                </div>
+                <p className={css.hint}>{t(permissionMode === 'enforce'
+                  ? 'settings.createPermissionEnforceHint'
+                  : 'settings.createPermissionBypassHint')}</p>
+              </>
+            )}
+          </section>
+        ) : null}
+        {tab === 'plugins' ? (
+          <section className={css.section}>
+            <h3 className={css.sectionTitle}>{t('settings.plugins')}</h3>
+            {source === undefined ? (
+              <p className={css.hint}>{t('settings.unavailable')}</p>
+            ) : failed ? (
+              <p className={css.hint}>{t('settings.pluginsFailed')}</p>
+            ) : plugins === undefined ? (
+              <p className={css.hint}>{t('settings.loading')}</p>
+            ) : plugins.length === 0 ? (
+              <p className={css.hint}>{t('settings.pluginsEmpty')}</p>
+            ) : (
+              <>
+                <ul className={css.pluginGrid}>
+                  {visiblePlugins.map(plugin => (
+                    <Tooltip
+                      key={plugin.name}
+                      label={plugin.description ?? ''}
+                      side="top"
+                      portal
+                      maxWidth={320}
+                      disabled={plugin.description === undefined || plugin.description === ''}
+                    >
+                      <li className={css.pluginCard}>
+                        <span className={css.pluginName}>{plugin.name}</span>
+                        {plugin.version === undefined ? null : (
+                          <span className={css.pluginVersion}>{plugin.version}</span>
+                        )}
+                        <span className={plugin.enabled === false && plugin.installed !== true ? css.pluginOff : css.pluginOn}>
+                          {t(plugin.enabled === false
+                            ? (plugin.installed === true ? 'settings.installed' : 'settings.disabled')
+                            : 'settings.enabled')}
+                        </span>
+                      </li>
+                    </Tooltip>
+                  ))}
+                </ul>
+                {pluginTotalPages > 1 && (
+                  <Pager
+                    page={pluginPageIndex}
+                    total={pluginTotalPages}
+                    onChange={setPluginPage}
+                    t={t}
+                  />
+                )}
+              </>
+            )}
+          </section>
+        ) : null}
+        {tab === 'agents' ? <AgentSettingsPanel source={source} t={t} /> : null}
+        {tab === 'platformAgents' ? <PlatformAgentSettingsPanel source={source} t={t} /> : null}
+        {tab === 'skills' ? (
+          <section className={css.section}>
+            <h3 className={css.sectionTitle}>{t('settings.skills')}</h3>
+            {source === undefined ? (
+              <p className={css.hint}>{t('settings.unavailable')}</p>
+            ) : skillsFailed ? (
+              <p className={css.hint}>{t('settings.skillsFailed')}</p>
+            ) : skills === undefined ? (
+              <p className={css.hint}>{t('settings.loading')}</p>
+            ) : skills.length === 0 ? (
+            // 技能目录按会话作用域加载：会话尚未建立时提示等待，就绪后随 sessionId 变化自动刷新。
+              <p className={css.hint}>{sessionId === undefined ? t('settings.skillsWaiting') : t('settings.skillsEmpty')}</p>
+            ) : (
+              <>
+                {platformSkills.length === 0 ? null : (
+                  <div className={css.skillGroup}>
+                    <h4 className={css.skillGroupTitle}>{t('settings.skillsPlatform')}</h4>
+                    {renderSkills(platformSkills)}
+                  </div>
+                )}
+                {generalSkills.length === 0 ? null : (
+                  <div className={css.skillGroup}>
+                    <h4 className={css.skillGroupTitle}>{t('settings.skillsGeneral')}</h4>
+                    {renderSkills(generalSkills)}
+                  </div>
+                )}
+              </>
+            )}
+            {notice === undefined ? null : <p className={noticeError ? css.noticeError : css.notice}>{notice}</p>}
+          </section>
+        ) : null}
+        {tab === 'skillPackages' ? (
+          <section className={css.section}>
+            <div className={css.sectionHead}>
+              <h3 className={css.sectionTitle}>{t('settings.skillPackages')}</h3>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={busy !== undefined || source === undefined}
+                onClick={openPackageFile}
+              >{busy === 'upload' ? t('settings.skillPackageUploading') : t('settings.skillPackageUpload')}</Button>
+              <input
+                ref={uploadRef}
+                type="file"
+                accept=".zip,application/zip"
+                className={css.fileInput}
+                aria-hidden="true"
+                tabIndex={-1}
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  event.target.value = ''
+                  if (file !== undefined) void uploadPackage(file)
+                }}
+              />
+            </div>
+            <p className={css.hint}>{t('settings.skillPackagesHint')}</p>
+            {source === undefined ? (
+              <p className={css.hint}>{t('settings.unavailable')}</p>
+            ) : packagesFailed ? (
+              <p className={css.hint}>{packagesError ?? t('settings.skillPackagesFailed')}</p>
+            ) : packages === undefined ? (
+              <p className={css.hint}>{t('settings.loading')}</p>
+            ) : packages.length === 0 ? (
+              <p className={css.hint}>{t('settings.skillPackagesEmpty')}</p>
+            ) : (
+              <ul className={css.packageList}>
+                {packages.map(pkg => (
+                  <li key={pkg.id} className={css.packageCard}>
+                    <div className={css.packageHead}>
+                      <span className={css.pluginName}>{pkg.name}</span>
+                      {pkg.version === undefined ? null : (
+                        <span className={css.pluginVersion}>{t('settings.skillPackageVersion', { version: pkg.version })}</span>
+                      )}
+                      {pkg.status === undefined ? null : (
+                        <span className={css.pluginOff}>{pkg.status}</span>
+                      )}
+                    </div>
+                    {pkg.description === '' ? null : (
+                      <p className={css.packageDesc}>{pkg.description}</p>
+                    )}
+                    <div className={css.packageActions}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy !== undefined}
+                        data-package-id={pkg.id}
+                        onClick={handlePackageDownload}
+                      >{busy === `download:${pkg.id}` ? t('settings.skillPackageDownloading') : t('settings.skillPackageDownload')}</Button>
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        disabled={busy !== undefined}
+                        data-package-id={pkg.id}
+                        onClick={handlePackageInstall}
+                      >{busy === `install:${pkg.id}` ? t('settings.skillPackageInstalling') : t('settings.skillPackageInstall')}</Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={busy !== undefined}
+                        data-package-id={pkg.id}
+                        onClick={handlePackageDelete}
+                      >{busy === `delete:${pkg.id}` ? t('settings.skillPackageDeleting') : t('settings.skillPackageDelete')}</Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {notice === undefined ? null : <p className={noticeError ? css.noticeError : css.notice}>{notice}</p>}
+          </section>
+        ) : null}
+        {tab === 'personalPages' ? <PersonalPageSettingsPanel t={t} /> : null}
+      </div>
+    </div>
+  )
+  if (section) return content
   return (
     <Modal
       open={open}
-      className={`${appearance.theme} ${appearance[theme] ?? ''} ${appearance[textSize]} ${css.dialog ?? ''} ${(resolvedTheme === 'light' ? css.light : css.dark) ?? ''}`}
+      className={css.dialog ?? ''}
       title={t('settings.title')}
       closeLabel={t('settings.close')}
       footer={<Button className={css.footerButton} onClick={onClose}>{t('settings.close')}</Button>}
       onClose={onClose}
     >
-      <div className={css.layout}>
-        <div className={css.tabs} role="tablist" aria-label={t('settings.title')} aria-orientation="vertical">
-          {TAB_ORDER.map(value => (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              id={`workbench-settings-tab-${value}`}
-              aria-controls="workbench-settings-panel"
-              aria-selected={tab === value}
-              tabIndex={tab === value ? 0 : -1}
-              className={tab === value ? css.tabActive : css.tab}
-              onClick={() => { setTab(value) }}
-              onKeyDown={(event) => {
-                const index = TAB_ORDER.indexOf(value)
-                const next = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? (index + 1) % TAB_ORDER.length
-                  : event.key === 'ArrowUp' || event.key === 'ArrowLeft' ? (index + TAB_ORDER.length - 1) % TAB_ORDER.length
-                    : event.key === 'Home' ? 0 : event.key === 'End' ? TAB_ORDER.length - 1 : -1
-                if (next < 0) return
-                event.preventDefault()
-                const nextTab = TAB_ORDER[next]
-                if (nextTab === undefined) return
-                setTab(nextTab)
-                document.getElementById(`workbench-settings-tab-${nextTab}`)?.focus()
-              }}
-            >{value === 'personalConfig' ? '个人配置' : t(`settings.tab.${value}`)}</button>
-          ))}
-        </div>
-        <div className={css.panel} role="tabpanel" id="workbench-settings-panel"
-          aria-labelledby={`workbench-settings-tab-${tab}`}>
-          {tab === 'personalConfig' && <PersonalConfigPanel value={personalConfig?.value}
-            status={personalConfig?.status ?? { phase: 'loading' }} onRetry={retryPersonalConfig} />}
-          {tab === 'appearance' ? (
-            <>
-              <section className={`${css.section} ${css.preferenceRow} ${css.themePreference}`}>
-                <h3 className={css.sectionTitle}>{t('settings.theme')}</h3>
-                <div className={`${css.options} ${css.themeOptions}`} role="group" aria-label={t('settings.theme')}>
-                  {THEMES.map(value => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={`${theme === value ? css.optionActive : css.option} ${css.themeOption}`}
-                      aria-pressed={theme === value}
-                      onClick={() => { onTheme(value) }}
-                    >
-                      <span className={[
-                        appearance.theme,
-                        appearance[value] ?? (resolvedTheme === 'light' ? appearance.light : ''),
-                        css.themePreview,
-                      ].filter(Boolean).join(' ')} aria-hidden="true">
-                        <span className={css.themePreviewRail} />
-                        <span className={css.themePreviewBody} />
-                        <span className={css.themePreviewAccent} />
-                      </span>
-                      {t(THEME_LABELS[value])}
-                    </button>
-                  ))}
-                </div>
-              </section>
-              <section className={`${css.section} ${css.preferenceRow}`}>
-                <h3 className={css.sectionTitle}>{t('settings.textSize')}</h3>
-                <div className={css.options} role="group" aria-label={t('settings.textSize')}>
-                  {SIZES.map(value => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={textSize === value ? css.optionActive : css.option}
-                      aria-pressed={textSize === value}
-                      onClick={() => { onTextSize(value) }}
-                    >{t(`settings.textSize.${value}`)}</button>
-                  ))}
-                </div>
-              </section>
-            </>
-          ) : null}
-          {tab === 'mode' && <>
-            <WindowModeSettings />
-            {assistant && <AssistantPanelSettings {...assistant} t={t} />}
-            {desktopPet && <DesktopPetSettings value={desktopPet.preferences} onChange={desktopPet.update} />}
-          </>}
-          {tab === 'business' ? (
-            <section className={`${css.section} ${css.businessSection}`}>
-              <label><input type="checkbox" checked={menuPermissions?.enforced ?? true}
-                disabled={!menuPermissions} onChange={(event) => { menuPermissions?.update(event.target.checked) }} />
-                按岗位角色权限控制菜单显示</label>
-              <p className={css.hint}>默认开启，按当前账号岗位和角色显示菜单；取消勾选可显示全部菜单用于测试。此开关不改变后台数据操作权限。</p>
-              <h3 className={css.sectionTitle}>{t('settings.createPermission')}</h3>
-              <p className={css.hint}>{t('settings.createPermissionHint')}</p>
-              {source?.loadCreatePermissionMode === undefined || permissionFailed ? (
-                <p className={css.hint}>{t('settings.createPermissionUnavailable')}</p>
-              ) : permissionMode === undefined ? (
-                <p className={css.hint}>{t('settings.loading')}</p>
-              ) : (
-                <>
-                  <div className={css.options} role="group" aria-label={t('settings.createPermission')}>
-                    {PERMISSION_MODES.map(mode => (
-                      <button
-                        key={mode}
-                        type="button"
-                        className={permissionMode === mode ? css.optionActive : css.option}
-                        aria-pressed={permissionMode === mode}
-                        disabled={busy !== undefined}
-                        onClick={() => {
-                          if (source.saveCreatePermissionMode === undefined) return
-                          setBusy('permissionMode')
-                          setNotice(undefined)
-                          setNoticeError(false)
-                          void source.saveCreatePermissionMode(mode)
-                            .then(() => { setPermissionMode(mode) })
-                            .catch((error: unknown) => {
-                              console.error('[yuanshu-workbench] 保存权限校验开关失败', error)
-                              setNotice(t('settings.createPermissionFailed'))
-                              setNoticeError(true)
-                            })
-                            .finally(() => { setBusy(undefined) })
-                        }}
-                      >{t(mode === 'enforce' ? 'settings.createPermissionEnforce' : 'settings.createPermissionBypass')}</button>
-                    ))}
-                  </div>
-                  <p className={css.hint}>{t(permissionMode === 'enforce'
-                    ? 'settings.createPermissionEnforceHint'
-                    : 'settings.createPermissionBypassHint')}</p>
-                </>
-              )}
-            </section>
-          ) : null}
-          {tab === 'plugins' ? (
-            <section className={css.section}>
-              <h3 className={css.sectionTitle}>{t('settings.plugins')}</h3>
-              {source === undefined ? (
-                <p className={css.hint}>{t('settings.unavailable')}</p>
-              ) : failed ? (
-                <p className={css.hint}>{t('settings.pluginsFailed')}</p>
-              ) : plugins === undefined ? (
-                <p className={css.hint}>{t('settings.loading')}</p>
-              ) : plugins.length === 0 ? (
-                <p className={css.hint}>{t('settings.pluginsEmpty')}</p>
-              ) : (
-                <>
-                  <ul className={css.pluginGrid}>
-                    {visiblePlugins.map(plugin => (
-                      <Tooltip
-                        key={plugin.name}
-                        label={plugin.description ?? ''}
-                        side="top"
-                        portal
-                        maxWidth={320}
-                        disabled={plugin.description === undefined || plugin.description === ''}
-                      >
-                        <li className={css.pluginCard}>
-                          <span className={css.pluginName}>{plugin.name}</span>
-                          {plugin.version === undefined ? null : (
-                            <span className={css.pluginVersion}>{plugin.version}</span>
-                          )}
-                          <span className={plugin.enabled === false && plugin.installed !== true ? css.pluginOff : css.pluginOn}>
-                            {t(plugin.enabled === false
-                              ? (plugin.installed === true ? 'settings.installed' : 'settings.disabled')
-                              : 'settings.enabled')}
-                          </span>
-                        </li>
-                      </Tooltip>
-                    ))}
-                  </ul>
-                  {pluginTotalPages > 1 && (
-                    <Pager
-                      page={pluginPageIndex}
-                      total={pluginTotalPages}
-                      onChange={setPluginPage}
-                      t={t}
-                    />
-                  )}
-                </>
-              )}
-            </section>
-          ) : null}
-          {tab === 'agents' ? <AgentSettingsPanel source={source} t={t} /> : null}
-          {tab === 'platformAgents' ? <PlatformAgentSettingsPanel source={source} t={t} /> : null}
-          {tab === 'skills' ? (
-            <section className={css.section}>
-              <h3 className={css.sectionTitle}>{t('settings.skills')}</h3>
-              {source === undefined ? (
-                <p className={css.hint}>{t('settings.unavailable')}</p>
-              ) : skillsFailed ? (
-                <p className={css.hint}>{t('settings.skillsFailed')}</p>
-              ) : skills === undefined ? (
-                <p className={css.hint}>{t('settings.loading')}</p>
-              ) : skills.length === 0 ? (
-                // 技能目录按会话作用域加载：会话尚未建立时提示等待，就绪后随 sessionId 变化自动刷新。
-                <p className={css.hint}>{sessionId === undefined ? t('settings.skillsWaiting') : t('settings.skillsEmpty')}</p>
-              ) : (
-                <>
-                  {platformSkills.length === 0 ? null : (
-                    <div className={css.skillGroup}>
-                      <h4 className={css.skillGroupTitle}>{t('settings.skillsPlatform')}</h4>
-                      {renderSkills(platformSkills)}
-                    </div>
-                  )}
-                  {generalSkills.length === 0 ? null : (
-                    <div className={css.skillGroup}>
-                      <h4 className={css.skillGroupTitle}>{t('settings.skillsGeneral')}</h4>
-                      {renderSkills(generalSkills)}
-                    </div>
-                  )}
-                </>
-              )}
-              {notice === undefined ? null : <p className={noticeError ? css.noticeError : css.notice}>{notice}</p>}
-            </section>
-          ) : null}
-          {tab === 'skillPackages' ? (
-            <section className={css.section}>
-              <div className={css.sectionHead}>
-                <h3 className={css.sectionTitle}>{t('settings.skillPackages')}</h3>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={busy !== undefined || source === undefined}
-                  onClick={openPackageFile}
-                >{busy === 'upload' ? t('settings.skillPackageUploading') : t('settings.skillPackageUpload')}</Button>
-                <input
-                  ref={uploadRef}
-                  type="file"
-                  accept=".zip,application/zip"
-                  className={css.fileInput}
-                  aria-hidden="true"
-                  tabIndex={-1}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    event.target.value = ''
-                    if (file !== undefined) void uploadPackage(file)
-                  }}
-                />
-              </div>
-              <p className={css.hint}>{t('settings.skillPackagesHint')}</p>
-              {source === undefined ? (
-                <p className={css.hint}>{t('settings.unavailable')}</p>
-              ) : packagesFailed ? (
-                <p className={css.hint}>{packagesError ?? t('settings.skillPackagesFailed')}</p>
-              ) : packages === undefined ? (
-                <p className={css.hint}>{t('settings.loading')}</p>
-              ) : packages.length === 0 ? (
-                <p className={css.hint}>{t('settings.skillPackagesEmpty')}</p>
-              ) : (
-                <ul className={css.packageList}>
-                  {packages.map(pkg => (
-                    <li key={pkg.id} className={css.packageCard}>
-                      <div className={css.packageHead}>
-                        <span className={css.pluginName}>{pkg.name}</span>
-                        {pkg.version === undefined ? null : (
-                          <span className={css.pluginVersion}>{t('settings.skillPackageVersion', { version: pkg.version })}</span>
-                        )}
-                        {pkg.status === undefined ? null : (
-                          <span className={css.pluginOff}>{pkg.status}</span>
-                        )}
-                      </div>
-                      {pkg.description === '' ? null : (
-                        <p className={css.packageDesc}>{pkg.description}</p>
-                      )}
-                      <div className={css.packageActions}>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          disabled={busy !== undefined}
-                          data-package-id={pkg.id}
-                          onClick={handlePackageDownload}
-                        >{busy === `download:${pkg.id}` ? t('settings.skillPackageDownloading') : t('settings.skillPackageDownload')}</Button>
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          disabled={busy !== undefined}
-                          data-package-id={pkg.id}
-                          onClick={handlePackageInstall}
-                        >{busy === `install:${pkg.id}` ? t('settings.skillPackageInstalling') : t('settings.skillPackageInstall')}</Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          disabled={busy !== undefined}
-                          data-package-id={pkg.id}
-                          onClick={handlePackageDelete}
-                        >{busy === `delete:${pkg.id}` ? t('settings.skillPackageDeleting') : t('settings.skillPackageDelete')}</Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {notice === undefined ? null : <p className={noticeError ? css.noticeError : css.notice}>{notice}</p>}
-            </section>
-          ) : null}
-          {tab === 'personalPages' ? <PersonalPageSettingsPanel t={t} /> : null}
-        </div>
-      </div>
+      {content}
     </Modal>
   )
 }

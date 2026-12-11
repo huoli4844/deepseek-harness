@@ -25,8 +25,8 @@ export interface DoclibHandlerDeps {
   readonly browser: WorkspaceBrowser
   readonly kb: KnowledgeTabController | undefined
   readonly remote: WorkspaceFilesRemote & {
-    readonly session: {
-      openWorkspacePath: (
+    readonly desktopFiles: {
+      open: (
         request: { path: string; action?: 'reveal' },
         signal?: AbortSignal,
       ) => Promise<{ ok: boolean }>

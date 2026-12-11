@@ -3,8 +3,8 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { zh } from '../src/client/core/locales/locales.ts'
-import { FlowChainView } from '../src/client/modules/procurement-chain/ProcurementChain.tsx'
-import { MATERIALS_TEMPLATE } from '../src/client/modules/procurement-chain/procurement-chain-model.ts'
+import { FlowChainView } from '../../yuanshu-doclib/src/client/procurement-chain/ProcurementChain.tsx'
+import { MATERIALS_TEMPLATE } from '../../yuanshu-doclib/src/client/procurement-chain/procurement-chain-model.ts'
 
 const t = (key: string, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {}).reduce(
   (value, [name, replacement]) => value.replace(`{${name}}`, String(replacement)),

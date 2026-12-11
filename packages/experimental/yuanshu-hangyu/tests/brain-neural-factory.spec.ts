@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import { parseChartSpec } from '../../yuanshu-workbench/src/client/charts/model.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
 
 it('两厂图谱完整覆盖输入判断输出，保留原台账且不虚构人员', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))

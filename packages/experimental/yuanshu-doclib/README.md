@@ -1,5 +1,5 @@
 ---
-description: "YuanShu document-library panel: browse personal workspace files plus project and company knowledge-base documents inside the YuanShu workbench, with YuanShu REST calls proxied by the Host."
+description: "YuanShu document-library panel: browse personal workspace files plus project and company knowledge-base documents as an independent Harness panel, with YuanShu REST calls proxied by the Host."
 kind: "package-reference"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The YuanShu "Document Library" panel embeds into the "Organization & Collaboration" group of the YuanShu workbench, with a category sidebar on the left and a content area on the right, browsing enterprise documents and local files across three material categories. It provides a personal workspace file browser plus project and company knowledge-base browsers. The Host proxies YuanShu REST calls and performs workspace file operations on disk; the browser only calls same-origin `/yuanshu-doclib/*` routes.
+The YuanShu "Document Library" panel registers an independent Document Center entry in the Harness sidebar, with a category sidebar on the left and a content area on the right, browsing enterprise documents and local files across three material categories. It provides a personal workspace file browser plus project and company knowledge-base browsers. The Host proxies YuanShu REST calls and performs workspace file operations on disk; the browser only calls same-origin `/yuanshu-doclib/*` routes.
 
 ## Target roles
 
@@ -124,3 +124,7 @@ None.
 点击“根据此文件生成本项目文件”只读取原始文件并调用工作台的草稿准备回调，保留原文件名，不修改或删除源文件。Office 转换仅用于预览，草稿附件保留原始文件。提示语含项目名称、编码、阶段及模板来源，由员工检查后点击发送；后续生成内容、输出路径及上传确认沿用 A2UI 流程。
 
 正常验收：选取模板后可预览，按钮将原附件和项目提示语加入当前原生对话输入框，原有草稿和附件保留。受限验收：无权限、原文件缺失或输入框正在发送时明确提示并允许重试；切换项目取消旧读取，不自动发送或执行生成。
+
+The plugin owns its locale and output-sync mount. The workbench links to this independent panel; project template components remain exported for reuse. Disabling the plugin releases its contributions and directory watchers. Enterprise documents still require the current account and tenant authorization.
+
+The Document Center now owns Work Methods, including static business chains and the authorized flow-graph browser. Its charts directory is the shared chart implementation; old workbench paths are compatibility exports only.

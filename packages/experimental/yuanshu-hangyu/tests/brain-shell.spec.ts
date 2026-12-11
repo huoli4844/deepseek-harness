@@ -41,6 +41,14 @@ it('移入顶部展开菜单，移出延迟收起，切换后可再次唤出', (
   expect(document.body.classList.contains('brain-menu-open')).toBe(false)
 })
 
+it('中国版图菜单进入 2.5D 地图视图', () => {
+  click('[data-brain-view="geo"]')
+  expect(document.body.dataset.brainView).toBe('geo')
+  expect(document.querySelector('[data-brain-panel="geo"]')?.classList.contains('is-active')).toBe(true)
+  expect(document.querySelectorAll('[data-brain-panel="geo"] .geo-extrude .geo-depth').length).toBeGreaterThanOrEqual(6)
+  expect(document.querySelectorAll('[data-brain-panel="geo"] .geo-city')).toHaveLength(13)
+})
+
 it('接收插件外壳转发的顶部移入事件', () => {
   const parent = window.parent
   Object.defineProperty(window, 'parent', { configurable: true, value: window })

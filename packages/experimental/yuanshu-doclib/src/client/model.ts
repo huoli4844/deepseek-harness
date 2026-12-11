@@ -41,7 +41,7 @@ export interface DoclibDocumentPage {
 }
 
 /** 资料库页签：个人资料（本地工作区）/ 项目文件夹 / 公司制度文件。 */
-export type DoclibTab = 'personal' | 'drive-personal' | 'drive-public' | 'projects' | 'policies' | 'ontology'
+export type DoclibTab = 'personal' | 'drive-personal' | 'drive-public' | 'projects' | 'policies' | 'ontology' | 'work-methods'
 
 /** 排序方向。 */
 export type SortDirection = 'asc' | 'desc'

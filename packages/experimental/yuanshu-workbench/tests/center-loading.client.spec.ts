@@ -5,13 +5,13 @@ import { completeBusinessRows } from '../src/client/shared/business-collection.t
 import { createMaterialCenterSource } from '../src/client/modules/material-center/source.ts'
 import { createQualitySource } from '../src/client/modules/quality-center/source.ts'
 import { createFinanceSource } from '../src/client/modules/finance-center/source.ts'
-import { createDashboardSource } from '../src/client/modules/procurement-center/dashboard-source.ts'
+import { createDashboardSource } from '../../yuanshu-procurement-center/src/client/modules/procurement-center/dashboard-source.ts'
 import { boundedRead } from '../src/client/shared/bounded-read.ts'
 
 import type { MaterialSnapshot } from '../src/client/modules/material-center/model.ts'
 import type { QualitySnapshot } from '../src/client/modules/quality-center/model.ts'
 import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
-import type { ProcurementDashboardData } from '../src/client/modules/procurement-center/dashboard-model.ts'
+import type { ProcurementDashboardData } from '../../yuanshu-procurement-center/src/client/modules/procurement-center/dashboard-model.ts'
 
 function deferred<T>() {
   let resolve!: (value: T) => void

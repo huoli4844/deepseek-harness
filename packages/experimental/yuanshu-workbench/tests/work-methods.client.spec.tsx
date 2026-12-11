@@ -2,13 +2,13 @@
 /** 工作方法交互回归：业务链路始终可选，显示模式只作用于当前链路，不请求网络。 */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { WorkMethodsScreen } from '../src/client/modules/work-methods/WorkMethodsScreen.tsx'
+import { WorkMethodsScreen } from '../../yuanshu-doclib/src/client/work-methods/WorkMethodsScreen.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'
 import type { WorkbenchT } from '../src/client/app/page-api.ts'
-vi.mock('../src/client/modules/business-flow/BusinessFlowScreen.tsx', () => ({
+vi.mock('../../yuanshu-doclib/src/client/business-flow/BusinessFlowScreen.tsx', () => ({
   BusinessFlowScreen: ({ flowKey }: { flowKey?: string }) => <div data-testid="graph">{flowKey}</div>,
 }))
-vi.mock('../src/client/modules/procurement-chain/ProcurementChain.tsx', () => ({
+vi.mock('../../yuanshu-doclib/src/client/procurement-chain/ProcurementChain.tsx', () => ({
   FlowChainView: ({ template }: { template: { title: string } }) => <div data-testid="static">{template.title}</div>,
 }))
 const translations: Record<string, string> = zh

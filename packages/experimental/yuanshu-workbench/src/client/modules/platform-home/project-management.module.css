@@ -22,7 +22,7 @@
   text-align: center;
   min-width: 0;
   padding: var(--dsw-space-3, 12px);
-  border: 1px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
   --work-content-value-weight: 600;
@@ -39,7 +39,7 @@
   gap: var(--dsw-space-3, 12px);
   margin: 0;
   padding: var(--dsw-space-3, 12px);
-  border: 1px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--dsw-alias-border-l3);
   background: var(--dsw-alias-bg-layer-1);
   border-radius: var(--dsw-radius-md);
   --work-content-value-weight: 400;
@@ -55,7 +55,7 @@
 .section {
   min-width: 0;
   padding: var(--dsw-space-3, 12px);
-  border: 1px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
 }
@@ -71,7 +71,7 @@
   font: inherit;
   color: var(--dsw-alias-label-primary);
   background: var(--dsw-alias-bg-primary);
-  border: 1px solid var(--dsw-alias-border-l3);
+  border: 0.5px solid var(--dsw-alias-border-l3);
   border-radius: var(--dsw-radius-sm);
   padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
   cursor: pointer;

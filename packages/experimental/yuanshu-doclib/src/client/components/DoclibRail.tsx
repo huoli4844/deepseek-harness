@@ -8,7 +8,7 @@ import css from '../doclib.module.css'
 import treeCss from './DoclibRail.module.css'
 
 /** 左侧导航的分类顺序。 */
-const TAB_ORDER: readonly DoclibTab[] = ['personal', 'drive-personal', 'drive-public', 'projects', 'policies', 'ontology']
+const TAB_ORDER: readonly DoclibTab[] = ['personal', 'drive-personal', 'drive-public', 'projects', 'policies', 'ontology', 'work-methods']
 
 /** 分类图标：文件夹、图层、制度手册，均为内联 SVG，不引入额外依赖。 */
 function RailGlyph({ tab }: { readonly tab: DoclibTab }) {
@@ -154,7 +154,7 @@ export function DoclibRail(props: {
             loading={props.collectionsLoading} error={props.collectionsError} t={t}
             onSelect={props.onSelectCollection} />}
       </section>}
-      {active !== 'personal' && active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
+      {active !== 'work-methods' && active !== 'personal' && active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
         <div className={css.railSectionHead}>{t('doclib.rail.directories')}</div>
         <DirectoryList directories={props.directories} directory={props.directory}
           loading={props.indexLoading} collapsed={props.collapsedDirectories} t={t}

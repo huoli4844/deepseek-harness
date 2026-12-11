@@ -2,7 +2,7 @@
 /** 质量中心渲染验证降级、期间切换、明细排序分页和切页加载；图表引擎隔离，避免依赖画布。 */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
+vi.mock('../../yuanshu-doclib/src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
 import { QualityCenter } from '../src/client/modules/quality-center/index.ts'
 import { QualityKpis } from '../src/client/modules/quality-center/QualityOverview.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'

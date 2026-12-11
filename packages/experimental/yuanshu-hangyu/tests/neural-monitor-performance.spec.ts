@@ -2,8 +2,8 @@
 /** 验证监控有界采样、隐藏停止重绘和彩色实时曲线，不请求后台。 */
 import { readFile } from 'node:fs/promises'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { parseChartSpec } from '../../yuanshu-workbench/src/client/charts/model.ts'
-import { chartOptions } from '../../yuanshu-workbench/src/client/charts/viewmodel.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
+import { chartOptions } from '../../yuanshu-doclib/src/client/charts/viewmodel.ts'
 
 beforeEach(async () => {
   document.body.innerHTML = '<section><div data-nn-window="monitor"><div data-nn-monitor-summary></div><div data-neural-metric="monitor"><div></div></div></div></section>'

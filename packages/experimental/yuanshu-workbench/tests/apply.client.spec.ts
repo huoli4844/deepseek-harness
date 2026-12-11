@@ -82,7 +82,7 @@ it('opens the registered workbench on load and removes only its entries on unloa
   expect(slots.entries('conversation.input.dock').map(entry => entry.options.id)).toContain('yuanshu-assistant-workspace')
   const label = slots.entries('sidebar.panellist')[0]?.options.label
   locale.setLocale('zh')
-  expect(resolveSlotLabel(label)).toBe('元枢工作台')
+  expect(resolveSlotLabel(label)).toBe('岗位工作台')
   locale.setLocale('en')
   expect(resolveSlotLabel(label)).toBe('YuanShu workbench')
   await plugin.dispose()

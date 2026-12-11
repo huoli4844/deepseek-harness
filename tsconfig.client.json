@@ -58,8 +58,12 @@
     "packages/client/*/tests/**/*.host.ts"
   ],
   "references": [
+    { "path": "./packages/experimental/yuanshu-work-records/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-engineering-calendar/tsconfig.client.json" },
     { "path": "./packages/experimental/client-ui-voice-conversation" },
     { "path": "./packages/experimental/yuanshu-workbench/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-ai-assistant/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-procurement-center/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-doclib/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-skills/tsconfig.client.json" },
     { "path": "./packages/client/ui-action-cards" },

@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { parseChartSpec } from '../../yuanshu-workbench/src/client/charts/model.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
 
 function click(selector: string): void {
   const button = document.querySelector<HTMLButtonElement>(selector)
@@ -12,6 +12,10 @@ function click(selector: string): void {
 }
 function graph() {
   return parseChartSpec(JSON.parse(document.querySelector<HTMLElement>('[data-neural-chart]')?.dataset.chartSpec ?? 'null'))
+}
+/** 默认只显示任务与工单，需要全量节点的用例先恢复所有分类。 */
+function showAllCategories(): void {
+  document.querySelectorAll<HTMLButtonElement>('[data-nn-category][aria-pressed="false"]').forEach((button) => { button.click() })
 }
 beforeEach(async () => {
   vi.useFakeTimers(); vi.stubGlobal('matchMedia', () => ({ matches: false }))
@@ -75,6 +79,7 @@ it('暂停与离开页面停止推进，重新开始清理场景消息且不改�
 })
 
 it('物流节点独立分类显隐，阶段可打开详情且任务进度保留', () => {
+  showAllCategories()
   const spec = graph()
   if (spec.kind !== 'agent-network') throw new Error('缺少图谱')
   expect(spec.nodes.filter(node => node.category === 'logistics')).toHaveLength(9)
@@ -94,6 +99,8 @@ it('订单灵动岛样式被正式HTML引用，避免展开内容失去定位', 
 })
 
 it('模拟订单只展示相关名称，聚焦开关可随订单切换并与分类显隐叠加', () => {
+  if (document.querySelector('[data-nn-task-focus]')?.getAttribute('aria-pressed') === 'true') click('[data-nn-task-focus]')
+  showAllCategories()
   click('.nn-order-toggle'); click('[data-order-action=toggle]')
   let spec = graph()
   if (spec.kind !== 'agent-network') throw new Error('缺少图谱')
@@ -141,7 +148,7 @@ it('关闭节点详情后所有点击仅联动星云，打开开关才允许弹�
 
 it('点击侧栏信息覆盖隐藏条件，显示并高亮本节点及所有直接关联节点', () => {
   click('[data-nn-task-focus]')
-  click('[data-nn-category=agent]')
+  if (document.querySelector('[data-nn-category=agent]')?.getAttribute('aria-pressed') === 'true') click('[data-nn-category=agent]')
   click('[data-nn-select="process-verify-agent"]')
   const spec = graph()
   if (spec.kind !== 'agent-network') throw new Error('缺少图谱')
@@ -219,6 +226,7 @@ it('流程线仅在传输完成后高亮，关闭可恢复，模拟订单重播�
 })
 
 it('流程与异常显隐独立控制，默认隐藏人员窗且AI使用独立图标', () => {
+  showAllCategories()
   expect(document.querySelector<HTMLElement>('[data-nn-window=people]')?.hidden).toBe(true)
   expect(document.querySelector('[data-nn-task-ai] img')?.getAttribute('src')).toContain('assets/ai-analysis.svg')
   const exception = document.querySelector<HTMLInputElement>('[data-nn-show-exceptions]')!

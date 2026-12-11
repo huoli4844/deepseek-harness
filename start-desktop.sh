@@ -72,7 +72,7 @@ build_workbench() {
   mkdir -p "$(dirname "$BUILD_LOG")"
   # 原生模型及目录选择契约已迁移；同步整组客户端，避免旧接口与重复插槽注册。
   echo "同步模型目录、远程接口与工作区选择组件 ……"
-  if ! "$TSC_BIN" -b "$ROOT/packages/api/remotes/tsconfig.json" "$ROOT/packages/client/ui-model-selection/tsconfig.json" \
+  if ! "$TSC_BIN" -b "$ROOT/packages/client/ui-slots/tsconfig.json" "$ROOT/packages/client/ui-sidebar/tsconfig.json" "$ROOT/packages/api/remotes/tsconfig.json" "$ROOT/packages/client/ui-model-selection/tsconfig.json" \
     "$ROOT/packages/client/ui-directory-picker-browse/tsconfig.json" "$ROOT/packages/client/ui-directory-picker-native/tsconfig.json" \
     "$ROOT/packages/host/directory-picker-auto/tsconfig.json" "$ROOT/packages/client/ui-workspace/tsconfig.json" \
     "$ROOT/packages/client/ui-settings-models/tsconfig.json" "$ROOT/packages/client/ui-settings-subagent/tsconfig.json" \
@@ -81,7 +81,7 @@ build_workbench() {
     exit 1
   fi
   local pkg
-  for pkg in "$ROOT/packages/api/remotes" "$ROOT/packages/client/ui-model-selection" \
+  for pkg in "$ROOT/packages/client/ui-slots" "$ROOT/packages/client/ui-sidebar" "$ROOT/packages/api/remotes" "$ROOT/packages/client/ui-model-selection" \
     "$ROOT/packages/client/ui-directory-picker-browse" "$ROOT/packages/client/ui-directory-picker-native" \
     "$ROOT/packages/host/directory-picker-auto" "$ROOT/packages/client/ui-workspace" \
     "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" \
@@ -91,7 +91,11 @@ build_workbench() {
       exit 1
     fi
   done
-  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-hangyu" "$CLIENT_PKG"; do
+  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-hangyu" "$CLIENT_PKG" "$ROOT/packages/experimental/yuanshu-work-records" "$ROOT/packages/experimental/yuanshu-engineering-calendar" "$ROOT/packages/experimental/yuanshu-procurement-center" \
+    "$ROOT/packages/experimental/yuanshu-project-management" "$ROOT/packages/experimental/yuanshu-material-center" \
+    "$ROOT/packages/experimental/yuanshu-quality-center" "$ROOT/packages/experimental/yuanshu-finance-center" \
+    "$ROOT/packages/experimental/yuanshu-human-center" "$ROOT/packages/experimental/yuanshu-my-tasks" \
+    "$ROOT/packages/experimental/yuanshu-ai-assistant"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"
     if ! ( cd "$pkg" && "$TSC_BIN" -b tsconfig.host.json tsconfig.client.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       echo "错误：${pkg##*/} 编译失败，最后 20 行日志：" >&2

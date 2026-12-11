@@ -2,7 +2,7 @@
 /** 物资中心渲染验证菜单、单位分组、真实空态、受限、期间与分页，不依赖真实后台和画布。 */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
+vi.mock('../../yuanshu-doclib/src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
 import { MaterialCenter } from '../src/client/modules/material-center/index.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
 import type { WorkbenchT } from '../src/client/app/page-api.ts'

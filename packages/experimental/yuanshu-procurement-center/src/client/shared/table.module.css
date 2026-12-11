@@ -1,0 +1,159 @@
+/** 工作台数据表格的共用样式，不包含业务字段或交互逻辑。 */
+.tableWrap {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
+  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.table th,
+.table td {
+  padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
+}
+.table th {
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-1);
+  font-weight: 600;
+  text-align: start;
+  white-space: nowrap;
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+@media (hover: hover) {
+  .table tbody tr:hover {background: var(--dsw-alias-interactive-bg-hover);}
+}
+.wideTable {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.table .actionCell {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  min-width: 88px;
+  text-align: center;
+  white-space: nowrap;
+  background: var(--dsw-alias-bg-primary);
+  border-left: 1px solid var(--dsw-alias-border-l4);
+}
+.table thead .actionCell {
+  z-index: 2;
+  background: var(--dsw-alias-bg-layer-1);
+}
+@media (hover: hover) {
+  .table tbody tr:hover .actionCell {background: var(--dsw-alias-interactive-bg-hover);}
+}
+.numericCell {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.archiveTable {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.archiveTable th {
+  position: relative;
+}
+.archiveStickyHeader th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.archiveStickyHeader thead .actionCell {
+  z-index: 3;
+}
+.archiveValue {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 枚举值彩色胶囊：绿=正常、橙=待处理/警告、红=异常、灰=停用/缺失、蓝=中性分类。 */
+.archiveTag {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 1px 8px;
+  border-radius: 999px;
+  corner-shape: round;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--dsw-alias-bg-layer-2);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.archiveTag[data-tone='success'] {
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+}
+
+.archiveTag[data-tone='warn'] {
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+}
+
+.archiveTag[data-tone='danger'] {
+  color: var(--dsw-alias-state-danger-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-danger-primary) 12%, transparent);
+}
+
+.archiveTag[data-tone='brand'] {
+  color: var(--work-accent);
+  background: color-mix(in srgb, var(--work-accent) 10%, transparent);
+}
+.archiveSort {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.archiveSort svg {
+  flex: none;
+}
+.archiveResize {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 1;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+}
+.archiveResize::after {
+  position: absolute;
+  inset: 6px 2px 6px auto;
+  width: 0.5px;
+  background: var(--dsw-alias-border-l3);
+  content: '';
+}
+.archiveResize:focus-visible::after {
+  background: var(--dsw-alias-label-secondary);
+}
+@media (hover: hover) {
+  .archiveResize:hover::after {background: var(--dsw-alias-label-secondary);}
+}

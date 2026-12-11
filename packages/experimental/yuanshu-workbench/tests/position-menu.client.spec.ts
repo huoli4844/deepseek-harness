@@ -32,11 +32,10 @@ describe('岗位菜单配置', () => {
     expect(idsInGroup('equipment', 'business')).not.toContain('operator-overview')
   })
 
-  it('采购岗位置顶采购中心与财务中心，并隐藏无关模块', () => {
+  it('采购中心迁入 Harness 一级插件，采购岗菜单保留财务并隐藏无关模块', () => {
     const business = idsInGroup('procurement', 'business')
-    expect(business.slice(0, 2)).toEqual([
-      'procurement-center', 'finance-center',
-    ])
+    expect(business[0]).toBe('finance-center')
+    expect(business).not.toContain('procurement-center')
     expect(business).not.toContain('customer-resources')
     expect(business).not.toContain('project-operations')
     expect(business).not.toContain('work-hours')
@@ -50,8 +49,9 @@ describe('岗位菜单配置', () => {
   it('项目岗位保留业务中心，周报仍在我的工作', () => {
     const business = idsInGroup('project', 'business')
     expect(business).toEqual(expect.arrayContaining([
-      'finance-center', 'quality-center', 'procurement-center',
+      'finance-center', 'quality-center',
     ]))
+    expect(business).not.toContain('procurement-center')
     expect(business).not.toContain('weekly-daily-reports')
     expect(idsInGroup('project', 'work')).toContain('weekly-daily-reports')
   })

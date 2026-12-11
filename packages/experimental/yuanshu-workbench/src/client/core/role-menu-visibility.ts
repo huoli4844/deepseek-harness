@@ -2,9 +2,9 @@
 import { menuForRole } from './position-menus.ts'
 import { assembleSections, type MenuSection } from './menu-model.ts'
 import type { RoleId, ViewId } from './model.ts'
-const centers: readonly ViewId[] = ['procurement-center', 'material-center', 'quality-center', 'finance-center', 'human-center']
+const centers: readonly ViewId[] = ['material-center', 'quality-center', 'finance-center', 'human-center']
 const specialties: Partial<Record<RoleId, readonly ViewId[]>> = {
-  procurement: ['procurement-center', 'material-center'], hr: ['human-center'],
+  procurement: ['material-center'], hr: ['human-center'],
   quality: ['quality-center'], assurance: ['quality-center'],
   equipment: ['material-center'], operator: ['material-center'],
 }

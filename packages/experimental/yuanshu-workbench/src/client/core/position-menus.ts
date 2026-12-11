@@ -71,7 +71,7 @@ export const POSITION_MENUS: Record<RoleId, PositionMenuProfile> = {
     'project-operations', 'customer-resources', 'finance-center',
   ], MARKET_HIDDEN),
   procurement: profile('functional', 'dashboard', [
-    'procurement-center', 'finance-center',
+    'finance-center',
   ], PROCUREMENT_HIDDEN),
   hr: profile('functional', 'dashboard', ['human-center', 'work-hours'], HR_HIDDEN),
   quality: profile('functional', 'dashboard', [

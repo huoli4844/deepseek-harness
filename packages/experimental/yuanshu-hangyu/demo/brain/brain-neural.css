@@ -142,6 +142,14 @@ body.neural-dispatch-ready:not(.brain-menu-open) .brain-orbit-nav { transform: t
 .nn-tabs span { color: var(--dsw-hangyu-dim); font-size: 10px; margin-left: 3px; }
 .nn-inbox-tabs { flex-wrap: wrap; gap: 0 10px; }
 .nn-inbox-tabs button { font-size: 10px; padding: 3px 0; }
+.nn-inbox-head { display: flex; align-items: center; gap: 7px; min-width: 0; margin-left: auto; }
+.nn-inbox-head>span { font-size: 10px; color: var(--dsw-hangyu-muted); white-space: nowrap; }
+.nn-inbox-mine { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 2px 6px; border: 1px solid var(--dsw-hangyu-line); border-radius: 3px; background: transparent; color: var(--dsw-hangyu-muted); font-size: 10px; }
+.nn-inbox-mine i { width: 6px; height: 6px; border-radius: 50%; border: 1px solid currentColor; }
+.nn-inbox-mine b { font: 10px var(--dsw-hangyu-mono); color: var(--dsw-hangyu-dim); }
+.nn-inbox-mine[aria-pressed=true] { color: var(--dsw-hangyu-cyan); border-color: var(--dsw-hangyu-cyan); background: var(--dsw-hangyu-selected); }
+.nn-inbox-mine[aria-pressed=true] i { background: currentColor; }
+.nn-inbox-mine[aria-pressed=true] b { color: var(--dsw-hangyu-cyan); }
 .nn-message { padding: 7px 10px; border-bottom: 1px solid var(--dsw-hangyu-line); }
 .nn-message > div { display: flex; flex-direction: column; gap: 2px; }
 .nn-message time { font: 9px var(--dsw-hangyu-mono); color: var(--dsw-hangyu-dim); }

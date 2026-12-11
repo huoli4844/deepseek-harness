@@ -220,7 +220,7 @@ it('本地文件双击用默认应用打开，右键可定位与复制路径', a
 
   fireEvent.doubleClick(rowOf('README.md'))
   await waitFor(() => {
-    expect(remote.session.openWorkspacePath).toHaveBeenCalledWith(
+    expect(remote.desktopFiles.open).toHaveBeenCalledWith(
       { path: `${WORKSPACE_ROOT}/README.md` }, expect.anything())
   })
 
@@ -228,7 +228,7 @@ it('本地文件双击用默认应用打开，右键可定位与复制路径', a
   expect(screen.getByRole('menu')).toBeDefined()
   fireEvent.click(screen.getByRole('menuitem', { name: '打开所在文件夹' }))
   await waitFor(() => {
-    expect(remote.session.openWorkspacePath).toHaveBeenCalledWith(
+    expect(remote.desktopFiles.open).toHaveBeenCalledWith(
       { path: `${WORKSPACE_ROOT}/README.md`, action: 'reveal' }, expect.anything())
   })
 

@@ -1,7 +1,7 @@
 /** 受控波形的通道稳定性与动效契约；不采集真实设备或启动浏览器。 */
 import { expect, it } from 'vitest'
-import { parseChartSpec } from '../src/client/charts/model.ts'
-import { chartOptions } from '../src/client/charts/viewmodel.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
+import { chartOptions } from '../../yuanshu-doclib/src/client/charts/viewmodel.ts'
 
 const channel = { key: 'brain', label: '元枢智慧脑', load: 64, values: Array.from({ length: 56 }, (_, index) => Math.sin(index)) }
 

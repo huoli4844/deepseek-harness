@@ -9,9 +9,6 @@
 }
 
 .root {
-  /* 工作台工具栏按钮沿用当前主题的卡片底色，避免宿主默认半透明深灰填充。 */
-  --dsw-alias-button-tool-bar-fill: var(--dsw-alias-bg-secondary);
-  --dsw-alias-button-tool-bar-hover: var(--dsw-alias-fill-hover);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   /* 第一列跟随内联 --nav-width：菜单栏拖宽时内容区起点同步右移，拖拽分隔条始终贴在交界处。
@@ -181,7 +178,7 @@
   padding: 7px 8px;
   min-height: 34px;
   /* 与内容区共用缩放系数：13px × 系数，保证菜单不小于内容区。 */
-  font-size: calc(13px * var(--work-font-scale, 1));
+  font-size: var(--dsw-font-xs-13-font-size, 13px);
   width: 100%;
   border: 0;
   border-radius: var(--dsw-radius-sm);
@@ -224,7 +221,7 @@
 .navigation nav .submenu button {
   min-height: 32px;
   padding: 7px 8px;
-  font-size: calc(13px * var(--work-font-scale, 1));
+  font-size: var(--dsw-font-xs-13-font-size, 13px);
 }
 .navigation nav .submenu .submenuActive {
   background: var(--dsw-alias-fill-selected);
@@ -348,10 +345,8 @@
   min-width: 0;
   min-height: 0;
   padding: var(--dsw-space-4, 16px) clamp(16px, 2cqw, 24px) var(--dsw-space-4, 16px);
-  /* 内容区基准字号与侧栏菜单一致（13px × --work-font-scale），任何档位都不得超过菜单。 */
+  /* 内容区与菜单沿用宿主字体，不再单独缩放。 */
   font-size: 13px;
-  /* 业务模块普遍写死 px 字号，用 zoom 让整个内容区跟着菜单一起缩放。 */
-  zoom: var(--work-font-scale, 1);
 }
 /* §6.4：内容区标题与强调文字不得超过侧栏菜单 13px，层级只用字重与灰度区分。
    特异性 (0,2,1) 高于各业务模块的 .xxx h2 / .xxx strong 等规则。 */

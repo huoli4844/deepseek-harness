@@ -3,8 +3,8 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { parseChartSpec } from '../../yuanshu-workbench/src/client/charts/model.ts'
-import { neuralPacket, neuralTransit, projectNeural } from '../../yuanshu-workbench/src/client/charts/neural-geometry.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
+import { neuralPacket, neuralTransit, projectNeural } from '../../yuanshu-doclib/src/client/charts/neural-geometry.ts'
 
 const directory = resolve('packages/experimental/yuanshu-hangyu/demo/brain')
 function click(selector: string): void {
@@ -121,6 +121,59 @@ it('归集消息按类型筛选，人工审核保留待处理人及等待时间'
   expect(document.querySelector('[data-nn-inbox]')?.textContent).toContain('已等待')
   click('[data-nn-inbox-tab="procurement"]')
   expect(document.querySelectorAll('.nn-message:not(.is-procurement)')).toHaveLength(0)
+})
+
+it('默认只开启任务监控与消息中心，星云只呈现任务与工单节点', () => {
+  expect(document.querySelector<HTMLElement>('[data-nn-window="tasks"]')?.hidden).toBe(false)
+  expect(document.querySelector<HTMLElement>('[data-nn-window="inbox"]')?.hidden).toBe(false)
+  for (const id of ['agents', 'systems', 'monitor', 'people']) {
+    expect(document.querySelector<HTMLElement>(`[data-nn-window="${id}"]`)?.hidden, id).toBe(true)
+  }
+  expect(document.querySelector('[data-nn-task-focus]')?.getAttribute('aria-pressed')).toBe('true')
+  expect(document.querySelector('[data-nn-window="inbox"] header [data-nn-inbox-mine]')).not.toBeNull()
+  expect(document.querySelector('.nn-inbox-tools')).toBeNull()
+  const categories = Array.from(document.querySelectorAll<HTMLElement>('[data-nn-category]'))
+  expect(categories.filter(button => button.getAttribute('aria-pressed') === 'true').map(button => button.dataset.nnCategory).sort()).toEqual(['task', 'workorder'])
+  const graph = currentGraph()
+  if (graph.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(graph.nodes.some(node => node.hidden)).toBe(true)
+  expect(graph.nodes.filter(node => !node.hidden).every(node => ['task', 'workorder', 'brain'].includes(String(node.category)))).toBe(true)
+  expect(graph.nodes.find(node => node.key === 'HY-025')?.hidden).toBe(false)
+})
+
+it('消息中心“与我相关”跟随选中任务并保留待审核消息', () => {
+  const inbox = () => document.querySelector('[data-nn-inbox]')?.textContent ?? ''
+  click('[data-nn-inbox-mine]')
+  expect(document.querySelector('[data-nn-inbox-mine]')?.getAttribute('aria-pressed')).toBe('true')
+  expect(inbox()).toContain('替代炉次方案提交人工审核')
+  expect(inbox()).not.toContain('96 件终检报告完成验收')
+  click('[data-nn-task="HY-018"]')
+  expect(inbox()).toContain('96 件终检报告完成验收')
+  click('[data-nn-inbox-mine]')
+  expect(document.querySelector('[data-nn-inbox-mine]')?.getAttribute('aria-pressed')).toBe('false')
+})
+
+it('按类型聚合把同类节点收进独立星云，切回自动布局不保留聚合球', () => {
+  const spec = currentGraph()
+  if (spec.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(document.querySelector('[data-nn-cluster-layout]')?.getAttribute('aria-pressed')).toBe('true')
+  expect(spec.clusters?.length).toBeGreaterThan(0)
+  const cluster = spec.clusters?.find(item => item.key === 'task')
+  if (!cluster) throw new Error('缺少任务星云')
+  const visible = spec.nodes.filter(node => !node.hidden && ['task', 'workorder'].includes(String(node.category)))
+  expect(visible.length).toBeGreaterThan(0)
+  for (const node of visible.filter(item => item.category === 'task')) {
+    expect(Math.hypot(node.x - cluster.x, node.y - cluster.y, (node.z ?? 0) - cluster.z)).toBeLessThanOrEqual(cluster.radius + 1e-6)
+  }
+  for (let i = 0; i < visible.length; i++) for (let j = i + 1; j < visible.length; j++) {
+    const a = visible[i]!, b = visible[j]!
+    expect(Math.hypot(a.x - b.x, a.y - b.y, (a.z ?? 0) - (b.z ?? 0))).toBeGreaterThan(0.03)
+  }
+  click('[data-nn-cluster-layout]')
+  expect(document.querySelector('[data-nn-cluster-layout]')?.getAttribute('aria-pressed')).toBe('false')
+  const auto = currentGraph()
+  if (auto.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(auto.clusters).toBeUndefined()
 })
 
 it('异构接入覆盖两厂八条链路，设备计数随工厂筛选收敛', () => {

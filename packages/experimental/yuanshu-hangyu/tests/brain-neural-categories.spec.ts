@@ -3,7 +3,7 @@
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { expect, it, vi } from 'vitest'
-import { parseChartSpec } from '../../yuanshu-workbench/src/client/charts/model.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
 
 it('五类业务节点均存在，分类隐藏保留稳定节点索引与关联关系', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: false }))

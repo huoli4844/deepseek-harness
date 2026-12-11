@@ -96,7 +96,7 @@ export function useOutputSync(remote: WorkspaceFilesRemote, root?: string, sessi
   return state
 }
 
-/** 挂在工作台常驻层：无需打开资料中心也能同步当前工作区文件。 */
+/** 挂在资料插件常驻层：无需打开资料中心也能同步当前工作区文件。 */
 export function OutputSyncMount({ sessions, remote, workspaces, activeSessionId }: {
   readonly sessions: SessionsService
   readonly remote: WorkspaceFilesRemote

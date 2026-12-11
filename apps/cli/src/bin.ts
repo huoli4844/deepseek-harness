@@ -30,7 +30,7 @@ export async function runCli(options: RunCliOptions = {}): Promise<void> {
 
   const launchBundles = import.meta.main && import.meta.filename.endsWith('.ts')
     && invocation.mode === 'profile' && invocation.profile === 'web'
-    ? ['@deepseek-ai/dsh-yuanshu-workbench', '@deepseek-ai/dsh-yuanshu-doclib', '@deepseek-ai/dsh-yuanshu-skills']
+    ? ['@deepseek-ai/dsh-yuanshu-workbench', '@deepseek-ai/dsh-yuanshu-doclib', '@deepseek-ai/dsh-yuanshu-skills', '@deepseek-ai/dsh-yuanshu-work-records', '@deepseek-ai/dsh-yuanshu-engineering-calendar', '@deepseek-ai/dsh-yuanshu-procurement-center', '@deepseek-ai/dsh-yuanshu-project-management', '@deepseek-ai/dsh-yuanshu-material-center', '@deepseek-ai/dsh-yuanshu-quality-center', '@deepseek-ai/dsh-yuanshu-finance-center', '@deepseek-ai/dsh-yuanshu-human-center', '@deepseek-ai/dsh-yuanshu-my-tasks', '@deepseek-ai/dsh-yuanshu-ai-assistant']
     : undefined
 
   switch (invocation.mode) {

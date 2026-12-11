@@ -134,6 +134,7 @@ interface TestPanel {
   heading: string
   order?: number
   label?: SlotLabel
+  group?: { readonly id: string; readonly label: SlotLabel }
 }
 
 async function mountPanel(runtime: SlotTestRuntime, { heading, ...metadata }: TestPanel) {
@@ -170,6 +171,24 @@ async function mountPanels(runtime: SlotTestRuntime, locale: LocaleRuntime, beta
 }
 
 describe('sidebar global panels', () => {
+  it('注册分组后可折叠并打开子面板，停用最后一个子插件后移除空分组', async () => {
+    const { runtime, view } = await bench()
+    const alpha = await mountPanel(runtime, { id: ALPHA, heading: 'Alpha content', label: 'Alpha panel',
+      group: { id: 'business', label: 'Business center' } })
+    const beta = await mountPanel(runtime, { id: BETA, heading: 'Beta content', label: 'Beta panel',
+      group: { id: 'business', label: 'Business center' } })
+    expect(view.getAllByRole('button', { name: 'Business center' })).toHaveLength(1)
+    expect(view.getByRole('button', { name: 'Business center' }).querySelector('svg')?.getAttribute('data-icon')).toBe('dsw-icon-layers-outline-regular')
+    fireEvent.click(view.getByRole('button', { name: 'Beta panel' }))
+    expect(view.getByRole('heading', { name: 'Beta content' })).toBeTruthy()
+    fireEvent.click(view.getByRole('button', { name: 'Business center' }))
+    expect(view.queryByRole('button', { name: 'Beta panel' })).toBeNull()
+    await alpha.dispose()
+    expect(view.getByRole('button', { name: 'Business center' })).toBeTruthy()
+    await beta.dispose()
+    expect(view.queryByRole('button', { name: 'Business center' })).toBeNull()
+  })
+
   it('adds late registrations, removes each plugin contribution, and leaves no empty panel-list DOM', async () => {
     const { runtime, locale, view } = await bench()
     expect(runtime.slots.entries('sidebar.panellist')).toEqual([])

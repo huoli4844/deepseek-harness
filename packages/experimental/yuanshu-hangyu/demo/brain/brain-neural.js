@@ -14,10 +14,13 @@
   document.body.classList.add('neural-dispatch-ready');
   document.body.classList.add('brain-menu-dismissed');
   var completedRoutes = new Map(), routeTimers = new Set(), showCompletedRoutes = false, showCompletedNodes = true, showExceptionNodes = true, autoRotate = true, routeEpoch = 0;
-  var hiddenCategories = new Set(), onlySelectedTask = false, focusTaskId = tasks[0].id, simulationOrderId = null, highlightedKeys = null;
+  var hiddenCategories = new Set(['agent','input','activity','decision','output','equipment','personnel','department','logistics']), onlySelectedTask = true, clusterLayout = true, focusTaskId = tasks[0].id, simulationOrderId = null, highlightedKeys = null;
   var selected = 'brain', task = tasks[0], step = 0, route = null, logCount = 0, pulse = 0, taskTab = 'orders';
   var departments = window.HangyuNeuralActivity.departments(operating);
   root.querySelector('[data-nn-dept-count]').textContent = departments.length;
+  root.querySelectorAll('[data-nn-category]').forEach(function (button) {
+    button.setAttribute('aria-pressed', String(!hiddenCategories.has(button.dataset.nnCategory)));
+  });
   var chart = root.querySelector('[data-neural-chart]'), nodePositions = {};
     chart.addEventListener('chart-neural-geometry', function (event) {
     nodePositions = Object.fromEntries(event.detail.points.map(function (point) { return [point.key, point]; }));
@@ -37,7 +40,7 @@
     }
     var focusedWork = departments.find(function (item) { return item.id === focusTaskId; });
     var historyOwner = focusedWork ? focusedWork.orderId : focusTaskId;
-    var spec = modelApi.graph(model, selected, route, hiddenCategories, { visibleKeys: related, labelKeys: labels, highlightedKeys: highlightedKeys, completedEdges: showCompletedRoutes ? completedRoutes.get(historyOwner) : null, walkedEdges: completedRoutes.get(historyOwner), showCompleted: showCompletedNodes, showExceptions: showExceptionNodes, autoRotate: autoRotate }); chart.dataset.chartSpec = JSON.stringify(spec);
+    var spec = modelApi.graph(model, selected, route, hiddenCategories, { cluster: clusterLayout, visibleKeys: related, labelKeys: labels, highlightedKeys: highlightedKeys, completedEdges: showCompletedRoutes ? completedRoutes.get(historyOwner) : null, walkedEdges: completedRoutes.get(historyOwner), showCompleted: showCompletedNodes, showExceptions: showExceptionNodes, autoRotate: autoRotate }); chart.dataset.chartSpec = JSON.stringify(spec);
     if (first) window.dispatchEvent(new CustomEvent('hangyu-neural-render'));
     else chart.firstElementChild && chart.firstElementChild.dispatchEvent(new CustomEvent('chart-network-update', { detail: spec }));
   }
@@ -86,13 +89,13 @@
     content += modelApi.facts(operating, model, id).map(function (row) { return '<div class="nn-fact"><span>' + view.esc(row[0]) + '</span><b>' + view.esc(row[1]) + '</b></div>'; }).join('');
     return content;
   }
-  function select(id, reveal, position) {
+  function select(id, reveal, position, highlight) {
     var node = model.nodes.find(function (item) { return item.key === id; });
     if (!node) return;
     var showDetails = reveal !== false && root.dataset.nnDetailsEnabled === 'true';
     root.querySelector('[data-nn-node-peek]').hidden = !showDetails;
-    highlightedKeys = new Set([id]);
-    model.edges.forEach(function (edge) {
+    highlightedKeys = highlight === false ? null : new Set([id]);
+    if (highlight !== false) model.edges.forEach(function (edge) {
       if (edge.source === id) highlightedKeys.add(edge.target);
       if (edge.target === id) highlightedKeys.add(edge.source);
     });
@@ -151,6 +154,11 @@
     if (button.hasAttribute('data-nn-task-focus')) {
       highlightedKeys = null; onlySelectedTask = !onlySelectedTask; button.setAttribute('aria-pressed', String(onlySelectedTask)); updateGraph(false);
     }
+    if (button.hasAttribute('data-nn-cluster-layout')) {
+      highlightedKeys = null; clusterLayout = !clusterLayout; button.setAttribute('aria-pressed', String(clusterLayout));
+      updateGraph(false);
+      if (chart && chart.firstElementChild) chart.firstElementChild.dispatchEvent(new CustomEvent('chart-neural-reset'));
+    }
     if (button.hasAttribute('data-nn-category')) {
       highlightedKeys = null;
       var category = button.dataset.nnCategory;
@@ -164,6 +172,7 @@
     if (button.hasAttribute('data-nn-task')) {
       var chosen = (taskTab === 'orders' ? tasks : departments).find(function (item) { return item.id === button.dataset.nnTask; });
       focusTaskId = chosen.id;
+      panels.focus(focusTaskId);
       task = chosen.orderId ? tasks.find(function (item) { return item.id === chosen.orderId; }) : chosen; step = 0;
       if (chosen.orderId) task = Object.assign({}, task, { agent: chosen.agent });
       root.querySelector('[data-nn-tasks]').innerHTML = view.tasks(taskTab === 'orders' ? tasks : departments, chosen.id); updateGraph(false); tick();
@@ -195,6 +204,7 @@
       routing.flash(root.querySelector('[data-nn-zone="inbox"]'));
     });
   });
+  panels.focus(focusTaskId);
   var personnel = window.HangyuNeuralPeople.mount(root, operating);
   var windows = window.HangyuNeuralWindows.mount(root);
   var details = window.HangyuNeuralDetails ? window.HangyuNeuralDetails.mount(root, chart, detailHtml) : null;
@@ -202,6 +212,7 @@
     highlightedKeys = null;
     simulationOrderId = vm.stage ? vm.order.id : null;
     if (vm.index === 0 || !vm.stage) focusTaskId = vm.stage ? vm.order.id : tasks[0].id;
+    panels.focus(focusTaskId);
     window.HangyuNeuralOrderModel.project(model, vm);
     var simulated = tasks.find(function (item) { return item.id === vm.order.id; });
     if (!simulated) { simulated = { id: vm.order.id, name: vm.order.name, due: vm.order.due, agent: 'dispatch' }; tasks.push(simulated); }
@@ -236,6 +247,7 @@
     if (entry) {
       task = tasks.find(function (item) { return item.id === entry.orderId; }) || task; taskTab = 'orders'; step = 0;
       focusTaskId = task.id;
+      panels.focus(focusTaskId);
       root.querySelector('[data-nn-tasks]').innerHTML = view.tasks(tasks, task.id); select(task.id, true, nodePositions[task.id]); tick();
     }
     updateGraph(true); panels.mountCharts();
@@ -256,7 +268,7 @@
     });
     channel.postMessage({ type: 'yuanshu-hangyu-trajectory-hello' });
   }
-  updateGraph(true); select('brain', false); tick(); panels.mountCharts();
+  updateGraph(true); select('brain', false, null, false); tick(); panels.mountCharts();
   var timer = window.setInterval(tick, 3600);
   window.addEventListener('pagehide', function () { window.clearInterval(timer); routeTimers.forEach(function (pending) { window.clearTimeout(pending); }); routeTimers.clear(); if (orderPlayer) orderPlayer.dispose(); panels.dispose(); routing.dispose(); windows.dispose(); if (details) details.dispose(); hover.dispose(); personnel.dispose(); if (channel) channel.close(); });
 })();

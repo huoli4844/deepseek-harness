@@ -5,8 +5,8 @@ import { fetchDocumentDetail, fetchPreviewBlob } from './source.ts'
 
 /** 打开/定位所需的 Session Remote 切片。 */
 export interface DoclibOpenRemote {
-  readonly session: {
-    openWorkspacePath(
+  readonly desktopFiles: {
+    open(
       request: { readonly path: string; readonly action?: 'reveal' },
       signal?: AbortSignal,
     ): Promise<{ readonly ok: boolean }>
@@ -37,7 +37,7 @@ export async function openLocalPath(
   action: LocalPathAction,
 ): Promise<boolean> {
   try {
-    const result = await remote.session.openWorkspacePath(
+    const result = await remote.desktopFiles.open(
       action === 'reveal' ? { path, action } : { path },
       AbortSignal.timeout(15_000),
     )

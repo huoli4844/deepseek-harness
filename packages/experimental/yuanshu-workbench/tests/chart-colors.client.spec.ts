@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 主题色解析回归：使用浏览器计算后的颜色，避免向画布传递light-dark表达式，读取后释放临时节点。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { withChartColors } from '../src/client/charts/theme-colors.ts'
+import { withChartColors } from '../../yuanshu-doclib/src/client/charts/theme-colors.ts'
 afterEach(() => { vi.restoreAllMocks(); document.body.replaceChildren() })
 it('采用当前主题计算的颜色，浅深切换重新解析，不返回原始变量表达式', () => {
   const root = document.createElement('div'); document.body.append(root)

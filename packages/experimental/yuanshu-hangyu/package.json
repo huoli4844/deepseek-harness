@@ -7,13 +7,21 @@
   "types": "lib/types/index.d.ts",
   "license": "MIT",
   "exports": {
-    ".": { "types": "./lib/types/index.d.ts", "default": "./lib/index.js" },
-    "./client": { "types": "./lib/types/client/index.d.ts", "default": "./lib/client.js" },
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
     "./package.json": "./package.json"
   },
   "dsh": {
     "manifestVersion": 1,
-    "bundle": { "patch": "./dsh/cordis.patch.yml" },
+    "bundle": {
+      "patch": "./dsh/cordis.patch.yml"
+    },
     "client": {
       "platform": "web",
       "inject": [
@@ -29,9 +37,17 @@
       ]
     }
   },
-  "engines": { "node": ">=24.9.0", "dsh": ">=0.2.2-rc.3 <0.3.0" },
-  "scripts": { "bundle": "node scripts/build-brain-charts.mjs && tsdown" },
-  "peerDependencies": { "@deepseek-ai/cordis": "workspace:~", "@deepseek-ai/dsh-tools": "workspace:*" },
+  "engines": {
+    "node": ">=24.9.0",
+    "dsh": ">=0.2.2-rc.3 <0.3.0"
+  },
+  "scripts": {
+    "bundle": "node scripts/build-brain-charts.mjs && tsdown"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-tools": "workspace:*"
+  },
   "devDependencies": {
     "@deepseek-ai/dsh-yuanshu-workbench": "workspace:*",
     "@deepseek-ai/dsh-api-session-controller": "workspace:*",
@@ -56,15 +72,26 @@
     "@deepseek-ai/dsh-skill": "workspace:*",
     "@deepseek-ai/dsh-tools": "workspace:*",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "@deepseek-ai/dsh-yuanshu-doclib": "workspace:*"
   },
   "files": [
-    "lib/index.js", "lib/client.js", "lib/assets", "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map", "lib/**/*.js.map", "dsh/cordis.patch.yml", "demo",
+    "lib/index.js",
+    "lib/client.js",
+    "lib/assets",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "dsh/cordis.patch.yml",
+    "demo",
     "skills",
-    "scripts/export-workspace-data.mjs", "scripts/workspace-index.mjs", "scripts/workspace-templates"
+    "scripts/export-workspace-data.mjs",
+    "scripts/workspace-index.mjs",
+    "scripts/workspace-templates"
   ],
-  "publishConfig": { "access": "public" },
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",

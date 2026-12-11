@@ -81,7 +81,7 @@
   }
 
   navButtons.forEach(function (button) {
-    var label=button.textContent.trim().replace(/^[枢造器智众析]\s*/, "");
+    var label=button.textContent.trim().replace(/^[枢造器智众析图]\s*/, "");
     button.innerHTML='<img class="op-nav-scene" src="assets/nav-'+button.getAttribute('data-brain-view')+'.svg" alt="" aria-hidden="true"><span class="op-nav-title">'+label+'</span>';
     button.addEventListener("click", function () {
       button.blur();

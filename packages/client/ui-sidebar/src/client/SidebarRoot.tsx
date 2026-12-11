@@ -22,7 +22,8 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import clsx from 'clsx'
 import {
-  FishLogo, IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
+  FishLogo, IconLayersOutlineRegular, IconChevronDownOutlineRegular, IconChevronRightOutlineRegular,
+  IconAppsAddOutlineRegular, IconNewChatOutlineMedium, IconNewChatOutlineRegular,
   IconPanelLeftOutlineRegular, IconPinFillRegular, focusWithoutRing, isBehindModal, isDarwinDesktop, Menu, ShortcutKeys, Toast,
   Tooltip, useModalLayer, writeClipboard,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
@@ -31,6 +32,7 @@ import type {
   SidebarPanelActionsOwnerProps, SidebarPanelMetadata, SidebarRootComponentProps, SidebarRootInjected, SidebarSectionHookContext,
   SidebarSectionOwnerProps,
 } from './contract/slots.ts'
+import { panelNavigation } from './panel-groups.ts'
 import { FIXED_PANEL_ID } from './panel-pins.ts'
 import { createScrollHandoff } from './scroll-handoff.ts'
 import css from './SidebarRoot.module.css'
@@ -109,6 +111,31 @@ function PanelRow({
   )
 }
 
+/** 可折叠的一级分组；用户折叠选择在当前侧栏生命周期内保留。 */
+function PanelGroup({ label, wide, active, children }: {
+  readonly label: string
+  readonly wide: boolean
+  readonly active: boolean
+  readonly children: import('react').ReactNode
+}) {
+  const [expanded, setExpanded] = useState(true)
+  const childrenId = useId()
+  return <div className={css.panelGroup}>
+    <Tooltip label={label} disabled={wide}>
+      <button type="button" className={css.panelGroupToggle} aria-label={label}
+        aria-expanded={expanded} aria-controls={childrenId} data-active={active || undefined}
+        onClick={() => { setExpanded(value => !value) }}>
+        <span className={css.panelGlyph} aria-hidden="true"><IconLayersOutlineRegular size={wide ? 16 : 18} /></span>
+        {wide && <span className={css.panelGroupLabel}>{label}</span>}
+        {wide && <span className={css.panelGroupChevron} aria-hidden="true">
+          {expanded ? <IconChevronDownOutlineRegular size={12} /> : <IconChevronRightOutlineRegular size={12} />}
+        </span>}
+      </button>
+    </Tooltip>
+    {expanded && <div id={childrenId} className={wide ? css.panelGroupChildren : undefined}>{children}</div>}
+  </div>
+}
+
 type PanelMoreMenuProps =
   Pick<SidebarSectionOwnerProps, 'wide'>
   & Omit<SidebarPanelActionsOwnerProps, 'onDismiss'>
@@ -168,6 +195,7 @@ export function SidebarRoot({
   const unpinned = useEntryPins(ids => ids)
   const activePanelId = usePanelInfo(info => info.activePanelId)
   const hasEntryActions = useEntryActions(registered => registered)
+  const navigation = panelNavigation(panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)))
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
@@ -393,22 +421,30 @@ export function SidebarRoot({
         >
           {panels.length > 0 && (
             <nav className={css.panelList} aria-label={t('panels.label')}>
-              {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
-                <PanelRow
-                  key={id}
-                  id={id}
-                  label={label}
-                  wide={wide}
-                  unpinLabel={t('panels.unpin', { name: label })}
-                  unpinTooltip={t('panels.unpinTooltip')}
-                  canUnpin={hasEntryActions && id !== FIXED_PANEL_ID}
-                  setPinned={setPinned}
-                  usePanelInfo={usePanelInfo}
-                  selectPanel={selectPanel}
-                  trackEntryClick={trackEntryClick}
-                  renderFactorySlot={renderFactorySlot}
-                />
-              ))}
+              {navigation.map((entry) => {
+                const renderPanel = ({ id, label }: SidebarPanelMetadata) => (
+                  <PanelRow
+                    key={id}
+                    id={id}
+                    label={label}
+                    wide={wide}
+                    unpinLabel={t('panels.unpin', { name: label })}
+                    unpinTooltip={t('panels.unpinTooltip')}
+                    canUnpin={hasEntryActions && id !== FIXED_PANEL_ID}
+                    setPinned={setPinned}
+                    usePanelInfo={usePanelInfo}
+                    selectPanel={selectPanel}
+                    trackEntryClick={trackEntryClick}
+                    renderFactorySlot={renderFactorySlot}
+                  />
+                )
+                return entry.kind === 'panel' ? renderPanel(entry.panel) : (
+                  <PanelGroup key={entry.id} label={entry.label} wide={wide}
+                    active={entry.panels.some(panel => panel.id === activePanelId)}>
+                    {entry.panels.map(renderPanel)}
+                  </PanelGroup>
+                )
+              })}
               {hasEntryActions && (
                 <PanelMoreMenu
                   wide={wide}

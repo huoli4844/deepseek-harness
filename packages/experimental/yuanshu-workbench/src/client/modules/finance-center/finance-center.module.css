@@ -1,12 +1,12 @@
 /** 财务中心沿用物资、质量中心的紧凑栅格与主题令牌。 */
 .page { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; gap: var(--dsw-space-3, 12px); }
 .kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); }
-.kpi { display: grid; justify-items: center; align-content: center; text-align: center; gap: var(--dsw-space-1, 4px); min-width: 0; min-height: 68px; padding: var(--dsw-space-2, 8px) var(--dsw-space-4, 16px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
+.kpi { display: grid; justify-items: center; align-content: center; text-align: center; gap: var(--dsw-space-1, 4px); min-width: 0; min-height: 68px; padding: var(--dsw-space-2, 8px) var(--dsw-space-4, 16px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
 .kpi:disabled { cursor: default; }
 .kpi:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
 @media (hover: hover) { .kpi:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); } }
 .kpi span, .kpi small { font-size: 12px; color: var(--dsw-alias-label-secondary); }
-.kpi strong { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.kpi strong { font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .heroGrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); margin-bottom: var(--dsw-space-3, 12px); }
 .heroGrid .card[data-wide='true'] { grid-column: span 2; }
@@ -14,10 +14,10 @@
 .lowerGrid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; gap: var(--dsw-space-3, 12px); margin-bottom: var(--dsw-space-3, 12px); }
 .distributions { display: grid; gap: var(--dsw-space-3, 12px); }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); }
-.card { display: flex; flex-direction: column; min-width: 0; padding: var(--dsw-space-3, 12px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.card { display: flex; flex-direction: column; min-width: 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
 .card[data-wide='true'] { grid-column: 1 / -1; }
 .card header { display: flex; align-items: center; justify-content: space-between; gap: var(--dsw-space-2, 8px); }
-.card h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.card h2 { margin: 0; font-size: 13px; font-weight: 500; }
 .card p { margin: var(--dsw-space-2, 8px) 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .chart { --work-chart-min-height: 210px; height: 210px; min-height: 210px; }
 .card[data-project-chart='true'] .chart { --work-chart-min-height: 350px; height: 350px; min-height: 350px; }
@@ -25,17 +25,17 @@
 .distribution { display: grid; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-2, 8px) 0; }
 .bucket { display: grid; grid-template-columns: minmax(72px, 1fr) minmax(60px, 3fr) minmax(55px, auto) 38px; align-items: center; gap: var(--dsw-space-2, 8px); font-size: 12px; }
 .bucket > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bucket strong { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.bucket strong { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; }
 .bucket small { font-size: 11px; color: var(--dsw-alias-label-secondary); text-align: right; }
 .track { height: 7px; border-radius: var(--dsw-radius-sm); overflow: hidden; background: var(--dsw-alias-bg-secondary); }
 .track > div { height: 100%; border-radius: inherit; background: var(--dsw-alias-brand-primary); }
 .attention { display: grid; align-content: start; }
-.attentionRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); padding: var(--dsw-space-3, 12px) 0; border-bottom: 1px solid var(--dsw-alias-border-l4); font-size: 12px; }
+.attentionRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); padding: var(--dsw-space-3, 12px) 0; border-bottom: 0.5px solid var(--dsw-alias-border-l4); font-size: 12px; }
 .attentionRow:last-child { border-bottom: 0; }
 .attentionRow strong { font-size: 12px; font-variant-numeric: tabular-nums; }
 .attentionRow small { grid-column: 1 / -1; color: var(--dsw-alias-label-secondary); }
-.unavailable { margin: var(--dsw-space-3, 12px) 0; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.categoryFilter { display: flex; flex-wrap: wrap; gap: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); margin: var(--dsw-space-3, 12px) 0; padding: var(--dsw-space-3, 12px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); }
+.unavailable { margin: var(--dsw-space-3, 12px) 0; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.categoryFilter { display: flex; flex-wrap: wrap; gap: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); margin: var(--dsw-space-3, 12px) 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); }
 .categoryFilter legend { padding: 0 var(--dsw-space-1, 4px); color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .categoryFilter label { display: inline-flex; align-items: center; gap: var(--dsw-space-1, 4px); font-size: 12px; cursor: pointer; }
 .categoryFilter input { accent-color: var(--dsw-alias-brand-primary); }

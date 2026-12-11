@@ -81,6 +81,10 @@ async function launchElectron(): Promise<void> {
     join(REPOSITORY_ROOT, 'packages', 'experimental', 'yuanshu-hangyu'))
   ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), '@deepseek-ai/dsh-yuanshu-login-server',
     join(REPOSITORY_ROOT, 'packages', 'yuanshu', 'yuanshu-login-server'))
+  for (const name of ['yuanshu-work-records', 'yuanshu-engineering-calendar', 'yuanshu-procurement-center', 'yuanshu-project-management', 'yuanshu-material-center', 'yuanshu-quality-center', 'yuanshu-finance-center', 'yuanshu-human-center', 'yuanshu-my-tasks', 'yuanshu-ai-assistant']) {
+    ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), `@deepseek-ai/dsh-${name}`,
+      join(REPOSITORY_ROOT, 'packages', 'experimental', name))
+  }
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     DSH_HOME: home,

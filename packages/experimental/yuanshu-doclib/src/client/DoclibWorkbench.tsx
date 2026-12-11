@@ -1,5 +1,5 @@
 /** 资料库容器：左侧分类栏 + 右侧内容区的状态编排、右键菜单与文件动作。 */
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibDocument, DoclibTab, DoclibT } from './model.ts'
@@ -25,6 +25,7 @@ import { StorageSettingsDialog } from './components/StorageSettingsDialog.tsx'
 import { WorkspaceTable, type WorkspaceMenuTarget } from './components/WorkspaceTable.tsx'
 import { DoclibDialogs, type DoclibDialog } from './components/DoclibDialogs.tsx'
 import { EntryDetailDialog } from './components/EntryDetailDialog.tsx'
+import { WorkMethodsScreen } from './work-methods/WorkMethodsScreen.tsx'
 import { OntologyWorkbench } from './ontology/index.ts'
 import { DrivePanel } from './drive/DrivePanel.tsx'
 import { downloadDrive, type DriveArea, type DriveEntry } from './drive/source.ts'
@@ -63,7 +64,7 @@ function StorageDialogMount({ t, onClose }: {
 export interface DoclibPanelProps {
   readonly t: DoclibT
   readonly sessions: SessionsService
-  readonly remote: WorkspaceFilesRemote & { readonly session: { readonly openWorkspacePath: (request: { path: string; action?: 'reveal' }, signal?: AbortSignal) => Promise<{ ok: boolean }> } }
+  readonly remote: WorkspaceFilesRemote & { readonly desktopFiles: { readonly open: (request: { path: string; action?: 'reveal' }, signal?: AbortSignal) => Promise<{ ok: boolean }> } }
   readonly fileActions?: FileActions | undefined
   /** 原生工作区列表；缺失时只显示当前工作区，无法切换。 */
   readonly workspaces?: WorkspacesService | undefined
@@ -77,7 +78,17 @@ export interface DoclibPanelProps {
  */
 export function DoclibWorkbench(props: DoclibPanelProps) {
   const { t, sessions, remote, fileActions, workspaces, fileDrag } = props
-  const [tab, setTab] = useState<DoclibTab>('personal')
+  const [tab, setTab] = useState<DoclibTab>(() => sessionStorage.getItem('yuanshu-doclib-open') === 'work-methods' ? 'work-methods' : 'personal')
+  useEffect(() => {
+    const open = () => {
+      if (sessionStorage.getItem('yuanshu-doclib-open') !== 'work-methods') return
+      sessionStorage.removeItem('yuanshu-doclib-open')
+      setTab('work-methods')
+    }
+    open()
+    window.addEventListener('yuanshu-doclib-open', open)
+    return () => { window.removeEventListener('yuanshu-doclib-open', open) }
+  }, [])
   const [treeHost, setTreeHost] = useState<HTMLDivElement | null>(null)
   const [storageOpen, setStorageOpen] = useState(false)
   const [dialog, setDialog] = useState<DoclibDialog | undefined>(undefined)
@@ -340,13 +351,13 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
         persistRailWidth()
       }} />
     <section className={css.main}>
-      {tab === 'ontology' ? <OntologyWorkbench t={t} treeHost={treeHost} /> :
+      {tab === 'work-methods' ? <WorkMethodsScreen /> : tab === 'ontology' ? <OntologyWorkbench t={t} treeHost={treeHost} /> :
         <header className={css.mainHead}>
           <h1 className={css.mainTitle}>{t(`doclib.tab.${tab}`)}</h1>
           <p className={css.mainSubtitle} title={subtitle}>{subtitle}</p>
         </header>}
       {driveArea !== undefined ? <DrivePanel key={driveArea} area={driveArea} t={t} treeHost={treeHost} fileActions={fileActions}
-        onPreview={openDrivePreview} /> : tab !== 'ontology' && (kb === undefined
+        onPreview={openDrivePreview} /> : tab !== 'ontology' && tab !== 'work-methods' && (kb === undefined
         ? <WorkspaceTable browser={browser} t={t} fileDrag={fileDrag} dragFile={localDragFile}
           actions={{
             newFolder: () => { setDialog({ kind: 'newFolder' }) },

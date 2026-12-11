@@ -57,6 +57,6 @@ export function remoteStub() {
     }
     return { ok: false as const, error: { code: 'workspace-file/not-found', message: 'missing' } }
   })
-  const openWorkspacePath = vi.fn(async (_request: { path: string; action?: 'reveal' }) => ({ ok: true }))
-  return { workspaceFiles: { list }, session: { openWorkspacePath } }
+  const open = vi.fn(async (_request: { path: string; action?: 'reveal' }) => ({ ok: true }))
+  return { workspaceFiles: { list }, desktopFiles: { open } }
 }

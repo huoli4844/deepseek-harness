@@ -1,8 +1,8 @@
 /** 验证固定图表目录覆盖全部类型并拒绝无效业务数据。 */
 import { describe, expect, it } from 'vitest'
-import { parseChartSpec } from '../src/client/charts/model.ts'
-import { chartOptions } from '../src/client/charts/viewmodel.ts'
-import { chartPalette } from '../src/client/charts/palette.ts'
+import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
+import { chartOptions } from '../../yuanshu-doclib/src/client/charts/viewmodel.ts'
+import { chartPalette } from '../../yuanshu-doclib/src/client/charts/palette.ts'
 
 const axis = { labels: ['一月', '二月'], series: [{ name: '收入', values: [10, 20] }] }
 const items = [{ name: '项目', value: 10 }]

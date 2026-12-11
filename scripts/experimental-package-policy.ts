@@ -6,6 +6,16 @@
  * experimental name only through this map.
  */
 export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, string>> = {
+  'packages/experimental/yuanshu-engineering-calendar': '@deepseek-ai/dsh-yuanshu-engineering-calendar',
+  'packages/experimental/yuanshu-work-records': '@deepseek-ai/dsh-yuanshu-work-records',
+  'packages/experimental/yuanshu-procurement-center': '@deepseek-ai/dsh-yuanshu-procurement-center',
+  'packages/experimental/yuanshu-project-management': '@deepseek-ai/dsh-yuanshu-project-management',
+  'packages/experimental/yuanshu-material-center': '@deepseek-ai/dsh-yuanshu-material-center',
+  'packages/experimental/yuanshu-quality-center': '@deepseek-ai/dsh-yuanshu-quality-center',
+  'packages/experimental/yuanshu-finance-center': '@deepseek-ai/dsh-yuanshu-finance-center',
+  'packages/experimental/yuanshu-human-center': '@deepseek-ai/dsh-yuanshu-human-center',
+  'packages/experimental/yuanshu-ai-assistant': '@deepseek-ai/dsh-yuanshu-ai-assistant',
+  'packages/experimental/yuanshu-my-tasks': '@deepseek-ai/dsh-yuanshu-my-tasks',
   'packages/experimental/environment-local': '@deepseek-ai/dsh-environment-local',
   'packages/experimental/environment-ssh-config': '@deepseek-ai/dsh-environment-ssh-config',
   'packages/experimental/environment': '@deepseek-ai/dsh-environment',

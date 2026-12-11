@@ -1,6 +1,11 @@
 /** 资料库样式：左分类栏 + 右内容区（搜索、表格、分页与详情弹窗）。 */
 .shell {
+  --work-line: var(--dsw-alias-border-l4);
+  --work-muted: var(--dsw-alias-label-secondary);
+  --work-accent: var(--dsw-alias-brand-primary);
   display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   box-sizing: border-box;

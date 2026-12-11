@@ -39,9 +39,10 @@
     var graph = root.querySelector('[data-neural-metric="monitor"]'), summary = root.querySelector('[data-nn-monitor-summary]');
     function render() {
       summary.textContent = '接入 ' + state.received + ' 条 · 处理 ' + state.processed + ' 条';
-      if (graph.hidden || root.querySelector('[data-nn-window="monitor"]')?.hidden) return;
       var spec = chart(state, mode, selection); if (!spec) return;
+      // 浮窗隐藏时仍保留最新采样，重新开启后无需等待下一轮即可显示。
       graph.dataset.chartSpec = JSON.stringify(spec);
+      if (graph.hidden || root.querySelector('[data-nn-window="monitor"]')?.hidden) return;
       if (graph.firstElementChild) graph.firstElementChild.dispatchEvent(new CustomEvent('chart-data-update', { detail: spec }));
     }
     function click(event) {

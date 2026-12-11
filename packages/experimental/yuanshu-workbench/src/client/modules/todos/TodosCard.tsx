@@ -13,8 +13,9 @@ function notificationsGranted(): boolean {
 }
 
 /** 渲染待办卡片。 */
-export function TodosCard() {
-  const { t } = useWorkbenchPage()
+export function TodosCard({ t: providedT }: { readonly t?: import('../../app/page-api.ts').WorkbenchT } = {}) {
+  const page = useWorkbenchPage()
+  const t = providedT ?? page.t
   const [items, setItems] = useState<readonly TodoItem[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const [notify, setNotify] = useState(notificationsGranted)

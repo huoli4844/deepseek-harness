@@ -1,0 +1,17 @@
+{
+  "name": "@deepseek-ai/dsh-yuanshu-material-center",
+  "version": "0.2.3-alpha.4",
+  "description": "元枢物资中心独立插件",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "license": "MIT",
+  "exports": { ".": { "types": "./lib/types/index.d.ts", "default": "./lib/index.js" }, "./client": { "types": "./lib/types/client/index.d.ts", "default": "./lib/client.js" }, "./package.json": "./package.json" },
+  "dsh": { "manifestVersion": 1, "bundle": { "patch": "./dsh/cordis.patch.yml" }, "client": { "platform": "web", "external": ["@deepseek-ai/dsh-yuanshu-workbench/client"], "inject": ["@deepseek-ai/dsh-client-ui-layout", "@deepseek-ai/dsh-client-ui-sidebar", "@deepseek-ai/dsh-client-ui-primitives", "@deepseek-ai/dsh-yuanshu-workbench"] } },
+  "scripts": { "bundle": "tsdown" },
+  "peerDependencies": { "@deepseek-ai/cordis": "workspace:~" },
+  "devDependencies": { "@deepseek-ai/cordis": "workspace:~", "@deepseek-ai/dsh-client-ui-layout": "workspace:*", "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*", "@deepseek-ai/dsh-client-ui-primitives": "workspace:*", "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "dependencies": { "@deepseek-ai/dsh-yuanshu-workbench": "workspace:*" },
+ "files": ["lib/index.js", "lib/client.js", "dsh/cordis.patch.yml", "lib/types/**/*.d.ts", "lib/types/**/*.d.ts.map", "lib/**/*.js.map", "src"], "publishConfig": { "access": "public" },
+ "repository": { "type": "git", "url": "git+https://github.com/deepseek-ai/deepseek-harness.git", "directory": "packages/experimental/yuanshu-material-center" }
+}

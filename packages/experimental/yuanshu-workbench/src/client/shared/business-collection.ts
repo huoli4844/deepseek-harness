@@ -1,7 +1,10 @@
-/** 完整读取授权业务集合；拒绝重复页、总数变化和截断，不依赖 React 或具体业务规则。 */
+/**
+ * 企业业务集合完整读取器。
+ * 只发布总数、分页和记录标识都核对通过的集合，不生成展示文案或业务统计。
+ */
 import { businessObject, queryBusinessResource } from './business-read.ts'
 
-/** 保留正式接口字段，聚合阶段按业务语义逐项校验。 */
+/** 由服务端返回的业务记录，具体字段由业务包按契约校验。 */
 export type BusinessRecord = Readonly<Record<string, unknown>>
 
 function collectionCount(value: unknown): number | undefined {
@@ -10,7 +13,7 @@ function collectionCount(value: unknown): number | undefined {
   return Number.isSafeInteger(count) && count >= 0 ? count : undefined
 }
 
-/** 首页确定总页数，后续最多两页并行；只有全量核对完成才发布统计集合。 */
+/** 分页读取完整集合，拒绝重复页、总数变化和截断结果。 */
 export async function completeBusinessRows(resource: string, signal: AbortSignal,
   read = queryBusinessResource): Promise<readonly BusinessRecord[]> {
   const controller = new AbortController()
@@ -24,18 +27,14 @@ export async function completeBusinessRows(resource: string, signal: AbortSignal
     combined.throwIfAborted()
     if (!businessObject(raw) || !Array.isArray(raw.items)) throw new Error('Invalid business collection')
     const total = collectionCount(raw.total)
-    if (total === undefined || expected !== undefined && total !== expected) throw new Error('Inconsistent business collection')
+    if (total === undefined || (expected !== undefined && total !== expected)) throw new Error('Inconsistent business collection')
     expected = total
     const count = Math.min(pageSize, Math.max(0, total - (page - 1) * pageSize))
     if (raw.items.length !== count) throw new Error('Incomplete business page')
-    const result: BusinessRecord[] = []
-    for (const row of raw.items) {
-      if (!businessObject(row) || !['string', 'number'].includes(typeof row.id) || !String(row.id)) {
-        throw new Error('Invalid business record')
-      }
-      result.push(row)
-    }
-    return result
+    return raw.items.map((row): BusinessRecord => {
+      if (!businessObject(row) || !['string', 'number'].includes(typeof row.id) || !String(row.id)) throw new Error('Invalid business record')
+      return row
+    })
   }
   const append = (items: readonly BusinessRecord[]) => {
     for (const row of items) {
@@ -55,5 +54,8 @@ export async function completeBusinessRows(resource: string, signal: AbortSignal
     combined.throwIfAborted()
     if (rows.size !== expected) throw new Error('Incomplete business collection')
     return [...rows.values()]
-  } catch (error) { controller.abort(); throw error }
+  } catch (error) {
+    controller.abort()
+    throw error
+  }
 }

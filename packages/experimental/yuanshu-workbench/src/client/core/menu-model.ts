@@ -59,7 +59,6 @@ const PERSONAL_ENTRIES: readonly MenuEntry[] = [
 /** 岗位运营下的业务模块；是否显示由岗位画像的 hidden 决定。 */
 const POSITION_MODULE_ENTRIES: readonly MenuEntry[] = [
   { id: 'material-center', label: 'materialCenter.nav' },
-  { id: 'procurement-center', label: 'purchase.nav' },
   { id: 'quality-center', label: 'quality.nav' },
   { id: 'finance-center', label: 'finance.nav' },
   { id: 'human-center', label: 'humanCenter.nav' },

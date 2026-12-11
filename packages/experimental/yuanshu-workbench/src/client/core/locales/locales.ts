@@ -2,8 +2,6 @@ import { materialCenterEn, materialCenterZh } from '../../modules/material-cente
 import { financeEn, financeZh } from '../../modules/finance-center/finance-locales.ts'
 import { humanCenterEn, humanCenterZh } from '../../modules/human-center/human-center-locales.ts'
 import { qualityEn, qualityZh } from '../../modules/quality-center/quality-locales.ts'
-import { purchaseBoardEn, purchaseBoardZh } from '../../modules/procurement-center/dashboard-locales.ts'
-import { procurementEn, procurementZh } from '../../modules/procurement-center/procurement-locales.ts'
 import { consoleSsoEn, consoleSsoZh } from '../../modules/console-sso/console-sso-locales.ts'
 import { batchImportEn, batchImportZh } from '../../modules/batch-import/batch-import-locales.ts'
 import { projectDocumentEn, projectDocumentZh } from '../../modules/project-document/project-document-locales.ts'
@@ -56,12 +54,10 @@ import { feedbackEn, feedbackZh } from '../../modules/feedback/feedback-locales.
 
 /** English workbench labels and shared chart vocabulary. */
 export const en = {
-  ...procurementEn,
   ...qualityEn,
   ...materialCenterEn,
   ...financeEn,
   ...humanCenterEn,
-  ...purchaseBoardEn,
   ...consoleSsoEn,
   ...batchImportEn,
   ...projectDocumentEn,
@@ -112,12 +108,10 @@ export const en = {
 
 /** Chinese copy; the key set mirrors `en` exactly. */
 export const zh: Record<keyof typeof en, string> = {
-  ...procurementZh,
   ...qualityZh,
   ...materialCenterZh,
   ...financeZh,
   ...humanCenterZh,
-  ...purchaseBoardZh,
   ...consoleSsoZh,
   ...batchImportZh,
   ...projectDocumentZh,

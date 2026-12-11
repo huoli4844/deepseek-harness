@@ -13,11 +13,11 @@
 .distribution[data-donut='true'] { grid-template-columns: minmax(80px, 38%) minmax(0, 1fr); }
 .donut { width: 100%; max-height: 180px; overflow: visible; }
 .ring { fill: none; stroke-width: 13; pointer-events: stroke; }
-.total { fill: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 600; }
+.total { fill: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 500; }
 .rows { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); max-height: 100%; overflow: auto; min-width: 0; padding: var(--dsw-space-1, 4px); }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) max-content max-content; align-items: center; column-gap: var(--dsw-space-2, 8px); row-gap: var(--dsw-space-1, 4px); flex: 0 0 auto; width: 100%; padding: var(--dsw-space-1, 4px); border: 0; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.row:hover, .row:focus-visible { background: var(--dsw-alias-bg-secondary); outline: 1px solid var(--dsw-alias-state-info-primary); }
-.row strong { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.row:hover, .row:focus-visible { background: var(--dsw-alias-bg-secondary); outline: 0.5px solid var(--dsw-alias-state-info-primary); }
+.row strong { font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .row small { color: var(--dsw-alias-label-secondary); font-size: 11px; min-width: 5ch; text-align: right; font-variant-numeric: tabular-nums; }
 .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track { grid-column: 1 / -1; height: 5px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); overflow: hidden; }

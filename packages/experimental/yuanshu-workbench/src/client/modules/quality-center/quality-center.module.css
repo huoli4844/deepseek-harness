@@ -1,30 +1,30 @@
 /** 质量面板使用平台主题与紧凑栅格；顶部固定，图表和明细在独立区域滚动。 */
 .page { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; gap: var(--dsw-space-3, 12px); }
 .controls { display: flex; align-items: center; gap: var(--dsw-space-1, 4px); }
-.controls select { font: inherit; font-size: 12px; padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); }
+.controls select { font: inherit; font-size: 12px; padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); }
 .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dsw-space-3, 12px); }
-.kpi { display: grid; justify-items: center; align-content: center; text-align: center; min-width: 0; min-height: 68px; gap: var(--dsw-space-1, 4px); padding: var(--dsw-space-2, 8px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
+.kpi { display: grid; justify-items: center; align-content: center; text-align: center; min-width: 0; min-height: 68px; gap: var(--dsw-space-1, 4px); padding: var(--dsw-space-2, 8px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; cursor: pointer; }
 .kpi:disabled { cursor: default; }
 .kpi:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
 @media (hover: hover) { .kpi:hover:not(:disabled) { border-color: var(--dsw-alias-brand-primary); } }
 .kpi span { font-size: 12px; color: var(--dsw-alias-label-secondary); }
-.kpi strong { font-size: 13px; font-weight: 600; }
+.kpi strong { font-size: 13px; font-weight: 500; }
 .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; gap: var(--dsw-space-3, 12px); }
-.card { display: flex; flex-direction: column; min-width: 0; padding: var(--dsw-space-3, 12px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.card { display: flex; flex-direction: column; min-width: 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
 .card[data-wide='true'] { grid-column: span 2; }
 /* 关注项独占一行并分列，避免拉高同行图表。 */
 .attention { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--dsw-space-3, 12px); }
 .attention > h2 { grid-column: 1 / -1; }
 .card header { display: flex; align-items: center; justify-content: space-between; gap: var(--dsw-space-2, 8px); }
-.card h2, .card h3 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.card h2, .card h3 { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.5; }
 .hint, .risk p { color: var(--dsw-alias-label-secondary); font-size: 12px; line-height: 1.6; margin: var(--dsw-space-2, 8px) 0; }
 .chart { --work-chart-min-height: 200px; height: 200px; min-height: 200px; flex: 0 0 auto; }
-.ratio { text-align: center; font-size: 13px; font-weight: 600; margin: 0; }
+.ratio { text-align: center; font-size: 13px; font-weight: 500; margin: 0; }
 .state { display: grid; justify-items: center; align-content: center; gap: var(--dsw-space-2, 8px); flex: 1 1 auto; text-align: center; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .card > .state, .empty { min-height: 96px; }
 .empty { display: grid; place-items: center; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.risk { display: grid; grid-template-columns: minmax(0, 1fr) max-content auto; align-items: center; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-2, 8px) 0; border-bottom: 1px solid var(--dsw-alias-border-l4); }
+.risk { display: grid; grid-template-columns: minmax(0, 1fr) max-content auto; align-items: center; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-2, 8px) 0; border-bottom: 0.5px solid var(--dsw-alias-border-l4); }
 .risk:last-child { border-bottom: 0; }
 .risk h3, .risk strong { font-size: 12px; }
 .risk p { margin: var(--dsw-space-1, 4px) 0; }

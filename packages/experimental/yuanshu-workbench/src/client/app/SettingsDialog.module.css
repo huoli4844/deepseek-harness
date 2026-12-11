@@ -1,41 +1,17 @@
-/* 设置弹窗通过 Modal 挂到 document.body，不能继承工作台根节点的主题令牌。
-   弹窗根节点把工作台令牌映射到 ui-theme 的 --dsw-yuanshu-* 调色板，
-   dark/light 只声明 color-scheme，light-dark() 据此解析出对应主题取值。 */
+/* 设置正文与兼容弹窗使用宿主原生主题，不重新定义颜色或字体。 */
 .dialog {
-  --settings-title: clamp(11px, calc(13px * var(--work-font-scale, 1)), 13px);
-  --settings-body: clamp(11px, calc(12px * var(--work-font-scale, 1)), 13px);
-  --settings-note: clamp(11px, calc(11px * var(--work-font-scale, 1)), 12px);
+  --settings-title: 13px;
+  --settings-body: 13px;
+  --settings-note: 12px;
   font-size: var(--settings-body);
   width: min(880px, calc(100vw - 32px));
-  border: 1px solid var(--dsw-alias-line-secondary);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-layer-2);
-  color: var(--dsw-alias-label-primary);
-  /* 弹窗绘制在抬升面上，滚动条跟随 l2 抬升配色。 */
-  --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
-  --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
-  --dsw-alias-bg-secondary: var(--dsw-yuanshu-bg-secondary);
-  --dsw-alias-bg-layer-1: var(--dsw-yuanshu-bg-layer-1);
-  --dsw-alias-bg-layer-2: var(--dsw-yuanshu-bg-layer-2);
-  --dsw-alias-label-primary: var(--dsw-yuanshu-label-primary);
-  --dsw-alias-label-secondary: var(--dsw-yuanshu-label-secondary);
-  --dsw-alias-line-secondary: var(--dsw-yuanshu-line-secondary);
-  --dsw-alias-brand-primary: var(--dsw-yuanshu-brand-primary);
-  --dsw-alias-fill-selected: var(--dsw-yuanshu-fill-selected);
-  --dsw-alias-interactive-bg-hover: var(--dsw-yuanshu-interactive-bg-hover);
 }
 .dialog h2 {
   font-size: var(--settings-title);
-  font-weight: 600;
+  font-weight: 500;
 }
 .dialog .footerButton {
   font-size: var(--settings-body);
-}
-.dark {
-  color-scheme: dark;
-}
-.light {
-  color-scheme: light;
 }
 /* 正文内部的双列布局：左侧页签固定宽度，右侧内容独立滚动。
    注意不能把该布局挂到 Modal 的 contentClassName 上，那里是标题与正文的纵向容器。 */
@@ -54,7 +30,7 @@
   min-height: 0;
   overflow-y: auto;
   padding: var(--dsw-space-2, 8px);
-  border: 1px solid var(--dsw-alias-line-secondary);
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-layer-1);
 }
@@ -81,7 +57,7 @@
   border-color: var(--dsw-alias-line-secondary);
   background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: inset 3px 0 var(--dsw-alias-brand-primary);
 }
 .panel {
@@ -102,92 +78,33 @@
 .sectionTitle {
   margin: 0;
   font-size: var(--settings-title);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--dsw-alias-label-primary);
-}
-.preferenceRow {
-  display: grid;
-  grid-template-columns: minmax(110px, 1fr) auto;
-  align-items: center;
-  min-height: 62px;
-  padding: var(--dsw-space-3, 12px) var(--dsw-space-4, 16px);
-  border: 1px solid var(--dsw-alias-line-secondary);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-secondary);
-}
-.themePreference {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--dsw-space-3, 12px);
 }
 .businessSection {
   padding: var(--dsw-space-4, 16px);
-  border: 1px solid var(--dsw-alias-line-secondary);
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-secondary);
+  background: var(--dsw-alias-settings-card-fill);
 }
 .assistantSection {
   padding: var(--dsw-space-4, 16px);
-  border: 1px solid var(--dsw-alias-line-secondary);
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-secondary);
+  background: var(--dsw-alias-settings-card-fill);
 }
 .options {
   display: flex;
   gap: var(--dsw-space-1, 4px);
   flex-wrap: wrap;
 }
-.themeOptions {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: var(--dsw-space-2, 8px);
-  width: 100%;
-}
-.themeOptions .themeOption {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--dsw-space-1, 4px);
-  min-width: 0;
-  padding: var(--dsw-space-2, 8px);
-  white-space: nowrap;
-}
-.themePreview {
-  position: relative;
-  display: flex;
-  width: 100%;
-  height: 30px;
-  overflow: hidden;
-  border: 1px solid var(--dsw-yuanshu-border-l4);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-yuanshu-bg-base);
-}
-.themePreviewRail {
-  width: 25%;
-  border-right: 1px solid var(--dsw-yuanshu-border-l4);
-  background: var(--dsw-yuanshu-bg-secondary);
-}
-.themePreviewBody {
-  flex: 1;
-  margin: var(--dsw-space-1, 4px);
-  border: 1px solid var(--dsw-yuanshu-border-l4);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-yuanshu-bg-primary);
-}
-.themePreviewAccent {
-  position: absolute;
-  left: 25%;
-  bottom: 0;
-  width: 30%;
-  height: 3px;
-  background: var(--dsw-yuanshu-brand-primary);
-}
 .option,
 .optionActive {
   min-width: 72px;
   padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
-  border: 1px solid var(--dsw-alias-line-secondary);
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-secondary);
+  background: var(--dsw-alias-settings-card-fill);
   color: var(--dsw-alias-label-secondary);
   font: inherit;
   font-size: var(--settings-body);
@@ -203,7 +120,7 @@
   border-color: var(--dsw-alias-brand-primary);
   background: var(--dsw-alias-fill-selected);
   color: var(--dsw-alias-brand-primary);
-  font-weight: 600;
+  font-weight: 500;
 }
 .dialog button:focus-visible,
 .dialog input:focus-visible {
@@ -219,7 +136,7 @@
 .skillGroupTitle {
   margin: 0;
   font-size: var(--settings-body);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--dsw-alias-label-primary);
 }
 /* 技能名称在卡片内单行省略，完整描述通过 title 悬停查看。 */
@@ -291,9 +208,9 @@
   gap: 6px;
   min-width: 0;
   padding: var(--dsw-space-3, 12px);
-  border: 1px solid var(--dsw-alias-line-secondary);
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-bg-secondary);
+  background: var(--dsw-alias-settings-card-fill);
   font-size: var(--settings-body);
 }
 /* 技能卡片内的上传按钮固定宽度，名称过长时只压缩名称。 */
@@ -362,9 +279,9 @@
   flex-direction: column;
   gap: 6px;
   padding: var(--dsw-space-3, 12px);
-  border: 1px solid var(--dsw-alias-line-secondary);
+  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
   border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-secondary);
+  background: var(--dsw-alias-settings-card-fill);
 }
 .packageHead {
   display: flex;
@@ -411,19 +328,23 @@
 
 .assistantCheck { font-size:var(--settings-body); font-weight:400; display:flex; align-items:center; gap:var(--dsw-space-2, 8px); margin-block-start:var(--dsw-space-2, 8px); }
 
-@media (max-width: 900px) {
-  .themeOptions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 640px) {
   .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: var(--dsw-space-2, 8px); }
   .tabs { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: var(--dsw-space-1, 4px); }
   .tab, .tabActive { flex: none; min-height: 32px; white-space: nowrap; }
   .tabActive { box-shadow: inset 0 -3px var(--dsw-alias-brand-primary); }
-  .preferenceRow { grid-template-columns: minmax(0, 1fr); }
-  .themePreference { grid-template-columns: minmax(0, 1fr); }
-  .themeOptions { width: 100%; }
   .panel { padding: 0; }
 }
-@media (max-width: 480px) {
-  .themeOptions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+/* 原生设置提供导航和滚动区域，正文沿用宿主主题与字号。 */
+.embedded {
+  --settings-title: 13px;
+  --settings-body: 13px;
+  --settings-note: 12px;
+  min-width: 0;
+  font-size: var(--settings-body);
+}
+.embedded .panel {
+  overflow: visible;
+  padding: 0;
 }

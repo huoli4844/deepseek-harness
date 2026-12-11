@@ -7,7 +7,7 @@
   /** 切换内容视角并携带下钻上下文。 */
   function navigate(view,context) {
     if(view==='agents')view='dispatch';
-    var valid=["dispatch","overview","factory","equipment","agents","people","analysis"];
+    var valid=["dispatch","overview","factory","equipment","agents","people","analysis","geo"];
     if(!valid.includes(view))return;
     document.body.dataset.brainView=view;
     document.body.classList.toggle("brain-alt-view",view!=="dispatch");

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { WorkbenchT } from './page-api.ts'
 import css from './OemBrand.module.css'
+import platformLogo from '../assets/yuanshu-logo.svg'
 
 /** Resolved OEM brand identity. */
 export interface OemBrand {
@@ -41,15 +42,13 @@ export function loadOemBrand(): Promise<OemBrand | null> {
 }
 
 /**
- * Sidebar brand-mark occupant: the platform icon served through the proxy.
- * Renders nothing while the image is unavailable.
+ * 侧栏和对话首页复用平台图标；云端图标不可用时使用随包平台图标。
  */
-export function OemBrandMark({ size, fallback }: { size: number; fallback?: ReactNode }) {
+export function OemBrandMark({ size }: { size: number; fallback?: ReactNode }) {
   const [failed, setFailed] = useState(false)
-  if (failed) return <>{fallback ?? null}</>
   return (
     <img
-      src={OEM_ICON_PATH}
+      src={failed ? platformLogo : OEM_ICON_PATH}
       width={size}
       height={size}
       alt=""

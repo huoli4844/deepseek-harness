@@ -1,6 +1,6 @@
 /**
  * 数据同步状态弹窗：知识库 / 后台接口 / 本地数据库 / 消息中间件的接入状态与手动测试。
- * 只负责展示；状态读取、测试与定时刷新由工作台外壳持有。
+ * 只负责展示；状态读取、测试与定时刷新由调用方容器持有，支持原生设置正文。
  */
 import { Button, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { WorkbenchModal as Modal } from '../shared/BusinessFormModal.tsx'
@@ -14,6 +14,7 @@ function checkedTime(value: string | null): string {
 }
 
 export interface IntegrationStatusDialogProps {
+  readonly embedded?: boolean
   readonly open: boolean
   readonly onClose: () => void
   readonly t: PropsLocale<'yuanshu.workbench'>['t']
@@ -30,7 +31,7 @@ export interface IntegrationStatusDialogProps {
  * @param props - 开关、文案、快照、进行中的测试项与手动测试回调。
  */
 export function IntegrationStatusDialog({
-  open, onClose, t, snapshot, testing, syncing, failed, onTest, onDetails,
+  embedded, open, onClose, t, snapshot, testing, syncing, failed, onTest, onDetails,
 }: IntegrationStatusDialogProps) {
   const knowledge = snapshot?.knowledge
   const api = snapshot?.api
@@ -51,7 +52,7 @@ export function IntegrationStatusDialog({
         : <><span aria-hidden> · </span>{t('sync.errorDetail', { detail })}</>}
     </p>
   }
-  return <Modal maxWidth={520} open={open} title={t('sync.title')} closeLabel={t('close')} onClose={onClose}>
+  const content = <>
     <div className={css.list}>
       <section className={css.row}>
         <div className={css.head}>
@@ -149,5 +150,7 @@ export function IntegrationStatusDialog({
       <small>{t('sync.autoHint')}</small>
     </div>
     {failed ? <p className={css.error}>{t('sync.failed')}</p> : null}
-  </Modal>
+  </>
+  if (embedded) return content
+  return <Modal maxWidth={520} open={open} title={t('sync.title')} closeLabel={t('close')} onClose={onClose}>{content}</Modal>
 }

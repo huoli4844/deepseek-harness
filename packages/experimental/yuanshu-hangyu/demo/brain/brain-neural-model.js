@@ -133,8 +133,39 @@
     if (keys.size === 2) model.edges.forEach(function (edge) { if (edge.source === taskKey) keys.add(edge.target); if (edge.target === taskKey) keys.add(edge.source); });
     return keys;
   }
+  var clusterOrder = ['task', 'workorder', 'agent', 'equipment', 'personnel', 'department', 'input', 'activity', 'decision', 'output', 'logistics'];
+  var clusterNames = { task: '任务', workorder: '工单', agent: '智能体', equipment: '设备', personnel: '人员', department: '部门', input: '输入与知识', activity: '活动', decision: '决策', output: '输出', logistics: '物流' };
+  /** 分类星云：同类节点收进独立球体，球心沿椭圆环分布；任务与工单分居上下，其余类型绕环铺开。 */
+  function clustered(nodes) {
+    var positions = {}, clusters = [];
+    var categories = clusterOrder.filter(function (category) {
+      return nodes.some(function (item) { return item.category === category; });
+    });
+    var slots = categories.slice();
+    if (slots.length > 2) {
+      var opposite = 1 + Math.floor(slots.length / 2), moved = slots[opposite];
+      slots[opposite] = slots[1]; slots[1] = moved;
+    }
+    slots.forEach(function (category, index) {
+      var members = nodes.filter(function (item) { return item.category === category; });
+      var angle = -Math.PI / 2 + index * Math.PI * 2 / slots.length;
+      var center = { x: Math.cos(angle) * 1.18, y: Math.sin(angle) * 0.82, z: 0 };
+      var radius = Math.min(0.2, 0.05 + Math.sqrt(members.length) * 0.024);
+      members.forEach(function (item, order) {
+        var phi = Math.acos(1 - 2 * (order + 0.5) / members.length);
+        var theta = order * 2.39996 + index;
+        var distance = radius * (0.55 + 0.45 * Math.cbrt((order + 0.5) / members.length));
+        positions[item.key] = { x: center.x + Math.sin(phi) * Math.cos(theta) * distance,
+          y: center.y + Math.cos(phi) * distance,
+          z: center.z + Math.sin(phi) * Math.sin(theta) * distance };
+      });
+      clusters.push({ key: category, label: clusterNames[category], count: members.length, radius: radius, x: center.x, y: center.y, z: center.z });
+    });
+    return { positions: positions, clusters: clusters };
+  }
   function graph(model, selected, route, hiddenCategories, focus) {
     var highlights = focus && focus.highlightedKeys;
+    var cluster = focus && focus.cluster ? clustered(model.nodes) : null;
     var completedKeys = new Set(), exceptionKeys = new Set();
     model.nodes.forEach(function (item) {
       if (item.caption === '已完成' || item.caption === '已回执') completedKeys.add(item.key);
@@ -149,7 +180,9 @@
         || (focus.showExceptions === false && exceptionKeys.has(item.key)));
     }
     return { kind: 'agent-network', layout: 'neural', autoRotate: !focus || focus.autoRotate !== false, title: '元枢-AI 领域智慧大脑调度神经网络', motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
-      nodes: model.nodes.map(function (item) { return Object.assign({}, item, { highlighted: !!highlights && highlights.has(item.key), hidden: stateHidden(item) || !(highlights && highlights.has(item.key)) && ((!!hiddenCategories && hiddenCategories.has(item.category)) || (!!focus && !!focus.visibleKeys && !focus.visibleKeys.has(item.key))), labelVisible: highlights && highlights.has(item.key) ? true : focus && focus.labelKeys ? focus.labelKeys.has(item.key) : undefined, selected: item.key === selected, active: !!route && (item.key === route.source || item.key === route.target) }); }),
+      nodes: model.nodes.map(function (item) { var position = cluster && cluster.positions[item.key];
+        return Object.assign({}, item, position || {}, { highlighted: !!highlights && highlights.has(item.key), hidden: stateHidden(item) || !(highlights && highlights.has(item.key)) && ((!!hiddenCategories && hiddenCategories.has(item.category)) || (!!focus && !!focus.visibleKeys && !focus.visibleKeys.has(item.key))), labelVisible: highlights && highlights.has(item.key) ? true : focus && focus.labelKeys ? focus.labelKeys.has(item.key) : undefined, selected: item.key === selected, active: !!route && (item.key === route.source || item.key === route.target) }); }),
+      clusters: cluster ? cluster.clusters : undefined,
       pulse: route ? route.pulse || 0 : 0,
       edges: model.edges.map(function (edge) { return Object.assign({}, edge, { hidden: !!focus && ((focus.showExceptions === false && (exceptionKeys.has(edge.source) || exceptionKeys.has(edge.target)))
           || (focus.showCompleted === false && ((focus.walkedEdges && focus.walkedEdges.has(JSON.stringify([edge.source, edge.target]))) || completedKeys.has(edge.source) || completedKeys.has(edge.target)))),

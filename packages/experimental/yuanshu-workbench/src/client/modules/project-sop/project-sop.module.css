@@ -6,13 +6,9 @@
   gap: var(--dsw-space-2, 8px);
   min-width: 0;
   padding: var(--dsw-space-3, 12px);
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-brand-primary) 42%, transparent);
-  border-radius: 20px;
-  background:
-    linear-gradient(color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--dsw-alias-brand-primary) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(110deg, var(--dsw-alias-bg-layer-1), var(--dsw-alias-bg-base));
-  background-size: 68px 68px, 68px 68px, auto;
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-layer-2);
   color: var(--dsw-alias-label-primary);
 }
 .header, .heading { display: flex; align-items: center; }

@@ -198,11 +198,11 @@ Workspace management renders the native Harness workspace.browser factory, inclu
 
 The A2UI v1.0 `BusinessChart` catalog supports 12 controlled chart families: line, grouped/stacked bar, stacked area, line/bar combination, donut, heatmap, scatter/bubble, waterfall, funnel, treemap, Gantt, and Sankey. Business modules must build a `ChartSpec` from authorized data and validate it with `parseChartSpec` before rendering `BusinessA2uiChart`. The catalog does not accept arbitrary ECharts options, URLs, scripts, or write actions. Chart families without a verified data source are registered but not populated with sample business data.
 
-The Data sync dialog exposes searchable, paginated detail views for the current MCP tool catalog and live OpenAPI contract. Tool definitions are checked against the signed in employee and tenant; API definitions share the workbench's online Swagger cache. These views are read only. Theme and font preferences persist in browser storage, while the create form permission mode persists under `DSH_HOME/yuanshu-workbench/settings/` with migration from the former temporary file.
+The Data sync dialog exposes searchable, paginated detail views for the current MCP tool catalog and live OpenAPI contract. Tool definitions are checked against the signed in employee and tenant; API definitions share the workbench's online Swagger cache. These views are read only. Appearance follows Harness native theme and fonts; legacy appearance values remain readable for configuration compatibility, while the create form permission mode persists under `DSH_HOME/yuanshu-workbench/settings/` with migration from the former temporary file.
 
 ### Procurement center
 
-The business menu includes a procurement center for procurement leaders, scoped to the employee’s permissions. It shows ledger totals, pending requisitions, receipts and payments, delivery follow-up, and supplier exposure. Global metrics use the procurement ledger; order search runs on the server, and complete result pages are collected before sorting, pagination, and exposure calculations. Inconsistent, unauthorized, or incomplete data remains unknown. Details are read-only; the page performs no approvals, payments, or writes. See `src/client/modules/procurement-center/README.md` for metric definitions and limits.
+The procurement center is a separate Harness top-level plugin for procurement leaders. Its plugin owns the procurement view and data mapping; reads still pass through the Workbench Host's authorized read-only proxy and YuanShu permissions. Incomplete, inconsistent, or unauthorized data remains unknown. Details are read-only and perform no approvals, orders, or payments. See [`yuanshu-procurement-center`](../yuanshu-procurement-center/README.md) for metric definitions and limits.
 
 The procurement center opens a comprehensive dashboard with six-month tax-inclusive amount and volume, document states, linked requisition progression, supplier/material rankings, completed-order delivery performance, and risk drilldowns. Global charts remain independent of order search. Missing delivery samples or tenant-wide qualification data remain unknown; net and gross amounts are labeled separately, and item taxes must reconcile with order headers.
 
@@ -218,7 +218,7 @@ Swagger 与已授权 MCP 定义缓存在本地 SQLite，仅保留各来源最新
 
 ## 个人配置同步
 
-设置中的“个人配置”默认显示完整 JSON。登录后读取本人云端配置，恢复个人页、主题、字号和问答栏偏好；修改后自动保存，失败保留本地待同步内容，可重试。技能包和智能体同步使用清单，安装仍经现有包管理流程。字段和同步边界见[个人配置说明](src/client/modules/personal-config/README.md)。
+设置中的“个人配置”默认显示完整 JSON。登录后读取本人云端配置，恢复个人页和问答栏偏好（旧主题、字号字段仅保留兼容，不再覆盖原生外观）；修改后自动保存，失败保留本地待同步内容，可重试。技能包和智能体同步使用清单，安装仍经现有包管理流程。字段和同步边界见[个人配置说明](src/client/modules/personal-config/README.md)。
 
 ### Hangyu conversation form scope
 
@@ -238,3 +238,17 @@ Hangyu-owned conversations, identified by the native catalog's `retainedBy.yuans
 `yuanshu_workbench_navigate` 提供 `list`、`open`、`status` 三个动作。运行中的工作台按当前账号实际可见菜单发布导航目录，包含顶部项目管理、资料中心和个人页入口；已删除的旧菜单不会恢复。模型先从目录选取原始 target，再请求 open；project-operations 支持 project_code 和实际已注册的详情 tab。项目不在首屏时按编码读取正式项目详情后定位。未发布的筛选参数和任意 URL 不接受。
 
 导航不调用业务写接口。主会话及浏览器均沿用企业身份绑定，项目读取仍由后台鉴权；目录过期、目标不可见、项目访问失败或当前有可见表单时拒绝跳转。请求排队不等于完成，只有界面实际切换并回传 completed 后，AI 才可报告已打开；未完成请求会超时失败。现阶段导航桥接运行中的工作台智能问答，不控制外部浏览器。
+
+## Harness 原生设置接入
+
+Harness 左下角账号菜单 → 设置，提供岗位工作台外观、工作模式、业务设置、元枢插件、本机智能体、本机技能、平台技能包、平台智能体、个人页管理和个人配置。正文直接嵌入原生设置，没有嵌套弹窗或第二套分类栏。
+
+插件在 `shell.overlay` 挂载唯一配置容器；岗位工作台与 `settings.section` 订阅同一插件实例的状态。主题与字体统一使用 Harness 原生外观；原工作台外观分类仅提示统一设置入口。员工云端配置恢复、自动保存、失败缓存和重试沿用原同步流程。原工作台设置入口保留用于迁移核对，与原生设置共享配置。
+
+对话首页与侧栏共用后台 OEM 图标，服务不可用时回退到随包元枢标志；工作台业务卡片与弹窗使用原生主题 token 和 Modal，取消独立调色板、字体缩放和装饰性渐变。
+
+## 独立智能问答与数据同步设置
+
+安装并启用 `yuanshu-ai-assistant` 后，非原生对话页面提供 AI 按钮和独立问答浮窗，岗位工作台隐藏原问答栏。授权会话服务、工作区能力和表单仍由工作台基础服务维护，浮窗由独立插件拥有。
+
+Harness 原生设置新增“数据同步”，直接显示 MCP、后台 API、本地能力数据库、飞书与消息连接状态，并复用检测、同步和目录详情动作，无需打开岗位工作台。

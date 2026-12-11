@@ -3,7 +3,7 @@
   'use strict';
   function mount(root, data, units, emit) {
     var api = window.HangyuNeuralActivity, view = window.HangyuNeuralView;
-    var state = api.create(data, units), tab = 'all', timer = null;
+    var state = api.create(data, units), tab = 'all', timer = null, mine = false;
     var sceneMessageCount = 0;
     var fields = {}, charts = {}, lastAt = performance.now();
     var access = window.HangyuNeuralAccess.mount(root, data);
@@ -15,7 +15,7 @@
     });
     root.querySelectorAll('[data-neural-metric]:not([data-neural-metric="monitor"])').forEach(function (element) { charts[element.dataset.neuralMetric] = element; });
     function renderInbox() {
-      var vm = api.inbox(state, tab), html = view.inbox(vm, tab);
+      var vm = api.inbox(state, tab, mine), html = view.inbox(vm, tab);
       var scroller = root.querySelector('[data-nn-inbox]'), previousTop = scroller.scrollTop, previousHeight = scroller.scrollHeight;
       var focusTab = document.activeElement && document.activeElement.dataset.nnInboxTab;
       root.querySelector('[data-nn-inbox-tabs]').innerHTML = html.tabs;
@@ -23,6 +23,8 @@
       if (previousTop > 8) scroller.scrollTop = previousTop + scroller.scrollHeight - previousHeight;
       if (focusTab) root.querySelector('[data-nn-inbox-tab="' + focusTab + '"]').focus({ preventScroll: true });
       root.querySelector('[data-nn-inbox-count]').textContent = '累计 ' + state.messageTotal + ' 条';
+      var toggle = root.querySelector('[data-nn-inbox-mine]');
+      if (toggle) { toggle.setAttribute('aria-pressed', String(mine)); toggle.querySelector('[data-nn-inbox-mine-count]').textContent = vm.mineCount; }
     }
     function renderMetrics() {
       var specs = api.charts(state);
@@ -67,11 +69,19 @@
     }
     root.addEventListener('click', function (event) {
       var button = event.target.closest('button'); if (!button) return;
+      if (button.hasAttribute('data-nn-inbox-mine')) { mine = !mine; root.querySelector('[data-nn-inbox]').scrollTop = 0; renderInbox(); return; }
       if (button.hasAttribute('data-nn-inbox-tab')) { tab = button.dataset.nnInboxTab; root.querySelector('[data-nn-inbox]').scrollTop = 0; renderInbox(); }
     });
     monitor.sample(state.baseAt); renderProfiles(); renderInbox(); renderMetrics(); timer = window.setInterval(sample, 1000);
     return { dispose: function () { monitor.dispose(); window.clearInterval(timer); },
       profile: function (id) { return api.profileOf(state, id); },
+      focus: function (id) {
+        var work = data.workOrders.find(function (item) { return item.id === id; });
+        var orderId = work ? work.orderId : id;
+        var entry = data.cases.find(function (item) { return item.orderId === orderId; });
+        state.focusCaseId = entry ? entry.id : null;
+        if (mine) renderInbox();
+      },
       clearScene: function () { state.messages = state.messages.filter(function (item) { return !item.scenario; }); state.messageTotal -= sceneMessageCount; sceneMessageCount = 0; state.profiles.forEach(function (profile) { profile.sceneCounts = {}; profile.sceneUntil = {}; }); renderProfiles(); renderInbox(); },
       recordScene: function (message, agentId) {
         state.messages.unshift(message); state.messages = state.messages.slice(0, 80); state.messageTotal++; sceneMessageCount++;

@@ -1,0 +1,26 @@
+/** 迁移的业务链路中文文案；纯静态数据。 */
+export const labels1 = {
+  "qualityChain.title": "质量业务链路",
+  "qualityChain.subtitle": "从检验计划到质量档案，按项目形成完整质量链条。",
+  "qualityChain.node.plan.title": "检验计划",
+  "qualityChain.node.plan.doc": "检验计划单",
+  "qualityChain.node.plan.description": "制定检验计划与抽样标准，明确检验项目与批次。",
+  "qualityChain.node.incoming.title": "来料检验",
+  "qualityChain.node.incoming.doc": "来料检验单",
+  "qualityChain.node.incoming.description": "对到货物料执行来料检验，合格后放行入库。",
+  "qualityChain.node.process.title": "过程检验",
+  "qualityChain.node.process.doc": "过程检验单",
+  "qualityChain.node.process.description": "按工序执行首件检验与过程巡检，记录检验结果。",
+  "qualityChain.node.final.title": "成品检验",
+  "qualityChain.node.final.doc": "成品检验单",
+  "qualityChain.node.final.description": "对完工成品执行出厂检验，出具检验结论。",
+  "qualityChain.node.nonconform.title": "不合格品处理",
+  "qualityChain.node.nonconform.doc": "不合格品单",
+  "qualityChain.node.nonconform.description": "对不合格品发起评审与处置，跟踪返工或让步接收。",
+  "qualityChain.node.qarchive.title": "质量台账",
+  "qualityChain.node.qarchive.doc": "质量台账",
+  "qualityChain.node.qarchive.description": "汇总检验记录、不合格项与整改状态，形成质量档案。",
+  "qualityChain.node.report.title": "质量复盘报告",
+  "qualityChain.node.report.doc": "复盘报告",
+  "qualityChain.node.report.description": "按项目与周期汇总质量数据，输出复盘与改进措施。"
+} as const

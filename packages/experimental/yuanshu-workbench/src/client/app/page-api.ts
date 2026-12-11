@@ -95,6 +95,8 @@ export interface WorkbenchPageApi {
 
   // ---- 导航与打开动作 ----
   selectView: (next: ViewId) => void
+  /** 打开已迁移为 Harness 一级插件的采购中心。 */
+  openBusinessPanel: (target: string) => void
   selectPosition: (next: RoleId) => void
   openWorkgroup: (id: string, deliveryId?: number) => void
   openProjectRecord: (projectId: string, recordId: string, expandChange?: boolean) => void

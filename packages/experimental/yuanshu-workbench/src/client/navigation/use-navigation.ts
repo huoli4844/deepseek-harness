@@ -22,8 +22,8 @@ export function navigationBlocked(): boolean {
 
 /** 导航本身不触发写入，身份变化或卸载会终止轮询和项目定位。 */
 export function useWorkbenchNavigation(session: string | undefined, targets: readonly NavigationTarget[],
-  current: string, open: (target: string) => void) {
-  const inputs = useRef({ targets, current, open }); inputs.current = { targets, current, open }
+  current: string, open: (target: string) => void, externalCurrent?: (target: string) => boolean) {
+  const inputs = useRef({ targets, current, open, externalCurrent }); inputs.current = { targets, current, open, externalCurrent }
   const [projectTarget, setProjectTarget] = useState<ProjectNavigation>()
   useEffect(() => {
     if (!session) return
@@ -53,11 +53,14 @@ export function useWorkbenchNavigation(session: string | undefined, targets: rea
         inputs.current.open(command.target)
         if (command.target !== 'project-operations') {
           const deadline = Date.now() + 2000
-          while (!cancelled() && inputs.current.current !== command.target && Date.now() < deadline) {
+          while (!cancelled() && inputs.current.current !== command.target
+            && !inputs.current.externalCurrent?.(command.target) && Date.now() < deadline) {
             await new Promise(resolve => setTimeout(resolve, 30))
           }
           if (cancelled()) return
-          if (inputs.current.current !== command.target) throw new Error('页面未完成切换，请重试')
+          if (inputs.current.current !== command.target && !inputs.current.externalCurrent?.(command.target)) {
+            throw new Error('页面未完成切换，请重试')
+          }
           await receipt(command, 'completed', `已打开${target.title}`)
         }
       } catch (error) {

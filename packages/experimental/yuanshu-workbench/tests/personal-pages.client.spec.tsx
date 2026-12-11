@@ -5,7 +5,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { ConversationPersonalPages, PersonalPageSettingsPanel, PersonalPages } from '../src/client/modules/personal-pages/index.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
 
-vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
+vi.mock('../../yuanshu-doclib/src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
 
 const t = (key: string, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {}).reduce(
   (label, [name, value]) => label.replaceAll(`{${name}}`, String(value)), zh[key as keyof typeof zh] ?? key,

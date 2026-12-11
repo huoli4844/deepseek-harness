@@ -2,8 +2,10 @@
 /** 验证周报日历点击某周后下方显示只读周报详情面板。 */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { WeeklyReportCalendar } from '../src/client/modules/business-modules/WeeklyReportCalendar.tsx'
+import { WeeklyReportCalendar } from '../../yuanshu-work-records/src/client/WeeklyReportCalendar.tsx'
 import { zh } from '../src/client/core/locales/locales.ts'
+
+vi.mock('@deepseek-ai/dsh-yuanshu-workbench/client', async () => import('../src/client/plugin-support.ts'))
 
 const t = (key: string, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {}).reduce(
   (label, [name, value]) => label.replaceAll(`{${name}}`, String(value)), zh[key as keyof typeof zh] ?? key,

@@ -2,13 +2,13 @@
 /** 图表实例仅在数据变化时重建，验证工作台时钟更新不会造成画布闪动。 */
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { ChartView } from '../src/client/charts/ChartView.tsx'
-import type { ChartSpec } from '../src/client/charts/model.ts'
+import { ChartView } from '../../yuanshu-doclib/src/client/charts/ChartView.tsx'
+import type { ChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
 
 const { mountChart } = vi.hoisted(() => ({ mountChart: vi.fn((
   _element: HTMLDivElement, _spec: ChartSpec, _onDataClick?: (index: number) => void,
 ) => vi.fn()) }))
-vi.mock('../src/client/charts/chart-runtime.ts', () => ({ mountChart }))
+vi.mock('../../yuanshu-doclib/src/client/charts/chart-runtime.ts', () => ({ mountChart }))
 afterEach(() => { cleanup(); mountChart.mockClear() })
 
 it('相同业务数据的新对象不重新挂载图表，变化时才重建', async () => {

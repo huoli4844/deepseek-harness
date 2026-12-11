@@ -9,6 +9,8 @@ kind: "package-reference"
 
 桌面端产品事件使用可选的[产品埋点服务](../product-analytics/README.zh.md)，不包含普通 Web 交互。
 
+面板注册可声明 `group: { id, label }`。侧栏按分组 ID 聚合为可折叠的一级菜单，原面板显示为缩进的二级菜单。未分组面板保持一级显示；更多菜单与固定操作仍以单个面板 ID 为准。没有可见子项时移除空分组。
+
 ## 概述
 
 dsh Web 客户端的侧边栏让用户识别当前构建、启动新会话、将导航折叠为 56px 轨道、浏览 Workspace 与 Session，以及打开 Settings。它会将 Settings 入口固定在底部，并在隐藏空闲滚动条时避免浏览器行发生位移。New Session 优先使用显式选择的 Workspace，其次使用当前 Session 所属的 Workspace，再其次使用最近活跃的 Workspace；如果都不存在，则打开空白的 New Session 页面。部署可以替换品牌标记或名称，同时保留导航控件和轨道几何。
