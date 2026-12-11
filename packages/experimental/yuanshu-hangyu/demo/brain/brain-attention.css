@@ -17,4 +17,18 @@
 @media(min-width:1700px) and (min-height:950px) { .attention-host { height:178px; }.fc-attention.attention-host { height:150px; }.attention-heading h2 { font-size:14px; }.attention-host .fc-business h3 { font-size:14px; }.attention-host .fc-business p { font-size:12px; } }
 @media(max-height:780px) and (min-width:1000px) { .attention-host { height:140px; }.fc-attention.attention-host { height:112px; }.attention-host .fc-business { padding:8px 11px; }.attention-host .fc-business h3 { font-size:11px; margin:3px 0; line-height:1.4; }.attention-host .fc-business p { font-size:9px; line-height:1.5; }.attention-heading { margin-bottom:4px; }.attention-heading button { width:18px; height:18px; }.factory-director .fc-resource-grid { grid-template-rows:repeat(4,minmax(26px,27px)); gap:4px; }.factory-director .fc-resource-grid button { padding:3px 8px; }.factory-director .fc-resource-grid b { font-size:16px; } }
 @media(max-width:999px) { .attention-host,.fc-attention.attention-host { height:auto; grid-template-rows:auto; }.attention-host>section { height:190px; }.fc-current-content { grid-template-columns:1fr; } }
+/* 经营总览右侧关注栏：页签固定，正文独立滚动。 */
+.ceo-rail { min-height:0; display:flex; flex-direction:column; border:1px solid var(--ceo-line); background:var(--ceo-surface); overflow:hidden; }
+.ceo-rail-tabs { display:flex; flex:0 0 auto; border-bottom:1px solid var(--ceo-line); }
+.ceo-rail-tabs button { flex:1; min-width:0; display:flex; align-items:center; justify-content:center; gap:7px; padding:10px 8px; border:0; background:transparent; color:var(--ceo-muted); font:12px var(--brain-font); cursor:pointer; }
+.ceo-rail-tabs button+button { border-left:1px solid var(--ceo-line); }
+.ceo-rail-tabs button[aria-selected="true"] { background:var(--dsw-alias-fill-selected); color:var(--ceo-ink); box-shadow:inset 0 -2px 0 var(--ceo-cyan); }
+.ceo-rail-tabs b { min-width:18px; padding:1px 5px; border-radius:9px; background:#173c49; color:var(--ceo-cyan); font:10px var(--brain-mono); font-weight:500; }
+.ceo-rail .ceo-attention.attention-host { flex:1 1 auto; height:auto; min-height:0; display:block; }
+.ceo-rail .ceo-attention>section { height:100%; flex:1 1 auto; overflow:hidden; }
+.ceo-rail .ceo-attention>section[hidden] { display:none; }
+.ceo-rail .attention-body { padding:10px 12px; }
+.ceo-rail .ceo-decision-grid { grid-template-columns:1fr; gap:10px; }
+.ceo-rail .ceo-decision { padding:9px 11px; }
+.ceo-rail .ceo-attention .attention-slide { display:block; }
 @media(prefers-reduced-motion:reduce) { .attention-news-up,.attention-news-down { animation:none; } }

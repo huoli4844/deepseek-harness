@@ -36,6 +36,11 @@
 .ceo-metric p { font-size:10px; color:var(--ceo-muted); margin:0; }
 .ceo-metric.is-warning strong,.ceo-warn { color:var(--ceo-amber); }
 .ceo-chart-grid { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); grid-template-rows:1fr 1fr; gap:14px 20px; }
+/* 经营总览：主区留给指标与四张图表，右侧固定关注栏用页签切换。 */
+.ceo-layout { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 336px; gap:14px; }
+.ceo-main { min-width:0; min-height:0; display:flex; flex-direction:column; gap:10px; }
+.ceo-main>.ceo-metrics,.ceo-main>.ceo-global-facts { flex:0 0 auto; }
+.ceo-main>.ceo-chart-grid { flex:1 1 auto; }
 .ceo-chart-panel { display:flex; flex-direction:column; min-height:0; min-width:0; border:1px solid var(--ceo-line); background:var(--ceo-surface); padding:12px 14px 8px; position:relative; }
 .ceo-chart-panel::before { content:""; position:absolute; left:-1px; top:-1px; width:28px; border-top:2px solid #4c8491; }
 .ceo-section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-shrink:0; }
@@ -81,12 +86,14 @@
   .ceo-chart-panel { padding:9px 11px 6px; }.ceo-decision { padding:7px 10px; }.ceo-decision h3 { margin:4px 0; font-size:11px; }.ceo-decision p { margin:3px 0; line-height:1.5; }
   .ceo-decision footer { margin-top:5px; padding-top:4px; }.ceo-section-head h2 { font-size:12px; }
 }
-@media(max-width:1150px) { .ceo-period { font-size:9px; }.ceo-header p { font-size:10px; gap:12px; }.ceo-metric { padding-inline:12px; }.ceo-section-head>span { font-size:9px; }.ceo-plant-facts small { display:none; } }
+@media(max-width:1400px) { .ceo-layout { grid-template-columns:minmax(0,1fr) 310px; } }
+@media(max-width:1150px) { .ceo-period { font-size:9px; }.ceo-header p { font-size:10px; gap:12px; }.ceo-metric { padding-inline:12px; }.ceo-section-head>span { font-size:9px; }.ceo-plant-facts small { display:none; }.ceo-layout { grid-template-columns:minmax(0,1fr) 286px; } }
 @media(max-width:999px) {
   .ceo-page { overflow:auto; padding:20px 16px; gap:15px; }.ceo-header { align-items:flex-start; }.ceo-header h1 { font-size:17px; }.ceo-header h1 span { display:block; font-size:11px; margin:6px 0 0; }.ceo-header p { flex-direction:column; text-align:right; gap:5px; }
   .ceo-toolbar { flex-direction:column; align-items:flex-start; gap:8px; }.ceo-scope { width:100%; }.ceo-scope button { flex:1; padding-inline:10px; }.ceo-period { font-size:10px; }
   .ceo-metrics { grid-template-columns:repeat(2,1fr); gap:15px 0; }.ceo-metric:nth-child(odd) { border-left:0; padding-left:0; }.ceo-metric strong { font-size:24px; }
   .ceo-chart-grid { flex:none; grid-template-columns:1fr; grid-template-rows:repeat(4,280px); }.ceo-decision-grid { grid-template-columns:1fr; }.ceo-footer { flex-direction:column; line-height:1.6; }
+  .ceo-layout { grid-template-columns:1fr; }.ceo-rail { max-height:380px; }
 }
 /* 顶部合并为单行，设置不占据图表布局高度。 */
 .ceo-header { position:relative; justify-content:flex-start; gap:24px; padding-bottom:10px; border-bottom:1px solid var(--ceo-line); }

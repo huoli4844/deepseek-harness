@@ -4,7 +4,7 @@
   var source=window.HangyuOperating.executive,host=document.querySelector(".brain-alt-views"),selected="all";
   if(!source||!host)return;
   var visibleIds=source.plants.map(function(plant){return plant.id;}),theme="dark",settingsOpen=false;
-  var mode="business",riskLevel="all",riskCell=null;
+  var mode="business",riskLevel="all",riskCell=null,railTab="business";
   var panel=document.createElement("section");
   panel.className="brain-view executive-view";
   panel.dataset.brainPanel="overview";
@@ -68,22 +68,43 @@
   /** 同期同收入规模预算用于解释成本偏差，不把年度预算与累计成本比较。 */
   function costFacts(vm){return '<div class="ceo-chart-caption"><span>预算 <b>'+amount(vm.costBudget)+'</b></span><span class="'+(vm.costVariance>0?'ceo-warn':'')+'">'+(vm.costVariance>0?'超支 ':'节约 ')+amount(Math.abs(vm.costVariance))+' 万元 / '+(Math.abs(vm.costVariance)/vm.costBudget*100).toFixed(1)+'%</span><span>含返工 '+amount(vm.rework)+' 万元</span></div><div class="ceo-operating-facts">'+vm.costDetails.map(function(item){return '<span>'+item.name+' <b class="'+(item.variance>0?'ceo-warn':'')+'">'+(vm.id==='all'?(item.variance>0?'+':'')+amount(item.variance):item.share.toFixed(1)+'%')+'</b></span>';}).join('')+'</div>';}
   /** 管理关注呈现影响与待决策事项，不执行操作。 */
-  function decisions(vm){
-    return '<section class="ceo-decisions">'+heading('经营关注','影响 · 责任')+'<div class="ceo-decision-grid">'+vm.decisions.slice(0,2).map(function(item){
+  function decisions(vm,attrs){
+    return '<section class="ceo-decisions" '+(attrs||'')+'>'+heading('经营关注','影响 · 责任')+'<div class="ceo-decision-grid">'+vm.decisions.slice(0,2).map(function(item){
       var impact=item.id==='cash'&&vm.id!=='all'?vm.name+'逾期应收 '+amount(vm.overdue)+' 万元；需要明确回款承诺':item.impact;
       return '<article class="ceo-decision"><div><span>'+item.tag+'</span><b>'+item.status+'</b></div><h3>'+item.title+'</h3><p>'+impact+'</p><p class="ceo-next">'+item.action+'</p><footer>'+item.owner+'<time>'+item.deadline+'</time></footer></article>';
     }).join("")+'</div></section>';
   }
   /** CEO角色待办复用当前经营事项，不代表真实个人待办。 */
-  function personal(vm){var item=vm.decisions[2]||vm.decisions[0];return '<section class="ceo-decisions ceo-personal">'+heading('与我相关','当前角色：CEO / 待跟进')+'<div class="ceo-decision-grid"><article class="ceo-decision"><div><span>方案复核</span><b>'+esc(item.status)+'</b></div><h3>'+esc(item.title)+'</h3><p class="ceo-next">'+esc(item.action)+'</p><footer>'+esc(item.owner)+'<time>'+esc(item.deadline)+'</time></footer></article></div></section>';}
-  /** 经营页保留四张受控图表与经营关注，风险页在同一面板内切换。 */
-  function businessPage(vm){
-    return metrics(vm)+
+  function personal(vm,attrs){var item=vm.decisions[2]||vm.decisions[0];return '<section class="ceo-decisions ceo-personal" '+(attrs||'')+'>'+heading('我的关注','当前角色：CEO / 待跟进')+'<div class="ceo-decision-grid"><article class="ceo-decision"><div><span>方案复核</span><b>'+esc(item.status)+'</b></div><h3>'+esc(item.title)+'</h3><p class="ceo-next">'+esc(item.action)+'</p><footer>'+esc(item.owner)+'<time>'+esc(item.deadline)+'</time></footer></article></div></section>';}
+  /** 右侧关注栏把经营关注与我的关注收进同一区域，用页签切换，主区让给指标与图表。 */
+  function attentionRail(vm,active){
+    var personalActive=active==='personal';
+    return '<aside class="ceo-rail" aria-label="经营关注与我的关注">'+
+      '<div class="ceo-rail-tabs" role="tablist" aria-label="关注视图">'+
+        '<button type="button" role="tab" id="ceo-attention-tab-business" data-attention-tab="business" aria-selected="'+(!personalActive)+'" aria-controls="ceo-attention-business">经营关注<b data-attention-count="business">'+vm.decisions.length+'</b></button>'+
+        '<button type="button" role="tab" id="ceo-attention-tab-personal" data-attention-tab="personal" aria-selected="'+personalActive+'" aria-controls="ceo-attention-personal">我的关注<b data-attention-count="personal">1</b></button>'+
+      '</div>'+
+      '<div class="ceo-attention" data-attention-tabs="true">'+
+        decisions(vm,'id="ceo-attention-business" role="tabpanel" aria-labelledby="ceo-attention-tab-business" data-attention-pane="business"')+
+        personal(vm,'id="ceo-attention-personal" role="tabpanel" aria-labelledby="ceo-attention-tab-personal" data-attention-pane="personal" hidden')+
+      '</div>'+
+    '</aside>';
+  }
+  /** 经营页保留四张受控图表，右侧关注栏与风险页保持一致。 */
+  function businessPage(vm,active){
+    return '<div class="ceo-layout"><div class="ceo-main">'+metrics(vm)+
       '<div class="ceo-chart-grid"><section class="ceo-chart-panel ceo-revenue">'+heading('往年趋势与收入预测','2025 同期对比 · 2026 年 12 月为预测 / 万元')+chart('revenue',vm.charts.revenue)+'<div class="ceo-yoy-row">'+comparison('1—11 月累计同比',vm.ytdComparison)+comparison('全年预测同比',vm.forecastComparison)+'</div><div class="ceo-chart-caption"><span>年度目标 <b>'+amount(vm.target)+'</b></span><span>全年预测 <b>'+amount(vm.forecast)+'</b></span><span>新签订单 '+amount(vm.intake)+' 万元</span></div></section>'+
       '<section class="ceo-chart-panel ceo-contribution">'+heading(selected==='all'?'工厂收入与利润贡献':'本厂收入与利润贡献','毛利口径 / 点击工厂原位切换')+chart('contribution',vm.charts.contribution)+plantFacts(vm)+'</section>'+
       '<section class="ceo-chart-panel ceo-delivery">'+heading('未来三个月交付压力','按牵头工厂归属 / 万元')+chart('delivery',vm.charts.delivery)+'<div class="ceo-chart-caption"><span>在手订单 <b>'+amount(vm.backlog)+'</b></span><span class="ceo-warn">12 月风险待交 '+amount(vm.risk)+'</span><span>准时交付 '+vm.otd.toFixed(1)+'%</span></div>'+operatingFacts(vm)+'</section>'+
       '<section class="ceo-chart-panel ceo-cost">'+heading(selected==='all'?'工厂成本预算与偏差':'成本结构与预算偏差','1—11 月 · 同收入规模预算 / 万元')+chart('cost',vm.charts.cost)+costFacts(vm)+'</section></div>'+
-      globalFacts(vm)+'<div class="ceo-attention">'+decisions(vm)+personal(vm)+'</div>';
+      globalFacts(vm)+'</div>'+attentionRail(vm,active)+'</div>';
+  }
+  /** 风险页同样保留右侧关注栏，默认切到“我的关注”承接个人待办。 */
+  function riskPage(vm,rv,active){
+    return '<div class="ceo-layout"><div class="ceo-main ceo-risk-main">'+
+      window.HangyuExecutiveRisk.metrics(rv)+
+      window.HangyuExecutiveRisk.page(rv,{level:riskLevel,cell:riskCell})+
+      '</div>'+attentionRail(vm,active)+'</div>';
   }
   /** 切换范围与模式只重绘当前面板，不进入工厂或订单页面。 */
   function render(){
@@ -94,7 +115,7 @@
     panel.dataset.theme=theme;
     if(!vm){panel.innerHTML='<div class="ceo-page">'+header()+modeBar(null,null)+'<div class="ceo-empty"><h2>尚未选择参与展示的工厂</h2><p>打开设置，勾选工厂后即可查看经营与风险数据。</p><button type="button" data-settings-toggle>选择工厂</button></div></div>';if(window.HangyuAttentionMount)window.HangyuAttentionMount(panel,"overview",[],false);return;}
     var rv=mode==='risk'?source.riskView(selected,visibleIds):null;
-    panel.innerHTML='<div class="ceo-page">'+header()+modeBar(vm,rv)+(rv?window.HangyuExecutiveRisk.metrics(rv)+window.HangyuExecutiveRisk.page(rv,{level:riskLevel,cell:riskCell}):businessPage(vm))+'</div>';
+    panel.innerHTML='<div class="ceo-page">'+header()+modeBar(vm,rv)+(rv?riskPage(vm,rv,railTab):businessPage(vm,railTab))+'</div>';
     if(window.HangyuAttentionMount)window.HangyuAttentionMount(panel,"overview",vm.plants.map(function(item){return item.id;}),false);
     window.dispatchEvent(new CustomEvent("hangyu-executive-render"));
   }
@@ -102,13 +123,14 @@
     var button=event.target.closest('button');if(!button)return;
     if(button.hasAttribute('data-settings-toggle')||button.hasAttribute('data-settings-close')){settingsOpen=button.hasAttribute('data-settings-toggle')?!settingsOpen:false;panel.querySelector('.ceo-settings').hidden=!settingsOpen;panel.querySelector('.ceo-settings-button').setAttribute('aria-expanded',String(settingsOpen));if(!settingsOpen)panel.querySelector('.ceo-settings-button').focus();return;}
     if(button.dataset.execTheme){theme=button.dataset.execTheme;panel.dataset.theme=theme;panel.querySelectorAll('[data-exec-theme]').forEach(function(item){item.setAttribute('aria-pressed',String(item.dataset.execTheme===theme));});return;}
-    if(button.dataset.execMode){mode=button.dataset.execMode;riskCell=null;render();panel.querySelector('[data-exec-mode="'+mode+'"]').focus();return;}
+    if(button.dataset.execMode){mode=button.dataset.execMode;railTab=mode==='risk'?'personal':'business';riskCell=null;render();panel.querySelector('[data-exec-mode="'+mode+'"]').focus();return;}
     if(button.dataset.riskLevel){riskLevel=button.dataset.riskLevel;render();panel.querySelector('[data-risk-level="'+riskLevel+'"]').focus();return;}
     if(button.hasAttribute('data-risk-cell')){var cell=button.dataset.riskCell;riskCell=riskCell===cell?null:cell;render();var next=panel.querySelector('[data-risk-cell="'+cell+'"]');(next||panel.querySelector('[data-risk-level="all"]')).focus();return;}
     if(button.hasAttribute('data-risk-clear')){riskCell=null;render();panel.querySelector('[data-risk-level="all"]').focus();return;}
     if(!button.matches('[data-exec-scope], [data-exec-factory]'))return;
     selected=button.dataset.execScope||button.dataset.execFactory;settingsOpen=false;riskCell=null;render();panel.querySelector('[data-exec-scope="'+selected+'"]').focus({preventScroll:true});
   });
+  panel.addEventListener('hangyu-attention-tab',function(event){if(event.detail&&event.detail.channel)railTab=event.detail.channel;});
   panel.addEventListener('change',function(event){var input=event.target;if(!input.matches('[data-factory-toggle]'))return;visibleIds=source.plants.filter(function(plant){return plant.id===input.dataset.factoryToggle?input.checked:visibleIds.includes(plant.id);}).map(function(plant){return plant.id;});if(selected!=='all'&&!visibleIds.includes(selected))selected='all';riskCell=null;render();panel.querySelector('[data-factory-toggle="'+input.dataset.factoryToggle+'"]').focus();});
   panel.addEventListener('keydown',function(event){if(event.key==='Escape'&&settingsOpen){settingsOpen=false;panel.querySelector('.ceo-settings').hidden=true;panel.querySelector('.ceo-settings-button').setAttribute('aria-expanded','false');panel.querySelector('.ceo-settings-button').focus();}});
   document.addEventListener('click',function(event){if(settingsOpen&&!event.target.closest('.ceo-settings, [data-settings-toggle]')){settingsOpen=false;panel.querySelector('.ceo-settings').hidden=true;panel.querySelector('.ceo-settings-button').setAttribute('aria-expanded','false');}});

@@ -28,17 +28,40 @@
   window.HangyuAttentionMount=function(panel,view,ids,pinned){
     var area=panel.querySelector(view==='overview'?'.ceo-attention':'.fc-attention');if(!area){sessions.delete(panel);return;}
     var vm=window.HangyuAttentionSelect(view,ids,0);
+    var rail=area.closest('.ceo-rail'),tabbed=!!rail&&area.dataset.attentionTabs==='true';
     var state={area:area,view:view,ids:ids,positions:{business:-1,personal:-1},bodies:{},pinned:!!pinned};
     ['business','personal'].forEach(function(channel){
       var section=area.querySelector(view==='overview'?(channel==='business'?'.ceo-decisions':'.ceo-personal'):(channel==='business'?'.fc-business':'.fc-current'));
       if(view==='overview')section.querySelector('.ceo-section-head').remove();
       else if(channel==='business')section.querySelector('h2').remove();
       else section.querySelector('.fc-current-title>span').remove();
-      var content=section.innerHTML;
-      section.innerHTML=header(channel,channel==='business'?vm.businessCount:vm.personalCount)+'<div class="attention-body"><div class="attention-slide '+(view==='factory'&&channel==='personal'?'fc-current-content':'')+'">'+content+'</div></div>';
+      var content=section.innerHTML,count=channel==='business'?vm.businessCount:vm.personalCount;
+      section.innerHTML=(tabbed?'':header(channel,count))+'<div class="attention-body"><div class="attention-slide '+(view==='factory'&&channel==='personal'?'fc-current-content':'')+'">'+content+'</div></div>';
       state.bodies[channel]=section.querySelector('.attention-body');
+      if(tabbed){
+        var badge=rail.querySelector('[data-attention-count="'+channel+'"]');
+        if(badge)badge.textContent=count;
+      }
     });
     sessions.set(panel,state);area.classList.add('attention-host');
+    if(tabbed){
+      var tabs=Array.prototype.slice.call(rail.querySelectorAll('[data-attention-tab]'));
+      var show=function(channel){
+        tabs.forEach(function(tab){tab.setAttribute('aria-selected',String(tab.dataset.attentionTab===channel));});
+        ['business','personal'].forEach(function(name){var pane=area.querySelector('[data-attention-pane="'+name+'"]');if(pane)pane.hidden=name!==channel;});
+        rail.dispatchEvent(new CustomEvent('hangyu-attention-tab',{bubbles:true,detail:{channel:channel}}));
+      };
+      var active=rail.querySelector('[data-attention-tab][aria-selected="true"]');
+      show(active?active.dataset.attentionTab:'business');
+      rail.addEventListener('click',function(event){var tab=event.target.closest('[data-attention-tab]');if(tab)show(tab.dataset.attentionTab);});
+      rail.addEventListener('keydown',function(event){
+        if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+        var index=tabs.indexOf(document.activeElement);if(index<0)return;
+        event.preventDefault();
+        var next=tabs[(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
+        next.focus();show(next.dataset.attentionTab);
+      });
+    }
     area.addEventListener('click',function(event){var button=event.target.closest('[data-attention-step]');if(!button)return;var channel=button.dataset.attentionChannel;if(channel==='personal')state.pinned=false;paint(state,channel,Number(button.dataset.attentionStep));});
   };
   setInterval(function(){
