@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react'
 import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconChevronLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './hangyu-panel.module.css'
-import '../../demo/brain/brain-dispatch-tokens.css'
 
 /** 航宇页嵌入宿主主内容区，返回操作交由宿主切回原生对话区。 */
 export function HangyuPanel({ onReturn, renderSlot }: { readonly onReturn: () => void } & PropsRenderSlots<'yuanshu.hangyu.assistant'>) {
@@ -83,6 +82,7 @@ export function HangyuPanel({ onReturn, renderSlot }: { readonly onReturn: () =>
   }, [])
 
   return <section className={css.surface} aria-label="元枢-航宇">
+    <link rel="stylesheet" href="/yuanshu-hangyu/brain/brain-dispatch-tokens.css" />
     <div ref={rootRef} className={`${css.root} hangyu-dispatch-theme${maximized ? ` ${css.maximized}` : ''}`}>
       <div className={css.topSensor} aria-hidden="true" onPointerEnter={openBrainMenu} onPointerMove={openBrainMenu} />
       <button type="button" className={css.returnButton} onClick={onReturn} aria-label="返回 DeepSeek Harness"

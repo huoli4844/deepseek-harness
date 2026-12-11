@@ -54,7 +54,7 @@ it('部分到货不参与完结准时率；无样本为未知，完结但缺日�
 })
 
 it('供应商按ID而非同名归集，物料税额不平时不发布排行', () => {
-  const base = data(), records = base.details.state === 'ready' ? base.details.data : []
+  const base = data(), records = base.details?.state === 'ready' ? base.details.data : []
   const changed = { ...base, details: ready([...records, { ...records[1], id: 4, supplier_id: 8 }]) }
   expect(procurementDashboard(changed, now).metrics.find(m => m.id === 'supplierTop')?.points).toHaveLength(2)
   const bad = { ...base, details: ready([{ ...records[0], tax_amount: 200 }]) }
@@ -80,7 +80,7 @@ it('全局源完整读取后按ID取详情，不传入列表搜索条件，保�
   let result: ProcurementDashboardData | undefined
   await createDashboardSource(read)(new AbortController().signal, (value) => { result = value })
   expect(requests).toContain('purchase-orders/{id}')
-  expect(result?.details.state).toBe('ready')
+  expect(result?.details?.state).toBe('ready')
 })
 
 it('本年度从北京年初统计至本月，近六个月跨年且两种视角保持独立', () => {

@@ -55,8 +55,15 @@ export function remoteStub() {
         { name: '方案.pdf', type: 'file' as const, size: 4096 },
       ], truncated: false } }
     }
-    return { ok: false as const, error: { code: 'workspace-file/not-found', message: 'missing' } }
+    throw new Error(`测试未定义目录：${path}`)
   })
   const open = vi.fn(async (_request: { path: string; action?: 'reveal' }) => ({ ok: true }))
-  return { workspaceFiles: { list }, desktopFiles: { open } }
+  return { workspaceFiles: {
+    list,
+    read: async () => { throw new Error('本测试不读取文件') },
+    readBytes: async () => { throw new Error('本测试不读取文件') },
+    changes: () => { throw new Error('本测试不订阅变更') },
+    search: async () => { throw new Error('本测试不搜索文件') },
+    stat: async () => { throw new Error('本测试不读取元信息') },
+  }, desktopFiles: { open }, $stream: () => { throw new Error('本测试不读取文件流') } }
 }

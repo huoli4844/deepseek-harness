@@ -33,9 +33,9 @@ it('真实 Loader 注册独立问答插件，全局浮窗和启用状态随卸�
   const active = vi.fn()
   context.provide('yuanshuAssistant', { active: { set: active } } as never)
   const slots = context.get('slots')!
-  slots.register({ name: 'root', children: {
+  slots.register({ name: 'root', inject: () => ({}), children: {
     'shell.overlay': { kind: 'list', scope: 'root' },
-  } }, () => null)
+  } }, ({ renderSlot }) => { void renderSlot; return null })
 
   await context.plugin(Loader)
   context.loader.builtins.include = Include

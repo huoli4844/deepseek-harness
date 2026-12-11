@@ -26,6 +26,7 @@ describe('会话轨迹投影', () => {
     const step = items[1]
     const firstRead = items[2]
     const secondRead = items[3]
+    if (!step || !firstRead || !secondRead || !items[0]) throw new Error('缺少步骤或调用节点')
     expect(step).toMatchObject({ kind: 'step', title: '工具编排', subtitle: 'read · read' })
     expect(step.parentId).toBe(items[0].id)
     expect(firstRead.parentId).toBe(step.id)
@@ -38,6 +39,7 @@ describe('会话轨迹投影', () => {
     const conclusion = items[4]
     const firstRead = items[2]
     const secondRead = items[3]
+    if (!conclusion || !firstRead || !secondRead) throw new Error('缺少结论或调用节点')
     expect(conclusion).toMatchObject({ kind: 'conclusion', title: '助手结论' })
     expect(conclusion.parentIds).toEqual([firstRead.id, secondRead.id])
     const pending = items[5]
@@ -53,7 +55,7 @@ describe('会话轨迹投影', () => {
     }]
     const { items } = projectTrajectory(delegate, [])
     expect(items.map(item => item.kind)).toEqual(['subagent', 'tool'])
-    expect(items[1].parentId).toBe(items[0].id)
+    expect(items[1]?.parentId).toBe(items[0]?.id)
   })
 
   it('失败调用标记 error，参数里取有辨识度的字段做摘要', () => {

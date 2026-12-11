@@ -52,6 +52,7 @@ it('点击原订单表中的编号后请求后台详情，并在原样式抽屉�
   }))
   const button = window.document.querySelector('[data-hangyu-order="ORD-001"]')
   expect(button).toBeTruthy()
+  if (!button) throw new Error('未显示订单按钮')
   button.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
   expect(send).toHaveBeenCalledWith({ type: 'hangyu-manufacturing-order-request', code: 'ORD-001' }, 'http://localhost')
   window.dispatchEvent(new window.MessageEvent('message', {
@@ -98,17 +99,19 @@ it('数据库订单档案在原页面按关键词查询并展示服务端分页�
   expect(window.document.querySelector('#hangyu-order-list .pagination')?.textContent).toContain('3')
   const next = [...window.document.querySelectorAll('#hangyu-order-list .pagination button')]
     .find(button => button.textContent === '下一页')
+  if (!next) throw new Error('未显示下一页按钮')
   next.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
   expect(send).toHaveBeenCalledWith({ type: 'hangyu-manufacturing-list-request', page: 2,
     keyword: '', sortBy: 'code', sortDir: 'asc' }, 'http://localhost')
-  const input = window.document.querySelector('#hangyu-order-list input')
+  const input = window.document.querySelector<HTMLInputElement>('#hangyu-order-list input')
+  if (!input) throw new Error('未显示搜索输入框')
   input.value = 'ORD-025'
   window.document.querySelector('#hangyu-order-list .card-hd button')
-    .dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+    ?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
   expect(send).toHaveBeenCalledWith({ type: 'hangyu-manufacturing-list-request', page: 1,
     keyword: 'ORD-025', sortBy: 'code', sortDir: 'asc' }, 'http://localhost')
   window.document.querySelector('#hangyu-order-list [data-hangyu-sort="quantity"]')
-    .dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
+    ?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }))
   expect(send).toHaveBeenCalledWith({ type: 'hangyu-manufacturing-list-request', page: 1,
     keyword: 'ORD-025', sortBy: 'quantity', sortDir: 'asc' }, 'http://localhost')
   dom.window.close()

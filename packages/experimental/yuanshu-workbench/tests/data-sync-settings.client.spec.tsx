@@ -12,7 +12,7 @@ vi.mock('../src/client/app/integration-api.ts', () => ({
   fetchIntegrationCatalog: vi.fn(), fetchIntegrationDefinition: vi.fn(),
 }))
 const t: WorkbenchT = (key, args) => Object.entries(args ?? {}).reduce<string>((text, [name, value]) =>
-  text.replaceAll(`{${name}}`, String(value)), String(zh[key]))
+  text.replaceAll(`{${name}}`, String(value)), String(Object.getOwnPropertyDescriptor(zh, key)?.value ?? key))
 const snapshot: IntegrationSnapshot = {
   knowledge: { connected: true, state: 'connected', tools: 7, checkedAt: null, errorCode: null, error: null },
   api: { connected: true, paths: 8, operations: 9, checkedAt: null, errorCode: null, error: null },

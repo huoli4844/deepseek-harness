@@ -62,7 +62,7 @@ it('复盘明细和规则表读取场景记录，采纳与评审按钮保持不�
   expect(document.querySelector('#p7 table tbody')?.textContent).toContain('ORD-001')
   expect(document.querySelector('#p9 table tbody')?.textContent).toContain('P-TEST')
   expect(document.querySelector('#p7 [data-adopt]')).toBeNull()
-  expect([...document.querySelectorAll('#p9 button')]
+  expect([...document.querySelectorAll<HTMLButtonElement>('#p9 button')]
     .find(button => button.textContent?.includes('评审接口待接入'))?.disabled).toBe(true)
   dom.window.close()
 })

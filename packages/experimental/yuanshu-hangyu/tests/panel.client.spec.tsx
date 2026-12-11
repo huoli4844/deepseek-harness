@@ -14,6 +14,8 @@ it('只展示智慧脑，移除外层旧入口且不读取业务数据', () => {
   expect(screen.getAllByRole('button')).toHaveLength(1)
   const frame = screen.getByTitle('元枢智慧脑')
   expect(frame.getAttribute('src')).toBe('/yuanshu-hangyu/brain/index.html')
+  expect(document.querySelector('link[rel="stylesheet"]')?.getAttribute('href'))
+    .toBe('/yuanshu-hangyu/brain/brain-dispatch-tokens.css')
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin')
   expect(screen.queryByRole('navigation')).toBeNull()
   expect(screen.queryByText('经营分析与决策')).toBeNull()

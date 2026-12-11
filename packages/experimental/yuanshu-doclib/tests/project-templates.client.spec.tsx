@@ -171,7 +171,7 @@ it('模板树复用资料中心图标，通用 MIME 按扩展名识别，文件�
     { ...document, id: 'mime', originalName: '无扩展名', mimeType: 'application/pdf' },
   ]
   render(<TemplateTree folder={templateTree(documents)} expandAll selectedId={undefined} busy={false} onSelect={() => {}} />)
-  for (const [name, kind] of [['任务书.docx', 'word'], ['清单.xlsx', 'excel'], ['说明.pdf', 'pdf'], ['图片.png', 'image'], ['无扩展名', 'pdf']]) {
+  for (const [name, kind] of [['任务书.docx', 'word'], ['清单.xlsx', 'excel'], ['说明.pdf', 'pdf'], ['图片.png', 'image'], ['无扩展名', 'pdf']] as const) {
     expect(screen.getByRole('button', { name }).querySelector('[data-kind]')?.getAttribute('data-kind')).toBe(kind)
   }
   expect(screen.getByTitle('研发体系').querySelector('[data-kind=folder]')).toBeTruthy()

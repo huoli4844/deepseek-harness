@@ -26,11 +26,11 @@ it('没有工作台服务时注册独立资料入口，卸载后清理页面、�
     root.provide('remote.workspaceFiles', {} as never)
     root.provide('remote.desktopFiles', {} as never)
     const slots = root.get('slots')!
-    slots.register({ name: 'root', children: {
+    slots.register({ name: 'root', inject: () => ({}), children: {
       main: { kind: 'keyed', scope: 'root' },
       'sidebar.panellist': { kind: 'list', scope: 'root' },
       'shell.overlay': { kind: 'list', scope: 'root' },
-    } }, () => null)
+    } }, ({ renderSlot }) => { void renderSlot; return null })
     const plugin = root.plugin({ inject, apply })
     await plugin.await()
     expect(slots.entries('main').map(entry => entry.options.key)).toEqual(['yuanshu-doclib'])

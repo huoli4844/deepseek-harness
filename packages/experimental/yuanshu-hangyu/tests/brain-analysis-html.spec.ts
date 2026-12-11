@@ -9,7 +9,7 @@ const root = resolve('packages/experimental/yuanshu-hangyu/demo/brain')
 const read = (file: string): string => readFileSync(resolve(root, file), 'utf8')
 const page = read('index.html')
 const scripts = ['brain-operating-data.js', 'brain-operating-ui.js', 'brain-analysis-model.js', 'brain-owl-data.js', 'brain-schedule-content.js', 'brain-schedule-view.js', 'brain-dispatch-sim.js', 'brain-analysis-conversation.js', 'brain-analysis-view.js', 'brain-analysis.js']
-const payloads = new Map<string, any>(analysisSnapshot.items.map((item: any) => [item.domain, item.payload]))
+const payloads = new Map(analysisSnapshot.items.map(item => [item.domain, item.payload] as const))
 
 /** 只取内页主体并装载本页所需脚本，避免执行调度画布的完整运行时代码。 */
 function mount(): void {
@@ -44,7 +44,7 @@ async function flush(): Promise<void> {
 function stubFetch(): ReturnType<typeof vi.fn> {
   const mock = vi.fn((url: unknown) => {
     const match = /scenarios\/([a-z-]+)$/u.exec(String(url))
-    const domain = match ? match[1] : ''
+    const domain = match?.[1] ?? ''
     const payload = payloads.get(domain)
     if (!payload) return Promise.resolve({ ok: false, status: 404, json: () => Promise.resolve({}) })
     return Promise.resolve({

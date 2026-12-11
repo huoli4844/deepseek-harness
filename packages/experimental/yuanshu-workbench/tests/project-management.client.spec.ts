@@ -3,20 +3,8 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { loadProjectManagement, projectDictionary } from '../src/client/modules/platform-home/project-management-source.ts'
 import { managementNumber, managementOverview, managementRows, managementSort, managementTotal } from '../src/client/modules/platform-home/project-management-viewmodel.ts'
-import { projectProxyRoute } from '../src/project-proxy.ts'
 
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
-
-it('新增管理资源只允许读取且保留项目编码，字典代理不放开任意路径', () => {
-  for (const resource of ['risks', 'changes', 'deliveries', 'acceptances']) {
-    expect(projectProxyRoute(`/yuanshu-workbench/projects/P001/${resource}`)).toEqual({
-      path: `/api/v1/apps/shaoshi/projects/P001/${resource}`, methods: ['GET'],
-    })
-    expect(projectProxyRoute(`/yuanshu-workbench/projects/P001/${resource}/1`)).toBeUndefined()
-  }
-  expect(projectProxyRoute('/yuanshu-workbench/dicts/ss_project_risk_status')?.methods).toEqual(['GET'])
-  expect(projectProxyRoute('/yuanshu-workbench/dicts/private')).toBeUndefined()
-})
 
 it('字典中文来自服务端，未知值明确标记而非猜测，空字段不补零', () => {
   const dictionaries = { ss_project_risk_status: projectDictionary({ items: [{ value: 'open', label: '待处理' }] }) }

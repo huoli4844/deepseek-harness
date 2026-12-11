@@ -32,10 +32,10 @@ it('由真实 Loader 读取 profile 后注册采购一级面板，停用后释�
   await context.plugin(SlotRegistry)
   context.provide('layout', { selectPanel() {}, panelInfo: { getSnapshot: () => ({ activePanelId: null }) } } as never)
   const slots = context.get('slots')!
-  slots.register({ name: 'root', children: {
+  slots.register({ name: 'root', inject: () => ({}), children: {
     main: { kind: 'keyed', scope: 'root' },
     'sidebar.panellist': { kind: 'list', scope: 'root' },
-  } }, () => null)
+  } }, ({ renderSlot }) => { void renderSlot; return null })
 
   await context.plugin(Loader)
   context.loader.builtins.include = Include
