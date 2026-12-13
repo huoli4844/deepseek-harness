@@ -38,7 +38,7 @@ kind: "package-group"
 
 | 包 | 职责 | ctx 键 |
 |---|---|---|
-| [`yuanshu-workbench`](yuanshu-workbench/README.zh.md) | 少仕岗位图表与任务、版本、日历、团队和消息演示工作台 | — |
+| [`yuanshu-workbench`](yuanshu-platform-core/README.zh.md) | 少仕岗位图表与任务、版本、日历、团队和消息演示工作台 | — |
 | [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.zh.md) | 可选 Desktop 原生 Office 只读预览 | — |
 | [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.zh.md) | 授权的原生 Office 只读查看 | `ctx.officePreview` |
 | [`frame-forwarding`](frame-forwarding/README.zh.md) | Host 插件经 Desktop 共享纹理的原生帧转发 | `ctx.frameForwarding` |

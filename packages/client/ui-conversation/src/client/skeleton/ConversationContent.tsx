@@ -158,6 +158,9 @@ export function ConversationContent(props: ConversationContentProps) {
       {sessionId === undefined ? null : <div className={css.heroOptions}>{renderSlot('conversation.hero.options', {})}</div>}
     </div>
   )
+  const heroSuggestions = hero && props.variant === 'main' && zone !== undefined
+    ? renderSlot('conversation.hero.suggestions', zone)
+    : null
 
   // The placeholder chip ("Choose workspace") and the Workspace-trigger input travel
   // together: no workspace picked yet (cold start, no session at all), or a
@@ -190,6 +193,7 @@ export function ConversationContent(props: ConversationContentProps) {
   const composerBar = (
     <div className={clsx(css.composerStack, hero && css.composerHero)}>
       {hero && <HeroShell t={t} renderSlot={renderSlot} headline={props.headline} />}
+      {heroSuggestions}
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}

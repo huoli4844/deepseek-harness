@@ -42,7 +42,7 @@ export default class SpeechController extends TypertRemoteService {
    */
   @Remote
   catalog(): SpeechCatalog {
-    return { ...this.ctx.speechToText.snapshot(), ...this.config }
+    return { ...this.ctx.speechToText.snapshot(), ...this.config, supportsLocalOnly: true }
   }
 
   /**
@@ -52,7 +52,7 @@ export default class SpeechController extends TypertRemoteService {
    */
   @Remote({ mode: 'stream' })
   async *follow(signal: AbortSignal): AsyncIterable<SpeechCatalog> {
-    for await (const snapshot of this.ctx.speechToText.follow(signal)) yield { ...snapshot, ...this.config }
+    for await (const snapshot of this.ctx.speechToText.follow(signal)) yield { ...snapshot, ...this.config, supportsLocalOnly: true }
   }
 
   /**
@@ -101,6 +101,9 @@ export default class SpeechController extends TypertRemoteService {
         ...request.providerId === undefined ? {} : { providerId: request.providerId },
         ...request.language === undefined ? {} : { language: request.language },
       })
+      if (request.localOnly && (request.providerId === undefined || spec.provider.info.location !== 'host-local')) {
+        throw new Error('本地监听需要指定本机识别器')
+      }
       return await this.ctx.speechToText.transcribe(spec, signal)
     } catch (error) {
       signal.throwIfAborted()

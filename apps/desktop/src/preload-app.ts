@@ -32,8 +32,20 @@ const isWebLoginDocument = process.argv.includes('--dsh-web-login')
 const isDesktopDocument = isDshAppDocument || isWebLoginDocument
 
 function createProductApi(): DshDesktopProductApi {
+  let sequence = 0
   return {
     protocolVersion: 1,
+    ...(process.platform === 'darwin' ? {
+      avatarStream: async (text: string, avatar: string, onPcm: (pcm: Uint8Array) => void) => {
+        const id = ++sequence
+        const receive = (_event: unknown, request: number, pcm: Uint8Array) => { if (id === request) onPcm(pcm) }
+        ipcRenderer.on(DESKTOP_IPC.avatarPcm, receive)
+        try { return await ipcRenderer.invoke(DESKTOP_IPC.avatarStream, id, text, avatar) === true }
+        finally { ipcRenderer.removeListener(DESKTOP_IPC.avatarPcm, receive) }
+      },
+      avatarSpeech: (text: string | null, avatar?: string) =>
+        ipcRenderer.invoke(DESKTOP_IPC.avatarSpeech, text, avatar) as Promise<Uint8Array | null>,
+    } : {}),
     windowMode: {
       current: process.argv.includes('--dsh-window-mode=pet') ? 'pet'
         : process.argv.includes('--dsh-window-mode=chat') ? 'chat' : 'workbench',
@@ -127,6 +139,9 @@ if (isDesktopDocument) {
   contextBridge.exposeInMainWorld('dshOnboarding', {
     hasApiKey: () => ipcRenderer.invoke(DESKTOP_IPC.onboardingApiKey) as Promise<boolean>,
     setActive: (active: boolean) => { ipcRenderer.send(DESKTOP_IPC.onboardingActive, active) },
+  })
+  ipcRenderer.on(DESKTOP_IPC.avatarVoiceToggle, () => {
+    window.dispatchEvent(new Event('yuanshu-avatar-voice-toggle'))
   })
   ipcRenderer.on(DESKTOP_IPC.enterWorkspace, () => {
     const body = document.body

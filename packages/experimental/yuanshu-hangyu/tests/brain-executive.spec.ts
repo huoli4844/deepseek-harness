@@ -122,3 +122,24 @@ it('全局指标与风险范围按工厂勾稽，集团级风险始终纳入', a
   expect(window.eval('window.HangyuOperating.executive.riskView("unknown")')).toBeNull()
   expect(window.eval('window.HangyuOperating.executive.riskView("all", [])')).toBeNull()
 })
+
+it('市场、项目、财务中心的指标与图表规范可解析', async () => {
+  const root = resolve('packages/experimental/yuanshu-hangyu/demo/brain')
+  for (const file of ['brain-operating-data.js', 'brain-executive-data.js', 'brain-executive-model.js', 'brain-executive-centers.js']) {
+    window.eval(await readFile(resolve(root, file), 'utf8'))
+  }
+  const decode = (value: string): string => value.replace(/&quot;/g, '"').replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'")
+  const page = (mode: string): string => String(window.eval(
+    `window.HangyuExecutiveCenters.${mode}(window.HangyuOperating.executive.select("all"))`))
+  for (const [mode, title, minimum] of [['market', '订单转化漏斗', 3], ['project', '项目进度与甘特', 2], ['finance', '分厂财务清单', 3]] as const) {
+    const html = page(mode)
+    expect(html.match(/class="ceo-metric(?=[ "])/g), mode).toHaveLength(8)
+    expect(html).toContain(title)
+    if (mode === 'project') expect(html).toContain('HY-025')
+    else expect(html).toContain(mode === 'market' ? '增长质量' : '利润质量')
+    const specs = [...html.matchAll(/data-chart-spec="([^"]*)"/g)].map(match => parseChartSpec(JSON.parse(decode(match[1]!))))
+    expect(specs.length, mode).toBeGreaterThanOrEqual(minimum)
+    expect(specs.every(spec => spec.kind === 'bar' || spec.kind === 'combo'), mode).toBe(true)
+  }
+})

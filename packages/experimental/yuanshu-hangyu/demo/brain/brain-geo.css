@@ -563,3 +563,165 @@
     width: 268px;
   }
 }
+
+/* 版图两侧标注：基地经营信息卡 + 引导线，宽屏替代点位小标签。 */
+.geo-links,
+.geo-callouts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.geo-links { z-index: 4; }
+.geo-callouts { z-index: 5; }
+
+.geo-view:not(.has-callouts) .geo-links,
+.geo-view:not(.has-callouts) .geo-callouts { display: none; }
+
+.geo-view.has-callouts .geo-map { animation: none; }
+.geo-view.has-callouts .geo-tags { display: none; }
+
+.geo-link {
+  fill: none;
+  stroke: color-mix(in srgb, var(--brain-ion) 62%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  stroke-linejoin: round;
+  opacity: .34;
+  transition: opacity .18s ease, stroke .18s ease;
+}
+
+.geo-link.is-hot,
+.geo-link.is-selected {
+  stroke: var(--brain-amber);
+  stroke-dasharray: none;
+  opacity: 1;
+}
+
+.geo-link-dot {
+  fill: var(--brain-ion);
+  opacity: .45;
+  transition: opacity .18s ease, fill .18s ease;
+}
+
+.geo-link-dot.is-hot,
+.geo-link-dot.is-selected { fill: var(--brain-amber); opacity: 1; }
+
+.geo-callout {
+  position: absolute;
+  width: 196px;
+  padding: 7px 10px 8px;
+  border: 1px solid color-mix(in srgb, var(--brain-ion) 34%, transparent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--brain-panel) 94%, transparent), color-mix(in srgb, var(--brain-void) 92%, transparent));
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--brain-void) 62%, transparent);
+  color: var(--brain-ink);
+  font-family: var(--brain-mono);
+  text-align: left;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+
+.geo-callout:hover,
+.geo-callout.is-hot { border-color: var(--brain-amber); }
+
+.geo-callout.is-selected {
+  border-color: var(--brain-amber);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brain-amber) 42%, transparent), 0 14px 30px color-mix(in srgb, var(--brain-void) 70%, transparent);
+}
+
+.geo-callout.is-live { animation: geo-callout-live 1.2s ease; }
+
+.geo-callout-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.geo-callout-head i {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brain-ion);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--brain-ion) 70%, transparent);
+  transform: translateY(-1px);
+}
+
+.geo-callout-head b {
+  color: #eafcff;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: .4px;
+}
+
+.geo-callout-head em {
+  margin-left: auto;
+  overflow: hidden;
+  color: var(--brain-amber);
+  font-size: 8.5px;
+  font-style: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.geo-callout-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 6px;
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--brain-line);
+}
+
+.geo-callout-metrics span { min-width: 0; }
+
+.geo-callout-metrics i,
+.geo-callout-metrics b {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.geo-callout-metrics i {
+  color: var(--brain-muted);
+  font-size: 8px;
+  font-style: normal;
+}
+
+.geo-callout-metrics b {
+  margin-top: 1px;
+  color: #dff8fb;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+/* 高度紧张时收紧内边距，信息项保持可见。 */
+.geo-callouts.is-compact .geo-callout { padding: 5px 9px 6px; }
+.geo-callouts.is-compact .geo-callout-metrics { margin-top: 3px; padding-top: 4px; }
+
+/* 更紧凑的档位：缩小字号与行距，仍保留三项指标。 */
+.geo-callouts.is-tight .geo-callout { width: 200px; padding: 4px 8px 5px; }
+.geo-callouts.is-tight .geo-callout-head b { font-size: 11px; }
+.geo-callouts.is-tight .geo-callout-head em { font-size: 8px; }
+.geo-callouts.is-tight .geo-callout-metrics { gap: 2px 5px; margin-top: 2px; padding-top: 3px; }
+.geo-callouts.is-tight .geo-callout-metrics i { font-size: 7.5px; }
+.geo-callouts.is-tight .geo-callout-metrics b { margin-top: 0; font-size: 9px; }
+
+/* 窄窗口收窄卡片，给地图主体留出空间。 */
+@media (max-width: 1200px) {
+  .geo-callout { width: 184px; }
+  .geo-callouts.is-tight .geo-callout { width: 188px; }
+  .geo-callout-head b { font-size: 11.5px; }
+}
+
+/* 矮窗口收起实时动态列表，把纵向空间让给两侧信息卡。 */
+@media (max-height: 820px) {
+  .geo-live-feed { display: none; }
+}
+
+@keyframes geo-callout-live {
+  0% { border-color: var(--brain-amber); box-shadow: 0 0 18px color-mix(in srgb, var(--brain-amber) 45%, transparent); }
+  100% { border-color: color-mix(in srgb, var(--brain-ion) 34%, transparent); }
+}

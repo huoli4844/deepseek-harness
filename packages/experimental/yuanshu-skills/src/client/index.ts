@@ -11,6 +11,7 @@ import { createElement } from 'react'
 import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SkillsMarket } from './SkillsMarket.tsx'
 import { en, zh } from './locales.ts'
+import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
@@ -32,6 +33,7 @@ function SkillsIcon(props: SidebarPanelIconOwnerProps) {
  * @param ctx - 客户端上下文。
  */
 export function apply(ctx: Context): void {
+  if (isHangyuTenant()) return
   const id = 'yuanshu-skills' as MainPanelId
   ctx.effect(() => ctx.locale.register('yuanshu.skills', { en, zh }), 'yuanshu-skills: locale')
   const t = ctx.locale.bind('yuanshu.skills')

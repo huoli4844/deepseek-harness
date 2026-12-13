@@ -26,14 +26,14 @@ describe('dsh SOURCE launcher (node --import tsx/esm)', () => {
     expect(rootPackage.scripts?.dsh).toBe('node --heapsnapshot-near-heap-limit=1 --report-on-fatalerror --import tsx/esm apps/cli/src/bin.ts')
   })
 
-  it('adds the workbench to an existing Web profile without saving it', async () => {
+  it('does not register the retired workbench in an existing Web profile', async () => {
     const home = await mkdtemp(join(tmpdir(), 'dsh-source-web-'))
     try {
       const dir = join(home, 'profiles', 'web')
       const manifest = JSON.stringify({
         dsh: { profile: { bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app'] } },
       })
-      const patch = '- id: yuanshu-workbench\n  disabled: true\n'
+      const patch = '- id: yuanshu-platform-core\n  disabled: true\n'
       await mkdir(dir, { recursive: true })
       await writeFile(join(dir, 'package.json'), manifest)
       await writeFile(join(dir, 'cordis.patch.yml'), patch)
@@ -43,7 +43,8 @@ describe('dsh SOURCE launcher (node --import tsx/esm)', () => {
         env: { DSH_HOME: home },
         timeout: 25_000,
       })
-      expect(stdout).toMatch(/^- id: yuanshu-workbench\n  name: '@deepseek-ai\/dsh-yuanshu-workbench'\n(?:  .*\n)*?  disabled: true$/mu)
+      expect(stdout).toMatch(/^- id: yuanshu-platform-core\n  name: '@deepseek-ai\/dsh-yuanshu-platform-core'\n(?:  .*\n)*?  disabled: true$/mu)
+      expect(stdout).not.toContain("name: '@deepseek-ai/dsh-yuanshu-workbench'")
       expect(stdout).toMatch(/^- id: yuanshu-doclib\n  name: '@deepseek-ai\/dsh-yuanshu-doclib'$/mu)
       expect(stdout).toMatch(/^- id: yuanshu-skills\n  name: '@deepseek-ai\/dsh-yuanshu-skills'$/mu)
       expect(await readFile(join(dir, 'package.json'), 'utf8')).toBe(manifest)

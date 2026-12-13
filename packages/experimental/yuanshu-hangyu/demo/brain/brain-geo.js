@@ -13,6 +13,19 @@
   var tagLayer = el('g', { class: 'geo-tags' });
   if (cityLayer) cityLayer.appendChild(tagLayer);
 
+  /** 宽屏标注层：信息卡放左右两侧，引导线连回地图点位。 */
+  var CALLOUT_MIN_WIDTH = 1040;
+  var CALLOUT_MIN_HEIGHT = 660;
+  var linkLayer = el('svg', { class: 'geo-links', 'aria-hidden': 'true' });
+  var calloutLayer = document.createElement('div');
+  calloutLayer.className = 'geo-callouts';
+  calloutLayer.setAttribute('aria-label', '能力基地经营信息');
+  panel.appendChild(linkLayer);
+  panel.appendChild(calloutLayer);
+  var calloutCards = {};
+  var calloutLinks = {};
+  var calloutOn = false;
+
   var SITES = {
     beijing: { product: '总部协同', tag: '北京 · 协同 86', metrics: ['覆盖基地 13 个', '协同订单 86 单', '本月产值 12.4 亿'], tagAt: [-52, -26] },
     shenyang: { product: '航空结构件', tag: '沈阳 · 产能 86%', metrics: ['结构件产能 86%', '一次合格率 98.5%', '在制订单 24 单'], tagAt: [52, 8] },
@@ -60,6 +73,212 @@
       .replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
   }
 
+  /** 面板内相对坐标，避免每次布局重复换算。 */
+  function boxOf(node) {
+    var rect = node.getBoundingClientRect();
+    var base = panel.getBoundingClientRect();
+    return { left: rect.left - base.left, top: rect.top - base.top, right: rect.right - base.left,
+      bottom: rect.bottom - base.top, width: rect.width, height: rect.height };
+  }
+
+  function metricsHtml(site) {
+    return (site.metrics || []).map(function (metric) {
+      var at = metric.indexOf(' ');
+      var label = at > 0 ? metric.slice(0, at) : '指标';
+      var value = at > 0 ? metric.slice(at + 1) : metric;
+      return '<span><i>' + esc(label) + '</i><b>' + esc(value) + '</b></span>';
+    }).join('');
+  }
+
+  /** 信息卡按城市生成，内容来自 SITES，点击与悬停同步选中态。 */
+  function buildCallouts() {
+    cities.forEach(function (city) {
+      var id = city.getAttribute('data-geo-city');
+      var site = SITES[id];
+      if (!site) return;
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'geo-callout';
+      card.setAttribute('data-geo-callout', id);
+      card.innerHTML = '<span class="geo-callout-head"><i></i><b>' + esc(city.getAttribute('data-geo-name'))
+        + '</b><em>' + esc(site.product) + '</em></span>'
+        + '<span class="geo-callout-metrics">' + metricsHtml(site) + '</span>';
+      card.addEventListener('mouseenter', function () { hotCallout(id, true); });
+      card.addEventListener('mouseleave', function () { hotCallout(id, false); });
+      calloutLayer.appendChild(card);
+      calloutCards[id] = card;
+      var line = el('polyline', { class: 'geo-link', 'data-geo-link': id });
+      var dot = el('circle', { class: 'geo-link-dot', 'data-geo-link-dot': id, r: 2.4 });
+      linkLayer.appendChild(line);
+      linkLayer.appendChild(dot);
+      calloutLinks[id] = { line: line, dot: dot };
+    });
+  }
+
+  function hotCallout(id, on) {
+    var card = calloutCards[id], ref = calloutLinks[id];
+    if (card) card.classList.toggle('is-hot', on);
+    if (!ref) return;
+    ref.line.classList.toggle('is-hot', on);
+    ref.dot.classList.toggle('is-hot', on);
+  }
+
+  function syncCallout(id) {
+    Object.keys(calloutCards).forEach(function (key) {
+      var active = key === id;
+      calloutCards[key].classList.toggle('is-selected', active);
+      if (!calloutLinks[key]) return;
+      calloutLinks[key].line.classList.toggle('is-selected', active);
+      calloutLinks[key].dot.classList.toggle('is-selected', active);
+    });
+  }
+
+  /** 卡片纵向可用区间：左侧避开实时经营面板，右侧避开图例。 */
+  function calloutBand(side) {
+    var height = panel.clientHeight;
+    var intro = panel.querySelector('.view-intro');
+    var live = panel.querySelector('.geo-live');
+    var legend = panel.querySelector('.geo-legend');
+    var top = 112;
+    if (intro) top = Math.max(top, boxOf(intro).bottom + 10);
+    var bottom = height - 54;
+    if (side === 'left' && live && live.getClientRects().length) bottom = Math.min(bottom, boxOf(live).top - 10);
+    if (side === 'right' && legend && legend.getClientRects().length) bottom = Math.min(bottom, boxOf(legend).top - 14);
+    return { top: top, bottom: Math.max(bottom, top + 140) };
+  }
+
+  /** 点位锚点取地面圆盘中心，跟随 2.5D 投影。 */
+  function cityAnchor(city) {
+    var pad = city.querySelector('.geo-pad') || city;
+    var box = boxOf(pad);
+    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+  }
+
+  /** 卡片横向位置贴着陆地轮廓外侧，缩短牵引线。 */
+  function landBounds() {
+    var land = panel.querySelector('.geo-surface');
+    if (!land || !land.getBoundingClientRect) return null;
+    var box = land.getBoundingClientRect(), base = panel.getBoundingClientRect();
+    var left = box.left - base.left, right = box.right - base.left;
+    return right - left < 200 ? null : { left: left, right: right };
+  }
+
+  function stackCallouts(list, side, band, cardW, width, heights, gap, x) {
+    var room = band.bottom - band.top;
+    var total = heights.reduce(function (sum, h) { return sum + h; }, 0) + gap * Math.max(0, list.length - 1);
+    var tops = [], cursor = band.top + Math.max(0, (room - total) / 2);
+    list.forEach(function (item, index) {
+      var top = Math.max(cursor, Math.min(item.y - heights[index] / 2, band.bottom - heights[index]));
+      tops.push(top);
+      cursor = top + heights[index] + gap;
+    });
+    var overflow = cursor - gap - band.bottom;
+    if (overflow > 0) {
+      cursor = band.top;
+      tops = heights.map(function (h, index) {
+        var top = Math.min(Math.max(cursor, tops[index] - overflow, band.top), band.bottom - h);
+        cursor = top + h + gap;
+        return top;
+      });
+    }
+    list.forEach(function (item, index) {
+      item.card.style.left = x + 'px';
+      item.card.style.top = tops[index] + 'px';
+      item.edgeX = side === 'left' ? x + cardW : x;
+      item.edgeY = tops[index] + heights[index] / 2;
+    });
+  }
+
+  function drawLinks(entries) {
+    linkLayer.setAttribute('viewBox', '0 0 ' + panel.clientWidth + ' ' + panel.clientHeight);
+    entries.forEach(function (item) {
+      var ref = calloutLinks[item.id];
+      if (!ref) return;
+      var dir = item.side === 'left' ? 1 : -1;
+      var elbowX = item.edgeX + dir * 16;
+      ref.line.setAttribute('points', [[item.x, item.y], [elbowX, item.edgeY], [item.edgeX, item.edgeY]]
+        .map(function (point) { return point[0].toFixed(1) + ',' + point[1].toFixed(1); }).join(' '));
+      ref.dot.setAttribute('cx', item.edgeX.toFixed(1));
+      ref.dot.setAttribute('cy', item.edgeY.toFixed(1));
+    });
+  }
+
+  /** 卡片密度从松到紧；高度不足时先收紧内边距，再缩小字号。 */
+  var CALLOUT_LEVELS = [[], ['is-compact'], ['is-compact', 'is-tight']];
+
+  function needHeight(heights, from, to, gap) {
+    var total = 0;
+    for (var i = from; i < to; i += 1) total += heights[i];
+    return total + gap * Math.max(0, to - from - 1);
+  }
+
+  function setDensity(classes) {
+    calloutLayer.classList.remove('is-compact', 'is-tight');
+    classes.forEach(function (name) { calloutLayer.classList.add(name); });
+  }
+
+  /** 重新测量并摆放左右两栏；逐级压缩密度，放不下时退回点位小标签。 */
+  function layoutCallouts() {
+    var width = panel.clientWidth, height = panel.clientHeight;
+    if (width < CALLOUT_MIN_WIDTH || height < CALLOUT_MIN_HEIGHT) {
+      calloutOn = false;
+      panel.classList.remove('has-callouts');
+      return;
+    }
+    var leftBand = calloutBand('left'), rightBand = calloutBand('right');
+    var leftRoom = leftBand.bottom - leftBand.top, rightRoom = rightBand.bottom - rightBand.top;
+    var gap = 6;
+    var entries = cities.map(function (city) {
+      var id = city.getAttribute('data-geo-city');
+      var card = calloutCards[id];
+      if (!card) return null;
+      var anchor = cityAnchor(city);
+      return { id: id, card: card, x: anchor.x, y: anchor.y };
+    }).filter(Boolean);
+    entries.sort(function (a, b) { return a.x - b.x; });
+    // 先显示标注层，卡片才有真实宽高可供测量。
+    panel.classList.add('has-callouts');
+    var landBox = landBounds();
+    var best = null;
+    CALLOUT_LEVELS.forEach(function (classes) {
+      setDensity(classes);
+      var heights = entries.map(function (item) { return item.card.offsetHeight; });
+      var cardW = entries.length ? entries[0].card.offsetWidth : 196;
+      var leftCap = 0;
+      while (leftCap < entries.length - 1 && needHeight(heights, 0, leftCap + 1, gap) <= leftRoom) leftCap += 1;
+      if (leftCap < 2) return;
+      // 先取左右最接近的中分，再在右侧放不下时继续往左挪。
+      var leftCount = Math.min(leftCap, Math.max(2, Math.round(entries.length / 2)));
+      while (leftCount < leftCap && needHeight(heights, leftCount, entries.length, gap) > rightRoom) leftCount += 1;
+      if (needHeight(heights, leftCount, entries.length, gap) > rightRoom) return;
+      var diff = Math.abs(entries.length - leftCount * 2);
+      if (!best || diff < best.diff) best = { classes: classes, heights: heights, cardW: cardW, leftCount: leftCount, diff: diff };
+    });
+    if (!best) {
+      calloutOn = false;
+      panel.classList.remove('has-callouts');
+      return;
+    }
+    setDensity(best.classes);
+    var chosen = best;
+    calloutOn = true;
+    var margin = width < 1200 ? 22 : 30;
+    var leftX = margin, rightX = width - margin - chosen.cardW;
+    if (landBox) {
+      leftX = Math.max(margin, Math.min(landBox.left - chosen.cardW - 40, width / 2 - chosen.cardW));
+      rightX = Math.min(width - margin - chosen.cardW, Math.max(landBox.right + 40, width / 2));
+    }
+    entries.forEach(function (item, index) { item.side = index < chosen.leftCount ? 'left' : 'right'; });
+    ['left', 'right'].forEach(function (side) {
+      var list = entries.filter(function (item) { return item.side === side; })
+        .sort(function (a, b) { return a.y - b.y; });
+      var heights = list.map(function (item) { return chosen.heights[entries.indexOf(item)]; });
+      stackCallouts(list, side, side === 'left' ? leftBand : rightBand, chosen.cardW, width, heights, gap,
+        side === 'left' ? leftX : rightX);
+    });
+    drawLinks(entries);
+  }
+
   function reset() {
     panel.classList.remove('is-inspecting');
     cities.forEach(function (city) {
@@ -68,6 +287,7 @@
     });
     inspector.innerHTML = overview;
     inspector.classList.remove('is-city');
+    syncCallout('');
   }
 
   function select(city) {
@@ -94,6 +314,7 @@
       + '</dl>'
       + '<button type="button" class="geo-back" data-geo-reset>← 返回实时经营</button>';
     inspector.classList.add('is-city');
+    syncCallout(id);
   }
 
   var tip = document.createElement('div');
@@ -125,15 +346,40 @@
 
   cities.forEach(function (city) {
     decorate(city);
-    city.addEventListener('mouseenter', function (event) { showTip(city, event.clientX, event.clientY); });
-    city.addEventListener('mousemove', function (event) { showTip(city, event.clientX, event.clientY); });
-    city.addEventListener('mouseleave', hideTip);
+    var id = city.getAttribute('data-geo-city');
+    city.addEventListener('mouseenter', function (event) {
+      if (calloutOn) { hotCallout(id, true); return; }
+      showTip(city, event.clientX, event.clientY);
+    });
+    city.addEventListener('mousemove', function (event) {
+      if (!calloutOn) showTip(city, event.clientX, event.clientY);
+    });
+    city.addEventListener('mouseleave', function () {
+      hideTip();
+      hotCallout(id, false);
+    });
     city.addEventListener('focus', function () {
+      if (calloutOn) { hotCallout(id, true); return; }
       var box = city.getBoundingClientRect();
       showTip(city, box.right, box.top);
     });
-    city.addEventListener('blur', hideTip);
+    city.addEventListener('blur', function () {
+      hideTip();
+      hotCallout(id, false);
+    });
   });
+  buildCallouts();
+  var relayout = 0;
+  function scheduleLayout() {
+    if (relayout) return;
+    relayout = requestAnimationFrame(function () {
+      relayout = 0;
+      layoutCallouts();
+    });
+  }
+  window.addEventListener('resize', scheduleLayout);
+  if (window.ResizeObserver) new ResizeObserver(scheduleLayout).observe(panel);
+  else scheduleLayout();
 
   var provinceLayer = panel.querySelector('.geo-provinces');
   if (provinceLayer && window.HANGYU_GEO_PROVINCES) {
@@ -201,6 +447,14 @@
   }
 
   function flashTags() {
+    if (calloutOn) {
+      var ids = Object.keys(calloutCards);
+      if (!ids.length) return;
+      var card = calloutCards[ids[Math.floor(Math.random() * ids.length)]];
+      card.classList.add('is-live');
+      setTimeout(function () { card.classList.remove('is-live'); }, 1200);
+      return;
+    }
     if (!tagLayer) return;
     for (var i = 0; i < 2; i += 1) {
       var tags = tagLayer.children;
@@ -235,6 +489,14 @@
   panel.addEventListener('click', function (event) {
     var target = event.target;
     if (!target || !target.closest) return;
+    var callout = target.closest('[data-geo-callout]');
+    if (callout) {
+      var linked = cities.filter(function (city) {
+        return city.getAttribute('data-geo-city') === callout.getAttribute('data-geo-callout');
+      })[0];
+      if (linked) select(linked);
+      return;
+    }
     var city = target.closest('[data-geo-city]');
     if (city) { select(city); return; }
     if (target.closest('[data-geo-reset]')) { reset(); return; }

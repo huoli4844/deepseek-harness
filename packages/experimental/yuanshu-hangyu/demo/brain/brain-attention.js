@@ -8,21 +8,26 @@
   function header(channel,count){var label=channel==='business'?'经营关注':'与我相关';return '<header class="attention-heading"><h2>'+label+'<span class="attention-count" aria-label="'+label+'消息数量">'+count+'</span></h2><div>'+[-1,1].map(function(step){var name=step<0?'上一条':'下一条';return '<button type="button" data-attention-channel="'+channel+'" data-attention-step="'+step+'" aria-label="'+label+name+'" title="'+name+'"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="'+(step<0?'m12 5-5 5 5 5':'m8 5 5 5-5 5')+'"/></svg></button>';}).join('')+'</div></header>';}
   function animate(body,direction){body.classList.remove('attention-news-up','attention-news-down');void body.offsetWidth;body.classList.add(direction<0?'attention-news-down':'attention-news-up');body.scrollTop=0;}
   /** 只替换指定频道正文，标题节点和按钮焦点保留。 */
-  function paint(state,channel,direction){
+  function paint(state,channel,direction,silent){
     state.positions[channel]+=direction;
     var vm=window.HangyuAttentionSelect(state.view,state.ids,state.positions[channel]);
-    var body=state.bodies[channel],item=vm.personal;
+    var body=state.bodies[channel],item=vm.personal,listMode=state.view==='overview'||state.area.dataset.attentionTabs==='true';
     if(channel==='business'){
       if(!vm.business.length)return;
-      if(state.view==='overview')body.innerHTML='<div class="ceo-decision-grid">'+vm.business.map(article).join('')+'</div>';
+      if(listMode){var businessList=vm.businessList&&vm.businessList.length?vm.businessList:vm.business;body.innerHTML='<div class="ceo-decision-grid">'+businessList.map(article).join('')+'</div>';}
       else {var business=vm.business[0];body.innerHTML='<p><b>'+esc(business.tag)+' · '+esc(business.status)+'</b></p><h3>'+esc(business.title)+'</h3><p>'+esc(business.body)+'</p>';}
     }else{
-      if(!item)return;
-      if(state.view==='overview')body.innerHTML='<div class="ceo-decision-grid">'+article(item)+'</div>';
-      else body.innerHTML='<div class="fc-current-title"><h3>'+esc(item.title)+'</h3><b>'+esc(item.status)+'</b></div><div class="fc-current-body"><p>'+esc(item.body)+'</p><span>'+esc(item.owner)+'</span></div><div class="fc-current-next"><p>'+esc(item.action)+'</p><span>'+esc(item.source)+' / '+esc(item.due)+'</span></div>';
+      if(listMode){
+        var list=vm.personalList&&vm.personalList.length?vm.personalList:(item?[item]:[]);
+        if(!list.length)return;
+        body.innerHTML='<div class="ceo-decision-grid">'+list.map(article).join('')+'</div>';
+      }else{
+        if(!item)return;
+        body.innerHTML='<div class="fc-current-title"><h3>'+esc(item.title)+'</h3><b>'+esc(item.status)+'</b></div><div class="fc-current-body"><p>'+esc(item.body)+'</p><span>'+esc(item.owner)+'</span></div><div class="fc-current-next"><p>'+esc(item.action)+'</p><span>'+esc(item.source)+' / '+esc(item.due)+'</span></div>';
+      }
     }
     body.innerHTML='<div class="attention-slide '+(state.view==='factory'&&channel==='personal'?'fc-current-content':'')+'">'+body.innerHTML+'</div>';
-    animate(body.querySelector('.attention-slide'),direction);body.scrollTop=0;
+    if(!silent){animate(body.querySelector('.attention-slide'),direction);body.scrollTop=0;}
   }
   /** 保留首次经营内容和手动任务详情，消息区装入固定标题下的独立滚动正文。 */
   window.HangyuAttentionMount=function(panel,view,ids,pinned){
@@ -62,6 +67,7 @@
         next.focus();show(next.dataset.attentionTab);
       });
     }
+    if(tabbed){paint(state,'business',0,true);paint(state,'personal',0,true);}
     area.addEventListener('click',function(event){var button=event.target.closest('[data-attention-step]');if(!button)return;var channel=button.dataset.attentionChannel;if(channel==='personal')state.pinned=false;paint(state,channel,Number(button.dataset.attentionStep));});
   };
   setInterval(function(){
@@ -69,6 +75,7 @@
     sessions.forEach(function(state,panel){
       if(!panel.isConnected){sessions.delete(panel);return;}
       if(!panel.classList.contains('is-active'))return;
+      if(state.area.dataset.attentionTabs==='true')return;
       ['business','personal'].forEach(function(channel){var section=state.bodies[channel].parentElement;
         if(channel==='personal'&&state.pinned||section.matches(':hover')||section.contains(document.activeElement))return;
         paint(state,channel,1);

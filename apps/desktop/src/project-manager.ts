@@ -22,6 +22,7 @@ import {
 import type { DesktopPaths } from './paths.ts'
 import type { DesktopRelease } from './release.ts'
 import { readDesktopRuntime } from './runtime-tree.ts'
+import { migrateRetiredWorkbench } from './retired-workbench.ts'
 import { YUANSHU_DESKTOP_BUNDLES } from './yuanshu-product.ts'
 import { initProfile, readProfileManifest, writeProfileBundles, removeLinkProjections, sanitizeProfile } from '@deepseek-ai/dsh-app-boot'
 import { PROFILE_TEMPLATES, type ProfileTemplate } from '@deepseek-ai/dsh-official-bundles'
@@ -174,6 +175,7 @@ export function createDevelopmentProjectMetadata(projectDir: string, release: De
 /** Initialize the desktop profile and retain its private bundle in existing compositions. */
 export function createPluginProfile(projectDir: string): void {
   initProfile(projectDir, DESKTOP_BUNDLES)
+  migrateRetiredWorkbench(projectDir)
   const manifest = readProfileManifest('dsh', projectDir)
   const bundles = manifest.dsh?.profile?.bundles ?? []
   const missing = [DESKTOP_HOST_PACKAGE, ...YUANSHU_DESKTOP_BUNDLES].filter(name => !bundles.includes(name))

@@ -3,7 +3,7 @@ import { createContext, useContext } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
-import type {} from '@deepseek-ai/dsh-yuanshu-workbench/client'
+import type {} from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import css from './hangyu-assistant.module.css'
 
 /** 当前浮窗的导航数据，不包含组件或宿主服务。 */

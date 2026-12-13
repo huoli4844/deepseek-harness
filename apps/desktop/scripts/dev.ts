@@ -81,13 +81,16 @@ async function launchElectron(): Promise<void> {
     join(REPOSITORY_ROOT, 'packages', 'experimental', 'yuanshu-hangyu'))
   ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), '@deepseek-ai/dsh-yuanshu-login-server',
     join(REPOSITORY_ROOT, 'packages', 'yuanshu', 'yuanshu-login-server'))
-  for (const name of ['yuanshu-work-records', 'yuanshu-engineering-calendar', 'yuanshu-procurement-center', 'yuanshu-project-management', 'yuanshu-material-center', 'yuanshu-quality-center', 'yuanshu-finance-center', 'yuanshu-human-center', 'yuanshu-my-tasks', 'yuanshu-ai-assistant']) {
+  for (const name of ['yuanshu-platform-core', 'yuanshu-work-records', 'yuanshu-engineering-calendar', 'yuanshu-procurement-center', 'yuanshu-project-management', 'yuanshu-material-center', 'yuanshu-quality-center', 'yuanshu-finance-center', 'yuanshu-human-center', 'yuanshu-my-tasks', 'yuanshu-hangyu-tasks', 'yuanshu-ai-assistant', 'yuanshu-avatar-voice', 'yuanshu-avatar-proactive', 'yuanshu-avatar-3d', 'yuanshu-feedback']) {
     ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), `@deepseek-ai/dsh-${name}`,
       join(REPOSITORY_ROOT, 'packages', 'experimental', name))
   }
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     DSH_HOME: home,
+    // Web 登录与打包版行为对齐：登录交接 URL 与窗口同源，留在客户端内完成，
+    // 否则 will-navigate 会把交接 URL 交给系统浏览器。可用 0 显式关闭。
+    DSH_DESKTOP_WEB_LOGIN: process.env.DSH_DESKTOP_WEB_LOGIN ?? '1',
     DSH_DESKTOP_PRIMARY_RUNTIME_DIR: process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR ?? developmentRuntimeDirectory(),
     DSH_DESKTOP_HOST_INSPECT_PORT: String(hostPort),
     DSH_DESKTOP_OPEN_DEVTOOLS: process.env.DSH_DESKTOP_OPEN_DEVTOOLS ?? '1',

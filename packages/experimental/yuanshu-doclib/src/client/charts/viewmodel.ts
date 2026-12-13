@@ -50,7 +50,8 @@ function axisOption(spec: Extract<ChartSpec, { data: unknown }>, palette: readon
     tooltip: { trigger: 'axis', axisPointer: { type: 'cross' }, confine: true,
       backgroundColor: theme?.surface, textStyle: { color: theme?.ink } },
     legend: { top: 0, type: 'scroll', textStyle: { color: theme?.muted, fontSize: compact ? 10 : 12 }, itemWidth: compact ? 14 : 25, itemHeight: compact ? 8 : 14 },
-    xAxis: { type: 'category', show: !micro, data: spec.data.labels, axisLine: { lineStyle: { color: theme?.border } }, axisLabel: { color: theme?.muted, fontSize: compact ? 10 : 12, rotate: !compact && spec.data.labels.length > 8 ? 35 : 0 } },
+    xAxis: { type: 'category', show: !micro, data: spec.data.labels, axisLine: { lineStyle: { color: theme?.border } }, axisLabel: { color: theme?.muted, fontSize: compact ? 10 : 12, rotate: !compact && spec.data.labels.length > 8 ? 35 : 0,
+      ...(compact ? { width: 76, overflow: 'truncate' as const, hideOverlap: true } : {}) } },
     yAxis: { type: 'value', show: !micro, name: compact ? undefined : spec.unit, splitNumber: compact ? 3 : 5, axisLabel: { color: theme?.muted, fontSize: compact ? 10 : 12 }, splitLine: { lineStyle: { color: theme?.border } }, nameTextStyle: { color: theme?.muted } },
     series: spec.data.series.map((item, index) => {
       const type = spec.kind === 'combo' ? (spec.lineSeries.includes(item.name) ? 'line' : 'bar')

@@ -81,6 +81,9 @@
   function factory() {
     var panel = document.querySelector('[data-brain-panel="factory"]');
     if (!panel) return;
+    var stripKey = "factory-strip";
+    // 风控中心与运行分页按单厂口径展示，不再叠加四厂合计摘要条。
+    if (panel.querySelector(".fc-risk-layout, .fc-ops")) { mount(panel, null, stripKey, ""); return; }
     var profiles = D.manufacturing && D.manufacturing.profiles;
     if (!profiles) return;
     var ids = Object.keys(profiles);

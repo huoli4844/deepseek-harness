@@ -435,6 +435,6 @@ sequenceDiagram
 | 少仕简报计数 | `server/internal/apps/shaoshi/briefing.go:202-302` |
 | 岗位和 KPI 模型 | `server/internal/model/position.go`、`server/internal/service/system/position_kpi.go` |
 | 会议、协同和本地自动化退役 | `sql/shaoshi/migrations/202610290001_shaoshi_business_tables.sql`、`202611090004_shaoshi_remove_local_automation.sql` |
-| DSH 原型和可复用 feature 分支 | `packages/experimental/yuanshu-workbench`、第 10 节列出的 `feature/yuanshu-platform` 包 |
+| DSH 原型和可复用 feature 分支 | `packages/experimental/yuanshu-platform-core`、第 10 节列出的 `feature/yuanshu-platform` 包 |
 
 下一版应把每一条未确认能力替换成部署契约，并记录负责人、版本、权限和验收样例。在此之前，本文是一个有源码依据且明确标注缺口的集成提案。

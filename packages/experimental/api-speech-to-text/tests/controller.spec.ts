@@ -39,6 +39,20 @@ it('lists limits without inference and forwards explicit provider and language',
   expect(recognize).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'auto' }), expect.any(AbortSignal))
 })
 
+it('本地监听拒绝默认选择和冒用本地标识的云端提供方', async () => {
+  const ctx = new Context(); roots.push(ctx)
+  const speech = new SpeechToText(ctx, SpeechToText.Config({ defaultProvider: id }))
+  const transcribe = vi.fn(async () => ({ text: '错误', audioSeconds: 1, inferenceSeconds: 0 }))
+  speech.register({ info: { id, name: 'cloud', location: 'cloud', languages: ['auto'] }, transcribe })
+  const api = new SpeechController(ctx, { maxAudioBytes: 32044, maxDurationSeconds: 1 })
+  const request = { audioBase64: recording(), localOnly: true }
+  expect(api.catalog().supportsLocalOnly).toBe(true)
+  await expect(api.transcribe(request, AbortSignal.timeout(1000))).rejects.toThrow('本机识别器')
+  await expect(api.transcribe({ ...request, providerId: id }, AbortSignal.timeout(1000))).rejects.toThrow('本机识别器')
+  expect(transcribe).not.toHaveBeenCalled()
+  await expect(fixture().api.transcribe({ ...request, providerId: id }, AbortSignal.timeout(1000))).resolves.toMatchObject({ text: '你好' })
+})
+
 it('forwards an explicit download source to the registered preparation owner', async () => {
   const ctx = new Context(); roots.push(ctx)
   const speech = new SpeechToText(ctx, SpeechToText.Config({ defaultProvider: id }))

@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-hangyu",
   "version": "0.2.3-alpha.3",
-  "description": "YuanShu HangYu demonstration panels",
+  "description": "运营监控中心：协作总览、经营分析与制造运营",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -24,6 +24,9 @@
     },
     "client": {
       "platform": "web",
+      "external": [
+        "@deepseek-ai/dsh-yuanshu-platform-core/client"
+      ],
       "inject": [
         "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-layout",
@@ -32,7 +35,7 @@
         "@deepseek-ai/dsh-api-workspace-controller",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-workspace",
-        "@deepseek-ai/dsh-yuanshu-workbench",
+        "@deepseek-ai/dsh-yuanshu-platform-core",
         "@deepseek-ai/dsh-client-ui-sidebar"
       ]
     }
@@ -49,7 +52,7 @@
     "@deepseek-ai/dsh-tools": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-yuanshu-workbench": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*",
     "@deepseek-ai/dsh-api-session-controller": "workspace:*",
     "@deepseek-ai/dsh-api-workspace-controller": "workspace:*",
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",

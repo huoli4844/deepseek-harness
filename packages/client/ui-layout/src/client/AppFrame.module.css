@@ -8,6 +8,13 @@
   background: var(--dsw-alias-bg-base);
 }
 
+/* Pet window (?dsh-window-mode=pet): the transparent small window cancels the grid, carries only the overlay layer, and the background must be transparent to let the desktop show through. */
+.petFrame {
+  display: block;
+  grid-template-rows: none;
+  background: transparent;
+}
+
 /* Only discrete collapse/expand and fold changes ease the tracks (the TSX holds
    data-animating across the toggle on the deepsuite sider curve). Steady-state
    tracks move only with the viewport, and those updates must land instantly:

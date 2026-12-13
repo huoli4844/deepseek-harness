@@ -14,7 +14,7 @@ This plugin appears beside the YuanShu Workbench in the DeepSeek Harness sidebar
 
 ## Use this package
 
-Install and enable `@deepseek-ai/dsh-yuanshu-hangyu`, then select **元枢-航宇** in the sidebar. The desktop development launcher starts or reuses the local API when the Python environment and database configuration are ready; see the [Chinese setup guide](README.zh.md). The packaged desktop app does not yet deploy this service.
+Install and enable `@deepseek-ai/dsh-yuanshu-hangyu`, then select **运营监控中心** in the sidebar. The desktop development launcher starts or reuses the local API when the Python environment and database configuration are ready; see the [Chinese setup guide](README.zh.md). The packaged desktop app does not yet deploy this service.
 
 ## Understand the implementation
 

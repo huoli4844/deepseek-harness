@@ -1,0 +1,26 @@
+// @vitest-environment jsdom
+/** 原始右栏回归：检查内容、三维脚本和隔离权限，不执行后台操作。 */
+import { afterEach, expect, it } from 'vitest'
+import { cleanup, render, screen } from '@testing-library/react'
+import { Panel } from '../src/client/Panel.tsx'
+import { referenceDocument } from '../src/client/reference/document.ts'
+import { panelViewModel } from '../src/client/viewmodel.ts'
+import { session, catalog } from './fixture.client.ts'
+afterEach(cleanup)
+it('完整保留原型经营内容、三维本体及拖动动画', () => {
+  render(<Panel value={panelViewModel(session, catalog, [], null, null)} />)
+  const frame = screen.getByTitle('元枢工业 AI 大脑运行面板（原型仿真数据）')
+  expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
+  expect(frame.getAttribute('srcdoc')).toBe(referenceDocument)
+  for (const content of ['onto3d', 'v1.1.17', 'OWL-S 1.1', '16 流程', '年度收入', '9.82',
+    '综合毛利', '交付达成', '逾期应收', 'HY-025', 'HY-021', 'pointermove', 'requestAnimationFrame']) {
+    expect(referenceDocument).toContain(content)
+  }
+})
+it('隔离原型不加载远程字体，不包含主聊天脚本和后台写操作', () => {
+  expect(referenceDocument).toContain("default-src 'none'")
+  expect(referenceDocument).not.toContain('原型仿真数据 · 非后台实时经营数据')
+  expect(referenceDocument).not.toContain('fetch(')
+  expect(referenceDocument).not.toContain('function send(')
+  expect(referenceDocument).not.toContain('https://miaoda')
+})

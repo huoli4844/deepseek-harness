@@ -8,10 +8,10 @@ import {
   calendarItemSummary,
   CalendarItemForm,
   type WorkbenchT,
-} from '@deepseek-ai/dsh-yuanshu-workbench/client'
+} from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { useCallback, useMemo, useState } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { engineeringCalendarStyles as css } from '@deepseek-ai/dsh-yuanshu-workbench/client'
+import { engineeringCalendarStyles as css } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 
 /** 星期文案 key（周一开头，与 `week.*` 文案对应）。 */

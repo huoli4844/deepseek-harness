@@ -13,6 +13,8 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 
 /** Complete recording submitted for transcription, separate from Session admission. */
 export interface TranscriptionRequest {
+  /** 唤醒监听限定为已选定的宿主本地识别器，禁止云端回退。 */
+  readonly localOnly?: boolean
   readonly audioBase64: string
   readonly providerId?: SpeechProviderId
   readonly language?: string
@@ -20,6 +22,8 @@ export interface TranscriptionRequest {
 
 /** Current provider choices and audio intake limits. */
 export interface SpeechCatalog extends SpeechSnapshot {
+  /** 旧宿主缺少此标记时客户端不得开启本地唤醒。 */
+  readonly supportsLocalOnly?: boolean
   readonly maxAudioBytes: number
   readonly maxDurationSeconds: number
 }

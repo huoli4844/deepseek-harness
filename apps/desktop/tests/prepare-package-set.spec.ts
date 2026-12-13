@@ -160,8 +160,8 @@ it('copies no macOS tarball into the Windows package set', () => {
     }
     if (YUANSHU_DESKTOP_BUNDLES.some(bundle => bundle === name)) {
       const assets = ['lib/index.js', 'lib/client.js', 'dsh/cordis.patch.yml']
-      if (name === '@deepseek-ai/dsh-yuanshu-workbench') {
-        const root = new URL('../../../packages/experimental/yuanshu-workbench/skills/', import.meta.url)
+      if (name === '@deepseek-ai/dsh-yuanshu-platform-core') {
+        const root = new URL('../../../packages/experimental/yuanshu-platform-core/skills/', import.meta.url)
         for (const entry of readDirectories(root, { withFileTypes: true })) {
           if (entry.isDirectory() && existsSync(new URL(`${entry.name}/SKILL.md`, root))) assets.push(`skills/${entry.name}/SKILL.md`)
         }

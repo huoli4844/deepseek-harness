@@ -1,0 +1,40 @@
+/** 管理看板沿用宿主主题和紧凑字号；仅约束分析区域，不改变全局样式。 */
+.toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--dsw-space-3, 12px); font-size: 12px; }
+.toolbar > span { flex: 1; color: var(--dsw-alias-label-secondary); }
+.toolbar label, .pagination label { display: flex; align-items: center; gap: var(--dsw-space-2, 8px); }
+.toolbar input, .pagination input, .pagination button { font: inherit; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); }
+.metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: var(--dsw-space-2, 8px); }
+.metric { display: grid; align-content: center; justify-items: center; text-align: center; gap: var(--dsw-space-1, 4px); padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.metric span, .metric small { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.metric strong { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.section { min-width: 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.section header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--dsw-space-2, 8px); margin-bottom: var(--dsw-space-2, 8px); }
+.section h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.section header span, .note { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.issues { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--dsw-space-3, 12px); }
+.issues article { padding: var(--dsw-space-2, 8px); border-inline-start: 2px solid var(--dsw-alias-border-l4); }
+.issues article[data-tone='warn'] { border-inline-start-color: var(--dsw-alias-brand-primary); }
+.issues strong, .issues p { font-size: 12px; }
+.issues p { margin: var(--dsw-space-2, 8px) 0; }
+.issues small { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.table { max-height: 360px; overflow: auto; min-width: 0; }
+.total { display: flex; gap: var(--dsw-space-2, 8px); margin-top: var(--dsw-space-2, 8px); font-size: 12px; }
+.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dsw-space-1, 4px); margin-top: var(--dsw-space-2, 8px); font-size: 12px; }
+.pagination button { cursor: pointer; }
+.pagination button:disabled { opacity: 0.5; cursor: default; }
+.pagination button[aria-current='page'] { border-color: var(--dsw-alias-brand-primary); }
+.pagination input { width: 64px; }
+.report { display: grid; gap: var(--dsw-space-3, 12px); font-size: 12px; }
+.report textarea { min-height: 360px; resize: vertical; font: inherit; line-height: 1.6; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); padding: var(--dsw-space-3, 12px); }
+.tabs { display: flex; flex: none; gap: var(--dsw-space-1, 4px); overflow-x: auto; border-bottom: 0.5px solid var(--dsw-alias-border-l4); }
+.tabs button { flex: none; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; cursor: pointer; }
+.tabs button[aria-selected='true'] { color: var(--dsw-alias-label-primary); font-weight: 600; border-bottom-color: var(--dsw-alias-brand-primary); }
+.tabs button:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: -2px; }
+
+.heading { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
+.heading > [role='tablist'] { flex: 1 1 auto; min-width: 0; }
+.periodControls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--dsw-space-2, 8px); margin-inline-start: auto; font-size: 12px; }
+.periodControls label { display: flex; align-items: center; gap: var(--dsw-space-2, 8px); }
+.periodControls input, .periodControls select { font: inherit; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); padding: var(--dsw-space-1, 4px); }
+.periodControls input[type='number'] { width: 6em; }
+.periodControls > span { color: var(--dsw-alias-label-secondary); white-space: nowrap; }

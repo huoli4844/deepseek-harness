@@ -130,6 +130,18 @@
   updateClock();
   window.setInterval(updateClock, 1000);
   if (factoryNodes[0]) showFactory("hefei", false);
+  // 仅接受宿主导航到三个固定视图，不执行任意地址或脚本。
+  window.addEventListener('message', function(event) {
+    if (event.source !== window.parent || event.origin !== window.location.origin) return;
+    var data = event.data;
+    if (!data || data.type !== 'yuanshu-operations-page') return;
+    if (data.target !== 'analysis' && data.target !== 'overview' && data.target !== 'risk') return;
+    switchView(data.target === 'analysis' ? 'analysis' : 'overview');
+    if (data.target !== 'analysis') {
+      var tab = document.querySelector('[data-exec-mode="' + (data.target === 'risk' ? 'risk' : 'business') + '"]');
+      if (tab) tab.click();
+    }
+  });
   var initialView = window.location.hash.slice(1);
   if (initialView === 'agents') initialView = 'dispatch';
   if (navButtons.some(function (button) { return button.getAttribute("data-brain-view") === initialView; })) switchView(initialView);

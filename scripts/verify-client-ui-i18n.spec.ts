@@ -84,7 +84,7 @@ describe('Client UI i18n source check', () => {
 it('元枢工作台及插件允许中文文案，其他客户端仍检查', () => {
   const source = '<button aria-label="保存">确认提交</button>'
   for (const file of [
-    'packages/experimental/yuanshu-workbench/src/client/Form.tsx',
+    'packages/experimental/yuanshu-platform-core/src/client/Form.tsx',
     'packages/experimental/yuanshu-doclib/src/client/Form.tsx',
     'packages\\experimental\\yuanshu-new-plugin\\src\\client\\Form.tsx',
   ]) expect(findUiI18nViolations(file, source)).toEqual([])

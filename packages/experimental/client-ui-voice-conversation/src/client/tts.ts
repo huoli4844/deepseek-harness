@@ -32,9 +32,12 @@ interface SpeechCapability {
 /**
  * 创建浏览器语音合成器。
  * @param language - BCP 47 语言标签，例如 zh-CN。
+ * @param reportErrors - 由调用方区分合成失败和正常结束。
+ * @param configure - 播放时按当前形象及可用语音选择音色。
  * @returns 单条播放的朗读端口。
  */
-export function createBrowserSpeaker(language = defaultLanguage()): Speaker {
+export function createBrowserSpeaker(language = defaultLanguage(), reportErrors = false,
+  configure?: (utterance: SpeechSynthesisUtterance, voices: SpeechSynthesisVoice[]) => void): Speaker {
   const capability = globalThis as SpeechCapability
   const synth = capability.speechSynthesis
   const Utterance = capability.SpeechSynthesisUtterance
@@ -51,20 +54,27 @@ export function createBrowserSpeaker(language = defaultLanguage()): Speaker {
     available,
     speak(text: string): Promise<void> {
       if (synth === undefined || Utterance === undefined || text.trim() === '') return Promise.resolve()
+      finish()
       synth.cancel()
-      return new Promise<void>((resolve) => {
+      return new Promise<void>((resolve, reject) => {
         const utterance = new Utterance(text)
         utterance.lang = language
-        utterance.onend = finish
-        utterance.onerror = finish
+        configure?.(utterance, synth.getVoices())
+        utterance.onend = () => { if (settle === resolve) finish() }
+        utterance.onerror = () => {
+          if (settle !== resolve) return
+          if (!reportErrors) { finish(); return }
+          settle = undefined
+          reject(new Error('系统语音合成失败'))
+        }
         settle = resolve
         synth.speak(utterance)
       })
     },
     cancel(): void {
       if (synth === undefined) return
-      synth.cancel()
       finish()
+      synth.cancel()
     },
   }
 }

@@ -38,7 +38,7 @@ The project registry for YuanShu business plugins is maintained in the [plugin p
 
 | Package | Role | ctx key |
 |---|---|---|
-| [`yuanshu-workbench`](yuanshu-workbench/README.md) | Opt-in Shaoshi position dashboards, role SOP flows, task and workgroup demos | — |
+| [`yuanshu-workbench`](yuanshu-platform-core/README.md) | Opt-in Shaoshi position dashboards, role SOP flows, task and workgroup demos | — |
 | [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.md) | Optional Desktop native read-only Office preview | — |
 | [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.md) | Authorized native read-only Office viewing | `ctx.officePreview` |
 | [`frame-forwarding`](frame-forwarding/README.md) | Native frame forwarding for Host plugins through Desktop shared textures | `ctx.frameForwarding` |

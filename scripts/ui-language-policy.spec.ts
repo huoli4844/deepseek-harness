@@ -3,7 +3,7 @@ import { expect, it } from 'vitest'
 import { isChineseOnlyYuanshuPackage } from './ui-language-policy.ts'
 
 it.each([
-  'packages/experimental/yuanshu-workbench',
+  'packages/experimental/yuanshu-platform-core',
   'packages/experimental/yuanshu-doclib/src/client/Form.tsx',
   'packages\\experimental\\yuanshu-future\\locale\\zh.json',
 ])('元枢包采用中文单语言规则：%s', (path) => {

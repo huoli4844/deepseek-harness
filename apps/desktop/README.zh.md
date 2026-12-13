@@ -31,7 +31,7 @@ Desktop 在原生应用中运行 Harness 工作区。本参考文档说明应用
 
 ## 应用概览
 
-安装包统一使用「元枢 · AI 智慧领域大脑」名称和现有元枢 OEM Logo，覆盖应用图标、托盘、欢迎页及安装和卸载界面。本地矢量快照为 `resources/yuanshu-logo.svg`，在本目录执行 `pnpm run render:brand` 可离线重新生成发行图片。应用 ID、`dsh` 协议、运行时包名及更新产物文件名保留现有标识。
+软件启动时成功读取后台公开系统名称和 Logo 后，会缓存到当前 Harness home 的 `cache/yuanshu-platform-core/desktop-brand/`（默认 `~/.dsh/cache/yuanshu-platform-core/desktop-brand/`）。后续安装包构建自动读取这份本地缓存，生成应用图标、托盘、欢迎页及安装和卸载界面资源；构建时无需连接后台。无有效缓存时使用默认名称及 `resources/yuanshu-logo.svg`；可在本目录执行 `pnpm run render:brand` 单独生成资源。换电脑构建时需先在该电脑启动软件以获取品牌信息，或使用对应的 `DSH_HOME`。安装版用户数据目录保持不变；应用 ID、`dsh` 协议、运行时包名及更新产物文件名保留现有标识。
 
 Desktop 在显示欢迎页或工作区窗口前，从 Host 启动设置响应读取有效的应用主题。可选主题设置缺失或无效时使用系统外观；无效值会记录日志。Windows 工作区底色保持不透明，并跟随有效的浅色／深色主题及运行中的变化；自定义配色使用内置浅色／深色底色近似。macOS 窗口使用透明背景和侧边栏毛玻璃效果；全屏时侧边栏改为绘制 Web 的不透明底色。
 

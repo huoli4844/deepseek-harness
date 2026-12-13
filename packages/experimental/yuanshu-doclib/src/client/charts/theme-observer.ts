@@ -6,7 +6,7 @@ export function observeChartTheme(element: HTMLElement, update: () => void): () 
   }
   const observer = new MutationObserver(schedule)
   for (let parent: HTMLElement | null = element; parent; parent = parent.parentElement) {
-    observer.observe(parent, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-color-scheme'] })
+    observer.observe(parent, { attributes: true, attributeFilter: ['class', 'style', 'data-theme', 'data-color-scheme', 'data-ds-dark-theme'] })
   }
   const media = window.matchMedia('(prefers-color-scheme: dark)')
   media.addEventListener('change', schedule)

@@ -1,11 +1,13 @@
 /** 航宇整窗容器：展示智慧脑，导航由内页管理，不读取业务数据。 */
 import { useEffect, useRef, useState } from 'react'
-import type { PropsRenderSlots } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { PropsRenderSlots, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconChevronLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './hangyu-panel.module.css'
 
 /** 航宇页嵌入宿主主内容区，返回操作交由宿主切回原生对话区。 */
-export function HangyuPanel({ onReturn, renderSlot }: { readonly onReturn: () => void } & PropsRenderSlots<'yuanshu.hangyu.assistant'>) {
+export function HangyuPanel({ onReturn, renderSlot, useDestination }: { readonly onReturn: () => void
+  readonly useDestination?: SnapshotSelectorHook<string | undefined> } & PropsRenderSlots<'yuanshu.hangyu.assistant'>) {
+  const destination = useDestination?.(value => value)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const pointerInTop = useRef(false)
@@ -14,7 +16,11 @@ export function HangyuPanel({ onReturn, renderSlot }: { readonly onReturn: () =>
     pointerInTop.current = true
     frameRef.current?.contentWindow?.postMessage({ type: 'yuanshu-brain-menu', open: true }, '*')
   }
-  const syncBrainMenu = () => { if (pointerInTop.current) openBrainMenu() }
+  const syncDestination = () => {
+    if (destination) frameRef.current?.contentWindow?.postMessage({ type: 'yuanshu-operations-page', target: destination.split(':')[0] }, window.location.origin)
+  }
+  useEffect(syncDestination, [destination])
+  const syncBrainMenu = () => { if (pointerInTop.current) openBrainMenu(); syncDestination() }
 
   /* 全屏由外壳执行：对包含问答面板与边缘感应条的整块容器全屏，
      这样内页点「全屏」后仍能移入右边缘唤出智能问答。 */
@@ -81,7 +87,7 @@ export function HangyuPanel({ onReturn, renderSlot }: { readonly onReturn: () =>
     }
   }, [])
 
-  return <section className={css.surface} aria-label="元枢-航宇">
+  return <section className={css.surface} aria-label="运营监控中心">
     <link rel="stylesheet" href="/yuanshu-hangyu/brain/brain-dispatch-tokens.css" />
     <div ref={rootRef} className={`${css.root} hangyu-dispatch-theme${maximized ? ` ${css.maximized}` : ''}`}>
       <div className={css.topSensor} aria-hidden="true" onPointerEnter={openBrainMenu} onPointerMove={openBrainMenu} />

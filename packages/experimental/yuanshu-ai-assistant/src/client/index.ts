@@ -4,7 +4,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type {} from '@deepseek-ai/dsh-client-ui-workspace/client'
-import type { AssistantService } from '@deepseek-ai/dsh-yuanshu-workbench/client'
+import type { AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { Conversation } from './Conversation.tsx'
 import { AssistantOverlay } from './AssistantOverlay.tsx'
 

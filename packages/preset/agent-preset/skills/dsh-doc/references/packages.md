@@ -296,7 +296,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-webhook-github` | yes | Signed GitHub HTTP webhook adapter for the DeepSeek Harness webhook runtime |
 | `@deepseek-ai/dsh-yuanshu-doclib` | yes | YuanShu document library panel browsing enterprise knowledge-base documents |
 | `@deepseek-ai/dsh-yuanshu-skills` | yes | YuanShu skills market panel browsing and installing enterprise skills |
-| `@deepseek-ai/dsh-yuanshu-workbench` | yes | Opt-in Shaoshi role workbench backed by YuanShu cloud services |
+| `@deepseek-ai/dsh-yuanshu-platform-core` | yes | Opt-in Shaoshi role workbench backed by YuanShu cloud services |
 
 ## extensions
 

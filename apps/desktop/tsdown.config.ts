@@ -56,7 +56,8 @@ export default defineConfig([
   {
     entry: ['lib/types/main.js'],
     plugins: [packagedImportsPlugin(mainProcessImports)],
-    define: clientVersionDefine,
+    define: { ...clientVersionDefine,
+      __AVATAR_WORKER__: JSON.stringify(readFileSync(new URL('./scripts/avatar-stream.py', import.meta.url), 'utf8')) },
     onSuccess: async () => {
       await build({
         configFile: false,

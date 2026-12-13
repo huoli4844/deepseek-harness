@@ -28,7 +28,7 @@
       "path": "../../client/ui-slots"
     },
     {
-      "path": "../yuanshu-workbench/tsconfig.client.json"
+      "path": "../yuanshu-platform-core/tsconfig.client.json"
     },
     {
       "path": "../../api/session-controller/tsconfig.client.json"

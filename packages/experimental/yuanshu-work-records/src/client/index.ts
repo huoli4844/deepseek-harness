@@ -6,11 +6,13 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { IconClockOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
 import { Panel } from './Panel.tsx'
+import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 /** 注册原生主面板所需服务。 */
 export const inject = ['slots', 'layout']
 function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconClockOutlineRegular, { size: props.size }) }
 /** 插件卸载时由 Cordis 移除注册。 */
 export function apply(ctx: Context): void {
+  if (isHangyuTenant()) return
   const id = 'yuanshu-work-records' as MainPanelId
   ctx.effect(function* () {
     yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, Panel))

@@ -1,0 +1,15 @@
+# 元枢品牌由基础服务提供，默认关闭原生品牌及空白首页像素鲸鱼。
+- id: ui-brand-official
+  disabled: true
+
+- insert:
+    - id: yuanshu-platform-core
+      name: '@deepseek-ai/dsh-yuanshu-platform-core'
+      config:
+        mcp:
+          url: !!js "process.env.YUANSHU_REMOTE_MCP_URL ?? 'https://8-148-158-251.sslip.io/api/v1/client/mcp'"
+          apiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"
+          startupTimeoutMs: !!js "Number(process.env.YUANSHU_MCP_STARTUP_TIMEOUT_MS ?? 30000)"
+          clientId: !!js "process.env.YUANSHU_MCP_CLIENT_ID ?? 'dsh-yuanshu'"
+        data:
+          apiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"

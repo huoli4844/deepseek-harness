@@ -1,10 +1,12 @@
 /** 智能体协同图共享渲染：受控节点与定向信息流；不持有业务状态、不请求数据或执行任务。 */
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartSpec } from './model.ts'
+import { radialNetworkOptions } from './radial-network.ts'
 
 /** 把固定坐标节点投影为脉冲节点和持续移动的信息流，支持关闭动态效果。 */
 export function agentNetworkOptions(spec: Extract<ChartSpec, { kind: 'agent-network' }>, palette: readonly string[],
   theme?: { readonly ink?: string; readonly muted?: string; readonly border?: string }): EChartsCoreOption {
+  if (spec.layout === 'radial') return radialNetworkOptions(spec, palette, theme)
   if (spec.layout === 'neural') return { animation: false, tooltip: { show: false }, series: [] }
   const paths = spec.edges.map((edge) => {
     const from = spec.nodes.find(node => node.key === edge.source)

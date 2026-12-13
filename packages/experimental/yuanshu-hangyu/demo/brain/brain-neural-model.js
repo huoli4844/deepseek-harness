@@ -135,21 +135,22 @@
   }
   var clusterOrder = ['task', 'workorder', 'agent', 'equipment', 'personnel', 'department', 'input', 'activity', 'decision', 'output', 'logistics'];
   var clusterNames = { task: '任务', workorder: '工单', agent: '智能体', equipment: '设备', personnel: '人员', department: '部门', input: '输入与知识', activity: '活动', decision: '决策', output: '输出', logistics: '物流' };
-  /** 分类星云：同类节点收进独立球体，球心沿椭圆环分布；任务与工单分居上下，其余类型绕环铺开。 */
+  /** 分类星云：任务在上、工单在下，其余类型分布在带纵深的球壳上，避免全部压在同一平面。 */
   function clustered(nodes) {
     var positions = {}, clusters = [];
     var categories = clusterOrder.filter(function (category) {
       return nodes.some(function (item) { return item.category === category; });
     });
-    var slots = categories.slice();
-    if (slots.length > 2) {
-      var opposite = 1 + Math.floor(slots.length / 2), moved = slots[opposite];
-      slots[opposite] = slots[1]; slots[1] = moved;
-    }
-    slots.forEach(function (category, index) {
+    var total = categories.length;
+    categories.forEach(function (category, index) {
       var members = nodes.filter(function (item) { return item.category === category; });
-      var angle = -Math.PI / 2 + index * Math.PI * 2 / slots.length;
-      var center = { x: Math.cos(angle) * 1.18, y: Math.sin(angle) * 0.82, z: 0 };
+      var vertical;
+      if (category === 'task') vertical = 0.96;
+      else if (category === 'workorder') vertical = -0.96;
+      else vertical = 0.62 - (index - 2) * 1.24 / Math.max(1, total - 3);
+      var ring = Math.sqrt(Math.max(0, 1 - vertical * vertical));
+      var angle = index * 2.39996 + 0.6;
+      var center = { x: Math.cos(angle) * ring * 1.1, y: vertical * 0.95, z: Math.sin(angle) * ring * 0.9 };
       var radius = Math.min(0.2, 0.05 + Math.sqrt(members.length) * 0.024);
       members.forEach(function (item, order) {
         var phi = Math.acos(1 - 2 * (order + 0.5) / members.length);

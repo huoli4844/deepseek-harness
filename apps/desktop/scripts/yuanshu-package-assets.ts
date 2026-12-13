@@ -5,8 +5,8 @@ import { join } from 'node:path'
 /** 校验业务包的宿主、客户端、配置和工作台全部随包技能。 */
 export function assertYuanshuPackageAssets(name: string, files: readonly string[], repository: string): void {
   const required = ['lib/index.js', 'lib/client.js', 'dsh/cordis.patch.yml']
-  if (name === '@deepseek-ai/dsh-yuanshu-workbench') {
-    const root = join(repository, 'packages/experimental/yuanshu-workbench/skills')
+  if (name === '@deepseek-ai/dsh-yuanshu-platform-core') {
+    const root = join(repository, 'packages/experimental/yuanshu-platform-core/skills')
     for (const entry of readdirSync(root, { withFileTypes: true })) {
       if (entry.isDirectory() && existsSync(join(root, entry.name, 'SKILL.md'))) {
         required.push(`skills/${entry.name}/SKILL.md`)

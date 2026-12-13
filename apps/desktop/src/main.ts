@@ -16,6 +16,7 @@ import {
   BrowserWindow,
   clipboard,
   dialog,
+  globalShortcut,
   ipcMain,
   Menu,
   powerMonitor,
@@ -29,7 +30,17 @@ import {
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions,
 } from 'electron'
+// 开发/CI 受限环境下透传额外 Chromium 开关（如 --no-sandbox --disable-gpu）；
+// 必须在 app ready 之前注册才对 GPU 等子进程生效。
+const desktopExtraChromiumArgs = process.env.DSH_ELECTRON_EXTRA_ARGS ?? ''
+for (const argToken of desktopExtraChromiumArgs.split(/\s+/)) {
+  if (!argToken.startsWith('--')) continue
+  const separator = argToken.indexOf('=')
+  if (separator === -1) app.commandLine.appendSwitch(argToken.slice(2))
+  else app.commandLine.appendSwitch(argToken.slice(2, separator), argToken.slice(separator + 1))
+}
 import { resolveDesktopPaths } from './paths.ts'
+import { readDesktopBrandCacheName, readPackagedDesktopBrandName } from './desktop-brand-cache.ts'
 import { DesktopProjectManager } from './project-manager.ts'
 import { createDesktopSharedTextures } from './shared-texture/main.ts'
 import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError } from './host-process.ts'
@@ -39,8 +50,9 @@ import { installDesktopDirectoryPicker } from './directory-picker.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
 import { DesktopBackendController } from './backend-controller.ts'
 import { DESKTOP_IPC, SCHEME, allowWebLoginSender, assertDesktopSender, isAllowedApplicationUrl, type DesktopWindowMode, type DesktopUpdateState } from './ipc.ts'
-import { placePetWindow } from './pet-window-placement.ts'
 import { WindowModeShortcuts } from './window-mode-shortcuts.ts'
+import { createAvatarSpeech } from './avatar-speech.ts'
+import { createAvatarStream } from './avatar-stream.ts'
 import { readDeviceInfo } from './device-info.ts'
 import { desktopUpdateReadyConfirmation, formatDesktopMessage, resolveDesktopLocale, resolveDesktopStartupLocale } from './locale.ts'
 import type { DesktopMessages } from './locale.ts'
@@ -85,6 +97,11 @@ let shuttingDown = false
  * development restart command. The installer handoff has its own before-quit branch.
  */
 let skipQuitConfirmation = false
+// 先保存 Electron 既有数据目录，避免品牌改名改变设置和会话位置。
+const desktopUserData = app.getPath('userData')
+const cachedProductName = readDesktopBrandCacheName() ?? readPackagedDesktopBrandName(app.getAppPath()) ?? app.getName()
+app.setName(cachedProductName)
+app.setPath('userData', desktopUserData)
 let windowsLanguage: string | undefined = readDesktopLocaleCache(app.getPath('userData'))
 /**
  * Whether the backend has reached ready: false until the first ready, back to
@@ -1310,7 +1327,7 @@ async function main(): Promise<void> {
   const applicationIconPath = development ? join(app.getAppPath(), 'resources', 'icon-windows.png')
     : join(process.resourcesPath, 'icon.png')
   app.setAboutPanelOptions({
-    applicationName: '元枢 · AI 智慧领域大脑',
+    applicationName: cachedProductName,
     applicationVersion: app.getVersion(),
     // The release has no separate build number; omit Electron's bundle version.
     version: '',
@@ -1319,7 +1336,7 @@ async function main(): Promise<void> {
   })
   // A custom application menu replaces Electron's default menu, so macOS needs
   // its standard menus and application hide commands declared explicitly.
-  // Keep app.name stable: Electron derives its default userData directory from it.
+  // 数据目录已在设置品牌名称前固定，品牌更新不会迁移用户资料。
   const darwin = process.platform === 'darwin'
   // A copy of Electron 44's macOS Edit menu that binds Paste and Match Style to Shift+Command+V
   // (#7782) and keeps Electron's Option+Shift+Command+V as a hidden alias.
@@ -1601,11 +1618,33 @@ async function main(): Promise<void> {
       (mode) => { void scheduleWindowMode(mode).catch((error: unknown) => { console.error('window mode shortcut failed', error) }) })
     : undefined
   await windowModeShortcuts?.initialize()
+  const voiceKey = 'CommandOrControl+Alt+Shift+V'
+  if (windowModeShortcuts && globalShortcut.register(voiceKey, () => {
+    if (mainWindow && !mainWindow.isDestroyed() && mainWindow.isVisible() && !mainWindow.isMinimized()) {
+      mainWindow.webContents.send(DESKTOP_IPC.avatarVoiceToggle)
+    }
+  })) app.once('will-quit', () => { globalShortcut.unregister(voiceKey) })
   app.on('will-quit', () => { windowModeShortcuts?.dispose() })
   ipcMain.handle(DESKTOP_IPC.windowModeSet, async (event, requested: unknown) => {
     assertMainApplication(event)
     if (requested !== 'workbench' && requested !== 'chat' && requested !== 'pet') throw new Error('Invalid window mode')
     await scheduleWindowMode(requested)
+  })
+  const avatarSpeech = createAvatarSpeech()
+  const speechStream = createAvatarStream()
+  speechStream.warm()
+  app.once('before-quit', speechStream.close)
+  ipcMain.handle(DESKTOP_IPC.avatarStream, (event, id: unknown, text: unknown, avatar: unknown) => {
+    assertMainApplication(event)
+    if (!Number.isSafeInteger(id)) return false
+    const frame = event.senderFrame
+    return speechStream.stream(text, avatar, (pcm) => { frame?.send(DESKTOP_IPC.avatarPcm, id, pcm) })
+  })
+  app.once('before-quit', avatarSpeech.cancel)
+  ipcMain.handle(DESKTOP_IPC.avatarSpeech, (event, text: unknown, avatar: unknown) => {
+    assertMainApplication(event)
+    if (text === null) { speechStream.cancel(); avatarSpeech.cancel(); return null }
+    return avatarSpeech.synthesize(text, avatar)
   })
   ipcMain.handle(DESKTOP_IPC.petWindowMove, (event, x: unknown, y: unknown) => {
     const window = assertMainApplication(event)
@@ -1613,18 +1652,13 @@ async function main(): Promise<void> {
     if (typeof x !== 'number' || !Number.isFinite(x) || typeof y !== 'number' || !Number.isFinite(y)) {
       throw new Error('无效的桌宠位置')
     }
-    const area = screen.getDisplayNearestPoint({ x: Math.round(x), y: Math.round(y) }).workArea
+    // 数字人形象占满桌宠窗口：渲染端已按抓取点算好窗口左上角目标，主进程直接跟随并夹取在屏幕工作区内。
     const bounds = window.getBounds()
-    if (bounds.height > PET_WINDOW_HEIGHT) {
-      window.setPosition(
-        Math.min(Math.max(Math.round(x - (bounds.width - 76) / 2), area.x), area.x + Math.max(0, area.width - bounds.width)),
-        Math.min(Math.max(Math.round(y - 444), area.y), area.y + Math.max(0, area.height - bounds.height)),
-      )
-      return 'bottom'
-    }
-    const placement = placePetWindow(x, y, bounds, area)
-    window.setPosition(placement.x, placement.y)
-    return placement.edge
+    const area = screen.getDisplayNearestPoint({ x: Math.round(x + bounds.width / 2), y: Math.round(y + bounds.height / 2) }).workArea
+    const targetX = Math.min(Math.max(Math.round(x), area.x), area.x + Math.max(0, area.width - bounds.width))
+    const targetY = Math.min(Math.max(Math.round(y), area.y), area.y + Math.max(0, area.height - bounds.height))
+    window.setPosition(targetX, targetY)
+    return 'bottom'
   })
   ipcMain.handle(DESKTOP_IPC.petWindowExpand, (event, expanded: unknown) => {
     const window = assertMainApplication(event)

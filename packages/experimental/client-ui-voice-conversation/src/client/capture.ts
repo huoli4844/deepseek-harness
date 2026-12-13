@@ -55,6 +55,8 @@ export class ContinuousCapture {
   private startedAt = 0
   private finishing = false
   private stopped = false
+  private muted = false
+  private generation = 0
   private readonly vad: VoiceActivityDetector
   private readonly frameMs: number
   private readonly maxUtteranceMs: number
@@ -89,6 +91,7 @@ export class ContinuousCapture {
       throw new CaptureFailure('interrupted')
     }
     this.stream = stream
+    if (this.muted) for (const track of stream.getTracks()) track.enabled = false
     try {
       this.context = new AudioContext()
       this.analyser = this.context.createAnalyser()
@@ -102,6 +105,23 @@ export class ContinuousCapture {
       track.addEventListener('ended', () => { this.fail('interrupted') })
     }
     this.timer = setInterval(() => { this.tick() }, this.frameMs)
+  }
+
+  /** 播报期间静音并作废正在录制或异步解码的片段，恢复后重新判定起音。 */
+  setMuted(muted: boolean): void {
+    if (this.stopped || muted === this.muted) return
+    this.muted = muted
+    this.generation++
+    this.vad.reset()
+    for (const track of this.stream?.getTracks() ?? []) track.enabled = !muted
+    const recorder = this.recorder
+    this.recorder = undefined
+    this.chunks = []
+    if (recorder && recorder.state !== 'inactive') {
+      recorder.ondataavailable = null
+      recorder.onerror = null
+      try { recorder.stop() } catch { /* 静音后不再消费此录音。 */ }
+    }
   }
 
   /** 停止监听并释放麦克风；未结束的句子直接丢弃。 */
@@ -132,7 +152,7 @@ export class ContinuousCapture {
   /** 推进一帧音量判定，并在需要时开闭一句话。 */
   private tick(): void {
     const analyser = this.analyser
-    if (analyser === undefined || this.stopped) return
+    if (analyser === undefined || this.stopped || this.muted || this.finishing) return
     analyser.getFloatTimeDomainData(this.samples)
     let sum = 0
     for (const sample of this.samples) sum += sample * sample
@@ -174,6 +194,7 @@ export class ContinuousCapture {
     const context = this.context
     if (recorder === undefined || context === undefined || this.finishing) return
     const duration = Date.now() - this.startedAt
+    const generation = this.generation
     this.finishing = true
     this.recorder = undefined
     this.startedAt = 0
@@ -183,12 +204,12 @@ export class ContinuousCapture {
         recorder.onerror = () => { resolve() }
         recorder.stop()
       })
-      if (this.stopped || duration < this.minUtteranceMs) return
+      if (this.stopped || generation !== this.generation || duration < this.minUtteranceMs) return
       const blob = new Blob(this.chunks, { type: recorder.mimeType })
       this.chunks = []
       if (blob.size === 0) return
       const decoded = await context.decodeAudioData(await blob.arrayBuffer())
-      if (this.isStopped()) return
+      if (this.isStopped() || generation !== this.generation) return
       const frames = Math.max(1, Math.floor(Math.min(decoded.duration, this.maxUtteranceMs / 1000) * 16000))
       const offline = new OfflineAudioContext(1, frames, 16000)
       const source = offline.createBufferSource()
@@ -196,7 +217,7 @@ export class ContinuousCapture {
       source.connect(offline.destination)
       source.start()
       const resampled = await offline.startRendering()
-      if (this.isStopped()) return
+      if (this.isStopped() || generation !== this.generation) return
       this.handlers.onSegment(encodeWave(resampled.getChannelData(0)))
     } catch {
       // 单句编解码失败不终止整场对话，交给下一句继续。

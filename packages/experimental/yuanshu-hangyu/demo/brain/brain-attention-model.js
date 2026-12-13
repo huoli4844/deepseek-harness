@@ -6,8 +6,8 @@
     var scope=window.HangyuAttentionData.events.filter(function(item){return view==='factory'?item.plants.includes(ids[0]):item.plants.every(function(id){return ids.includes(id);});});
     var business=scope.filter(function(item){return item.channel==='business';});
     var personal=scope.filter(function(item){return item.channel==='personal'&&item.audience===view;});
-    var count=view==='overview'?2:1;
+    var count=view==='overview'?Math.max(1,business.length):1;
     function wrap(value,length){return ((value%length)+length)%length;}
-    return {businessCount:business.length,personalCount:personal.length,business:business.length?Array.from({length:Math.min(count,business.length)},function(_,offset){return business[wrap(index*count+offset,business.length)];}):[],personal:personal.length?personal[wrap(index,personal.length)]:null,total:Math.max(Math.ceil(business.length/count),personal.length),page:index};
+    return {businessCount:business.length,personalCount:personal.length,business:business.length?Array.from({length:Math.min(count,business.length)},function(_,offset){return business[wrap(index*count+offset,business.length)];}):[],businessList:business,personal:personal.length?personal[wrap(index,personal.length)]:null,personalList:personal,total:Math.max(Math.ceil(business.length/count),personal.length),page:index};
   };
 })();

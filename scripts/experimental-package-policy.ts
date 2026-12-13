@@ -14,8 +14,14 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/yuanshu-quality-center': '@deepseek-ai/dsh-yuanshu-quality-center',
   'packages/experimental/yuanshu-finance-center': '@deepseek-ai/dsh-yuanshu-finance-center',
   'packages/experimental/yuanshu-human-center': '@deepseek-ai/dsh-yuanshu-human-center',
+  'packages/experimental/yuanshu-feedback': '@deepseek-ai/dsh-yuanshu-feedback',
   'packages/experimental/yuanshu-ai-assistant': '@deepseek-ai/dsh-yuanshu-ai-assistant',
+  'packages/experimental/yuanshu-session-panel': '@deepseek-ai/dsh-yuanshu-session-panel',
+  'packages/experimental/yuanshu-avatar-voice': '@deepseek-ai/dsh-yuanshu-avatar-voice',
+  'packages/experimental/yuanshu-avatar-proactive': '@deepseek-ai/dsh-yuanshu-avatar-proactive',
+  'packages/experimental/yuanshu-avatar-3d': '@deepseek-ai/dsh-yuanshu-avatar-3d',
   'packages/experimental/yuanshu-my-tasks': '@deepseek-ai/dsh-yuanshu-my-tasks',
+  'packages/experimental/yuanshu-hangyu-tasks': '@deepseek-ai/dsh-yuanshu-hangyu-tasks',
   'packages/experimental/environment-local': '@deepseek-ai/dsh-environment-local',
   'packages/experimental/environment-ssh-config': '@deepseek-ai/dsh-environment-ssh-config',
   'packages/experimental/environment': '@deepseek-ai/dsh-environment',
@@ -67,7 +73,7 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/yuanshu-doclib': '@deepseek-ai/dsh-yuanshu-doclib',
   'packages/experimental/yuanshu-hangyu': '@deepseek-ai/dsh-yuanshu-hangyu',
   'packages/experimental/yuanshu-skills': '@deepseek-ai/dsh-yuanshu-skills',
-  'packages/experimental/yuanshu-workbench': '@deepseek-ai/dsh-yuanshu-workbench',
+  'packages/experimental/yuanshu-platform-core': '@deepseek-ai/dsh-yuanshu-platform-core',
 } satisfies Record<`packages/experimental/${string}`, `@deepseek-ai/dsh-${string}`>
 
 /** Legacy npm namespace, allowed only in `LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES`. */

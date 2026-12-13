@@ -30,6 +30,9 @@
     },
     {
       "path": "../../client/ui-slots"
+    },
+    {
+      "path": "../yuanshu-platform-core/tsconfig.client.json"
     }
   ]
 }

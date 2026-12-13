@@ -3,7 +3,7 @@
   "use strict";
   var data=window.HangyuOperating,source=data.manufacturing,panel=document.querySelector('[data-brain-panel="factory"]');
   if(!source||!panel)return;
-  var factoryId="hefei",selection={kind:"task",id:"HF-01"},orderFilter="all",attentionPinned=false;
+  var factoryId="hefei",selection={kind:"task",id:"HF-01"},orderFilter="all",attentionPinned=false,factoryMode="operation";
   panel.className="brain-view executive-view factory-director";
   /** 场景文字只作文本展示。 */
   function esc(value){return String(value===undefined||value===null?'—':value).replace(/[&<>"']/g,function(char){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char];});}
@@ -54,11 +54,83 @@
   }
   /** 经营关注独立于选择，始终呈现年度目标和交付约束。 */
   function business(vm){return '<section class="fc-business"><h2>经营关注</h2><p>全年产值预测 <b>'+num(vm.plant.forecast)+' 万元</b> / '+(vm.annualGap?'距目标 '+num(vm.annualGap)+' 万元':'预计可达目标')+'</p><p>'+esc(vm.profile.focus)+'</p><p>当班计划兑现 '+vm.shiftCompletion.toFixed(1)+'% / 待保障 '+vm.resources.filter(function(item){return item.risk;}).length+' 类</p></section>';}
+  /** 风控中心与运营总览共用工厂选择，但按交付、协同、保障、现金重新组织。 */
+  function isRisk(value){return /风险|受阻|短缺|缺料|等待|待|异常|超|逾期|阻塞/.test(String(value||""));}
+  function riskOrders(vm){return vm.orders.filter(function(order){return isRisk(order.status);});}
+  function riskItems(vm){
+    var items=[];
+    vm.tasks.filter(function(task){return task.risk;}).forEach(function(task){items.push({kind:"交付",title:task.label,state:task.state,detail:task.reason,owner:"生产 / 设备",due:task.start+" → "+task.end,work:task.work?task.work.id:null,progress:task.work?task.work.progress:null});});
+    riskOrders(vm).forEach(function(order){items.push({kind:"订单",title:order.id+" / "+order.name,state:order.status,detail:"交付 "+order.due.slice(5),owner:(order.lead===factoryId?"本厂牵头":"协同参与"),due:order.due.slice(5),order:order.id,progress:order.progress});});
+    vm.transfers.forEach(function(item){items.push({kind:"协同",title:item.direction+" "+item.peer+" · "+item.content,state:item.state,detail:item.impact,owner:item.owner,due:item.due});});
+    vm.resources.filter(function(item){return item.risk;}).forEach(function(item){items.push({kind:"保障",title:item.name+" "+item.value,state:"待补齐",detail:item.detail,owner:item.owner,due:item.caption});});
+    if(vm.finance&&vm.finance.overdue)items.push({kind:"现金",title:"逾期应收 "+num(vm.finance.overdue)+" 万元",state:"待回收",detail:"回款达成 "+vm.finance.cashRate.toFixed(1)+"% · 毛利率 "+vm.finance.margin.toFixed(1)+"%",owner:"财务 / 销售",due:"本月"});
+    return items;
+  }
+  function riskMetrics(vm,items){
+    var delivery=riskOrders(vm).length, machines=Math.max(0,vm.machines.length-vm.available);
+    var kitGap=Math.max(0,vm.profile.kitTotal-vm.profile.kitReady), inspectionGap=Math.max(0,vm.profile.inspectionTotal-vm.profile.inspectionDone);
+    return '<div class="fc-metrics fc-risk-metrics">'+[
+      ['风险事项',String(items.length),'项','交付 / 协同 / 保障 / 现金'],
+      ['交付风险订单',String(delivery),'单','当前工厂重点订单'],
+      ['设备异常',String(machines),'台','影响开工与接续'],
+      ['物料缺口',String(kitGap),'项','齐套 '+vm.profile.kitReady+' / '+vm.profile.kitTotal],
+      ['安全巡检缺口',String(inspectionGap),'项','复产与交接前置'],
+      ['逾期应收',num(vm.finance?vm.finance.overdue:0),'万元','现金风险']
+    ].map(function(item){return '<div><span>'+item[0]+'</span><b>'+item[1]+'<small>'+item[2]+'</small></b><p>'+item[3]+'</p></div>';}).join('')+'</div>';
+  }
+  function riskInsights(vm){
+    var task=vm.tasks.filter(function(item){return /设备受阻|缺料等待|待前序/.test(item.state);})[0];
+    var owners=vm.transfers.map(function(item){return item.direction+" "+item.peer;}).join("、");
+    return '<div class="ceo-insights">'+
+      '<article class="ceo-insight is-warn"><span>交付阻断</span><b>'+esc(task?task.label:"交付风险可控")+'</b><p>'+esc(task?task.reason:"当前没有设备或物料阻断的排程任务。")+'</p><em>'+esc(task?task.state+" · "+(task.workOrderId||"排程"):"")+'</em></article>'+
+      '<article class="ceo-insight is-warn"><span>协同承诺</span><b>'+vm.transfers.length+' 项跨厂交接待回执</b><p>'+esc(owners||"本场景未登记跨厂交接。")+'</p><em>最早 '+esc(vm.transfers[0]?vm.transfers[0].due:"—")+'</em></article>'+
+      '<article class="ceo-insight is-good"><span>保障口径</span><b>齐套 '+vm.profile.kitReady+' / '+vm.profile.kitTotal+' · 巡检 '+vm.profile.inspectionDone+' / '+vm.profile.inspectionTotal+'</b><p>'+esc(vm.profile.safety)+'</p><em>逾期应收 '+num(vm.finance?vm.finance.overdue:0)+' 万元</em></article>'+
+      '</div>';
+  }
+  function riskPage(vm){    var items=riskItems(vm), kinds=["交付","订单","协同","保障","现金"];
+    var counts=kinds.map(function(kind){return {name:kind,count:items.filter(function(item){return item.kind===kind;}).length};});
+    var max=Math.max(1,...counts.map(function(item){return item.count;}));
+    var rows=items.map(function(item){return '<article class="fc-risk-item"><div><span>'+item.kind+'</span><b>'+esc(item.state)+'</b></div><h3>'+esc(item.title)+'</h3><p>'+esc(item.detail)+(item.order?' · 订单进度 <b data-live-order="'+item.order+'">'+item.progress+'%</b>':item.work?' · 工单进度 <b data-live-work="'+item.work+'">'+item.progress+'%</b>':'')+'</p><footer><span>'+esc(item.owner)+'</span><time>'+esc(item.due)+'</time></footer></article>';}).join("");
+    var structure=counts.map(function(item){return '<div class="fc-risk-bar"><span>'+item.name+'</span><i><b style="width:'+Math.max(4,item.count/max*100)+'%"></b></i><em>'+item.count+'</em></div>';}).join("");
+    var f=vm.finance||{}, gap=Math.max(0,vm.profile.inspectionTotal-vm.profile.inspectionDone);
+    var impact=items.filter(function(item){return item.kind==="订单"||item.kind==="交付";}).slice(0,4).map(function(item){return '<div class="fc-impact-row"><span>'+esc(item.title)+'</span><em>'+esc(item.state)+'</em>'+(item.order?'<b data-live-order="'+item.order+'">'+item.progress+'%</b>':item.work?'<b data-live-work="'+item.work+'">'+item.progress+'%</b>':'')+'</div>';}).join("");
+    return riskMetrics(vm,items)+riskInsights(vm)+'<div class="fc-risk-layout"><section class="fc-panel fc-risk-list">'+head('风险清单','按交付影响排序 / 共 '+items.length+' 项')+'<div class="fc-scroll"><div class="fc-risk-grid">'+(rows||'<p class="fc-empty">当前工厂没有登记风险事项。</p>')+'</div></div></section><div class="fc-risk-lower"><section class="fc-panel fc-risk-structure">'+head('风险结构','交付 / 订单 / 协同 / 保障 / 现金')+'<div class="fc-risk-bars">'+structure+'</div></section><section class="fc-panel fc-risk-cash">'+head('现金与质量','工厂口径')+'<div class="fc-risk-facts"><span>逾期应收<b>'+num(f.overdue||0)+'</b> 万元</span><span>回款达成<b>'+(f.cashRate||0).toFixed(1)+'</b>%</span><span>毛利率<b>'+(f.margin||0).toFixed(1)+'</b>%</span><span>巡检缺口<b>'+gap+'</b> 项</span><span>一次合格率<b>'+vm.quality+'</b>%</span></div></section><section class="fc-panel fc-risk-impact">'+head('交付影响','订单 / 工单进度')+'<div class="fc-impact-list">'+(impact||'<p class="fc-empty">当前没有交付影响项。</p>')+'</div></section></div></div>';
+  }
+  /** 实时仿真只更新风险清单里的进度数字，不重绘整页。 */
+  function refreshRisk(root){
+    if(!root)return;
+    var orders=window.HangyuOperating.orders||[],works=window.HangyuOperating.workOrders||[];
+    root.querySelectorAll('[data-live-order]').forEach(function(node){var order=orders.filter(function(item){return item.id===node.dataset.liveOrder;})[0];if(order)node.textContent=order.progress+'%';});
+    root.querySelectorAll('[data-live-work]').forEach(function(node){var work=works.filter(function(item){return item.id===node.dataset.liveWork;})[0];if(work)node.textContent=work.progress+'%';});
+  }
+  function modeBar(vm){
+    var items=factoryMode==="risk"?riskItems(vm):null;
+    var pages=window.HangyuFactoryPages,pageNote=pages&&pages.note?pages.note(factoryMode,vm,{num:num}):"";
+    var note=factoryMode==="risk"?"风险事项 "+items.length+" 项 · 交付风险 "+riskOrders(vm).length+" 单 · 逾期应收 "+num(vm.finance?vm.finance.overdue:0)+" 万元":pageNote||("当班计划兑现 "+vm.shiftCompletion.toFixed(1)+"% · 待保障 "+vm.resources.filter(function(item){return item.risk;}).length+" 类");
+    var live="";
+    if(factoryMode==="risk"){var paused=window.HangyuLive&&window.HangyuLive.paused;live='<span class="ceo-live"><i></i>实时仿真 <b data-live-tick>'+(window.HangyuLive?window.HangyuLive.tick:0)+'</b><button type="button" data-live-toggle aria-pressed="'+paused+'">'+(paused?"继续":"暂停")+'</button></span>';}
+    return '<div class="fc-mode-bar"><div class="fc-mode-tabs" role="tablist" aria-label="智能工厂视图">'+[["operation","运营总览"],["production","生产执行"],["equipment","设备与能耗"],["quality","质量追溯"],["material","物料齐套"],["risk","风控中心"]].map(function(item){return '<button type="button" role="tab" data-fc-mode="'+item[0]+'" aria-selected="'+(factoryMode===item[0])+'" aria-pressed="'+(factoryMode===item[0])+'">'+item[1]+'</button>';}).join('')+'</div><span class="fc-mode-note">'+esc(note)+'</span>'+live+'</div>';
+  }
+  function operationPage(vm){return metrics(vm)+'<div class="fc-main">'+annual(vm)+schedule(vm)+'</div><div class="fc-bottom">'+orders(vm)+resources(vm)+cooperation(vm)+'</div>';}
+  /** 运营总览与风控中心保持原有骨架，其余分页交给运行分页模块绘制。 */
+  function pageContent(vm){var pages=window.HangyuFactoryPages;if(factoryMode==="risk")return riskPage(vm);return pages&&pages[factoryMode]?pages[factoryMode](vm,{esc:esc,num:num,head:head,chart:chart}):operationPage(vm);}
+  /** 经营关注与与我相关沿用全局总览的右侧栏和页签，不再占底部高度。 */
+  function attentionRail(vm){
+    return '<aside class="fc-rail ceo-rail"><div class="ceo-rail-tabs" role="tablist" aria-label="经营关注与与我相关">'+
+      '<button type="button" role="tab" data-attention-tab="business" aria-selected="true">经营关注 <b data-attention-count="business">0</b></button>'+
+      '<button type="button" role="tab" data-attention-tab="personal" aria-selected="false">与我相关 <b data-attention-count="personal">0</b></button>'+
+      '</div><div class="fc-attention attention-host" data-attention-tabs="true">'+
+      '<section data-attention-pane="business">'+business(vm)+'</section>'+
+      '<section data-attention-pane="personal" hidden>'+detail(vm)+'</section>'+
+      '</div></aside>';
+  }
   /** 只重绘当前工厂，年度与排程图由共享适配器负责释放重建。 */
-  function render(){var vm=source.select(factoryId);if(!vm)return;window.dispatchEvent(new CustomEvent('hangyu-factory-before-render'));panel.dataset.factoryId=factoryId;panel.innerHTML='<div class="fc-page">'+header(vm)+metrics(vm)+'<div class="fc-main">'+annual(vm)+schedule(vm)+'</div><div class="fc-bottom">'+orders(vm)+resources(vm)+cooperation(vm)+'</div><div class="fc-attention">'+business(vm)+detail(vm)+'</div>'+'<footer class="fc-footer"><span>开工、替代与改派均需复核</span><span>场景资源口径 / 北京时间</span></footer></div>';if(window.HangyuAttentionMount)window.HangyuAttentionMount(panel,'factory',[factoryId],attentionPinned);window.dispatchEvent(new CustomEvent('hangyu-factory-render'));}
+  function render(){var vm=source.select(factoryId);if(!vm)return;window.dispatchEvent(new CustomEvent('hangyu-factory-before-render'));panel.dataset.factoryId=factoryId;panel.innerHTML='<div class="fc-page">'+header(vm)+modeBar(vm)+'<div class="fc-layout"><div class="fc-content">'+pageContent(vm)+'</div>'+attentionRail(vm)+'</div>'+'<footer class="fc-footer"><span>开工、替代与改派均需复核</span><span>场景资源口径 / 北京时间</span></footer></div>';if(window.HangyuAttentionMount)window.HangyuAttentionMount(panel,'factory',[factoryId],attentionPinned);window.dispatchEvent(new CustomEvent('hangyu-factory-render'));}
   /** 工厂切换保留运营全貌，清空上一个工厂的选择。 */
   function openFactory(id){if(!source.profiles[id])return;factoryId=id;attentionPinned=false;selection={kind:'task',id:source.profiles[id].tasks[0].id};orderFilter='all';render();}
   panel.addEventListener('click',function(event){var button=event.target.closest('button');if(!button)return;
+    if(button.dataset.fcMode){factoryMode=button.dataset.fcMode;render();return;}
+    if(button.hasAttribute('data-live-toggle')){if(window.HangyuLive){window.HangyuLive.toggle();render();}return;}
     if(button.hasAttribute('data-fc-equipment-desk')){window.HangyuOperatingUI.navigate('equipment',{factoryId:factoryId});return;}
     if(button.dataset.fcPlant||button.dataset.fcPeer){openFactory(button.dataset.fcPlant||button.dataset.fcPeer);return;}
     if(button.dataset.fcFilter){orderFilter=button.dataset.fcFilter;render();return;}
@@ -68,6 +140,7 @@
     if(button.dataset.fcEquipment)window.HangyuOperatingUI.navigate('equipment',{equipmentId:button.dataset.fcEquipment});
     if(button.dataset.fcPerson)window.HangyuOperatingUI.navigate('people',{personId:button.dataset.fcPerson});
   });
+  window.addEventListener('hangyu-live-tick',function(){if(factoryMode!=='risk')return;refreshRisk(panel);var badge=panel.querySelector('[data-live-tick]');if(badge&&window.HangyuLive)badge.textContent=window.HangyuLive.tick;});
   window.addEventListener('hangyu-operating-navigate',function(event){if(event.detail.view==='factory')openFactory(event.detail.context.factoryId||factoryId);});
   window.addEventListener('hangyu-factory-chart-select',function(event){var task=source.profiles[factoryId].tasks[event.detail.index];if(task){attentionPinned=true;selection={kind:'task',id:task.id};render();}});
   window.HangyuManufacturing={openFactory:openFactory};

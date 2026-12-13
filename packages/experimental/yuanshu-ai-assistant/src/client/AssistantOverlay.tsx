@@ -4,9 +4,9 @@ import type { PropsRuntime, PropsRenderFactories, PropsRenderSlots } from '@deep
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import { IconCloseOutlineRegular, IconSparkleRegular, Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconCloseOutlineRegular, Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { AssistantWorkspaceProvider, FloatingAssistantHandles, RailWorkspaceTree, useFloatingAssistant,
-  workbenchChinese, type AssistantService, type WorkbenchT } from '@deepseek-ai/dsh-yuanshu-workbench/client'
+  workbenchChinese, type AssistantService, type WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import css from './assistant.module.css'
 
 const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>((text, [name, value]) =>
@@ -14,9 +14,8 @@ const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<strin
 type Props = PropsRuntime<'shell.overlay'> & PropsRenderFactories & PropsRenderSlots<'yuanshu.ai.conversation'> & {
   readonly service: AssistantService
 }
-/** 非原生对话页显示 AI 按钮；隐藏页面保留会话引用，卸载后取消未完成的窗口请求。 */
-export function AssistantOverlay({ service, usePanelInfo, useWorkspaces, SessionProvider, renderSlot, renderFactorySlot }: Props) {
-  const panelId = usePanelInfo(info => info.activePanelId)
+/** 仅响应数字人或业务插件的显式请求；不再显示旧的 AI 悬浮入口。 */
+export function AssistantOverlay({ service, useWorkspaces, SessionProvider, renderSlot, renderFactorySlot }: Props) {
   const workspaces = useWorkspaces(value => value)
   const request = useSyncExternalStore(service.subscribe, service.getSnapshot)
   const identity = useSyncExternalStore(service.identity.subscribe, service.identity.getSnapshot)
@@ -25,7 +24,7 @@ export function AssistantOverlay({ service, usePanelInfo, useWorkspaces, Session
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>()
   const generation = useRef(0)
-  const geometry = useFloatingAssistant(open && panelId !== null)
+  const geometry = useFloatingAssistant(open)
   const [selection, setSelection] = useState<SessionReference>()
   const effective = selection ?? reference
   useEffect(() => () => { generation.current++ }, [])
@@ -42,10 +41,6 @@ export function AssistantOverlay({ service, usePanelInfo, useWorkspaces, Session
       if (generation.current === id) setError(cause instanceof Error ? cause.message : '智能问答暂时无法连接，请重试')
     } finally { if (generation.current === id) setLoading(false) }
   }, [service])
-  const launch = useCallback(() => {
-    setOpen(true)
-    if (!effective && !loading) void load()
-  }, [effective, loading, load])
   const close = useCallback(() => { setOpen(false) }, [])
   const retry = useCallback(() => { void load() }, [load])
   useEffect(() => {
@@ -60,11 +55,8 @@ export function AssistantOverlay({ service, usePanelInfo, useWorkspaces, Session
     const next = await service.createSession(id)
     generation.current++; setSelection(next); setLoading(false); setError(undefined)
   }, [service])
-  if (panelId === null) return null
+  // 数字人等全局入口随时唤起问答，不再要求业务面板处于选中态。
   return <>
-    {!open && <button className={css.launcher} type="button" aria-label="打开智能问答" title="智能问答" onClick={launch}>
-      <IconSparkleRegular size={20} /><span>AI</span>
-    </button>}
     {open && <aside className={css.window} aria-label="智能问答" style={geometry.style}>
       <FloatingAssistantHandles onResize={geometry.resize} onKeyboardResize={geometry.keyboardResize} />
       <header className={css.header} onPointerDown={geometry.drag}>

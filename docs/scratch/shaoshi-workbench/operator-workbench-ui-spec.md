@@ -27,7 +27,7 @@ Let the company operator **answer three questions in one screen**: how is the co
 |---|---|
 | API scale | shaoshi exposes 308 operations, 211 of them mounted under `projects/{code}/`, naturally a "bookkeeping per project" view with no company-level entry point |
 | Contract quality | 308/308 responses are `RuntimeRouteResponse` (arbitrary `data`), the 144 write operations are `GenericJsonRequest`, and there are **zero query parameters** (no pagination/filter/sort) |
-| Frontend state | `packages/experimental/yuanshu-workbench`, 11 sections; Live mode wires only 5 MCP tools (profile / home / briefing / decisions / position) |
+| Frontend state | `packages/experimental/yuanshu-platform-core`, 11 sections; Live mode wires only 5 MCP tools (profile / home / briefing / decisions / position) |
 | Frontend resolved fields | `platform-home.ts`: `risks` (id, title, risk_code, project_name, handler_name, deadline, status), `my_tasks` (id, name, code, project_name, owner_name, plan_end, status), `projects` (name), `milestones` (name), `kpis` (label, value, reason, etc.), `items` (title, etc.), `workflows` (label, etc.) |
 | Permission constraint | The workbench projection is a position view, not a permission system; the `tenant_data_query_records` aggregation defaults to **published metrics**, and all 8 current metric definitions are draft while `kpi_results` is an empty table |
 | Data gaps | No company-level aggregation API, no time-series snapshots, no report export, no unified approval state machine (the only explicit decision API is the controlled document version `decision`), no alerting API |

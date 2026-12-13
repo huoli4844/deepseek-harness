@@ -128,3 +128,7 @@ None.
 The plugin owns its locale and output-sync mount. The workbench links to this independent panel; project template components remain exported for reuse. Disabling the plugin releases its contributions and directory watchers. Enterprise documents still require the current account and tenant authorization.
 
 The Document Center now owns Work Methods, including static business chains and the authorized flow-graph browser. Its charts directory is the shared chart implementation; old workbench paths are compatibility exports only.
+
+### 紧凑协作关系图
+
+共享 `agent-network` 图表支持 `layout: radial`，供原生右侧栏展示实际会话关系。此布局使用主题配色与节点标签，不绘制装饰球体和虚构节点；切换 Harness 深浅色主题时同步刷新图表颜色。

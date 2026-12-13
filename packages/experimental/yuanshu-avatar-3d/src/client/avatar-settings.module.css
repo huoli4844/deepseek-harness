@@ -1,0 +1,192 @@
+/* 数字人形象设置分区：内置形象卡片网格 + 自定义导入行；浅深色主题均走语义 token。 */
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.option input {
+  margin: 0;
+  color: inherit;
+  background: var(--dsw-alias-bg-secondary);
+  accent-color: var(--dsw-alias-border-selected);
+}
+
+.wake {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.wakeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.phrase {
+  min-width: 0;
+  width: min(100%, 220px);
+  box-sizing: border-box;
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-secondary);
+  border: 1px solid var(--dsw-alias-bg-secondary);
+  border-radius: var(--dsw-radius-md, 8px);
+}
+
+.phrase:focus-visible {
+  outline: 2px solid var(--dsw-alias-border-selected);
+}
+
+.select {
+  font-size: 13px;
+  width: min(100%, 320px);
+  padding: 7px 10px;
+  border: 1px solid var(--dsw-alias-bg-primary);
+  border-radius: 8px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.wakeRow button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 8px 8px;
+  border: 1px solid var(--dsw-alias-bg-primary);
+  border-radius: 12px;
+  background: var(--dsw-alias-bg-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.card:hover {
+  border-color: var(--dsw-alias-border-selected);
+}
+
+.card[aria-pressed='true'] {
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 0 0 2px var(--dsw-alias-border-selected);
+}
+
+.card:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.thumb {
+  width: 84px;
+  height: 112px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-primary);
+}
+
+.thumbPlaceholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.label {
+  font-size: 12px;
+  color: var(--dsw-alias-label-primary);
+}
+
+.badge {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.importRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.importButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
+  border: 1px solid var(--dsw-alias-bg-primary);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-secondary);
+  cursor: pointer;
+}
+
+.importButton:hover {
+  border-color: var(--dsw-alias-border-selected);
+}
+
+.removeButton {
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--dsw-alias-label-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+
+.removeButton:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.fileInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -8170,7 +8170,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ],
     replaceRisk: 'shadows-shipped-ui',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'yuanshu.assistant.conversation\', () => ctx.slots.register(\n      { name: \'yuanshu.assistant.conversation\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/experimental/yuanshu-workbench/src/client/index.ts:49',
+    source: 'packages/experimental/yuanshu-platform-core/src/client/index.ts:49',
   },
 ]
 /* jscpd:ignore-end */

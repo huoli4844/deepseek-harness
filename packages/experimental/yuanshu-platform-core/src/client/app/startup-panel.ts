@@ -1,0 +1,13 @@
+/** 航宇租户标记读取；只用于客户端插件显隐，不构成认证或权限边界。 */
+export function isHangyuTenant(storage?: Pick<Storage, 'getItem'>): boolean {
+  const local = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
+  if (!local) return false
+  const tenantId = local.getItem('yuanshu-active-tenant')
+  return tenantId !== null && /^[1-9]\d*$/u.test(tenantId)
+    && local.getItem('yuanshu-login-landing') === `${tenantId}:yuanshu-hangyu`
+}
+
+/** 保留旧登录落点查询名；仅用于与当前租户匹配的航宇入口。 */
+export function prefersHangyuPanel(storage?: Pick<Storage, 'getItem'>): boolean {
+  return isHangyuTenant(storage)
+}

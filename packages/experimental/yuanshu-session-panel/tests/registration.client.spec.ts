@@ -1,0 +1,82 @@
+/** 真实 Loader 组合：注册右栏页，验证默认展开、切换及卸载释放，不启动后台。 */
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { Context } from '@deepseek-ai/cordis'
+import Include from '@deepseek-ai/cordis-plugin-include'
+import Loader from '@deepseek-ai/cordis-plugin-loader'
+import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+import { SidebarRightTabRegistry } from '@deepseek-ai/dsh-client-ui-sidebar-right/src/client/tab-registry.ts'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
+import type { PanelInfo } from '@deepseek-ai/dsh-client-ui-layout/client'
+import { afterEach, expect, it, vi } from 'vitest'
+const tenant = vi.hoisted(() => ({ isHangyu: false }))
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
+  isHangyuTenant: () => tenant.isHangyu,
+}))
+vi.mock('../src/client/Container.tsx', () => ({ Container: () => null }))
+import { apply, inject } from '../src/client/index.ts'
+import { sessionId, childId } from './fixture.client.ts'
+let directory: string | undefined
+let context: Context | undefined
+afterEach(async () => {
+  await context?.fiber.dispose()
+  context = undefined
+  tenant.isHangyu = false
+  if (directory) await rm(directory, { recursive: true, force: true })
+  directory = undefined
+  vi.unstubAllGlobals()
+})
+it('只注册原生右栏、宽屏首次会话打开一次，卸载移除页签和监听', async () => {
+  tenant.isHangyu = true
+  directory = await mkdtemp(join(tmpdir(), 'yuanshu-session-panel-'))
+  await writeFile(join(directory, 'cordis.yml'), "- name: '@deepseek-ai/dsh-yuanshu-session-panel'\n")
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+  const ctx = new Context()
+  context = ctx
+  ctx.baseUrl = `${pathToFileURL(directory).href}/`
+  await ctx.plugin(SlotRegistry)
+  const slots = ctx.get('slots')!
+  slots.register({ name: 'root', inject: () => ({}), children: {
+    'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session',
+      inject: { hooks: { tabInfo: () => () => { throw new Error('注册测试不渲染标签正文') } } } },
+    'sidebar.panellist': { kind: 'list', scope: 'root' },
+  } }, ({ renderSlot }) => { void renderSlot; return null })
+  const registry = new SidebarRightTabRegistry(ctx)
+  ctx.provide('sidebarRightTabs', registry)
+  const mounted = createSnapshotStore<SessionId | undefined>(undefined)
+  const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
+  const openTabIn = vi.fn()
+  ctx.provide('sessions', {} as never)
+  ctx.provide('sidebarRight', { mounted, tabsIn: () => [], openTabIn } as never)
+  ctx.provide('layout', { panelInfo } as never)
+  await ctx.plugin(Loader)
+  ctx.loader.builtins.include = Include
+  ctx.loader.internal = { version: 'v2', async import() { return { name: 'yuanshu-session-panel', inject, apply } } } as never
+  await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(join(directory, 'cordis.yml')).href } })
+  await ctx.loader.await()
+  expect(slots.entries('sidebar.panellist')).toHaveLength(0)
+  expect(slots.entries('sidebar.right.pane.tab')).toHaveLength(1)
+  mounted.set(sessionId)
+  expect(openTabIn).toHaveBeenCalledWith(sessionId, 'yuanshu-session-panel')
+  mounted.set(undefined)
+  mounted.set(sessionId)
+  expect(openTabIn).toHaveBeenCalledTimes(1)
+  mounted.set(childId)
+  expect(openTabIn).toHaveBeenCalledTimes(2)
+  const entry = [...ctx.loader.entries()].find(row => row.options.name === '@deepseek-ai/dsh-yuanshu-session-panel')
+  if (!entry?.fiber) throw new Error('运行面板未装配')
+  await entry.fiber.dispose()
+  expect(slots.entries('sidebar.right.pane.tab')).toHaveLength(0)
+  expect(registry.entries()).toHaveLength(0)
+  mounted.set(undefined)
+  mounted.set(sessionId)
+  expect(openTabIn).toHaveBeenCalledTimes(2)
+})
+
+it('非航宇租户不注册运行面板', () => {
+  tenant.isHangyu = false
+  expect(() => { apply({} as Context) }).not.toThrow()
+})

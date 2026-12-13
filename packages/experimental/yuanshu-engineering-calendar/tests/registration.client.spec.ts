@@ -1,8 +1,13 @@
+// @vitest-environment jsdom
 /** 独立插件注册回归：验证入口、同步唯一归属及卸载释放，不连接企业服务。 */
 import { Context } from '@deepseek-ai/cordis'
 import { expect, it, vi } from 'vitest'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
+  isHangyuTenant: () => localStorage.getItem('yuanshu-active-tenant') !== null
+    && localStorage.getItem('yuanshu-login-landing') === `${localStorage.getItem('yuanshu-active-tenant')}:yuanshu-hangyu`,
+}))
 import { apply, inject } from '../src/client/index.ts'
 
 vi.mock('../src/client/Panel.tsx', () => ({ Panel: () => null }))

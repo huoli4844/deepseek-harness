@@ -1,6 +1,21 @@
 /** 厂长单屏运营台：排程为视觉中心，经营、保障与交接保持共同时间口径；不覆盖其他视角。 */
 .factory-director { background:var(--ceo-bg); color:var(--ceo-ink); }
 .fc-page { height:100%; min-height:0; display:flex; flex-direction:column; gap:13px; padding:22px 28px 12px; box-sizing:border-box; }
+/* 智能工厂沿用全局总览的右侧关注栏：页签固定、正文独立滚动。 */
+.fc-layout { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) 320px; grid-template-rows:minmax(0,1fr); gap:16px; }
+.fc-content { min-width:0; min-height:0; display:flex; flex-direction:column; gap:13px; }
+.fc-rail { min-height:0; height:100%; display:flex; flex-direction:column; }
+.fc-rail .fc-attention.attention-host { flex:1 1 auto; height:auto; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.fc-rail .fc-attention>section,
+.fc-rail .fc-attention>section>.fc-business,
+.fc-rail .fc-attention>section>.fc-current { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; overflow:hidden; }
+.fc-rail .fc-attention>section[hidden] { display:none; }
+.fc-rail .attention-body { flex:1 1 auto; min-height:0; padding:10px 12px; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:rgba(148,196,210,.35) transparent; }
+.fc-rail .attention-body::-webkit-scrollbar { width:4px; }
+.fc-rail .attention-body::-webkit-scrollbar-thumb { border-radius:2px; background:rgba(148,196,210,.35); }
+.fc-rail .ceo-decision-grid { grid-template-columns:1fr; gap:10px; }
+.fc-rail .ceo-decision { padding:9px 11px; }
+.fc-rail .fc-current-content { grid-template-columns:1fr; gap:8px; }
 .fc-page * { box-sizing:border-box; }
 .fc-header { display:flex; align-items:center; flex-shrink:0; gap:28px; border-bottom:1px solid var(--ceo-line); padding-bottom:13px; }
 .fc-header h1 { margin:0; font-size:19px; letter-spacing:2px; white-space:nowrap; }
@@ -82,4 +97,81 @@
   .fc-page { overflow:auto; padding:18px 15px; gap:14px; }.fc-header { flex-wrap:wrap; gap:12px; }.fc-header h1 { font-size:17px; }.fc-asof { font-size:10px; }.fc-status small { display:none; }
   .fc-metrics { grid-template-columns:repeat(3,1fr); gap:15px 0; }.fc-metrics>div:nth-child(4) { border:0; padding-left:0; }.fc-main { flex:none; grid-template-columns:1fr; }.fc-annual { height:300px; }.fc-schedule { height:330px; }
   .fc-bottom { flex:none; grid-template-columns:1fr; }.fc-orders,.fc-cooperation { min-height:220px; max-height:340px; }.fc-resources { height:280px; }.fc-current { grid-template-columns:1fr; }.fc-current-body { padding-left:0; border:0; }.fc-footer { flex-direction:column; line-height:1.6; }
+}
+/* 智能工厂风控中心：按交付、协同、保障、现金重排，不改变运营总览。 */
+.fc-mode-bar { display:flex; flex-shrink:0; align-items:center; justify-content:space-between; gap:16px; padding-bottom:4px; border-bottom:1px solid var(--ceo-line); }
+.fc-mode-tabs { display:flex; gap:2px; }
+.fc-mode-tabs button { border:1px solid transparent; background:transparent; color:var(--ceo-muted); font:11px var(--brain-font); padding:4px 10px; cursor:pointer; }
+.fc-mode-tabs button[aria-selected="true"] { color:var(--ceo-ink); border-color:var(--ceo-line); background:rgba(36,68,83,.28); }
+.fc-mode-note { color:var(--ceo-muted); font-size:10px; }
+.fc-risk-layout { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.fc-risk-list { flex:1 1 0; min-height:160px; }
+.fc-risk-list .fc-scroll { margin-top:4px; }
+.fc-risk-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:8px; }
+.fc-risk-item { border:1px solid var(--ceo-line); background:rgba(8,25,35,.35); padding:8px 10px; }
+.fc-risk-item>div { display:flex; justify-content:space-between; gap:8px; }
+.fc-risk-item>div span { font-size:9px; color:var(--ceo-cyan); }
+.fc-risk-item>div b { font-size:9px; color:var(--ceo-amber); font-weight:400; }
+.fc-risk-item h3 { margin:4px 0; font-size:12px; color:var(--ceo-ink); font-weight:500; }
+.fc-risk-item p { margin:0; font-size:10px; line-height:1.5; color:var(--ceo-muted); }
+.fc-risk-item footer { margin-top:6px; display:flex; justify-content:space-between; font-size:9px; color:var(--ceo-muted); }
+.fc-risk-lower { flex:0 0 200px; min-height:0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.fc-risk-structure,.fc-risk-cash,.fc-risk-impact { min-height:0; }
+.fc-risk-bars { margin-top:8px; display:flex; flex-direction:column; gap:9px; }
+.fc-impact-list { margin-top:6px; display:flex; flex-direction:column; gap:6px; overflow:auto; }
+.fc-impact-row { display:grid; grid-template-columns:minmax(0,1fr) auto 42px; align-items:center; gap:8px; padding-top:6px; border-top:1px solid var(--ceo-line); color:var(--ceo-muted); font-size:10px; }
+.fc-impact-row span { overflow:hidden; color:var(--ceo-ink); text-overflow:ellipsis; white-space:nowrap; }
+.fc-impact-row em { color:var(--ceo-amber); font-style:normal; }
+.fc-impact-row b { text-align:right; color:var(--ceo-ink); font:10px var(--brain-mono); font-weight:500; }
+.fc-risk-bar { display:grid; grid-template-columns:38px minmax(0,1fr) 24px; align-items:center; gap:8px; font-size:10px; color:var(--ceo-muted); }
+.fc-risk-bar i { height:8px; overflow:hidden; border-radius:2px; background:rgba(36,68,83,.3); }
+.fc-risk-bar i b { display:block; height:100%; background:var(--ceo-amber); }
+.fc-risk-bar em { text-align:right; color:var(--ceo-ink); font:10px var(--brain-mono); font-style:normal; }
+.fc-risk-facts { margin-top:8px; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 10px; }
+.fc-risk-facts span { padding-top:6px; border-top:1px solid var(--ceo-line); color:var(--ceo-muted); font-size:10px; }
+.fc-risk-facts b { display:block; margin-top:3px; color:var(--ceo-ink); font:15px var(--brain-mono); font-weight:500; }
+@media(max-width:600px) { .fc-risk-facts { grid-template-columns:1fr 1fr; } }
+@media(max-width:999px) { .fc-risk-layout { flex:none; }.fc-risk-grid { grid-template-columns:1fr; }.fc-risk-lower { flex:none; grid-template-columns:1fr; } }
+@media(max-width:1250px) { .fc-layout { grid-template-columns:minmax(0,1fr) 300px; } }
+@media(max-width:1200px) { .fc-page { overflow:auto; }.fc-layout { flex:none; grid-template-columns:1fr; }.fc-rail { height:360px; } }
+/* 运行分页：指标行 + 四象限 + 洞察面板，与全局经营总览保持同一阅读顺序。 */
+.fc-ops { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.fc-ops-grid { flex:1 1 auto; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:repeat(2,minmax(0,1fr)); gap:12px; }
+.fc-ops-grid>.fc-panel { min-height:0; }
+.fc-ops-list { margin-top:8px; min-height:0; }
+.fc-ops-row { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; padding:8px 1px; border-bottom:1px solid var(--ceo-line); font:10px var(--brain-font); }
+.fc-ops-row>b { display:block; overflow:hidden; color:var(--ceo-ink); font-size:11px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.fc-ops-row>div>span { display:block; overflow:hidden; margin-top:3px; color:var(--ceo-muted); text-overflow:ellipsis; white-space:nowrap; }
+.fc-ops-row>em { color:var(--ceo-green); font-style:normal; white-space:nowrap; }
+.fc-ops-row>em.is-warning { color:var(--ceo-amber); }
+.fc-ops-bars { margin-top:10px; display:flex; flex-direction:column; gap:10px; }
+.fc-ops-bar { display:grid; grid-template-columns:var(--fc-bar-label,110px) minmax(0,1fr) 78px; align-items:center; gap:10px; font-size:10px; color:var(--ceo-muted); }
+.fc-ops-bar>span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fc-ops-bar>i { height:8px; overflow:hidden; border-radius:2px; background:rgba(36,68,83,.3); }
+.fc-ops-bar>i>b { display:block; height:100%; background:var(--ceo-cyan); }
+.fc-ops-bar.is-warning>i>b { background:var(--ceo-amber); }
+.fc-ops-bar>em { color:var(--ceo-ink); font:10px var(--brain-mono); font-style:normal; text-align:right; white-space:nowrap; }
+/* 运行洞察收在一个面板内分行，避免同一页出现三张并列卡片。 */
+.fc-ops-insight { flex:0 0 auto; }
+.fc-ops-insight-list { margin-top:6px; display:flex; flex-direction:column; }
+.fc-ops-insight-row { position:relative; display:grid; grid-template-columns:76px minmax(0,1fr) minmax(0,1.5fr) 96px; align-items:center; gap:14px; padding:7px 0 7px 10px; border-top:1px solid var(--ceo-line); font:10px var(--brain-font); }
+.fc-ops-insight-row:first-child { border-top:0; }
+.fc-ops-insight-row::before { content:""; position:absolute; left:0; top:7px; bottom:7px; width:2px; background:var(--ceo-cyan); }
+.fc-ops-insight-row.is-warn::before { background:var(--ceo-amber); }
+.fc-ops-insight-row.is-good::before { background:var(--ceo-green); }
+.fc-ops-insight-row>span { color:var(--ceo-muted); }
+.fc-ops-insight-row>b { overflow:hidden; color:var(--ceo-ink); font-size:11px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.fc-ops-insight-row>p { margin:0; overflow:hidden; color:var(--ceo-muted); text-overflow:ellipsis; white-space:nowrap; }
+.fc-ops-insight-row>em { overflow:hidden; color:var(--ceo-cyan); font:10px var(--brain-mono); font-style:normal; text-align:right; text-overflow:ellipsis; white-space:nowrap; }
+@media(min-width:1700px) and (min-height:950px) {
+  .fc-ops-row>b,.fc-ops-row>em,.fc-ops-bar>span,.fc-ops-bar>em { font-size:12px; }.fc-ops-bars { gap:14px; }
+  .fc-ops-insight-row { grid-template-columns:92px minmax(0,1fr) minmax(0,1.5fr) 112px; }.fc-ops-insight-row>b,.fc-ops-insight-row>p,.fc-ops-insight-row>em { font-size:12px; }
+}
+@media(max-height:780px) and (min-width:1000px) {
+  .fc-ops { gap:9px; }.fc-ops-grid { gap:9px; }.fc-ops-row { padding:6px 1px; }.fc-ops-bars { margin-top:7px; gap:7px; }
+  .fc-ops-insight-row { padding:5px 0 5px 9px; gap:11px; }.fc-ops-insight-row::before { top:5px; bottom:5px; }
+}
+@media(max-width:1250px) { .fc-ops-grid { gap:10px; }.fc-ops-bar { grid-template-columns:var(--fc-bar-label,88px) minmax(0,1fr) 64px; }.fc-ops-insight-row { grid-template-columns:66px minmax(0,1fr) minmax(0,1.4fr) 80px; gap:10px; } }
+@media(max-width:999px) {
+  .fc-ops { flex:none; }.fc-ops-grid { flex:none; grid-template-columns:1fr; grid-template-rows:repeat(4,240px); }.fc-ops-insight-row { grid-template-columns:1fr; gap:3px; }.fc-ops-insight-row>em { text-align:left; }
 }

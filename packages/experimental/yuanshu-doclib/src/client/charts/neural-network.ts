@@ -35,7 +35,9 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
   let colors: string[] = [], ink = ''
   let projected: { x: number; y: number; z: number }[] = []
   const points: graphic.Circle[] = [], texts: graphic.Text[] = [], links: graphic.Line[] = []
-  const clusterHalos: graphic.Circle[] = [], clusterLabels: graphic.Text[] = []
+  const clusterHalos: graphic.Circle[] = [], clusterRings: graphic.Ellipse[][] = []
+  const clusterLights: graphic.Circle[] = [], clusterLabels: graphic.Text[] = []
+  const clusterFills = new Map<string, graphic.RadialGradient>()
   let packet: graphic.Circle | undefined, packetText: graphic.Text | undefined, coreTitle: graphic.Text | undefined
   let trail: graphic.Line | undefined
   let core: ReturnType<typeof bindCore> | undefined, geometryAt = 0, orbitTime = 0
@@ -47,12 +49,17 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     ink = css.getPropertyValue('--dsw-hangyu-text').trim() || color(0)
   }
   function build(): void {
-    points.length = 0; texts.length = 0; links.length = 0; clusterHalos.length = 0; clusterLabels.length = 0
+    points.length = 0; texts.length = 0; links.length = 0; clusterHalos.length = 0
+    clusterRings.length = 0; clusterLights.length = 0; clusterLabels.length = 0; clusterFills.clear()
     instance.setOption({ graphic: [{ id: 'neural-root', type: 'group', $action: 'replace', children: [
       ...nebulaShapes(),
       ...Array.from({ length: CLUSTER_SLOTS }, (_, i) => [
         { type: 'circle', name: `neural-cluster-halo-${i}`, silent: true, z: 1, shape: {} },
-        { type: 'text', name: `neural-cluster-label-${i}`, silent: true, z: 9 },
+        { type: 'ellipse', name: `neural-cluster-ring-${i}-0`, silent: true, z: 2, shape: {} },
+        { type: 'ellipse', name: `neural-cluster-ring-${i}-1`, silent: true, z: 2, shape: {} },
+        { type: 'ellipse', name: `neural-cluster-ring-${i}-2`, silent: true, z: 2, shape: {} },
+        { type: 'circle', name: `neural-cluster-light-${i}`, silent: true, z: 3, shape: {} },
+        { type: 'text', name: `neural-cluster-label-${i}`, silent: true, z: 12 },
       ]).flat(),
       ...spec.edges.map((_, i) => ({ type: 'line', name: `neural-link-${i}`, silent: true, shape: {} })),
       ...spec.nodes.flatMap((_, i) => [
@@ -77,10 +84,15 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
       if (shape.name === 'neural-packet' && shape instanceof graphic.Circle) packet = shape
       if (shape.name === 'neural-packet-text' && shape instanceof graphic.Text) packetText = shape
       if (shape.name === 'neural-trail' && shape instanceof graphic.Line) trail = shape
-      const cluster = /^neural-cluster-(halo|label)-(\d+)$/.exec(shape.name)
+      const cluster = /^neural-cluster-(halo|ring|light|label)-(\d+)(?:-(\d+))?$/.exec(shape.name)
       if (cluster) {
-        const index = Number(cluster[2])
+        const index = Number(cluster[2]), slot = cluster[3] ? Number(cluster[3]) : 0
         if (cluster[1] === 'halo' && shape instanceof graphic.Circle) clusterHalos[index] = shape
+        if (cluster[1] === 'ring' && shape instanceof graphic.Ellipse) {
+          const rings = clusterRings[index] || (clusterRings[index] = [])
+          rings[slot] = shape
+        }
+        if (cluster[1] === 'light' && shape instanceof graphic.Circle) clusterLights[index] = shape
         if (cluster[1] === 'label' && shape instanceof graphic.Text) clusterLabels[index] = shape
       }
     })
@@ -88,26 +100,64 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     core = bindCore(instance)
     dirty = true
   }
+  function clusterFill(tint: string): graphic.RadialGradient {
+    const cached = clusterFills.get(tint)
+    if (cached) return cached
+    const fill = new graphic.RadialGradient(0.36, 0.3, 0.92, [
+      { offset: 0, color: `${tint}70` }, { offset: 0.42, color: `${tint}2c` },
+      { offset: 0.78, color: `${tint}10` }, { offset: 1, color: 'transparent' },
+    ])
+    clusterFills.set(tint, fill)
+    return fill
+  }
   function draw(): void {
     const cx = instance.getWidth() / 2 + panX, cy = instance.getHeight() / 2 + panY - 8
     const radius = Math.min(instance.getWidth() * 0.39, instance.getHeight() * 0.38) * zoom
     nebula?.(yaw * 0.7, pitch, radius, cx, cy, colors)
     for (let i = 0; i < CLUSTER_SLOTS; i++) {
-      const cluster = spec.clusters?.[i], halo = clusterHalos[i], label = clusterLabels[i]
+      const cluster = spec.clusters?.[i], halo = clusterHalos[i], label = clusterLabels[i], light = clusterLights[i]
+      const rings = clusterRings[i] || []
       if (!halo || !label) continue
-      if (!cluster) { halo.ignore = label.ignore = true; continue }
+      const hide = (): void => {
+        halo.ignore = label.ignore = true
+        rings.forEach((ring) => { ring.ignore = true })
+        if (light) light.ignore = true
+      }
+      if (!cluster) { hide(); continue }
       const members = spec.nodes.filter(node => node.category === cluster.key && !node.hidden)
-      if (!members.length) { halo.ignore = label.ignore = true; continue }
+      if (!members.length) { hide(); continue }
       halo.ignore = label.ignore = false
+      rings.forEach((ring) => { ring.ignore = false })
+      if (light) light.ignore = false
       const p = projectNeural(cluster, yaw, pitch, radius, cx, cy)
       const tint = color(clusterIndex[cluster.key] ?? 0)
-      const haloRadius = Math.max(16, cluster.radius * radius * 1.15)
+      const depth = Math.max(-1, Math.min(1, p.z))
+      const haloRadius = Math.max(16, cluster.radius * radius * (1 + depth * 0.18))
+      const fill = clusterFill(tint)
       halo.setShape({ cx: p.x, cy: p.y, r: haloRadius })
-      halo.setStyle({ fill: tint, opacity: 0.075 + Math.max(0, p.z) * 0.04, shadowColor: tint, shadowBlur: 42 })
+      halo.setStyle({ fill, opacity: 0.58 + Math.max(0, p.z) * 0.34, shadowColor: tint, shadowBlur: 34 + Math.max(0, p.z) * 16 })
+      const ringSpecs = [
+        { rx: haloRadius, ry: haloRadius * 0.34, rotation: yaw * 0.9, alpha: 0.32, dash: undefined },
+        { rx: haloRadius * 0.4, ry: haloRadius * 0.88, rotation: yaw * 0.2 + 0.5, alpha: 0.18, dash: undefined },
+        { rx: haloRadius * 0.72, ry: haloRadius * 0.24, rotation: -yaw * 0.7, alpha: 0.16, dash: [3, 5] },
+      ]
+      rings.forEach((ring, index) => {
+        const shape = ringSpecs[index] ?? ringSpecs[0]
+        if (!shape) return
+        ring.setShape({ cx: p.x, cy: p.y, rx: shape.rx, ry: shape.ry })
+        ring.attr({ rotation: shape.rotation, originX: p.x, originY: p.y })
+        ring.setStyle({ stroke: tint, fill: 'transparent', lineWidth: index === 0 ? 1.1 : 0.8,
+          opacity: shape.alpha + Math.max(0, p.z) * 0.22, lineDash: shape.dash ?? false })
+      })
+      if (light) {
+        light.setShape({ cx: p.x - haloRadius * 0.26, cy: p.y - haloRadius * 0.3, r: Math.max(2, haloRadius * 0.075) })
+        light.setStyle({ fill: 'rgba(255,255,255,.62)', shadowColor: tint, shadowBlur: 16,
+          opacity: 0.4 + Math.max(0, p.z) * 0.35 })
+      }
       label.attr({ x: p.x, y: p.y < cy ? p.y + haloRadius + 14 : p.y - haloRadius - 10, style: {
-        text: `${cluster.label} · ${members.length}`, fill: tint,
-        font: '11px "PingFang SC", sans-serif', align: 'center', backgroundColor: 'rgba(4,10,20,.55)',
-        padding: [2, 5], opacity: 0.72 + Math.max(0, p.z) * 0.25 } })
+        text: `${cluster.label} · ${members.length}`, fill: tint, font: '11px "PingFang SC", sans-serif',
+        align: 'center', backgroundColor: 'rgba(4,10,20,.55)', padding: [2, 5],
+        opacity: 0.72 + Math.max(0, p.z) * 0.25 } })
     }
     projected = spec.nodes.map((node) => {
       const p = projectNeural({ x: node.x, y: node.y, z: node.z ?? 0 }, yaw, pitch, radius, cx, cy)

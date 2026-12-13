@@ -60,8 +60,8 @@ export function mountChart(element: HTMLDivElement, spec: ChartSpec, onDataClick
   }
   applyTheme()
   const neural = spec.kind === 'agent-network' && spec.layout === 'neural' ? mountNeuralNetwork(instance, element, spec, onDataClick) : undefined
-  const sphere = spec.kind === 'agent-network' && !neural ? mountAgentSphere(instance, element, spec.motion, () => networkColor) : undefined
-  const packets = spec.kind === 'agent-network' && !neural ? mountAgentPackets(instance, element, spec, () => networkColor) : undefined
+  const sphere = spec.kind === 'agent-network' && !neural && spec.layout !== 'radial' ? mountAgentSphere(instance, element, spec.motion, () => networkColor) : undefined
+  const packets = spec.kind === 'agent-network' && !neural && spec.layout !== 'radial' ? mountAgentPackets(instance, element, spec, () => networkColor) : undefined
   const flowEdges = spec.kind === 'business-flow' ? alignFlowEdges(instance) : undefined
   const releaseTheme = observeChartTheme(element, () => { applyTheme(); flowEdges?.refresh(); sphere?.refresh(); neural?.refresh() })
   const updateNetwork = (event: Event): void => {

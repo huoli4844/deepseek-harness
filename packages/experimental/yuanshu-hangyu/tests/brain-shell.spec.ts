@@ -12,7 +12,7 @@ beforeEach(async () => {
   vi.useFakeTimers()
   const html = await readFile(resolve(root, 'index.html'), 'utf8')
   document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script>'))
-  for (const file of ['brain-operating-data.js', 'brain-executive-data.js', 'brain-executive-model.js', 'brain-operating-ui.js', 'brain-sync-data.js', 'brain-sync-model.js', 'brain-sync.js', 'brain-attention-data.js', 'brain-attention-model.js', 'brain-attention.js', 'brain-executive.js', 'brain-manufacturing-data.js', 'brain-manufacturing-model.js', 'brain-manufacturing.js', 'brain-execution.js', 'brain-equipment-data.js', 'brain-equipment-model.js', 'brain-equipment-view.js', 'brain-equipment.js', 'brain-agents-data.js', 'brain-agents-model.js', 'brain-agents-view.js', 'brain-agents.js', 'brain-shell.js']) {
+  for (const file of ['brain-operating-data.js', 'brain-executive-data.js', 'brain-executive-model.js', 'brain-risk.js', 'brain-operating-ui.js', 'brain-sync-data.js', 'brain-sync-model.js', 'brain-sync.js', 'brain-attention-data.js', 'brain-attention-model.js', 'brain-attention.js', 'brain-executive.js', 'brain-manufacturing-data.js', 'brain-manufacturing-model.js', 'brain-manufacturing.js', 'brain-execution.js', 'brain-equipment-data.js', 'brain-equipment-model.js', 'brain-equipment-view.js', 'brain-equipment.js', 'brain-agents-data.js', 'brain-agents-model.js', 'brain-agents-view.js', 'brain-agents.js', 'brain-shell.js']) {
     window.eval(await readFile(resolve(root, file), 'utf8'))
   }
 })
@@ -301,4 +301,19 @@ it('智能体页可以按问题编号切换阶段', () => {
   expect(target).toBeTruthy()
   target!.click()
   expect(panel.dataset.caseId).toBe('CASE-018')
+})
+
+it('运行面板的三个导航目标定位实时分析、经营总览和风控中心', () => {
+  const navigate = (target: string) => window.dispatchEvent(new MessageEvent('message', {
+    source: window.parent, origin: window.location.origin, data: { type: 'yuanshu-operations-page', target },
+  }))
+  navigate('analysis')
+  expect(document.body.dataset.brainView).toBe('analysis')
+  navigate('risk')
+  expect(document.body.dataset.brainView).toBe('overview')
+  expect(document.querySelector('[data-exec-mode="risk"]')?.getAttribute('aria-selected')).toBe('true')
+  navigate('overview')
+  expect(document.querySelector('[data-exec-mode="business"]')?.getAttribute('aria-selected')).toBe('true')
+  navigate('https://example.com')
+  expect(document.body.dataset.brainView).toBe('overview')
 })

@@ -31,7 +31,7 @@ Desktop runs the Harness workspace in a native application. This reference cover
 
 ## Application overview
 
-Installer builds use the Yuanshu name “元枢 · AI 智慧领域大脑” and its existing OEM logo for application icons, tray icons, welcome branding, and installer artwork. The SVG snapshot is committed at `resources/yuanshu-logo.svg`; run `pnpm run render:brand` here to regenerate the shipped images without network access. Application IDs, the `dsh` protocol, runtime package names, and update artifact filenames retain their existing identifiers.
+On successful OEM configuration and icon reads, the Host stores the public system name and logo under the local Harness cache. Later installer builds read that snapshot and regenerate application, tray, welcome, and installer artwork before packaging; no build-time network access is used. If the snapshot is absent or invalid, packaging uses `resources/yuanshu-logo.svg` and the default YuanShu name. The Electron userData directory stays fixed across brand changes. Application IDs, the `dsh` protocol, runtime package names, and update artifact filenames retain their existing identifiers.
 
 Desktop reads the effective application theme from the Host startup settings response before showing the welcome or workspace window. Missing or invalid optional theme settings use system appearance; invalid values are logged. Windows workspace backgrounds remain opaque and follow the effective light/dark theme, including runtime changes; custom palettes use the built-in light/dark background approximation. macOS windows use a transparent background with sidebar vibrancy; in fullscreen the sidebar paints the opaque Web fill instead.
 

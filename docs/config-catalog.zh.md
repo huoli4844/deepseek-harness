@@ -6393,12 +6393,12 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
 
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-workbench -->
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-platform-core -->
 <a id="deepseek-aidsh-yuanshu-workbench"></a>
 
-## `@deepseek-ai/dsh-yuanshu-workbench`
+## `@deepseek-ai/dsh-yuanshu-platform-core`
 
-- `source`: [`packages/experimental/yuanshu-workbench/src/index.ts:35`](../packages/experimental/yuanshu-workbench/src/index.ts)
+- `source`: [`packages/experimental/yuanshu-platform-core/src/index.ts:35`](../packages/experimental/yuanshu-platform-core/src/index.ts)
 
 ```ts config-catalog
 /** Optional employee MCP connection for a single-account DSH Host. */
@@ -6423,7 +6423,7 @@ export interface Config {
   }
 }
 ```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-workbench -->
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-platform-core -->
 
 ## 无配置的可加载插件
 

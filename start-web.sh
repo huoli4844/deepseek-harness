@@ -27,7 +27,7 @@ LOG_FILE="$ROOT/.local-tools/web-dev.log"
 BUILD_LOG="$ROOT/.local-tools/build.log"
 PID_FILE="$ROOT/.local-tools/web-dev.pid"
 PATTERN="apps/cli/src/bin.ts web"
-CLIENT_PKG="$ROOT/packages/experimental/yuanshu-workbench"
+CLIENT_PKG="$ROOT/packages/experimental/yuanshu-platform-core"
 CLIENT_ARTIFACT="$CLIENT_PKG/lib/client.js"
 TSDOWN_BIN="$ROOT/node_modules/.bin/tsdown"
 TSC_BIN="$ROOT/node_modules/.bin/tsc"
@@ -61,7 +61,7 @@ build_workbench() {
     echo "请手动执行：cd $ROOT && corepack pnpm install" >&2
     exit 1
   fi
-  echo "编译工作台宿主和客户端 @deepseek-ai/dsh-yuanshu-workbench ……"
+  echo "编译工作台宿主和客户端 @deepseek-ai/dsh-yuanshu-platform-core ……"
   mkdir -p "$(dirname "$BUILD_LOG")"
   if ! ( cd "$CLIENT_PKG" && "$TSC_BIN" -p tsconfig.host.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
     echo "错误：工作台编译失败，最后 20 行日志：" >&2

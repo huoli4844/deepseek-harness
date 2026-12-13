@@ -22,6 +22,10 @@ export const DESKTOP_IPC = {
   shortcutsRecording: 'dsh-desktop:shortcuts-recording',
   boot: 'dsh-desktop:boot',
   enterWorkspace: 'dsh-desktop:enter-workspace',
+  avatarVoiceToggle: 'dsh-desktop:avatar-voice-toggle',
+  avatarSpeech: 'dsh-desktop:avatar-speech',
+  avatarStream: 'dsh-desktop:avatar-stream',
+  avatarPcm: 'dsh-desktop:avatar-pcm',
   onboardingActive: 'dsh-desktop:onboarding-active',
   onboardingApiKey: 'dsh-desktop:onboarding-api-key',
   bootFailed: 'dsh-desktop:boot-failed',
@@ -115,6 +119,9 @@ export interface DesktopUpdatePresentation {
 
 /** Product documents cannot supply update versions, package URLs, or installation authorization. */
 export interface DshDesktopProductApi {
+  /** 本机中文音频合成，传入空值可打断正在合成的句子。 */
+  readonly avatarSpeech?: (text: string | null, avatar?: string) => Promise<Uint8Array | null>
+  readonly avatarStream?: (text: string, avatar: string, onPcm: (pcm: Uint8Array) => void) => Promise<boolean>
   readonly fileActions: DesktopFileActions
   readonly protocolVersion: 1
   /** 切换工作台、极简对话与桌宠窗口。 */

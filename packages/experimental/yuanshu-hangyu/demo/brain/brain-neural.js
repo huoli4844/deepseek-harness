@@ -14,7 +14,7 @@
   document.body.classList.add('neural-dispatch-ready');
   document.body.classList.add('brain-menu-dismissed');
   var completedRoutes = new Map(), routeTimers = new Set(), showCompletedRoutes = false, showCompletedNodes = true, showExceptionNodes = true, autoRotate = true, routeEpoch = 0;
-  var hiddenCategories = new Set(['agent','input','activity','decision','output','equipment','personnel','department','logistics']), onlySelectedTask = true, clusterLayout = true, focusTaskId = tasks[0].id, simulationOrderId = null, highlightedKeys = null;
+  var hiddenCategories = new Set(['agent','input','activity','decision','output','equipment','personnel','department','logistics']), onlySelectedTask = true, clusterLayout = false, focusTaskId = tasks[0].id, simulationOrderId = null, highlightedKeys = null;
   var selected = 'brain', task = tasks[0], step = 0, route = null, logCount = 0, pulse = 0, taskTab = 'orders';
   var departments = window.HangyuNeuralActivity.departments(operating);
   root.querySelector('[data-nn-dept-count]').textContent = departments.length;

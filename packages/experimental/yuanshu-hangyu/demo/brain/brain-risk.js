@@ -1,4 +1,4 @@
-/** 风险识别展示：把风险投影渲染为摘要、矩阵、健康雷达、趋势与清单；只返回字符串，不读取 DOM 或接口。 */
+/** 风控中心展示：把风险投影渲染为摘要、矩阵、健康雷达、趋势与清单；只返回字符串，不读取 DOM 或接口。 */
 (function () {
   "use strict";
   /** 场景文字只作纯文本呈现。 */
@@ -15,7 +15,7 @@
       ["待处置",vm.counts.pending,"项","尚未明确责任与闭环时限"],
       ["本月新增",vm.counts.monthNew,"项","12 月新识别风险"]
     ];
-    return '<div class="ceo-metrics ceo-risk-metrics" aria-label="风险识别摘要">'+rows.map(function(row,index){
+    return '<div class="ceo-metrics ceo-risk-metrics" aria-label="风控中心摘要">'+rows.map(function(row,index){
       var warning=(index===1&&vm.counts.high)||(index===2&&vm.counts.pending);
       return '<div class="ceo-metric '+(warning?'is-warning':'')+'"><span>'+row[0]+'</span><strong>'+row[1]+'<small>'+row[2]+'</small></strong><p>'+row[3]+'</p></div>';
     }).join("")+'</div>';

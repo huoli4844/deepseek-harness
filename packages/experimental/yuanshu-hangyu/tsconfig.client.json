@@ -7,7 +7,7 @@
     { "path": "../../api/workspace-controller/tsconfig.client.json" },
     { "path": "../../client/ui-conversation/tsconfig.client.json" },
     { "path": "../../client/ui-workspace/tsconfig.client.json" },
-    { "path": "../yuanshu-workbench/tsconfig.client.json" },
+    { "path": "../yuanshu-platform-core/tsconfig.client.json" },
     { "path": "../../../vendor/cordis" },
     { "path": "../../client/locale/tsconfig.client.json" },
     { "path": "../../client/ui-layout" },

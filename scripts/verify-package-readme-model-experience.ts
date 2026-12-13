@@ -52,7 +52,6 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
  */
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/yuanshu/yuanshu-login-server': { kind: 'none', reason: 'Browser sign-in routes and static assets add no model input.' },
-  'packages/experimental/yuanshu-workbench': { kind: 'none', reason: 'The browser-only workbench uses in-memory demonstration data and preset suggestions; it registers no tools or model input.' },
   'packages/experimental/yuanshu-engineering-calendar': { kind: 'none', reason: 'Independent business panels add no model tools or prompt input.' },
   'packages/experimental/yuanshu-work-records': { kind: 'none', reason: 'Independent business panels add no model tools or prompt input.' },
   'packages/experimental/yuanshu-hangyu': { kind: 'none', reason: 'The browser dashboard renders database-backed demo data and bundled prototypes without registering tools or adding model input.' },

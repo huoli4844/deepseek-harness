@@ -32,3 +32,20 @@ it('四厂各自的排程、产出、资源与跨厂方向一致', async () => {
   }
   expect(window.eval('window.HangyuOperating.manufacturing.select("unknown")')).toBeNull()
 })
+
+it('前端仿真只推进订单与工单进度，并发出统一时钟事件', async () => {
+  const root=resolve('packages/experimental/yuanshu-hangyu/demo/brain')
+  for (const file of ['brain-operating-data.js','brain-manufacturing-data.js','brain-live.js']) window.eval(await readFile(resolve(root,file),'utf8'))
+  const progress=(): { order: number; work: number } => JSON.parse(String(window.eval('JSON.stringify({order:window.HangyuOperating.orders[0].progress,work:window.HangyuOperating.workOrders[0].progress})'))) as { order: number; work: number }
+  const before=progress()
+  let tick=0
+  window.addEventListener('hangyu-live-tick',(event)=>{tick=(event as CustomEvent<{ tick: number }>).detail.tick})
+  window.eval('window.HangyuLive.step()')
+  const after=progress()
+  expect(tick).toBe(1)
+  expect(after.order).toBeGreaterThan(before.order)
+  expect(after.work).toBeGreaterThan(before.work)
+  expect(window.eval('window.HangyuLive.paused')).toBe(false)
+  window.eval('window.HangyuLive.toggle()')
+  expect(window.eval('window.HangyuLive.paused')).toBe(true)
+})

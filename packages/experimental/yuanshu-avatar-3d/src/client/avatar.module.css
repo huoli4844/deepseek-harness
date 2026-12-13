@@ -1,0 +1,194 @@
+/** 3D 形象浮层样式：透明融入桌面，跟随主题 token，不覆盖业务页面布局。 */
+.overlay {
+  position: absolute;
+  right: 24px;
+  bottom: 120px;
+  z-index: 13;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 220px;
+  padding: 4px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.overlayDragging {
+  cursor: grabbing;
+}
+/* 桌宠窗口：形象接管整个透明小窗并居中，气泡浮于形象上层；高度撑满窗口防止立绘按自然尺寸溢出裁切。 */
+:global([data-window-mode='pet']) .overlay {
+  inset: 0;
+  right: auto;
+  bottom: auto;
+  width: 100%;
+  height: 100%;
+  justify-content: center;
+}
+:global([data-window-mode='pet']) .stage {
+  height: 100%;
+}
+:global([data-window-mode='pet']) .stageImage {
+  height: 100%;
+}
+:global([data-window-mode='pet']) .image {
+  height: 100%;
+}
+.stage {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 300px;
+  overflow: hidden;
+}
+/* 2D 立绘模式：舞台高度跟随图片比例自适应，全身完整展示不裁切；顶部留出浮动动画余量。 */
+.stageImage {
+  height: auto;
+  padding-top: 10px;
+}
+.canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.image {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  pointer-events: none;
+  animation: avatarFloat 3.6s ease-in-out infinite;
+}
+/* 2D 立绘待机动画：缓慢上下浮动加轻微倾斜，模拟 3D 待机呼吸的观感。 */
+@keyframes avatarFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(-1.2deg); }
+}
+.status {
+  margin: 0;
+  align-self: center;
+  justify-self: center;
+  padding: 2px 10px;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  text-align: center;
+}
+.caption,
+.voiceStatus {
+  position: absolute;
+  bottom: 4%;
+  justify-self: center;
+  max-width: 95%;
+  z-index: 3;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: var(--dsw-radius-md);
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-primary);
+  pointer-events: none;
+}
+.caption {
+  box-sizing: border-box;
+  padding: 6px 10px;
+  line-height: 1.55;
+  text-align: start;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--dsw-alias-border-l2);
+  text-wrap: pretty;
+}
+.action[aria-pressed='true'] {
+  box-shadow: inset 0 -2px var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+.overlay:hover .actions,
+.overlay:focus-within .actions,
+.overlay.overlayDragging .actions {
+  opacity: 1;
+}
+.action {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font-size: 11px;
+  cursor: pointer;
+}
+.action:disabled { opacity: 0.5; cursor: default; }
+.action:hover:not(:disabled) { background: var(--dsw-alias-bg-secondary); }
+.todoBubble {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  max-height: 150px;
+  overflow: auto;
+  z-index: 2;
+  padding: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+}
+.todoBubbleHead {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+}
+.todoBubbleStatus {
+  margin: 4px 0;
+  font-size: 11px;
+  color: var(--dsw-alias-label-secondary);
+}
+.todoList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+.todoItem {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--dsw-alias-label-primary);
+}
+.todoTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.todoDue {
+  flex-shrink: 0;
+  color: var(--dsw-alias-label-secondary);
+}
+.todoItem[data-overdue] .todoDue {
+  color: var(--dsw-alias-state-danger-primary);
+}
+.todoMore {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--dsw-alias-label-tertiary);
+}
+.todoRetry {
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--dsw-alias-label-primary);
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}

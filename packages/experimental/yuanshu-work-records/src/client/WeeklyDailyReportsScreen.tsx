@@ -1,10 +1,10 @@
 /** 编排日报和周报的显示模式；两种日历共用月份与所选日期，不执行后台写入。 */
-import { type WorkbenchT, beijingDate } from '@deepseek-ai/dsh-yuanshu-workbench/client'
+import { type WorkbenchT, beijingDate } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { WeeklyReportCalendar } from './WeeklyReportCalendar.tsx'
 import { DailyReportCalendar } from './DailyReportCalendar.tsx'
-import { reportCalendarStyles as css } from '@deepseek-ai/dsh-yuanshu-workbench/client'
+import { reportCalendarStyles as css } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 /** 日报/周报模式胶囊：样式与日程日历页的视角切换按钮一致。 */
 function modeSwitcher(mode: 'daily' | 'weekly', setMode: (mode: 'daily' | 'weekly') => void, t: WorkbenchT): ReactNode {

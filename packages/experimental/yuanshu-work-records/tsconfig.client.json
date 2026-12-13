@@ -25,7 +25,7 @@
       "path": "../../client/ui-renderer"
     },
     {
-      "path": "../yuanshu-workbench/tsconfig.client.json"
+      "path": "../yuanshu-platform-core/tsconfig.client.json"
     }
   ]
 }

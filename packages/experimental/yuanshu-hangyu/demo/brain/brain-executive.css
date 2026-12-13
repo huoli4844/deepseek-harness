@@ -48,6 +48,74 @@
 .ceo-section-head>span { font-size:10px; color:var(--ceo-muted); }
 .ceo-chart { flex:1 1 auto; min-height:0; position:relative; width:100%; }
 .ceo-chart>div { width:100%; height:100%; min-height:0; }
+/* 市场 / 项目 / 财务中心：图表旁保留可滚动清单与转化漏斗。 */
+.ceo-center-main { display:flex; flex-direction:column; gap:10px; }
+.ceo-center-rows { flex:1 1 auto; min-height:0; overflow:auto; display:flex; flex-direction:column; gap:8px; padding-top:6px; }
+.ceo-center-rows .ceo-decision { padding:8px 10px; }
+.ceo-center-rows .ceo-decision h3 { margin:4px 0; font-size:12px; }
+.ceo-funnel { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:9px; padding:6px 0 2px; }
+.ceo-funnel-row { display:grid; grid-template-columns:42px minmax(0,1fr) 64px; align-items:center; gap:8px; color:var(--ceo-muted); font-size:11px; }
+.ceo-funnel-row i { display:block; height:14px; border-radius:2px; background:linear-gradient(90deg,var(--ceo-cyan),rgba(93,216,255,.2)); box-shadow:0 0 12px rgba(93,216,255,.12); }
+.ceo-funnel-row b { text-align:right; color:var(--ceo-ink); font:11px var(--brain-mono); font-weight:500; }
+.ceo-funnel-note { margin:2px 0 0; color:var(--ceo-muted); font-size:10px; }
+/* 经营者洞察条：每张卡只承载一个结论和一个关键数。 */
+.ceo-insights { flex:0 0 auto; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.ceo-insight { position:relative; min-width:0; padding:8px 10px 8px 12px; border:1px solid var(--ceo-line); background:var(--ceo-surface); }
+.ceo-insight::before { content:""; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--ceo-cyan); }
+.ceo-insight.is-warn::before { background:var(--ceo-amber); }
+.ceo-insight.is-good::before { background:var(--ceo-green); }
+.ceo-insight>span { display:block; color:var(--ceo-muted); font-size:9px; letter-spacing:.08em; }
+.ceo-insight>b { display:block; margin-top:3px; overflow:hidden; color:var(--ceo-ink); font-size:12px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.ceo-insight>p { display:-webkit-box; overflow:hidden; margin:3px 0 0; color:var(--ceo-muted); font-size:10px; line-height:1.5; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.ceo-insight>em { display:block; margin-top:4px; color:var(--ceo-cyan); font:10px var(--brain-mono); font-style:normal; }
+/* 实时仿真状态：只提示更新次数，数据变化由甘特/风险清单局部刷新。 */
+.ceo-live { display:flex; align-items:center; gap:5px; margin-left:auto; color:var(--ceo-muted); font-size:10px; white-space:nowrap; }
+.ceo-live>i { width:6px; height:6px; border-radius:50%; background:var(--ceo-green); box-shadow:0 0 8px var(--ceo-green); animation:ceo-live-pulse 1.8s infinite; }
+.ceo-live b { color:var(--ceo-ink); font:10px var(--brain-mono); font-weight:500; }
+.ceo-live button { border:1px solid var(--ceo-line); background:transparent; color:var(--ceo-muted); font-size:9px; padding:1px 5px; cursor:pointer; }
+@keyframes ceo-live-pulse { 0%,100% { opacity:.35; } 50% { opacity:1; } }
+/* 项目中心：项目级甘特优先，底部只保留两张支撑图表。 */
+.ceo-project-body { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; gap:12px; }
+.ceo-project-body>.ceo-chart-panel:first-child { flex:1.5 1 0; min-height:220px; }
+.ceo-project-lower { flex:1 1 0; min-height:0; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.ceo-gantt-summary { display:flex; flex:0 0 auto; flex-wrap:wrap; align-items:center; gap:16px; padding:2px 0 7px; border-bottom:1px solid var(--ceo-line); color:var(--ceo-muted); font-size:10px; }
+.ceo-gantt-summary b { color:var(--ceo-ink); font:12px var(--brain-mono); font-weight:500; }
+.ceo-gantt-legend { display:flex; align-items:center; gap:5px; margin-left:auto; }
+.ceo-gantt-legend i { display:inline-block; width:10px; height:10px; margin-left:4px; }
+.ceo-gantt-legend i.is-plan { border:1px dashed var(--ceo-muted); }
+.ceo-gantt-legend i.is-fill { background:var(--ceo-cyan); }
+.ceo-gantt-legend i.is-milestone { width:6px; height:6px; background:var(--ceo-amber); transform:rotate(45deg); }
+.ceo-gantt-legend i.is-today { width:1px; height:12px; margin-left:6px; background:var(--ceo-amber); }
+.ceo-gantt { flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.ceo-gantt-axis,.ceo-gantt-row { display:grid; grid-template-columns:190px minmax(0,1fr) 68px 74px; align-items:center; gap:10px; }
+.ceo-gantt-axis { flex:0 0 auto; padding:6px 0; border-bottom:1px solid var(--ceo-line); color:var(--ceo-muted); font-size:9px; letter-spacing:.04em; }
+.ceo-gantt-axis>span:nth-child(3),.ceo-gantt-axis>span:last-child { text-align:right; }
+.ceo-gantt-ticks { display:flex; justify-content:space-between; }
+.ceo-gantt-body { flex:1 1 auto; min-height:0; overflow:auto; }
+.ceo-gantt-row { min-height:38px; border-bottom:1px solid rgba(36,68,83,.55); }
+.ceo-gantt-row.is-stage { min-height:24px; background:rgba(8,25,35,.35); }
+.ceo-gantt-info { display:flex; min-width:0; align-items:baseline; gap:6px; overflow:hidden; white-space:nowrap; }
+.ceo-gantt-info b { flex-shrink:0; color:var(--ceo-ink); font:11px var(--brain-mono); font-weight:500; }
+.ceo-gantt-info span { overflow:hidden; color:var(--ceo-ink); font-size:11px; text-overflow:ellipsis; }
+.ceo-gantt-info em { overflow:hidden; color:var(--ceo-muted); font-size:9px; font-style:normal; text-overflow:ellipsis; }
+.ceo-gantt-row.is-stage .ceo-gantt-info { padding-left:14px; }
+.ceo-gantt-row.is-stage .ceo-gantt-info span { color:var(--ceo-muted); font-size:10px; }
+.ceo-gantt-track { position:relative; height:16px; border-radius:2px; background:rgba(36,68,83,.22); }
+.ceo-gantt-plan { position:absolute; top:2px; bottom:2px; border:1px dashed rgba(142,171,184,.55); border-radius:2px; }
+.ceo-gantt-fill { position:absolute; top:4px; bottom:4px; border-radius:2px; background:linear-gradient(90deg,var(--ceo-cyan),rgba(88,201,207,.45)); }
+.ceo-gantt-fill.is-risk { background:linear-gradient(90deg,var(--ceo-amber),rgba(237,182,104,.4)); }
+.ceo-gantt-fill.is-stage { top:6px; bottom:6px; background:var(--ceo-cyan); opacity:.72; }
+.ceo-gantt-seg { position:absolute; top:3px; bottom:3px; border-left:1px solid rgba(142,171,184,.5); }
+.ceo-gantt-milestone { position:absolute; top:5px; width:6px; height:6px; background:var(--ceo-amber); transform:translateX(-50%) rotate(45deg); }
+.ceo-gantt-today { position:absolute; top:-3px; bottom:-3px; width:1px; background:var(--ceo-amber); opacity:.55; }
+.ceo-gantt-progress { display:flex; align-items:baseline; justify-content:flex-end; gap:5px; text-align:right; }
+.ceo-gantt-progress b { color:var(--ceo-ink); font:11px var(--brain-mono); font-weight:500; }
+.ceo-gantt-progress span { color:var(--ceo-muted); font-size:9px; }
+.ceo-gantt-status { justify-self:end; padding:2px 6px; border:1px solid var(--ceo-line); font-size:9px; white-space:nowrap; }
+.ceo-gantt-status.is-good { color:var(--ceo-green); border-color:rgba(134,183,166,.35); }
+.ceo-gantt-status.is-risk { color:var(--ceo-amber); border-color:rgba(237,182,104,.35); }
+.ceo-empty { display:flex; flex:1; align-items:center; justify-content:center; color:var(--ceo-muted); font-size:11px; }
+@media(max-width:999px) { .ceo-insights { grid-template-columns:1fr; }.ceo-project-body { flex:none; }.ceo-project-body>.ceo-chart-panel:first-child { flex:none; height:440px; }.ceo-project-lower { flex:none; grid-template-columns:1fr; height:560px; }.ceo-gantt-axis,.ceo-gantt-row { grid-template-columns:140px minmax(0,1fr) 52px 62px; } }
 .ceo-chart-loading { position:absolute; inset:0; display:grid; place-items:center; color:var(--ceo-muted); font-size:11px; }
 .ceo-chart-caption { border-top:1px solid var(--ceo-line); padding-top:7px; display:flex; justify-content:space-between; gap:12px; font-size:10px; color:var(--ceo-muted); flex-shrink:0; }
 .ceo-chart-caption b { font-weight:500; color:var(--ceo-ink); }
@@ -133,7 +201,7 @@
 }
 @media(max-height:780px) and (min-width:1000px) { .ceo-header { padding-bottom:8px; }.ceo-header .ceo-scope button { padding-block:5px; } }
 @media(max-width:999px) { .ceo-header { align-items:center; gap:12px; }.ceo-header h1 { font-size:15px; }.ceo-header h1 span { font-size:11px; }.ceo-header .ceo-scope { width:auto; }.ceo-header .ceo-scope button { padding-inline:12px; }.ceo-header .ceo-brand { gap:6px; }.ceo-settings { max-width:calc(100vw - 32px); } }
-/* 风险识别沿用经营驾驶舱的深色 HUD，但高/中/低使用独立色阶。 */
+/* 风控中心沿用经营驾驶舱的深色 HUD，但高/中/低使用独立色阶。 */
 .executive-view {
   --ceo-high-bg:#43231f; --ceo-high-line:#7d3a34; --ceo-high-ink:#f0b6ad;
   --ceo-mid-bg:#3b3020; --ceo-mid-line:#6f5a30; --ceo-mid-ink:#e8c88f;

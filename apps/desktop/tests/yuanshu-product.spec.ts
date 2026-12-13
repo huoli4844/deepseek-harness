@@ -59,13 +59,13 @@ it('安装包闭包必须包含元枢业务包，缺少任一包即失败', () =
   }]))
   const selected = selectDesktopPackageClosure(available, { platform: 'darwin', arch: 'arm64' }, YUANSHU_DESKTOP_BUNDLES)
   expect(selected).toHaveLength(names.length)
-  available.delete('@deepseek-ai/dsh-yuanshu-workbench')
+  available.delete('@deepseek-ai/dsh-yuanshu-platform-core')
   expect(() => selectDesktopPackageClosure(available, { platform: 'darwin', arch: 'arm64' }, YUANSHU_DESKTOP_BUNDLES))
-    .toThrow('omit @deepseek-ai/dsh-yuanshu-workbench')
+    .toThrow('omit @deepseek-ai/dsh-yuanshu-platform-core')
 })
 
 it('缺少技能正文时阻止工作台进入安装包', () => {
-  expect(() => { assertYuanshuPackageAssets('@deepseek-ai/dsh-yuanshu-workbench', [
+  expect(() => { assertYuanshuPackageAssets('@deepseek-ai/dsh-yuanshu-platform-core', [
     'package/lib/index.js', 'package/lib/client.js', 'package/dsh/cordis.patch.yml',
   ], fileURLToPath(new URL('../../..', import.meta.url))) }).toThrow('skills/yuanshu-')
 })

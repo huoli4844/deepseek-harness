@@ -13,12 +13,12 @@ import {
   parseCompletedRows,
   parsePlanRows,
   parseRiskRows,
-} from '@deepseek-ai/dsh-yuanshu-workbench/client'
+} from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { registrationStyles as css } from '@deepseek-ai/dsh-yuanshu-workbench/client'
-import { reportCalendarStyles as dailyCss } from '@deepseek-ai/dsh-yuanshu-workbench/client'
+import { registrationStyles as css } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { reportCalendarStyles as dailyCss } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 /** 一周从周一开始，与后台自然周保持一致。 */
 const WEEKDAYS = ['week.0', 'week.1', 'week.2', 'week.3', 'week.4', 'week.5', 'week.6'] as const

@@ -1,0 +1,22 @@
+{
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types"
+  },
+  "include": [
+    "src/client"
+  ],
+  "references": [
+    { "path": "../../client/ui-conversation/tsconfig.client.json" },
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../client-ui-voice-conversation"
+    },
+    {
+      "path": "../yuanshu-platform-core/tsconfig.client.json"
+    }
+  ]
+}

@@ -154,9 +154,11 @@ it('消息中心“与我相关”跟随选中任务并保留待审核消息', (
 })
 
 it('按类型聚合把同类节点收进独立星云，切回自动布局不保留聚合球', () => {
+  expect(document.querySelector('[data-nn-cluster-layout]')?.getAttribute('aria-pressed')).toBe('false')
+  click('[data-nn-cluster-layout]')
+  expect(document.querySelector('[data-nn-cluster-layout]')?.getAttribute('aria-pressed')).toBe('true')
   const spec = currentGraph()
   if (spec.kind !== 'agent-network') throw new Error('缺少神经网络')
-  expect(document.querySelector('[data-nn-cluster-layout]')?.getAttribute('aria-pressed')).toBe('true')
   expect(spec.clusters?.length).toBeGreaterThan(0)
   const cluster = spec.clusters?.find(item => item.key === 'task')
   if (!cluster) throw new Error('缺少任务星云')
@@ -183,7 +185,7 @@ it('连续切换聚合布局不会清空星云节点和聚类坐标', () => {
     if (spec.kind !== 'agent-network') throw new Error('缺少神经网络')
     expect(spec.nodes.length, `第 ${round} 次切换节点数`).toBeGreaterThan(0)
     expect(spec.nodes.some(node => !node.hidden), `第 ${round} 次切换可见节点`).toBe(true)
-    expect(Boolean(spec.clusters), `第 ${round} 次切换聚类状态`).toBe(round % 2 === 0)
+    expect(Boolean(spec.clusters), `第 ${round} 次切换聚类状态`).toBe(round % 2 === 1)
   }
 })
 

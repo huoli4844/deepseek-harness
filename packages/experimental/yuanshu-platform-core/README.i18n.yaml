@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-platform-core/README.md
+/:
+  en: 28a12a91d448c46a
+  zh: 28a12a91d448c46a
+/section:
+  en: 77b675312dce4b89
+  zh: 77b675312dce4b89
+/section/section:
+  en: ebd44097700ece8d
+  zh: ebd44097700ece8d
+/section/section~2:
+  en: aec84c2b0e72b9e0
+  zh: aec84c2b0e72b9e0
+/section/section~3:
+  en: 338b7586bfa80616
+  zh: 338b7586bfa80616
+/section/section~4:
+  en: 3e9db48772b5a707
+  zh: 3e9db48772b5a707
+/section/model-experience:
+  en: 215e7ba838619b7b
+  zh: 215e7ba838619b7b
+/section/model-experience/enterprise-tools-and-skills:
+  en: ec1e22d7f107cee8
+  zh: ec1e22d7f107cee8
+/section/model-experience/enterprise-tools-and-skills/what-the-model-sees:
+  en: 27088bf00095276e
+  zh: 27088bf00095276e
+/section/model-experience/enterprise-tools-and-skills/token-effect:
+  en: 96652c84acb11ec0
+  zh: 96652c84acb11ec0
+/section/model-experience/enterprise-tools-and-skills/kv-cache-effect:
+  en: 5cf148c42cf2c41c
+  zh: 5cf148c42cf2c41c
+/section/known-limitations-and-deferred-work:
+  en: fbefac0e06afa8b2
+  zh: fbefac0e06afa8b2

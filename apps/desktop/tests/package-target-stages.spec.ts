@@ -8,6 +8,11 @@ import { packageMacOSArtifacts } from '../scripts/package-macos.ts'
 import { withWindowsSigningStage } from '../scripts/windows-signing-stage.mjs'
 import { prepareWindowsSignatureCacheDirectory } from '../scripts/windows-signature-cache-directory.mjs'
 
+// 编排测试不重写仓库图片；品牌资源由独立的真实文件测试覆盖。
+vi.mock('../scripts/render-yuanshu-brand.ts', () => ({
+  renderDesktopBrand: vi.fn(async () => ({ name: '元枢', productName: '元枢 · AI 智慧领域大脑', cached: true })),
+}))
+
 vi.mock('../scripts/macos-notarization-proxy.ts', () => ({
   withMacOSNotarizationProxy: vi.fn(async (_proxy: string | undefined, action: () => Promise<void>) => action()),
 }))

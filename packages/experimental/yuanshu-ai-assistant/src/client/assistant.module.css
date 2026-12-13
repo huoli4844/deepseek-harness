@@ -13,8 +13,12 @@
   background: var(--dsw-alias-button-floating-fill);
   color: var(--dsw-alias-label-primary);
   font: inherit;
-  cursor: pointer;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-app-region: no-drag;
 }
+.launcher:active { cursor: grabbing; }
 .window {
   position: fixed;
   z-index: 40;

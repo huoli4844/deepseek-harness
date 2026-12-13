@@ -19,7 +19,7 @@ import type { ReactNode } from 'react'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
+import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_WIDTH, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
@@ -53,6 +53,11 @@ function inertProps(inert: boolean): object {
 /** Center column grid item (session-body building block). */
 function CenterColumn(props: { children?: ReactNode; inert: boolean }) {
   return <div className={css.centerCol} {...inertProps(props.inert)}>{props.children}</div>
+}
+
+/** 桌宠窗口由桌面宿主在 URL 写入 dsh-window-mode=pet；Web 端与常规窗口保持完整工作台。 */
+function petWindowMode(): boolean {
+  try { return new URLSearchParams(window.location.search).get('dsh-window-mode') === 'pet' } catch { return false }
 }
 
 /** Subscribe to the main key without subscribing the column frame to each panel id. */
@@ -196,7 +201,7 @@ export function AppFrame({
   const sidebarPreference = sidebarCollapsed
     ? 0
     : layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : layoutInfo.sidebar
-  const rightbarPreference = layoutInfo.rightbar ?? viewport * RIGHTBAR_DEFAULT_RATIO
+  const rightbarPreference = layoutInfo.rightbar ?? RIGHTBAR_DEFAULT_WIDTH
   // Desktop reopen controls occupy the frame's shell.leading seat (macOS) or
   // the Windows caption row; neither platform keeps an icon rail.
   const darwin = document.documentElement.dataset.platform === 'darwin'
@@ -302,6 +307,22 @@ export function AppFrame({
   const leading = useMemo(() => renderSlot('shell.leading', {}), [renderSlot])
   const leadingMounted = drawer || darwin && sidebarCollapsed
 
+  // 桌宠窗口：透明无边框小窗只承载 shell.overlay 悬浮层（桌宠形象与气泡），
+  // 侧栏/主栏/右栏全部不渲染；根节点带 data-window-mode 供插件样式作用域化。
+  if (petWindowMode()) {
+    return (
+      <div className={[css.frame, css.petFrame].join(' ')} data-window-mode="pet">
+        <DocumentTitle
+          productTitle={productTitle}
+          useSessions={useSessions}
+          usePanelInfo={usePanelInfo}
+        />
+        <div className={css.overlayLayer} data-shell-overlay>
+          {overlays}
+        </div>
+      </div>
+    )
+  }
   return (
     <div
       ref={frameRef}
