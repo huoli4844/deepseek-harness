@@ -20,8 +20,6 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/yuanshu-avatar-voice': '@deepseek-ai/dsh-yuanshu-avatar-voice',
   'packages/experimental/yuanshu-avatar-proactive': '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   'packages/experimental/yuanshu-avatar-3d': '@deepseek-ai/dsh-yuanshu-avatar-3d',
-  'packages/experimental/yuanshu-my-tasks': '@deepseek-ai/dsh-yuanshu-my-tasks',
-  'packages/experimental/yuanshu-hangyu-tasks': '@deepseek-ai/dsh-yuanshu-hangyu-tasks',
   'packages/experimental/exec-host-local': '@deepseek-ai/dsh-exec-host-local',
   'packages/experimental/exec-host-ssh-config': '@deepseek-ai/dsh-exec-host-ssh-config',
   'packages/experimental/exec-host': '@deepseek-ai/dsh-exec-host',
@@ -74,7 +72,6 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/client-ui-slot-inspector': '@deepseek-ai/dsh-client-ui-slot-inspector',
   'packages/experimental/llm-mock': '@deepseek-ai/dsh-llm-mock',
   'packages/experimental/yuanshu-doclib': '@deepseek-ai/dsh-yuanshu-doclib',
-  'packages/experimental/yuanshu-hangyu': '@deepseek-ai/dsh-yuanshu-hangyu',
   'packages/experimental/yuanshu-skills': '@deepseek-ai/dsh-yuanshu-skills',
   'packages/experimental/yuanshu-platform-core': '@deepseek-ai/dsh-yuanshu-platform-core',
 } satisfies Record<`packages/experimental/${string}`, `@deepseek-ai/dsh-${string}`>

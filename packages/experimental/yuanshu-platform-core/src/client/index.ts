@@ -31,7 +31,6 @@ import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { registerWorkbenchSettings } from './app/native-settings.tsx'
 import { createSettingsSource } from './app/settings-source.ts'
 import { AssistantWorkspaceDock } from './app/AssistantWorkspace.tsx'
-import { ConversationSuggestions } from './app/conversation-suggestions/ConversationSuggestions.tsx'
 import { registerSharedWorkspaceControl } from './app/SharedWorkspaceControl.tsx'
 import { isHangyuTenant } from './app/startup-panel.ts'
 export type {} from './app/SharedWorkspaceControl.tsx'
@@ -264,21 +263,6 @@ export function apply(ctx: Context): void {
       },
     })))
   })
-  // Static starter prompts are part of the Hangyu tenant's shared blank Conversation home.
-  if (hangyuTenant) ctx.effect(() => ctx.slots.inject('conversation.hero.suggestions', () => ctx.slots.register({
-    name: 'conversation.hero.suggestions',
-    id: 'yuanshu-conversation-starters',
-    inject: (sessionId: SessionId) => ({
-      onSelectPrompt: (prompt: string) => {
-        const scope = ctx.sessions.scope(sessionId)
-        const binding = ctx.sessions.binding(sessionId)
-        const conversation = scope?.get('conversation')
-        if (scope === undefined || binding === undefined || conversation === undefined) return
-        const result = conversation.input.requestDraftInitialization(binding, { prompt, whenDraftExists: 'keep' })
-        if (result === 'applied') conversation.input.for(scope).focus()
-      },
-    }),
-  }, ConversationSuggestions)), 'yuanshu: conversation starters')
   // 品牌属于所有租户共用的外壳，不随业务入口筛选停用。
   ctx.effect(function* () {
     yield ctx.slots.inject('conversation.hero.brand.mark', () => ctx.slots.register({

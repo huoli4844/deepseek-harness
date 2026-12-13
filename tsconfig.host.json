@@ -424,11 +424,8 @@
   ],
   "references": [
     { "path": "./packages/experimental/yuanshu-finance-center/tsconfig.host.json" },
-    { "path": "./packages/experimental/yuanshu-hangyu/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-human-center/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-material-center/tsconfig.host.json" },
-    { "path": "./packages/experimental/yuanshu-my-tasks/tsconfig.host.json" },
-    { "path": "./packages/experimental/yuanshu-hangyu-tasks/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-project-management/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-quality-center/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-work-records/tsconfig.host.json" },
