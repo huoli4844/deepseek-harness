@@ -213,6 +213,8 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 
 当前元枢工作台采用“同一仓库、分支隔离”的方式管理基础能力与租户业务能力。后续如需拆分为多个仓库，应保持本节定义的依赖边界和目录职责不变。
 
+`yuanshu-dev-base` 已建立。目前的基础快照仍含待迁移的业务插件。以下规则约束后续提交，业务分支随各项业务迁移建立。
+
 ### 基础分支
 
 基础分支固定命名为 `yuanshu-dev-base`。它是其他元枢业务分支的共同起点，负责沉淀与租户和具体业务领域无关的通用能力，包括：
@@ -241,4 +243,4 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 - 租户或领域业务提交到对应业务分支，不直接提交到基础分支。
 - 业务分支定期从基础分支同步，解决冲突时不得把业务规则反向带入基础层。
 - 创建 Pull Request 前检查新增文件是否属于基础层或业务层，并在插件总览和插件 README 中同步登记。
-- 当前分支推送到远端前，先通过相关类型、测试、静态检查和插件构建门禁；若门禁因未提交工作区改动失败，应先记录原因并在合并前补齐验证。
+- 提交和推送按仓库现有质量门禁执行。
