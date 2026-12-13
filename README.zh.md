@@ -56,6 +56,8 @@ pnpm dsh web
 
 后续提交时，通用能力提交到 `yuanshu-dev-base`，业务能力提交到对应业务分支。业务分支定期同步基础分支，跨租户复用的代码先抽象为基础契约或通用插件，再进入基础分支。
 
+GitHub 分支按 `yuanshu-dev-<tenant>`、`yuanshu-dev-<domain>` 和 `feature/<scope>-<name>` 等规则命名。一次提交或 Pull Request 只处理一个可验收目标，基础能力、租户业务、测试和文档按边界拆分。基础能力 PR 合并到 `yuanshu-dev-base`，租户业务 PR 合并到对应业务分支。提交前需要通过相关类型、测试、静态检查和插件构建，并在 PR 中说明租户范围、接口变化、验证结果和已知限制。完整流程见 [AGENTS.md](AGENTS.md) 的“GitHub 分支与分块流程”。
+
 ## 社区与支持
 
 - 通过 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 提交反馈或 bug 报告。

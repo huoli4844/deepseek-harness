@@ -52,6 +52,8 @@ Business branches are created from `yuanshu-dev-base` and are named by tenant or
 
 Shared capabilities are committed to `yuanshu-dev-base`. Tenant and domain work is committed to the corresponding business branch. Business branches should regularly synchronize from the base branch. Code shared across tenants should first be expressed as a stable base contract or generic plugin before it is added to the base branch.
 
+GitHub branches use names such as `yuanshu-dev-<tenant>`, `yuanshu-dev-<domain>`, and `feature/<scope>-<name>`. Each commit or pull request should cover one independently verifiable goal. Separate shared capabilities, tenant work, tests, and documentation by boundary. Base capability pull requests target `yuanshu-dev-base`, while tenant work targets its business branch. Before merging, run the relevant type checks, tests, static checks, and plugin builds, and record tenant scope, API changes, validation results, and known limitations in the pull request. See [AGENTS.md](AGENTS.md) for the complete branching and change-splitting workflow.
+
 ## Community and support
 
 - Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
