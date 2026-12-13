@@ -44,6 +44,16 @@ pnpm dsh web
 
 `pnpm run build` 会准备仓库产物。`pnpm dsh web` 会直接使用这些已构建产物，不会重新构建。
 
+## 元枢工作台仓库划分
+
+本仓库中的元枢员工工作台采用基础能力与业务插件分层管理。当前阶段使用同一仓库的分支隔离方案，后续可以在不改变依赖边界的前提下拆分为多个仓库。
+
+基础分支为 `yuanshu-dev-base`，用于维护登录与租户上下文、MCP 和后台接口接入、插件生命周期、工作台壳层、数字人语音交互、通用待办抽象以及权限、审计和日志等能力。基础分支不放入某个租户或业务领域专属的字段、页面、规则和接口映射。
+
+业务分支从 `yuanshu-dev-base` 创建，按租户或业务领域命名，例如 `yuanshu-dev-hangyu`、`yuanshu-dev-shaoshi` 和 `yuanshu-dev-manufacturing`。业务分支维护对应租户或领域的插件、页面、数据映射、业务接口和验收用例。少仕与航宇等租户的待办能力保持为独立插件，不能使用同一个租户业务插件替代。
+
+后续提交时，通用能力提交到 `yuanshu-dev-base`，业务能力提交到对应业务分支。业务分支定期同步基础分支，跨租户复用的代码先抽象为基础契约或通用插件，再进入基础分支。
+
 ## 社区与支持
 
 - 通过 [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions) 提交反馈或 bug 报告。

@@ -40,6 +40,16 @@ pnpm dsh web
 
 `pnpm run build` prepares the repository artifacts. `pnpm dsh web` uses those built artifacts without rebuilding.
 
+## Yuanshu workbench repository split
+
+The Yuanshu employee workbench in this repository separates shared platform capabilities from tenant and business-domain plugins. The current phase uses branch isolation in one repository. The same dependency boundaries can be preserved if the code is later split into multiple repositories.
+
+The base branch is `yuanshu-dev-base`. It owns login and tenant context, MCP and backend API integration, plugin lifecycle, the workbench shell, digital-human voice interaction, generic todo abstractions, permissions, audit, and logging. Tenant-specific fields, pages, business rules, and API mappings do not belong in the base branch.
+
+Business branches are created from `yuanshu-dev-base` and are named by tenant or business domain, such as `yuanshu-dev-hangyu`, `yuanshu-dev-shaoshi`, and `yuanshu-dev-manufacturing`. They own tenant or domain plugins, pages, data mappings, business integrations, and acceptance tests. Tenant-specific todo capabilities, including Shaoshi and Hangyu todo plugins, remain separate plugins.
+
+Shared capabilities are committed to `yuanshu-dev-base`. Tenant and domain work is committed to the corresponding business branch. Business branches should regularly synchronize from the base branch. Code shared across tenants should first be expressed as a stable base contract or generic plugin before it is added to the base branch.
+
 ## Community and support
 
 - Submit feedback or bug reports through [GitHub Discussions](https://github.com/deepseek-ai/deepseek-harness/discussions).
