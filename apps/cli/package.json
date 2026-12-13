@@ -130,6 +130,7 @@
     "@deepseek-ai/dsh-yuanshu-quality-center": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-finance-center": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-human-center": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-my-tasks": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-ai-assistant": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-avatar-voice": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-avatar-proactive": "workspace:*",

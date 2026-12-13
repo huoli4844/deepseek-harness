@@ -60,6 +60,7 @@
   "references": [
     { "path": "./packages/experimental/yuanshu-finance-center/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-human-center/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-my-tasks/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-material-center/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-project-management/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-quality-center/tsconfig.client.json" },
