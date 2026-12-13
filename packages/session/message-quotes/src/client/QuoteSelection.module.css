@@ -1,13 +1,24 @@
-.action {
-  padding: 5px 10px;
-  border: var(--dsh-quote-action-border, none);
-  border-radius: var(--dsh-quote-action-radius, 999px);
+.bar {
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 999px;
   corner-shape: round;
+  overflow: hidden;
   background: var(--dsw-alias-button-floating-fill);
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l3);
   box-shadow: var(--dsh-quote-action-shadow, var(--dsw-elevation-panel));
   color: var(--dsh-quote-action-color, var(--dsw-alias-label-primary));
+}
+
+.action {
+  padding: 5px 10px;
+  border: var(--dsh-quote-action-border, none);
+  border-radius: var(--dsh-quote-action-radius, 999px);
+  background: transparent;
+  color: var(--dsh-quote-action-color, var(--dsw-alias-label-primary));
   font: var(--dsw-font-xs-13);
+  white-space: nowrap;
   cursor: pointer;
 }
 
