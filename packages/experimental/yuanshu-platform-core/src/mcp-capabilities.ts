@@ -1,4 +1,4 @@
-/** 工作台 MCP 服务目录的宿主缓存，不代理 REST 写入或改变 MCP 授权。 */
+/** 以当前员工身份启动 MCP 接入并缓存已验证的服务目录。 */
 import { mcpBusinessData } from './capability-catalog/business-result.ts'
 import { CapabilityCatalogStore } from './capability-catalog/store.ts'
 import { mcpCapabilityEntries } from './capability-catalog/projection.ts'
@@ -7,6 +7,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { loadEmployee } from './employee.ts'
 import { field } from './business-forms/model.ts'
+import type { Employee } from './platform-home.ts'
 
 const freshnessMs = 300_000
 
@@ -21,8 +22,15 @@ function loginKey(req: IncomingMessage): string | undefined {
   return createHash('sha256').update(authorization).update('\0').update(tenant).digest('hex')
 }
 
-/** 登录启动一次发现；业务请求仅在同一已知登录会话内触发过期刷新。 */
-export function registerMcpCapabilities(ctx: Context, name: string, api: string) {
+/** 登录启动一次预授权与发现；后续业务请求只刷新同一登录会话的目录。
+ * @param ctx - 提供 MCP 管理器和同源宿主路由。
+ * @param name - 已注册的 MCP 服务名。
+ * @param api - 元枢后台地址。
+ * @param authorize - 使用经后台验证的员工凭证请求登录预授权。
+ * @returns 当前登录会话遇到业务请求失败时的目录刷新回调。
+ */
+export function registerMcpCapabilities(ctx: Context, name: string, api: string,
+  authorize: (employee: Employee, authorization: string, tenant: string, signal: AbortSignal) => Promise<void>) {
   const catalogStore = new CapabilityCatalogStore()
   const lifetime = new AbortController()
   ctx.effect(() => () => { lifetime.abort(); catalogStore.close() }, 'yuanshu: close capability discovery')
@@ -69,14 +77,25 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string)
         current = entry
         const signal = AbortSignal.any([lifetime.signal, login.signal, AbortSignal.timeout(freshnessMs)])
         void (async () => {
+          let attempted = false
           for await (const servers of ctx.mcpManager.watch(signal)) {
             if (current !== entry) break
-            if (servers.some(server => server.name === name && server.status.state === 'connected')) {
+            const status = servers.find(server => server.name === name)?.status
+            if (status?.state === 'waiting-authorization' && status.reason === 'missing' && !attempted) {
+              attempted = true
+              const grantSignal = AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+              const employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, grantSignal)
+              grantSignal.throwIfAborted()
+              await authorize(employee, authorization, tenant, grantSignal)
+            }
+            if (status?.state === 'connected') {
               await entry.cache.read(load)
               break
             }
           }
-        })().catch(() => {})
+        })().catch((error: unknown) => {
+          if (!signal.aborted) ctx.logger.warn('元枢 MCP 登录初始化未完成（%s）', error instanceof Error ? error.name : 'unknown')
+        })
       }
       res.writeHead(202, { 'cache-control': 'no-store' }).end()
     },

@@ -54,12 +54,14 @@ async function main(): Promise<void> {
   const installAnchor = join(runtimeDir, 'node_modules', '@deepseek-ai', 'dsh', 'package.json')
   const profile = loadProfileDirectory('dsh', projectDir, installAnchor)
   reportSkippedBundles('dsh', profile)
+  // 元枢 OAuth 只接受已登记的本机回调地址。
+  const yuanshu = profile.layers.some(layer => layer.packageName === '@deepseek-ai/dsh-yuanshu-platform-core')
   const application = runProfile({
     environment: loadLayeredEnv('dsh'),
     profile: 'desktop',
     resolvedProfile: { profile, installAnchor },
     patchFiles: [],
-    args: ['--no-open', '--host', '127.0.0.1', '--port', '0'],
+    args: ['--no-open', '--host', '127.0.0.1', '--port', yuanshu ? '3080' : '0'],
     ...(pnpm === undefined ? {} : {
       packageManager: {
         command: process.execPath,
