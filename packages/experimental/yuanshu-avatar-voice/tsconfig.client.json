@@ -9,6 +9,7 @@
   ],
   "references": [
     { "path": "../../client/ui-conversation/tsconfig.client.json" },
+    { "path": "../../client/audio-runtime" },
     {
       "path": "../../../vendor/cordis"
     },

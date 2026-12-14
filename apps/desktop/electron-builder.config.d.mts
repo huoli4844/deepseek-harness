@@ -3,7 +3,7 @@ import type { AfterPackContext, BeforePackContext } from 'app-builder-lib'
 /** Electron-builder fields asserted by the Desktop release tests. */
 export interface DesktopElectronBuilderConfig {
   readonly appId: string
-  readonly productName: '元枢 · AI 智慧领域大脑'
+  readonly productName: string
   readonly copyright: string
   readonly artifactName: string
   readonly protocols: readonly [{ readonly name: '元枢 · AI 智慧领域大脑'; readonly schemes: readonly ['dsh'] }]
@@ -11,7 +11,16 @@ export interface DesktopElectronBuilderConfig {
     readonly output: string
   }
   readonly files: readonly [...string[], { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] }, { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] }]
-  readonly extraMetadata: { readonly dshDesktopAppId: string }
+  readonly extraMetadata: {
+    readonly dshDesktopAppId: string
+    readonly dshDesktopProductName: string
+    readonly dshDesktopUpdateChannel: string
+    readonly dshMandatoryUpdatePolicy?: unknown
+    readonly version?: string
+    readonly dshBuildCommit?: string
+    readonly dshBuildDirty?: boolean
+    readonly productName?: never
+  }
   readonly asarUnpack: readonly string[]
   readonly extraResources: readonly { readonly from: string, readonly to: 'runtime' | 'icon.png' | 'tray.ico' }[]
   readonly mac: {
