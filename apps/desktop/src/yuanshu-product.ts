@@ -13,7 +13,6 @@ export const YUANSHU_DESKTOP_BUNDLES = [
   '@deepseek-ai/dsh-yuanshu-human-center',
   '@deepseek-ai/dsh-yuanshu-feedback',
   '@deepseek-ai/dsh-yuanshu-ai-assistant',
-  '@deepseek-ai/dsh-yuanshu-session-panel',
   '@deepseek-ai/dsh-yuanshu-avatar-voice',
   '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   '@deepseek-ai/dsh-yuanshu-avatar-3d',

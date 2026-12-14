@@ -27,6 +27,16 @@ it('首次安装加载元枢业务包，旧配置补齐且不覆盖其他设置'
     dependencies: Record<string, string>
   }
   expect(manifest.dsh.profile.bundles).toEqual(expect.arrayContaining([...YUANSHU_DESKTOP_BUNDLES]))
+  const tenantBundles = [
+    '@deepseek-ai/dsh-yuanshu-hangyu',
+    '@deepseek-ai/dsh-yuanshu-hangyu-tasks',
+    '@deepseek-ai/dsh-yuanshu-session-panel',
+    '@deepseek-ai/dsh-yuanshu-my-tasks',
+  ]
+  for (const name of tenantBundles) {
+    expect(manifest.dsh.profile.bundles).not.toContain(name)
+    expect(manifest.dependencies).not.toHaveProperty(name)
+  }
   manifest.dsh.profile.bundles = ['@deepseek-ai/dsh-web-app', 'custom-bundle']
   manifest.dependencies.custom = '1.0.0'
   writeFileSync(path, JSON.stringify(manifest))
