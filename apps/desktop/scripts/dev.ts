@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DESKTOP_HOST_PROTOCOL_VERSION } from '../src/host-protocol.ts'
 import type { DesktopRelease } from '../src/release.ts'
+import { YUANSHU_DESKTOP_BUNDLES } from '../src/yuanshu-product.ts'
 import { developmentRuntimeDirectory, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { prepareDevelopmentProject } from './development-project.ts'
 import { prepareDevelopmentApp } from './development-app.ts'
@@ -69,9 +70,9 @@ async function launchElectron(): Promise<void> {
   const { home, userData } = prepareDevelopmentState(APP_ROOT)
   ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), '@deepseek-ai/dsh-yuanshu-login-server',
     join(REPOSITORY_ROOT, 'packages', 'yuanshu', 'yuanshu-login-server'))
-  for (const name of ['yuanshu-platform-core', 'yuanshu-work-records', 'yuanshu-engineering-calendar', 'yuanshu-procurement-center', 'yuanshu-project-management', 'yuanshu-material-center', 'yuanshu-quality-center', 'yuanshu-finance-center', 'yuanshu-human-center', 'yuanshu-ai-assistant', 'yuanshu-avatar-voice', 'yuanshu-avatar-proactive', 'yuanshu-avatar-3d', 'yuanshu-feedback']) {
-    ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), `@deepseek-ai/dsh-${name}`,
-      join(REPOSITORY_ROOT, 'packages', 'experimental', name))
+  for (const name of YUANSHU_DESKTOP_BUNDLES) {
+    ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), name,
+      join(REPOSITORY_ROOT, 'packages', 'experimental', name.slice('@deepseek-ai/dsh-'.length)))
   }
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
