@@ -1,0 +1,2881 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>制造运营流程</title>
+<link rel="stylesheet" href="hifi.css">
+<style>
+  .hangyu-live-cover { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: var(--surface, #fff); color: var(--text, #263238); font: 14px/1.6 sans-serif; text-align: center; }
+  .hangyu-live-cover[hidden] { display: none; }
+  .hangyu-live-cover > div { max-width: 480px; padding: 24px; border: 1px solid currentColor; border-radius: 12px; }
+</style>
+</head>
+<body>
+<div id="hangyu-live-cover" class="hangyu-live-cover" role="status"><div id="hangyu-live-message">正在读取航宇演示数据库…</div></div>
+<div class="stage" data-device="desktop">
+
+  <div class="stage-body">
+    <div class="stage-frame">
+      <div class="app" data-theme="ind">
+
+      <section class="page is-active" id="p0" data-pid="P0" data-title="订单总览">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item is-active" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">订单总览</span>
+              <span class="tag tag-outline">仿真批次 SIM-B</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">25 张订单中，预计 23 张按期交付</h1>
+                    <p class="pg-sub">演示批次在第 65 分钟出现插单、交期调整、设备停机和物料盘亏。排程方案 A 与工艺草案均需人工确认。以下数据仅供流程演示。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <span class="tag tag-danger">■ 1 台设备停机</span>
+                    <span class="tag tag-warning">▲ 3 单交期风险</span>
+                    <span class="tag tag-info">◐ 4 项待确认</span>
+                  </div>
+                </div>
+
+                <div class="rail-legend">
+                  <div class="rl-row"><span class="rl-mark"></span>本体层 · 对象 · 过程 · 规则<span class="rl-line"></span><span class="rl-label">943 / 244 / 1239</span></div>
+                  <div class="rl-row"><span class="rl-mark"></span>智能体层 · 调度 + 工艺<span class="rl-line"></span><span class="rl-label">2 AGENTS</span></div>
+                  <div class="rl-row"><span class="rl-mark"></span>执行层 · 工单 · 设备 · 货位<span class="rl-line"></span><span class="rl-label">45 WO / 42 EQ</span></div>
+                  <button class="spine" type="button" data-drawer-open="#dw-chat" title="点击追问本步依据" aria-label="点击追问本步依据"></button>
+                </div>
+
+                <div class="kpi-strip">
+                  <div class="kpi">
+                    <div class="kpi-l">在制订单</div>
+                    <div class="kpi-v">24<small>单</small></div>
+                    <div class="kpi-m">基线 24 单 + 加急 1 单</div>
+                  </div>
+                  <div class="kpi">
+                    <div class="kpi-l">今日可交付</div>
+                    <div class="kpi-v">6<small>单</small></div>
+                    <div class="kpi-m">按 17:00 前完工口径</div>
+                  </div>
+                  <div class="kpi is-warn">
+                    <div class="kpi-l">交期风险</div>
+                    <div class="kpi-v">3<small>单</small></div>
+                    <div class="kpi-m">ORD-023 / 025 / 006</div>
+                  </div>
+                  <div class="kpi">
+                    <div class="kpi-l">设备综合效率</div>
+                    <div class="kpi-v">78.4<small>%</small></div>
+                    <div class="kpi-m">42 台 · 含停机损失</div>
+                  </div>
+                  <div class="kpi">
+                    <div class="kpi-l">已下达工单</div>
+                    <div class="kpi-v">44<small>张</small></div>
+                    <div class="kpi-m">总工单 45 张 · 12 张冻结 · 1 张未下达</div>
+                  </div>
+                  <div class="kpi is-info">
+                    <div class="kpi-l">待人工确认</div>
+                    <div class="kpi-v">4<small>项</small></div>
+                    <div class="kpi-m">重排 1 / 工艺 1 / 插单 1 / 物料 1</div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-hd">
+                    <span class="card-title">订单处理进度</span>
+                    <span class="card-sub">订单 → 工单 → 工序 → 设备 → 货位</span>
+                    <span class="spacer"></span>
+                    <span class="xs muted">当前停在第 7 站 · 异常识别（4 件同时到达）</span>
+                    <button class="btn btn-ghost btn-sm" data-goto="p1">看调度明细<span data-icon="chevron-right" class="ico-sm"></span></button>
+                  </div>
+                  <div class="card-bd">
+                    <div class="flow">
+                      <div class="flow-node is-done">
+                        <span class="fn-i">S01</span>
+                        <span class="fn-n">订单接入</span><span class="fn-m">25 单</span>
+                      </div>
+                      <div class="flow-node is-done">
+                        <span class="fn-i">S02</span>
+                        <span class="fn-n">订单解析与工单拆分</span><span class="fn-m">45 工单</span>
+                      </div>
+                      <div class="flow-node is-done">
+                        <span class="fn-i">S03</span>
+                        <span class="fn-n">生产排程</span><span class="fn-m">3 工区</span>
+                      </div>
+                      <div class="flow-node is-done">
+                        <span class="fn-i">S04</span>
+                        <span class="fn-n">设备匹配与模拟派工</span><span class="fn-m">42 台</span>
+                      </div>
+                      <div class="flow-node is-done">
+                        <span class="fn-i">S05</span>
+                        <span class="fn-n">原料配送 · 转运 · 入库</span><span class="fn-m">3 类</span>
+                      </div>
+                      <div class="flow-node is-done">
+                        <span class="fn-i">S06</span>
+                        <span class="fn-n">执行与监控</span><span class="fn-m">44 在制</span>
+                      </div>
+                      <div class="flow-node is-current">
+                        <span class="fn-i">S07</span>
+                        <span class="fn-n">异常识别</span><span class="fn-m">4 事件 · R1</span>
+                      </div>
+                      <div class="flow-node is-todo">
+                        <span class="fn-i">S09</span>
+                        <span class="fn-n">完工统计与复盘</span><span class="fn-m">预计 623 min · ¥28.6 万</span>
+                      </div>
+                    </div>
+                    <div class="flow-loop" aria-hidden="true">
+                      <div class="flow-loop-line ll-s6"></div>
+                      <div class="flow-loop-line ll-s5"></div>
+                      <div class="flow-loop-line ll-s4"></div>
+                      <span class="flow-loop-tag">异常处置回路 · S07 视异常类型绕回 S04 / S05 / S06 多轮处置（已 1 轮 / 上限 3）</span>
+                    </div>
+
+                    <div class="onto-rail">
+                      <span>本体层约束挂接</span>
+                      <span class="or-l">P-ROUTE 工序不可增删</span>
+                      <span class="or-l">P-EQUIPMENT 设备资质清单</span>
+                      <span class="or-l">CAL-STD / CAL-LATE 班次</span>
+                      <span class="or-l">P-INSPECTION 逐件全检 ALL</span>
+                      <span class="spacer"></span>
+                      <button class="evi" data-goto="p6">查看本体<span data-icon="chevron-right" class="ico-sm"></span></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="row-between" style="margin-bottom:10px">
+                    <span class="title">待确认事项 · 4 项</span>
+                    <span class="xs muted">按风险排序 · 超时升级为演示规则</span>
+                  </div>
+                  <div class="ack-row">
+                    <div class="ack is-info">
+                      <div class="ack-main">
+                        <div class="ack-t">重排方案 A<span class="ack-tag">◐ 21:04</span></div>
+                        <div class="ack-d">7 单受影响 · 冻结 12 张 · 换机 2 次；交期守住 23/25，累计新增延误 38 分钟</div>
+                      </div>
+                      <button class="btn btn-primary btn-sm" data-goto="p3">去看看</button>
+                    </div>
+                    <div class="ack is-danger">
+                      <div class="ack-main">
+                        <div class="ack-t">工艺草案 D-014<span class="ack-tag">▨ 21:05</span></div>
+                        <div class="ack-d">7 条校核过 5 条：标签单位非法、主体装配设备不在清单；建议改 1.5 mm 与 EQ-BODY-02</div>
+                      </div>
+                      <button class="btn btn-primary btn-sm" data-goto="p4">去看看</button>
+                    </div>
+                    <div class="ack is-todo">
+                      <div class="ack-main">
+                        <div class="ack-t">插单 ORD-025<span class="ack-tag">◐ 21:02</span></div>
+                        <div class="ack-d">襟翼滑轨支撑件 10 件，客户要求第 395 分钟交付；接单将挤占 ORD-023</div>
+                      </div>
+                      <button class="btn btn-primary btn-sm" data-goto="p1">去看看</button>
+                    </div>
+                    <div class="ack is-info">
+                      <div class="ack-main">
+                        <div class="ack-t">MAT-KIT-06 到货<span class="ack-tag">◐ 21:05</span></div>
+                        <div class="ack-d">盘亏 −110 件，第 127 分钟补货到齐；确认后解除 WO-025-02 等料阻塞（EV-05）</div>
+                      </div>
+                      <button class="btn btn-primary btn-sm" data-goto="p2">去看看</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="split-2">
+                  <div class="card">
+                    <div class="card-hd">
+                      <span class="stat-icon" data-icon="layers"></span>
+                      <span class="card-title">调度智能体</span>
+                      <span class="st st-run"><span class="sym">●</span>进行中</span>
+                      <span class="spacer"></span>
+                      <span class="xs muted">今日 182 条动作</span>
+                    </div>
+                    <div class="card-bd" style="padding-bottom:0">
+                      <div class="feed">
+                        <div class="feed-item is-danger">
+                          <div class="feed-t">21:05:40</div>
+                          <div class="feed-a"><b>冻结</b> 12 张受影响工单，保留已开工工序不动</div>
+                          <div class="feed-r">依据 P-ROUTE 工序顺序完整不可增删</div>
+                        </div>
+                        <div class="feed-item is-warn">
+                          <div class="feed-t">21:04:52</div>
+                          <div class="feed-a"><b>生成</b> 重排方案 A，交期守住 23/25，累计新增延误 38 分钟</div>
+                          <div class="feed-r">依据 CAL-LATE 可用窗口 20–240 / 290–570 · S-CHANGEOVER ≤2 次</div>
+                        </div>
+                        <div class="feed-item">
+                          <div class="feed-t">21:03:18</div>
+                          <div class="feed-a"><b>改派</b> 主体装配 EQ-BODY-01 → EQ-BODY-02（原机停机至第 200 分钟）</div>
+                          <div class="feed-r">依据 P-EQUIPMENT 允许清单 · 速度 112% · 同工区 LINE-A</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card-ft">
+                      <button class="btn btn-ghost btn-sm" data-goto="p1">查看全部动作<span data-icon="chevron-right" class="ico-sm"></span></button>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-hd">
+                      <span class="stat-icon" data-icon="file"></span>
+                      <span class="card-title">工艺智能体</span>
+                      <span class="st st-block"><span class="sym">▨</span>已拦截</span>
+                      <span class="spacer"></span>
+                      <span class="xs muted">今日 96 条动作</span>
+                    </div>
+                    <div class="card-bd" style="padding-bottom:0">
+                      <div class="feed">
+                        <div class="feed-item is-danger">
+                          <div class="feed-t">21:05:11</div>
+                          <div class="feed-a"><b>拦截</b> 草案 D-014：标签偏移传了 0.08 in，单位非法</div>
+                          <div class="feed-r">依据 P-LABEL 须以 mm 表示且在 [0, 2] 区间</div>
+                        </div>
+                        <div class="feed-item is-danger">
+                          <div class="feed-t">21:05:11</div>
+                          <div class="feed-a"><b>拦截</b> 草案 D-014：主体装配指定 EQ-BODY-01 不在允许清单</div>
+                          <div class="feed-r">依据 P-EQUIPMENT PROC-02-R2 允许 EQ-BODY-02…06</div>
+                        </div>
+                        <div class="feed-item">
+                          <div class="feed-t">21:03:47</div>
+                          <div class="feed-a"><b>生成</b> 草案 D-014 工序路线：备料 4+1 / 装配 6+3 / 检验 3+1 / 包装 2+1</div>
+                          <div class="feed-r">依据 PROC-02-R1 路线模板 · 规格卡 SPEC-02-A</div>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="card-ft">
+                      <button class="btn btn-ghost btn-sm" data-goto="p4">查看全部动作<span data-icon="chevron-right" class="ico-sm"></span></button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ingest-bar">
+                  <span class="strong">演示数据</span>
+                  <span class="ing">订单、设备、库存和工艺数据均为本地样例</span>
+                  <span class="spacer"></span>
+                  <span class="xs muted">未连接 ERP、MES、WMS 或 CAPP</span>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p1" data-pid="P1" data-title="调度智能体">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item is-active" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">调度智能体</span>
+              <span class="tag tag-outline">S01–S09</span>
+              <span class="spacer"></span>
+              <div class="sim-ticker" id="sim-ticker" data-mode="idle" title="模拟仿真状态轮动屏：运行时逐步显示事件下发与核对结果">
+                <span class="sim-tk-dot"></span>
+                <div class="sim-tk-win"><div class="sim-tk-txt" id="sim-tk-txt">待启动 · 点击「模拟仿真」运行 SIM-C</div></div>
+                <button class="sim-tk-btn" id="sim-speed" title="切换仿真播放速度">×1</button>
+                <button class="sim-tk-btn" id="sim-pause" title="暂停 / 继续" disabled>暂停</button>
+              </div>
+              <button class="btn btn-primary btn-sm" id="sim-run" title="把本次第 65 分钟的 9 项事件按时间线下发到人员/智能体核对，全流程仿真"><span class="sim-btn-ic" data-icon="play"></span><span class="sim-btn-t">模拟仿真</span></button>
+              <button class="btn btn-ghost btn-sm" id="sim-reset" title="复位：清除仿真改写，回到最原始状态" disabled>复位</button>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+            </header>
+
+            <div class="content content-with-dock">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">订单拆分与排程记录</h1>
+                    <p class="pg-sub">演示批次将 25 张订单拆为 45 张工单，按工区、设备资质和班次安排生产。点击节点可查看对应记录。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <button class="btn btn-ghost btn-sm" id="cm-open" title="切换订单处理节点与部门协同视图"><span class="ico-sm" data-icon="refresh"></span>订单协同</button>
+                  <span class="tag tag-outline" title="优先级优先：P0 加急单与受影响单置顶，组内按影响面排序">按风险排序</span>
+                </div>
+
+                <div data-tabs>
+
+                  <div class="flip is-cm" id="collab-flip">
+                    <div class="flip-inner" id="flip-inner">
+
+                      <div class="flip-face flip-front card">
+                        <div class="card-bd" style="padding-bottom:6px">
+                      <div class="nodeband has-loop">
+                        <div class="flow">
+                          <div class="flow-node tab is-done" data-tab="s1"><span class="fn-i">S01</span><span class="fn-n">订单接入</span><span class="fn-m">25 单</span></div>
+                          <div class="flow-node tab is-done" data-tab="s2"><span class="fn-i">S02</span><span class="fn-n">订单解析与工单拆分</span><span class="fn-m">45 张</span></div>
+                          <div class="flow-node tab is-done" data-tab="s3"><span class="fn-i">S03</span><span class="fn-n">生产排程</span><span class="fn-m">3 工区</span></div>
+                          <div class="flow-node tab is-done" data-tab="s4"><span class="fn-i">S04</span><span class="fn-n">设备匹配与模拟派工</span><span class="fn-m">42 台</span></div>
+                          <div class="flow-node tab is-done" data-tab="s5"><span class="fn-i">S05</span><span class="fn-n">配送 · 转运 · 入库</span><span class="fn-m">3 类</span></div>
+                          <div class="flow-node tab is-done" data-tab="s6"><span class="fn-i">S06</span><span class="fn-n">执行与监控</span><span class="fn-m">44 在制</span></div>
+                          <div class="flow-node tab is-current" data-tab="s7"><span class="fn-i">S07</span><span class="fn-n">异常识别</span><span class="fn-m">4 事件 · R1</span></div>
+                          <div class="flow-node tab is-todo" data-tab="s9"><span class="fn-i">S09</span><span class="fn-n">完工统计与复盘</span><span class="fn-m">预计 623 min</span></div>
+                        </div>
+
+                        <div class="flow-loop" aria-hidden="true">
+                          <div class="flow-loop-line ll-s6"></div>
+                          <div class="flow-loop-line ll-s5"></div>
+                          <div class="flow-loop-line ll-s4"></div>
+                          <span class="flow-loop-tag">异常处置回路 · 视异常类型绕回：S04 重新匹配派工 / S05 配送重算 / S06 执行复检 · 可多轮（已 1 轮 / 上限 3）</span>
+                        </div>
+                      </div>
+
+                      <div class="flow-foot">
+                        <span class="ff-k">S09 完工输出 · 预测口径</span>
+                        <span class="ff-v">预计全流程总耗时 <b>623 min</b><small>含处置回路 +38</small></span>
+                        <span class="ff-sep"></span>
+                        <span class="ff-v">预计总成本 <b>¥286,400</b><small>244 件 · 均摊 1,174 元/件</small></span>
+                        <span class="ff-sep"></span>
+                        <span class="ff-v">预计达成交期 <b>23/25</b></span>
+                        <span class="spacer"></span>
+                        <span class="xs muted">回路每多一轮 ≈ +40 min / +2.1 万</span>
+                      </div>
+                        </div>
+                      </div>
+
+                      <div class="flip-face flip-back collab-map" id="collab-map">
+                        <div class="cm-head">
+                          <span class="cm-head-t">订单协同 · 从接单到完工</span>
+                          <span class="spacer"></span>
+                          <span class="cm-legend" title="中枢 → 部门/智能体：紫色实线箭头向下发方向流动"><svg viewBox="0 0 34 10" aria-hidden="true"><line x1="1" y1="5" x2="23" y2="5" class="lgl-dispatch"/><path d="M23 1.5 L32 5 L23 8.5 Z" class="lgl-arr-p"/></svg>派发任务</span>
+                          <span class="cm-legend" title="部门/智能体 → 中枢：绿色虚线箭头向回传方向流动"><svg viewBox="0 0 34 10" aria-hidden="true"><path d="M11 1.5 L2 5 L11 8.5 Z" class="lgl-arr-g"/><line x1="10" y1="5" x2="33" y2="5" class="lgl-return"/></svg>回传证据</span>
+                          <span class="cm-legend" title="全程关注订单的部门/智能体：橙色点状线持续传输，随心跳闪烁"><svg viewBox="0 0 34 10" aria-hidden="true"><line x1="1" y1="5" x2="33" y2="5" class="lgl-watch"/></svg>全程监听</span>
+                          <span class="cm-legend" title="智能体节点：青色虚线框，与部门实体区分"><i class="lg-agent"></i>智能体</span>
+                        </div>
+                        <div class="cm-stage">
+                          <svg class="cm-links" viewBox="0 0 1000 430" preserveAspectRatio="none" aria-hidden="true">
+                            <defs>
+                              <marker id="cmArrowP" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#a78bfa"/></marker>
+                              <marker id="cmArrowG" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7.5" markerHeight="7.5" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="#0ea56b"/></marker>
+                            </defs>
+                            <ellipse cx="500" cy="202" rx="345" ry="168" class="cm-orbit"/>
+                            <ellipse cx="500" cy="202" rx="400" ry="192" class="cm-orbit cm-orbit-2"/>
+
+                            <path id="cm-lk-s1" class="cm-link" d="M 366 154 Q 280 92 224 72"/>
+                            <path id="cm-lk-s2" class="cm-link" d="M 358 203 Q 280 204 224 205"/>
+                            <path id="cm-lk-s3" class="cm-link" d="M 500 70 L 500 52"/>
+                            <path id="cm-lk-s4" class="cm-link" d="M 634 149 Q 745 85 776 55"/>
+                            <path id="cm-lk-s5" class="cm-link" d="M 641 185 Q 750 168 776 158"/>
+                            <path id="cm-lk-s6" class="cm-link" d="M 640 225 Q 750 280 776 262"/>
+                            <path id="cm-lk-s7" class="cm-link" d="M 629 262 Q 745 370 776 374"/>
+
+                            <path id="cm-w-s6" class="cm-watch" d="M 638 216 Q 748 254 778 246"/>
+                            <path id="cm-w-s7" class="cm-watch" d="M 622 252 Q 738 384 778 386"/>
+                            <path id="cm-w-a1" class="cm-watch" d="M 408 107 Q 370 72 334 50"/>
+                            <path id="cm-w-a2" class="cm-watch" d="M 592 107 Q 630 72 666 50"/>
+                            <path id="cm-w-s8" class="cm-watch" d="M 372 254 Q 292 306 224 344"/>
+                            <path id="cm-w-s9" class="cm-watch" d="M 500 345 Q 500 362 500 376"/>
+                          </svg>
+                          <div class="cm-brain">
+                            <svg class="cm-brain-svg" viewBox="-120 -120 240 240" aria-hidden="true">
+                              <defs>
+                                <radialGradient id="cmGlow" cx="50%" cy="42%" r="60%">
+                                  <stop offset="0%" stop-color="rgba(47,224,192,.34)"/>
+                                  <stop offset="55%" stop-color="rgba(47,224,192,.10)"/>
+                                  <stop offset="100%" stop-color="rgba(47,224,192,0)"/>
+                                </radialGradient>
+                                <linearGradient id="cmBrainFill" x1="0" y1="0" x2="0" y2="1">
+                                  <stop offset="0%" stop-color="#34e6c4"/>
+                                  <stop offset="100%" stop-color="#0f7a66"/>
+                                </linearGradient>
+                              </defs>
+                              <circle r="118" fill="url(#cmGlow)"/>
+
+                              <circle class="cm-brain-wave" r="102"/>
+                              <circle class="cm-brain-wave cm-brain-wave-2" r="102"/>
+
+                              <circle class="cm-brain-ring" r="112">
+                                <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="16s" repeatCount="indefinite"/>
+                              </circle>
+                              <g class="cm-brain-body">
+                                <path d="M -78,-14 C -80,-58 -44,-86 -2,-84 C 44,-88 78,-62 78,-24 C 92,-6 84,20 62,26 C 54,46 28,54 6,48 C -14,58 -44,52 -54,36 C -74,32 -84,10 -78,-14 Z" fill="url(#cmBrainFill)" opacity=".92"/>
+                                <g class="cm-brain-gyrus" fill="none" stroke="rgba(9,26,24,.55)" stroke-width="3.4" stroke-linecap="round">
+                                  <path d="M -62,-34 C -40,-46 -22,-30 -6,-40 C 10,-50 28,-40 44,-46"/>
+                                  <path d="M -66,-6 C -44,-16 -26,0 -6,-8 C 14,-16 36,-2 58,-10"/>
+                                  <path d="M -58,18 C -36,8 -20,24 0,16 C 20,8 40,22 56,14"/>
+                                  <path d="M -34,36 C -18,28 -4,40 12,32"/>
+                                  <path d="M -8,-62 C 4,-52 22,-58 34,-50"/>
+                                </g>
+                                <path d="M -22,52 C -10,62 14,62 26,52 C 20,68 -6,70 -22,52 Z" fill="#0e6b5b" opacity=".9"/>
+
+                                <g class="cm-brain-syn">
+                                  <path class="cm-syn-line" d="M -30,-52 C -8,-42 10,-46 26,-58"/>
+                                  <path class="cm-syn-line" d="M 26,-58 C 40,-48 48,-38 52,-28"/>
+                                  <path class="cm-syn-line" d="M -52,4 C -30,-4 -10,10 10,24"/>
+                                  <path class="cm-syn-line" d="M 52,-28 C 34,-2 22,10 10,24"/>
+                                  <circle class="cm-syn" cx="-30" cy="-52" r="2.8"/>
+                                  <circle class="cm-syn cm-syn-2" cx="26" cy="-58" r="2.4"/>
+                                  <circle class="cm-syn cm-syn-3" cx="52" cy="-28" r="2.6"/>
+                                  <circle class="cm-syn cm-syn-4" cx="-52" cy="4" r="2.4"/>
+                                  <circle class="cm-syn cm-syn-5" cx="10" cy="24" r="2.8"/>
+                                </g>
+                              </g>
+
+                              <g class="cm-brain-title">
+                                <rect x="-56" y="19" width="112" height="28" rx="14" fill="rgba(9,26,24,.62)"/>
+                                <text x="0" y="39" text-anchor="middle">生产协调节点</text>
+                              </g>
+                            </svg>
+                            <div class="cm-brain-tag"><span class="cm-brain-dot"></span><b id="cm-brain-state">生产协调节点 · 待机</b></div>
+                            <div class="cm-brain-task" id="cm-brain-task">等待仿真启动 · 点击「模拟仿真」</div>
+                          </div>
+
+                          <div class="cm-sat" id="cm-a1" title="调度智能体：中枢协同，全程监控并汇总各部门回传"><b>调度智能体 <span class="cm-sat-ai">AI</span></b><span>中枢协同 · 全程监控汇总</span></div>
+                          <div class="cm-sat" id="cm-a2" title="工艺智能体：与工艺组协同校核审批链与工艺版本"><b>工艺智能体 <span class="cm-sat-ai">AI</span></b><span>工艺校核 · 协同校验</span></div>
+
+                          <div class="cm-card is-dept" id="cm-s1"><span class="cm-card-ic" data-icon="mail"></span><div class="cm-card-t"><b>计划部</b><i>订单接入核对</i></div><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-dept" id="cm-s2"><span class="cm-card-ic" data-icon="sliders"></span><div class="cm-card-t"><b>工艺组</b><i>工单拆分核对</i></div><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-agent" id="cm-s3"><span class="cm-card-ic" data-icon="target"></span><div class="cm-card-t"><b>排产智能体</b><i>生产排程核对</i></div><span class="cm-card-ai">AI</span><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-dept" id="cm-s4"><span class="cm-card-ic" data-icon="box"></span><div class="cm-card-t"><b>设备部</b><i>设备匹配核对</i></div><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-dept" id="cm-s5"><span class="cm-card-ic" data-icon="truck"></span><div class="cm-card-t"><b>物流部</b><i>配送转运核对</i></div><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-dept cm-watch-dept" id="cm-s6"><span class="cm-card-ic" data-icon="zap"></span><div class="cm-card-t"><b>车间执行</b><i>执行监控核对</i></div><span class="cm-watch-badge">◉ 全程监听</span><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-dept cm-watch-dept" id="cm-s7"><span class="cm-card-ic" data-icon="shield"></span><div class="cm-card-t"><b>质量部</b><i>异常识别复核</i></div><span class="cm-watch-badge">◉ 全程监听</span><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-dept cm-watch-dept" id="cm-s8"><span class="cm-card-ic" data-icon="cart"></span><div class="cm-card-t"><b>采购部</b><i>供应商到料协同</i></div><span class="cm-watch-badge">◉ 全程监听</span><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                          <div class="cm-card is-dept cm-watch-dept" id="cm-s9"><span class="cm-card-ic" data-icon="layers"></span><div class="cm-card-t"><b>仓储部</b><i>库位齐套协同</i></div><span class="cm-watch-badge">◉ 全程监听</span><span class="cm-card-dot"></span><span class="cm-doing"></span></div>
+                        </div>
+                        <div class="cm-foot">
+                          <span class="cm-foot-l"><i class="cm-foot-dot"></i><span id="cm-coop">0 个部门与智能体协作中</span></span>
+                          <span class="cm-foot-hint">部门与智能体卡片展示各自职责 · 点击「订单协同」切换至处理节点</span>
+                          <span class="spacer"></span>
+                          <span class="cm-foot-r" id="cm-evid">已收证据 0 / 7</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="split-main" style="margin-top:16px">
+                    <div class="card">
+                      <div class="tab-panels" style="padding-top:0">
+
+                        <div class="tab-panel" data-panel="s1">
+                          <div class="table-wrap" style="border:0;border-radius:0">
+                            <table class="table table-compact">
+                              <thead>
+                                <tr>
+                                  <th>订单号</th>
+                                  <th>产品</th>
+                                  <th class="num-cell">数量</th>
+                                  <th class="num-cell">下达</th>
+                                  <th class="num-cell">交期</th>
+                                  <th>优先级</th>
+                                  <th>工单</th>
+                                  <th>状态</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr class="is-risk">
+                                  <td class="td-strong mono">ORD-025</td>
+                                  <td>PRD-06 襟翼滑轨支撑件</td>
+                                  <td class="num-cell">10 件</td>
+                                  <td class="num-cell num">65</td>
+                                  <td class="num-cell num">395</td>
+                                  <td><span class="tag tag-danger">P0</span></td>
+                                  <td class="mono">2 张</td>
+                                  <td><span class="st st-confirm"><span class="sym">◐</span>插单待承诺</span></td>
+                                </tr>
+                                <tr class="is-risk">
+                                  <td class="td-strong mono">ORD-023</td>
+                                  <td>PRD-04 电池包下箱体边框</td>
+                                  <td class="num-cell">11 件</td>
+                                  <td class="num-cell num">135</td>
+                                  <td class="num-cell num">260</td>
+                                  <td><span class="tag tag-warning">P1</span></td>
+                                  <td class="mono">2 张</td>
+                                  <td><span class="st st-confirm"><span class="sym">◐</span>交期变更 · 待确认</span></td>
+                                </tr>
+                                <tr class="is-risk">
+                                  <td class="td-strong mono">ORD-006</td>
+                                  <td>PRD-06 襟翼滑轨支撑件</td>
+                                  <td class="num-cell">25 件</td>
+                                  <td class="num-cell num">0</td>
+                                  <td class="num-cell num">367</td>
+                                  <td><span class="tag tag-outline">P2</span></td>
+                                  <td class="mono">3 张</td>
+                                  <td><span class="st st-block"><span class="sym">▨</span>等料 · MAT-KIT-06 −110 件</span></td>
+                                </tr>
+                                <tr class="is-warn">
+                                  <td class="td-strong mono">ORD-002</td>
+                                  <td>PRD-02 发动机短舱蒙皮</td>
+                                  <td class="num-cell">18 件</td>
+                                  <td class="num-cell num">0</td>
+                                  <td class="num-cell num">379</td>
+                                  <td><span class="tag tag-outline">P2</span></td>
+                                  <td class="mono">3 张</td>
+                                  <td><span class="st st-todo"><span class="sym">▲</span>排队中 · 延误 +17 min</span></td>
+                                </tr>
+                                <tr>
+                                  <td class="td-strong mono">ORD-005</td>
+                                  <td>PRD-05 座椅骨架横梁</td>
+                                  <td class="num-cell">15 件</td>
+                                  <td class="num-cell num">0</td>
+                                  <td class="num-cell num">355</td>
+                                  <td><span class="tag tag-outline">P1</span></td>
+                                  <td class="mono">2 张</td>
+                                  <td><span class="st st-done"><span class="sym">✓</span>首件已检</span></td>
+                                </tr>
+                                <tr>
+                                  <td class="td-strong mono">ORD-001</td>
+                                  <td>PRD-01 机身框缘条 2024-T3</td>
+                                  <td class="num-cell">8 件</td>
+                                  <td class="num-cell num">0</td>
+                                  <td class="num-cell num">367</td>
+                                  <td><span class="tag tag-outline">P1</span></td>
+                                  <td class="mono">2 张</td>
+                                  <td><span class="st st-run"><span class="sym">●</span>进行中</span></td>
+                                </tr>
+                                <tr>
+                                  <td class="td-strong mono">ORD-003</td>
+                                  <td>PRD-03 副车架管梁（HMGF+Q）</td>
+                                  <td class="num-cell">22 件</td>
+                                  <td class="num-cell num">0</td>
+                                  <td class="num-cell num">391</td>
+                                  <td><span class="tag tag-outline">P2</span></td>
+                                  <td class="mono">3 张</td>
+                                  <td><span class="st st-run"><span class="sym">●</span>进行中</span></td>
+                                </tr>
+                                <tr>
+                                  <td class="td-strong mono">ORD-004</td>
+                                  <td>PRD-04 电池包下箱体边框</td>
+                                  <td class="num-cell">11 件</td>
+                                  <td class="num-cell num">0</td>
+                                  <td class="num-cell num">403</td>
+                                  <td><span class="tag tag-outline">P2</span></td>
+                                  <td class="mono">1 张</td>
+                                  <td><span class="st st-todo"><span class="sym">▲</span>排队中</span></td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                          <div class="table-foot">
+                            <span class="xs muted">共 <b class="num">25</b> 单 / <b class="num">45</b> 张工单 · 当前第 1 页 · 排序：异常单置顶 → 优先级 → 交期升序</span>
+                            <div class="pagination">
+                              <button class="page-btn" disabled data-icon="chevron-left"></button>
+                              <button class="page-btn is-on">1</button>
+                              <button class="page-btn">2</button>
+                              <button class="page-btn">3</button>
+                              <button class="page-btn">4</button>
+                              <button class="page-btn" data-icon="chevron-right"></button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="tab-panel" data-panel="s2">
+                          <div class="card-bd stack" style="padding:0">
+                            <div class="row-wrap">
+                              <span class="chip">拆单规则 <b>P-ROUTE</b></span>
+                              <span class="chip">单张工单 ≤ <b>12</b> 件</span>
+                              <span class="chip">产出 <b>45</b> 张工单</span>
+                            </div>
+                            <div class="list">
+                              <div class="list-item"><div class="li-main"><div class="li-title mono">WO-002-01 · 备料</div><div class="li-desc">ORD-002 / 18 件 → 三批 6+6+6；指定 EQ-PREP-03</div></div><span class="li-meta"><span class="st st-warn"><span class="sym">▲</span>+17 min</span></span></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title mono">WO-014-01 · 装配</div><div class="li-desc">ORD-014 / 12 件；工艺版本由 PROC-02-R1 改绑 PROC-02-R2</div></div><span class="li-meta"><span class="st st-confirm"><span class="sym">◐</span>ARC-01</span></span></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title mono">WO-023-01 · 检验</div><div class="li-desc">ORD-023 / 11 件；逐件全检 ALL（P-INSPECTION）</div></div><span class="li-meta"><span class="st st-warn"><span class="sym">▲</span>交期 260</span></span></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title mono">WO-025-01 / 02 · 备料 + 装配</div><div class="li-desc">ORD-025 / 10 件；优先级 0，插队在第 65 分钟</div></div><span class="li-meta"><span class="st st-confirm"><span class="sym">◐</span>待承诺</span></span></div>
+                            </div>
+                            <p class="xs muted">其余 41 张按 PRD-01…06 循环套用路线模板生成，工单号规则 <span class="mono">WO-订单号-工序序号</span>。</p>
+                          </div>
+                        </div>
+
+                        <div class="tab-panel" data-panel="s3">
+                          <div class="card-bd stack" style="padding:0">
+                            <div class="list">
+                              <div class="list-item"><div class="li-main"><div class="li-title">LINE-A · 主体成形区</div><div class="li-desc">4 张工单 · 负载 82% · 含 EQ-BODY-01 停机窗口 65–200 min</div><div class="progress progress-thin" style="margin-top:6px"><div class="progress-bar" data-progress="82"></div></div></div></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title">LINE-B · 装配与检验区</div><div class="li-desc">5 张工单 · 负载 91% · 承载 ORD-025 插单与 ORD-023 提前</div><div class="progress progress-thin" style="margin-top:6px"><div class="progress-bar" data-progress="91"></div></div></div></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title">LINE-C · 包装与周转区</div><div class="li-desc">4 张工单 · 负载 64% · WO-025-02 等料冻结</div><div class="progress progress-thin" style="margin-top:6px"><div class="progress-bar" data-progress="64"></div></div></div></div>
+                            </div>
+                            <div class="chip-row">
+                              <span class="chip">冻结 <b>12</b> 张</span>
+                              <span class="chip is-warn">等料 <b>1</b> 单</span>
+                              <span class="chip is-risk">停机 <b>1</b> 台</span>
+                              <span class="chip">换机 <b>2</b> 次</span>
+                            </div>
+                            <button class="btn btn-secondary btn-sm" data-goto="p2" style="align-self:flex-start">在甘特上看<span data-icon="chevron-right" class="ico-sm"></span></button>
+                          </div>
+                        </div>
+
+                        <div class="tab-panel" data-panel="s4">
+                          <div class="card-bd stack" style="padding:0">
+                            <table class="table table-compact table-tight">
+                              <thead><tr><th>设备</th><th>速度</th><th>批量上限</th><th>班次</th><th>结论</th></tr></thead>
+                              <tbody>
+                                <tr><td class="td-strong mono">EQ-BODY-02 · 超高压成形压机 02</td><td class="num-cell num">112%</td><td class="num-cell num">16 件</td><td class="mono">CAL-LATE</td><td><span class="st st-done"><span class="sym">✓</span>采用</span></td></tr>
+                                <tr class="is-risk"><td class="td-strong mono">EQ-BODY-01 · 超高压成形压机 01</td><td class="num-cell num">108%</td><td class="num-cell num">16 件</td><td class="mono">CAL-LATE</td><td><span class="st st-block"><span class="sym">▨</span>停机至 200</span></td></tr>
+                                <tr><td class="td-strong mono">EQ-BODY-05 · 超高压成形压机 05</td><td class="num-cell num">99%</td><td class="num-cell num">16 件</td><td class="mono">CAL-STD</td><td><span class="st st-block"><span class="sym">▨</span>窗口冲突 71–180</span></td></tr>
+                              </tbody>
+                            </table>
+                            <p class="xs muted">匹配顺序：允许清单 → 工区可达 → 班次窗口 → 换机次数最小。速度阈值 90%–115%，超阈值不参与排程。</p>
+                          </div>
+                        </div>
+
+                        <div class="tab-panel" data-panel="s5">
+                          <div class="card-bd stack" style="padding:0">
+                            <div class="list">
+                              <div class="list-item"><div class="li-main"><div class="li-title">原料配送</div><div class="li-desc">MAT-KIT-06 盘亏 −110 件，第 127 分钟补货到齐后配送至 LINE-B</div></div><span class="li-meta"><span class="st st-todo"><span class="sym">▲</span>待料</span></span></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title">半成品转运</div><div class="li-desc">EQ-MOVE-02 / 04 负责 LINE-A → LINE-B 的 7 次转运</div></div><span class="li-meta"><span class="st st-run"><span class="sym">●</span>进行中</span></span></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title">成品入库</div><div class="li-desc">今日可交付 6 单，入库位 B-03 / B-04（批次追溯保留）</div></div><span class="li-meta"><span class="st st-done"><span class="sym">✓</span>已预约</span></span></div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="tab-panel" data-panel="s6">
+                          <div class="card-bd stack" style="padding:0">
+                            <div class="row-between"><span class="xs">已下达工单 44 / 45</span><span class="xs muted">第 65 分钟快照</span></div>
+                            <div class="progress"><div class="progress-bar" data-progress="74"></div></div>
+                            <div class="metric-row">
+                              <div class="metric-cell"><div class="mc-l">已完工</div><div class="mc-v">18<small> 张</small></div></div>
+                              <div class="metric-cell"><div class="mc-l">执行中</div><div class="mc-v">26<small> 张</small></div></div>
+                              <div class="metric-cell"><div class="mc-l">冻结</div><div class="mc-v">12<small> 张</small></div></div>
+                              <div class="metric-cell"><div class="mc-l">偏差工单</div><div class="mc-v">4<small> 张</small></div></div>
+                            </div>
+                            <p class="xs muted">偏差来源：WO-002-01 备料 +17 min、WO-003-02 停机、WO-025-02 等料、WO-014-01 版本改绑。</p>
+                          </div>
+                        </div>
+
+                        <div class="tab-panel is-on" data-panel="s7">
+                          <div class="card-bd stack" style="padding:0">
+                            <div class="row-wrap">
+                              <span class="chip is-risk">EV-01 插单 ORD-025</span>
+                              <span class="chip is-risk">EV-02 交期 676 → 260</span>
+                              <span class="chip is-risk">EV-03 EQ-BODY-01 停机至 200</span>
+                              <span class="chip is-warn">EV-04 MAT-KIT-06 −110 件</span>
+                            </div>
+                            <div class="list">
+                              <div class="list-item"><div class="li-main"><div class="li-title">四件事在第 65 分钟同一秒到达</div><div class="li-desc">两件改变订单序列，两件改变可执行性 —— 单独处理任一事件都会让另一件失效。</div></div><span class="li-meta mono">21:05:00</span></div>
+                              <div class="list-item"><div class="li-main"><div class="li-title">连带事件</div><div class="li-desc">EV-05 MAT-KIT-06 第 127 分钟到齐 · EV-06 WO-002-01 +17 min · EV-07 WO-014-01 改绑 PROC-02-R2（ARC-01）</div></div><span class="li-meta mono">21:05–21:07</span></div>
+                            </div>
+                            <div class="loop-rounds">
+                              <div class="loop-round is-done">
+                                <div class="lr-hd"><span class="lr-tag">R1 · 已执行</span><span class="lr-t">21:05 – 21:07</span></div>
+                                <div class="lr-desc">4 事件归并为一次重排 → 回到 <b>S04</b> 重新设备匹配与派工（EQ-BODY-01 → 02）→ <b>S05</b> 配送重算（MAT-KIT-06 第 127 分钟到齐）→ <b>S06</b> 冻结 12 张；复检余 2 事件待清零。</div>
+                              </div>
+                              <div class="loop-round is-wait">
+                                <div class="lr-hd"><span class="lr-tag">R2 · 待命</span><span class="lr-t">触发条件：复检仍有异常</span></div>
+                                <div class="lr-desc">将再次回到 S04 / S05 处置后再复检；回路最多 3 轮，超过则升级人工决策。每轮预计 +40 min / +2.1 万（已计入 S09 预测）。</div>
+                              </div>
+                            </div>
+                            <div class="metric-row">
+                              <div class="metric-cell"><div class="mc-l">交期守住</div><div class="mc-v">23<small>/25</small></div><div class="mc-m">2 单需人工决策</div></div>
+                              <div class="metric-cell"><div class="mc-l">总延误</div><div class="mc-v">38<small> 分钟</small></div><div class="mc-m">原计划 0 分钟</div></div>
+                              <div class="metric-cell"><div class="mc-l">换机</div><div class="mc-v">2<small> 次</small></div><div class="mc-m">阈值 ≤2</div></div>
+                            </div>
+                            <p class="xs muted">方案 A 由处置回路 R1 生成，等待人工确认；确认后冻结工单按新窗口解冻，S09 预测同步刷新。</p>
+                            <div class="row-wrap">
+                              <button class="btn btn-primary btn-sm" data-goto="p3">确认或驳回</button>
+                              <button class="btn btn-ghost btn-sm" data-toast="已导出方案 A 为 CSV" data-toast-type="info">导出方案</button>
+                              <button class="btn btn-ghost btn-sm" data-dock-focus>在右侧追问依据</button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="tab-panel" data-panel="s9">
+                          <div class="card-bd stack" style="padding:0">
+                            <div class="row-wrap">
+                              <span class="chip">口径 <b>第 65 分钟预测</b></span>
+                              <span class="chip">实绩复盘 <b>第 810 分钟（09:30）生成</b></span>
+                              <span class="chip is-warn">处置回路消耗已计入</span>
+                            </div>
+                            <div class="metric-row">
+                              <div class="metric-cell"><div class="mc-l">预计全流程总耗时</div><div class="mc-v">623<small> min</small></div><div class="mc-m">开班 0 → 预计完工 · 含回路 +38</div></div>
+                              <div class="metric-cell"><div class="mc-l">预计总成本</div><div class="mc-v">¥286,400</div><div class="mc-m">244 件 · 均摊 1,174 元/件</div></div>
+                              <div class="metric-cell"><div class="mc-l">预计达成交期</div><div class="mc-v">23<small>/25</small></div><div class="mc-m">ORD-023 / 006 需人工决策</div></div>
+                            </div>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+                              <div>
+                                <div class="xs muted" style="margin-bottom:8px">预计时间构成（分钟）</div>
+                                <div class="stack-sm">
+                                  <div class="row-between xs"><span>纯加工（42 台 · 45 工单）</span><span class="num">428</span></div>
+                                  <div class="row-between xs"><span>换机与排队等待</span><span class="num">96</span></div>
+                                  <div class="row-between xs"><span>物料等待（MAT-KIT-06 等）</span><span class="num">57</span></div>
+                                  <div class="row-between xs"><span>异常处置回路（R1 实耗）</span><span class="num">38</span></div>
+                                  <div class="row-between xs"><span>收尾与批次质检</span><span class="num">4</span></div>
+                                  <div class="row-between xs" style="border-top:1px solid var(--divider);padding-top:6px"><span class="td-strong">合计</span><span class="num td-strong">623</span></div>
+                                </div>
+                              </div>
+                              <div>
+                                <div class="xs muted" style="margin-bottom:8px">预计成本构成（元）</div>
+                                <div class="stack-sm">
+                                  <div class="row-between xs"><span>材料（26 种 · 含盘亏补料）</span><span class="num">118,700</span></div>
+                                  <div class="row-between xs"><span>设备加工（42 台工时）</span><span class="num">91,300</span></div>
+                                  <div class="row-between xs"><span>换机与停机损失</span><span class="num">25,800</span></div>
+                                  <div class="row-between xs"><span>物流与仓储</span><span class="num">22,400</span></div>
+                                  <div class="row-between xs"><span>检验与质量成本</span><span class="num">28,200</span></div>
+                                  <div class="row-between xs" style="border-top:1px solid var(--divider);padding-top:6px"><span class="td-strong">合计</span><span class="num td-strong">286,400</span></div>
+                                </div>
+                              </div>
+                            </div>
+                            <p class="xs muted">以上为预测口径：处置回路每多一轮，耗时 +≈40 min、成本 +≈2.1 万；方案 A 确认后按实绩刷新，第 810 分钟转为正式复盘（P7）。</p>
+                            <div class="row-wrap">
+                              <button class="btn btn-secondary btn-sm" data-goto="p7">先看上一轮复盘<span data-icon="chevron-right" class="ico-sm"></span></button>
+                              <button class="btn btn-ghost btn-sm" data-dock-focus>追问这 623 分钟怎么算的</button>
+                            </div>
+                          </div>
+                        </div>
+
+                      </div>
+                    </div>
+
+                    <div class="stack">
+                      <div class="card">
+                        <div class="card-hd">
+                          <span class="card-title">ORD-023 决策链</span>
+                          <span class="spacer"></span>
+                          <span class="tag tag-info">◐ 待确认</span>
+                        </div>
+                        <div class="card-bd">
+                          <dl class="kv" style="margin-bottom:16px">
+                            <dt>产品</dt><dd>PRD-04 电池包下箱体边框</dd>
+                            <dt>数量</dt><dd><span class="num">11</span> 件</dd>
+                            <dt>交期</dt><dd><span class="num">260</span> 分钟（原 676）</dd>
+                            <dt>工单</dt><dd class="mono">WO-023-01 / WO-023-02</dd>
+                          </dl>
+                          <div class="timeline">
+                            <div class="tl-item done">
+                              <div class="tl-time">21:04:03</div>
+                              <div class="tl-title">重算交期窗口 676 → 260</div>
+                              <div class="tl-desc">客户改期事件触发，提前 <span class="delta">−416 min</span>；<span class="mono">S-CALENDAR</span> 校验 CAL-LATE 20–240 / 290–570 可覆盖。</div>
+                            </div>
+                            <div class="tl-item done">
+                              <div class="tl-time">21:04:31</div>
+                              <div class="tl-title">释放 2 张占用工单，重排至 LINE-B</div>
+                              <div class="tl-desc">主体装配让位给 ORD-025；检验仍走逐件全检 ALL。</div>
+                            </div>
+                            <div class="tl-item done">
+                              <div class="tl-time">21:04:58</div>
+                              <div class="tl-title">校验齐套：MAT-KIT-06 缺 110 件</div>
+                              <div class="tl-desc"><span class="mono">S-KIT-MATCH</span> 判定第 127 分钟到齐，装配不得早于 127 开工。</div>
+                            </div>
+                            <div class="tl-item">
+                              <div class="tl-time">21:05:40</div>
+                              <div class="tl-title">输出方案 A：交期守住 23/25</div>
+                              <div class="tl-desc">ORD-023 与 ORD-006 各延 1 班，需人工确认是否接受。</div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="card-ft">
+                          <button class="btn btn-secondary btn-sm" data-dock-focus>追问依据</button>
+                          <button class="btn btn-ghost btn-sm" data-goto="p3">看影响面</button>
+                        </div>
+                      </div>
+
+                      <div class="card">
+                        <div class="card-bd">
+                          <div class="xs muted">同类历史（近 12 单）</div>
+                          <div class="row-between" style="margin-top:6px">
+                            <span class="body">交期提前后的达成</span>
+                            <span class="num strong">9/12</span>
+                          </div>
+                          <div class="progress progress-thin" style="margin-top:6px"><div class="progress-bar" data-progress="75"></div></div>
+                          <p class="xs muted" style="margin-top:8px">数据来自本轮仿真批次之前的对照批次，仅作参照，不作为承诺。</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-hd">
+                    <span class="card-title">智能体动作日志</span>
+                    <span class="card-sub">S01 → S09 · 含处置回路 · 只读留痕</span>
+                    <span class="spacer"></span>
+                    <button class="btn btn-secondary btn-sm" data-icon="download" data-toast="日志已导出（仿真）" data-toast-type="success">导出</button>
+                  </div>
+                  <div class="card-bd" style="padding:0">
+                    <div class="table-wrap" style="border:0;border-radius:0">
+                      <table class="table table-compact">
+                        <thead><tr><th>时间</th><th>节点</th><th>动作</th><th>对象</th><th>依据规则</th><th>结果</th></tr></thead>
+                        <tbody id="sim-log-tb">
+                          <tr><td class="mono">21:05:40</td><td class="mono">S07↺</td><td>冻结受影响工单（回路 R1）</td><td class="mono">12 张</td><td><span class="mono xs">S-FREEZE</span></td><td><span class="st st-done"><span class="sym">✓</span>完成</span></td></tr>
+                          <tr><td class="mono">21:05:12</td><td class="mono">S07</td><td>归并 4 件事件为一次重排</td><td>EV-01…04</td><td><span class="mono xs">—</span></td><td><span class="st st-done"><span class="sym">✓</span>完成</span></td></tr>
+                          <tr><td class="mono">21:04:52</td><td class="mono">S07↺</td><td>生成重排方案 A（回路 R1）</td><td class="mono">PLAN-A</td><td><span class="mono xs">S-CHANGEOVER</span></td><td><span class="st st-confirm"><span class="sym">◐</span>待确认</span></td></tr>
+                          <tr><td class="mono">21:03:18</td><td class="mono">S04</td><td>改派设备</td><td class="mono">EQ-BODY-01 → 02</td><td><span class="mono xs">P-EQUIPMENT</span></td><td><span class="st st-done"><span class="sym">✓</span>完成</span></td></tr>
+                          <tr><td class="mono">21:02:06</td><td class="mono">S02</td><td>插入加急单并拆 2 张工单</td><td class="mono">ORD-025</td><td><span class="mono xs">S-PRIORITY</span></td><td><span class="st st-done"><span class="sym">✓</span>完成</span></td></tr>
+                          <tr><td class="mono">21:00:00</td><td class="mono">S01</td><td>拉取 ERP 订单 24 单</td><td class="mono">ERP</td><td><span class="mono xs">—</span></td><td><span class="st st-done"><span class="sym">✓</span>完成</span></td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+              <aside class="dock-chat" id="dock-chat">
+                <div class="dock-chat-hd">
+                  <span data-icon="message" style="color:var(--brand-500)"></span>
+                  <span class="dock-chat-title">智能体对话</span>
+                  <span class="spacer"></span>
+                  <span class="tag tag-info">P0 · 仿真 SIM-B</span>
+                  <span class="tag tag-outline">第 65 分钟</span>
+                </div>
+                <div class="dock-chat-bd">
+                  <div class="chat-wrap">
+            <div class="row-wrap">
+              <span class="chip">上下文 <b>P0 · 仿真 SIM-B</b></span>
+              <span class="chip">第 65 分钟</span>
+            </div>
+
+            <div class="chat-quick">
+              <button class="btn btn-secondary btn-sm" data-toast="演示问答未连接业务系统" data-toast-type="info">ORD-023 为什么能守住交期？</button>
+              <button class="btn btn-secondary btn-sm" data-toast="演示问答未连接业务系统" data-toast-type="info">EQ-BODY-01 停机影响哪些单？</button>
+              <button class="btn btn-secondary btn-sm" data-toast="演示问答未连接业务系统" data-toast-type="info">D-014 为什么被拦？</button>
+            </div>
+
+            <div class="chat-msg who-q">
+              <div class="cm-t">21:06 · 生产调度员</div>
+              为什么把 WO-014-01 改绑 R2？R1 昨天才批过。
+            </div>
+
+            <div class="chat-msg who-a">
+              <div class="cm-t">21:06 · 调度智能体</div>
+              因为 R1 的允许设备清单里有 EQ-BODY-01，而这台在第 65 分钟停机到第 200 分钟；R2 把允许清单收窄到 EQ-BODY-02…06，并顺手修正了 label_offset 的单位（0.08 in → 1.5 mm）。WO-014-01 的装配必须落在停机窗口之外，R1 在现有窗口里排不出可行解，R2 可以。
+              <div class="chat-ref">
+                <span class="chat-chip">P-ROUTE · 路线四段未增删</span>
+                <span class="chat-chip">PROC-02-R2 · 第 65 分钟生效</span>
+                <span class="chat-chip">ARC-01 · 审批号</span>
+              </div>
+            </div>
+
+            <div class="chat-msg who-q">
+              <div class="cm-t">21:07 · 生产调度员</div>
+              改绑会不会影响已经开工的工序？
+            </div>
+
+            <div class="chat-msg who-a">
+              <div class="cm-t">21:07 · 调度智能体</div>
+              不会。S-FREEZE 规则把已开工工序整体排除在重排之外，本轮只冻结了 12 张未开工工单；WO-014-01 的装配尚未开工，因此改绑不触碰在制件，也不需要质量特批。
+              <div class="chat-ref">
+                <span class="chat-chip">S-FREEZE · 已开工不参与</span>
+                <span class="chat-chip">留痕 4 条</span>
+              </div>
+            </div>
+
+            <div class="chat-msg who-q">
+              <div class="cm-t">21:08 · 生产调度员</div>
+              异常回路为什么绕回 S04，而不是直接改排期？
+            </div>
+            <div class="chat-msg who-a">
+              <div class="cm-t">21:08 · 调度智能体</div>
+              因为 EV-03 停机改变的是「设备可用性」，必须先回 S04 重新设备匹配、拿到新的允许清单，再触发派工与配送重算；跳过 S04 直接改排期会引用过期的资格表。本轮回路已跑 1 轮，复检余 2 事件；若第 2 轮后仍有异常会升级给你决策。
+              <div class="chat-ref">
+                <span class="chat-chip">P-EQUIPMENT · 允许清单已刷新</span>
+                <span class="chat-chip">回路 ≤3 轮</span>
+              </div>
+            </div>
+            <div class="alert alert-info">
+              <span class="a-ic" data-icon="info"></span>
+              <div class="a-body">回答只引用本体规则与本次运行数据，不引用未验证的经验值；涉及人工决策的建议会明确标注「需你确认」。</div>
+            </div>
+          </div>
+                </div>
+                <div class="dock-chat-ft">
+                  <div class="chat-input" style="flex:1">
+                    <input class="input" id="dock-chat-input" placeholder="追问任意数字的依据，例如「38 分钟怎么算的」">
+                    <button class="btn btn-primary btn-icon" style="flex:0 0 auto" data-toast="演示问答未连接业务系统" data-toast-type="success" data-icon="send"></button>
+                  </div>
+                </div>
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p2" data-pid="P2" data-title="排程与设备">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item is-active" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">排程与设备匹配</span>
+              <span class="tag tag-outline">08:00 → 17:00</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">工单排程与设备分配</h1>
+                    <p class="pg-sub">演示数据包含 3 个工区、42 台设备和 13 条工单排程。EQ-BODY-01 的斜纹段表示停机时段；点击设备可查看参数和当前任务。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <span class="chip">工单 <b>13</b></span>
+                    <span class="chip is-risk">停机 <b>1</b> 台</span>
+                    <span class="chip is-warn">冻结 <b>12</b> 张</span>
+                  </div>
+                </div>
+
+                <div class="alert alert-warning">
+                  <span class="a-ic" data-icon="alert-triangle"></span>
+                  <div>
+                    <div class="a-title">EQ-BODY-01 停机中，排程已按方案 A 预演但未落库</div>
+                    <div class="a-body">该机的 3 根工单条已改派 EQ-BODY-02 / 03；「手动插队」在确认重排前保持禁用，避免与预演结果冲突。</div>
+                  </div>
+                  <span class="spacer"></span>
+                  <button class="btn btn-secondary btn-sm" disabled>手动插队</button>
+                </div>
+
+                <div class="split-main">
+
+                  <div class="card">
+                    <div class="card-hd">
+                      <span class="card-title">排程甘特 · 三条泳道</span>
+                      <span class="spacer"></span>
+                      <div class="gantt-note">
+                        <span>▬ 已排</span>
+                        <span>▨ 停机</span>
+                        <span>▭ 冻结/等料</span>
+                      </div>
+                    </div>
+                    <div class="card-bd">
+                      <div class="gantt-wrap">
+                        <div class="gantt">
+                          <div class="gantt-head">
+                            <span class="xs muted">工区 / 设备</span>
+                            <div class="gantt-ticks">
+                              <span>08:00</span><span>09:00</span><span>10:00</span><span>11:00</span><span>12:00</span>
+                              <span>13:00</span><span>14:00</span><span>15:00</span><span>16:00</span><span>17:00</span>
+                            </div>
+                          </div>
+
+                          <div class="gantt-row">
+                            <div class="gantt-label"><span class="gl-n">LINE-A</span><span class="gl-s">主体成形</span></div>
+                            <div class="gantt-track" style="--rows:4">
+                              <div class="g-bar is-run" style="--gs:0;--ge:40" title="WO-001-01 备料 · EQ-PREP-01"><span class="g-l">WO-001-01</span></div>
+                              <div class="g-bar" style="--gs:40;--ge:90;--row:0" title="WO-003-01 备料 · EQ-PREP-02"><span class="g-l">WO-003-01</span></div>
+                              <div class="g-bar is-run" style="--gs:40;--ge:130;--row:1" title="WO-001-02 装配 · EQ-BODY-02"><span class="g-l">WO-001-02</span></div>
+                              <div class="g-bar is-run" style="--gs:90;--ge:210;--row:2" title="WO-003-02 装配 · EQ-BODY-03"><span class="g-l">WO-003-02</span></div>
+                              <div class="g-bar is-fault" style="--gs:65;--ge:200;--row:3" title="EQ-BODY-01 故障停机至第 200 分钟"><span class="g-l">停机 65–200</span></div>
+                            </div>
+                          </div>
+
+                          <div class="gantt-row">
+                            <div class="gantt-label"><span class="gl-n">LINE-B</span><span class="gl-s">装配与检验</span></div>
+                            <div class="gantt-track" style="--rows:3">
+                              <div class="g-bar is-late" style="--gs:0;--ge:72" title="WO-002-01 备料 · 延误 17 min"><span class="g-l">WO-002-01</span></div>
+                              <div class="g-bar is-run" style="--gs:72;--ge:190" title="WO-014-01 装配 · PROC-02-R2"><span class="g-l">WO-014-01 · R2</span></div>
+                              <div class="g-bar" style="--gs:190;--ge:260;--row:1" title="WO-023-01 检验 · 逐件全检 ALL"><span class="g-l">WO-023-01</span></div>
+                              <div class="g-bar is-hold" style="--gs:120;--ge:170;--row:2" title="WO-025-01 备料"><span class="g-l">WO-025-01</span></div>
+                              <div class="g-bar is-frozen" style="--gs:170;--ge:215;--row:2" title="WO-025-02 等料至第 127 分钟"><span class="g-l">WO-025-02</span></div>
+                            </div>
+                          </div>
+
+                          <div class="gantt-row">
+                            <div class="gantt-label"><span class="gl-n">LINE-C</span><span class="gl-s">包装与周转</span></div>
+                            <div class="gantt-track" style="--rows:2">
+                              <div class="g-bar" style="--gs:0;--ge:60" title="WO-006-01 备料"><span class="g-l">WO-006-01</span></div>
+                              <div class="g-bar is-run" style="--gs:60;--ge:180" title="WO-006-02 装配 · EQ-BODY-05"><span class="g-l">WO-006-02</span></div>
+                              <div class="g-bar" style="--gs:180;--ge:240;--row:1" title="WO-018-01 检验 · EQ-FUNC-03"><span class="g-l">WO-018-01</span></div>
+                              <div class="g-bar" style="--gs:240;--ge:300;--row:1" title="WO-024-01 包装"><span class="g-l">WO-024-01</span></div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                      <hr class="divider">
+                      <div class="row-between">
+                        <span class="xs muted" style="font-size:10px">冻结工单 12 张不在甘特上重复绘制，按解冻后窗口插入。条内编号省略 <span class="mono">WO-</span> 前缀，完整工单号见悬停提示。</span>
+                        <button class="evi" data-drawer-open="#dw-freeze">看冻结清单<span data-icon="chevron-right" class="ico-sm"></span></button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stack">
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">设备矩阵 · 42 台</span>
+                        <span class="spacer"></span>
+                        <span class="xs muted">点方块看设备卡</span>
+                      </div>
+                      <div class="card-bd stack-sm">
+                        <div class="eq-matrix">
+                          <div class="eq-row">
+                            <span class="eq-name">备料台<b>EQ-PREP</b></span>
+                            <button class="eq-cell is-run" data-eq="EQ-PREP-01" data-drawer-open="#dw-eq">01</button>
+                            <button class="eq-cell is-run" data-eq="EQ-PREP-02" data-drawer-open="#dw-eq">02</button>
+                            <button class="eq-cell is-run" data-eq="EQ-PREP-03" data-drawer-open="#dw-eq">03</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PREP-04" data-drawer-open="#dw-eq">04</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PREP-05" data-drawer-open="#dw-eq">05</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PREP-06" data-drawer-open="#dw-eq">06</button>
+                          </div>
+                          <div class="eq-row">
+                            <span class="eq-name">主体装配<b>EQ-BODY</b></span>
+                            <button class="eq-cell is-fault" data-eq="EQ-BODY-01" data-drawer-open="#dw-eq">01</button>
+                            <button class="eq-cell is-run" data-eq="EQ-BODY-02" data-drawer-open="#dw-eq">02</button>
+                            <button class="eq-cell is-run" data-eq="EQ-BODY-03" data-drawer-open="#dw-eq">03</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-BODY-04" data-drawer-open="#dw-eq">04</button>
+                            <button class="eq-cell is-run" data-eq="EQ-BODY-05" data-drawer-open="#dw-eq">05</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-BODY-06" data-drawer-open="#dw-eq">06</button>
+                          </div>
+                          <div class="eq-row">
+                            <span class="eq-name">附件装配<b>EQ-FIT</b></span>
+                            <button class="eq-cell is-run" data-eq="EQ-FIT-01" data-drawer-open="#dw-eq">01</button>
+                            <button class="eq-cell is-run" data-eq="EQ-FIT-02" data-drawer-open="#dw-eq">02</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FIT-03" data-drawer-open="#dw-eq">03</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FIT-04" data-drawer-open="#dw-eq">04</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FIT-05" data-drawer-open="#dw-eq">05</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FIT-06" data-drawer-open="#dw-eq">06</button>
+                          </div>
+                          <div class="eq-row">
+                            <span class="eq-name">功能检验<b>EQ-FUNC</b></span>
+                            <button class="eq-cell is-run" data-eq="EQ-FUNC-01" data-drawer-open="#dw-eq">01</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FUNC-02" data-drawer-open="#dw-eq">02</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FUNC-03" data-drawer-open="#dw-eq">03</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FUNC-04" data-drawer-open="#dw-eq">04</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FUNC-05" data-drawer-open="#dw-eq">05</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-FUNC-06" data-drawer-open="#dw-eq">06</button>
+                          </div>
+                          <div class="eq-row">
+                            <span class="eq-name">外观检验<b>EQ-QA</b></span>
+                            <button class="eq-cell is-idle" data-eq="EQ-QA-01" data-drawer-open="#dw-eq">01</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-QA-02" data-drawer-open="#dw-eq">02</button>
+                            <button class="eq-cell is-run" data-eq="EQ-QA-03" data-drawer-open="#dw-eq">03</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-QA-04" data-drawer-open="#dw-eq">04</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-QA-05" data-drawer-open="#dw-eq">05</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-QA-06" data-drawer-open="#dw-eq">06</button>
+                          </div>
+                          <div class="eq-row">
+                            <span class="eq-name">包装台<b>EQ-PACK</b></span>
+                            <button class="eq-cell is-run" data-eq="EQ-PACK-01" data-drawer-open="#dw-eq">01</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PACK-02" data-drawer-open="#dw-eq">02</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PACK-03" data-drawer-open="#dw-eq">03</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PACK-04" data-drawer-open="#dw-eq">04</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PACK-05" data-drawer-open="#dw-eq">05</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-PACK-06" data-drawer-open="#dw-eq">06</button>
+                          </div>
+                          <div class="eq-row">
+                            <span class="eq-name">周转车<b>EQ-MOVE</b></span>
+                            <button class="eq-cell is-idle" data-eq="EQ-MOVE-01" data-drawer-open="#dw-eq">01</button>
+                            <button class="eq-cell is-run" data-eq="EQ-MOVE-02" data-drawer-open="#dw-eq">02</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-MOVE-03" data-drawer-open="#dw-eq">03</button>
+                            <button class="eq-cell is-run" data-eq="EQ-MOVE-04" data-drawer-open="#dw-eq">04</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-MOVE-05" data-drawer-open="#dw-eq">05</button>
+                            <button class="eq-cell is-idle" data-eq="EQ-MOVE-06" data-drawer-open="#dw-eq">06</button>
+                          </div>
+                        </div>
+                        <div class="eq-legend">
+                          <span class="lg"><span class="sw" style="background:color-mix(in srgb, var(--brand-500) 18%, transparent);border-color:var(--brand-400)"></span>执行中</span>
+                          <span class="lg"><span class="sw" style="background:var(--danger-bg);border-color:var(--danger-border)"></span>停机</span>
+                          <span class="lg"><span class="sw" style="background:var(--surface-2);border-style:dashed"></span>空闲</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd"><span class="card-title">今日口径</span></div>
+                      <div class="card-bd">
+                        <dl class="kv">
+                          <dt>班次</dt><dd class="mono">CAL-STD 0–240 / 270–570</dd>
+                          <dt>晚班</dt><dd class="mono">CAL-LATE 20–240 / 290–570</dd>
+                          <dt>速度区间</dt><dd><span class="num">90%–115%</span></dd>
+                          <dt>批量上限</dt><dd><span class="num">12 / 16</span> 件</dd>
+                          <dt>工区共享</dt><dd>LINE-A / B / C 可互借设备</dd>
+                        </dl>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="row-between" style="margin-bottom:12px">
+                    <span class="title">派工依据</span>
+                    <span class="xs muted">每条结论都能追到规则与数据</span>
+                  </div>
+                  <div class="grid">
+                    <div class="col-4 col-sm-12"><div class="card" style="height:100%">
+                      <div class="card-bd stack-sm">
+                        <span class="mono xs">结论 01 · 为什么是 EQ-BODY-02</span>
+                        <p class="body">速度 <span class="num">112%</span> 在 90%–115% 区间内、批量上限 16 件满足 12 件批量、同工区 LINE-A 40–130 min 窗口空闲，且停机后无需换工区转运。</p>
+                        <div class="row-wrap">
+                          <button class="evi" data-eq="EQ-BODY-02" data-drawer-open="#dw-eq">EQ-BODY-02</button>
+                          <button class="evi" data-rule-open="P-EQUIPMENT" data-drawer-open="#dw-rule">P-EQUIPMENT</button>
+                          <button class="evi" data-rule-open="S-CALENDAR" data-drawer-open="#dw-rule">S-CALENDAR</button>
+                        </div>
+                      </div>
+                    </div></div>
+                    <div class="col-4 col-sm-12"><div class="card" style="height:100%">
+                      <div class="card-bd stack-sm">
+                        <span class="mono xs">结论 02 · 为什么 WO-025-02 冻结</span>
+                        <p class="body">MAT-KIT-06 盘亏 <span class="delta">−110 件</span>，齐套判定第 <span class="num">127</span> 分钟补货到齐；装配不得早于 127 开工，故整段冻结而非拆批。</p>
+                        <div class="row-wrap">
+                          <button class="evi" data-rule-open="S-KIT-MATCH" data-drawer-open="#dw-rule">S-KIT-MATCH</button>
+                          <button class="evi" data-drawer-open="#dw-b2">看延误口径</button>
+                          <button class="evi" data-goto="p3">看影响面</button>
+                        </div>
+                      </div>
+                    </div></div>
+                    <div class="col-4 col-sm-12"><div class="card" style="height:100%">
+                      <div class="card-bd stack-sm">
+                        <span class="mono xs">结论 03 · 为什么只换 2 台机器</span>
+                        <p class="body">换机带来 15 min 换型与首件复检成本；本轮换机 <span class="num">2</span> 次正好压在阈值上，再多 1 次总延误将突破 38 分钟。</p>
+                        <div class="row-wrap">
+                          <button class="evi" data-rule-open="S-CHANGEOVER" data-drawer-open="#dw-rule">S-CHANGEOVER</button>
+                          <button class="evi" data-drawer-open="#dw-b3">看换机明细</button>
+                          <button class="evi" data-goto="p3">看差额</button>
+                        </div>
+                      </div>
+                    </div></div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-hd">
+                    <span class="card-title">冲突与冻结任务</span>
+                    <span class="spacer"></span>
+                    <span class="tag tag-outline">12 张冻结 · 1 处等料 · 1 处等机</span>
+                  </div>
+                  <div class="card-bd" style="padding:0">
+                    <div class="list">
+                      <div class="list-item">
+                        <div class="li-main"><div class="li-title mono">WO-025-02 · 装配</div><div class="li-desc">等料：MAT-KIT-06 补货第 127 分钟到齐，解冻后窗口 170–215</div></div>
+                        <span class="li-meta"><span class="st st-void"><span class="sym">⊘</span>冻结</span></span>
+                      </div>
+                      <div class="list-item">
+                        <div class="li-main"><div class="li-title mono">WO-003-02 · 装配</div><div class="li-desc">等机：原 EQ-BODY-01 停机至第 200 分钟，已改派 EQ-BODY-03</div></div>
+                        <span class="li-meta"><span class="st st-done"><span class="sym">✓</span>已改派</span></span>
+                      </div>
+                      <div class="list-item">
+                        <div class="li-main"><div class="li-title mono">WO-023-01 · 检验</div><div class="li-desc">冲突：ORD-023 交期提前 416 min，与 LINE-B 现有检验窗口只差 0 分钟余量</div></div>
+                        <span class="li-meta"><span class="st st-block"><span class="sym">▨</span>零余量</span></span>
+                      </div>
+                      <div class="list-item">
+                        <div class="li-main"><div class="li-title">其余 9 张冻结工单</div><div class="li-desc">同批次受影响，随方案 A 一并解冻；不等料、不等机，仅排队</div></div>
+                        <span class="li-meta"><button class="evi" data-drawer-open="#dw-freeze">展开</button></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p3" data-pid="P3" data-title="异常与重排">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item is-active" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">异常与重排</span>
+              <span class="tag tag-outline">EV-01…07</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg has-action">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">异常事件与重排方案</h1>
+                    <p class="pg-sub">插单、交期调整、停机与盘亏同时影响本轮排程。方案 A 综合调整设备和物料安排，预计仍有 2 张订单延期，需人工确认。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <span class="tag tag-info">◐ 待确认 · 21:05:40 生成</span>
+                </div>
+
+                <div class="grid">
+                  <div class="col-3 col-sm-12"><div class="event-card" style="height:100%">
+                    <div class="cc-hd"><span class="ev-no">EV-01</span><span class="spacer"></span><span class="tag tag-danger">■ 插入</span></div>
+                    <div class="ev-v is-risk">ORD-025</div>
+                    <p class="cc-body">襟翼滑轨支撑件 <b>10</b> 件，<b>第 65 分钟</b>插入，交期 <b>第 395 分钟</b>，优先级 <b>0</b>。</p>
+                    <div class="cc-meta"><span>来源 ERP 改单</span></div>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="event-card" style="height:100%">
+                    <div class="cc-hd"><span class="ev-no">EV-02</span><span class="spacer"></span><span class="tag tag-danger">■ 交期提前</span></div>
+                    <div class="ev-v is-risk">676 → 260</div>
+                    <p class="cc-body">ORD-023 交期由 <b>676</b> 提前到 <b>260</b>，压缩 <b class="delta">−416 min</b>。</p>
+                    <div class="cc-meta"><span>来源 客户改期</span></div>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="event-card" style="height:100%">
+                    <div class="cc-hd"><span class="ev-no">EV-03</span><span class="spacer"></span><span class="tag tag-danger">■ 停机</span></div>
+                    <div class="ev-v is-risk">65 → 200</div>
+                    <p class="cc-body"><b>EQ-BODY-01</b> 超高压成形压机故障停机至第 <b>200</b> 分钟，占 LINE-A 主体装配 135 分钟。</p>
+                    <div class="cc-meta"><span>来源 MES 设备</span></div>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="event-card" style="height:100%">
+                    <div class="cc-hd"><span class="ev-no">EV-04</span><span class="spacer"></span><span class="tag tag-warning">▲ 盘亏</span></div>
+                    <div class="ev-v is-warn">−110 件</div>
+                    <p class="cc-body"><b>MAT-KIT-06</b> 盘亏 <b>−110</b> 件；EV-05 第 <b>127</b> 分钟补货到齐。</p>
+                    <div class="cc-meta"><span>来源 WMS 盘点</span></div>
+                  </div></div>
+                </div>
+
+                <div class="ingest-bar">
+                  <span class="strong">连带事件</span>
+                  <span class="ing">EV-06 <span class="t">WO-002-01 备料延误 +17 分钟</span></span>
+                  <span class="ing">EV-07 <span class="t">WO-014-01 由 PROC-02-R1 改绑 PROC-02-R2 · 审批 ARC-01</span></span>
+                  <span class="spacer"></span>
+                  <button class="evi" data-goto="p5">看留痕</button>
+                </div>
+
+                <div class="card">
+                  <div class="card-hd">
+                    <span class="card-title">原计划 vs 方案 A</span>
+                    <span class="spacer"></span>
+                    <div class="chip-row">
+                      <span class="chip is-risk">受影响 <b>7</b> 单</span>
+                      <span class="chip is-void">冻结 <b>12</b> 张</span>
+                      <span class="chip is-warn">换机 <b>2</b> 次</span>
+                      <span class="chip is-warn">等料 <b>1</b> 单</span>
+                      <span class="chip is-info">改绑 <b>1</b> 张</span>
+                    </div>
+                  </div>
+                  <div class="card-bd" style="padding:0">
+                    <div class="table-wrap" style="border:0;border-radius:0">
+                      <table class="table">
+                        <thead>
+                          <tr><th>对象</th><th>变更项</th><th>原计划</th><th>方案 A</th><th class="num-cell">差额</th><th>判定</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr class="is-risk">
+                            <td class="td-strong mono">ORD-023</td>
+                            <td>交期</td>
+                            <td class="num">676 min</td>
+                            <td class="num">260 min</td>
+                            <td class="num-cell"><span class="delta">−416 min</span></td>
+                            <td><span class="tag tag-danger">交期压缩</span></td>
+                          </tr>
+                          <tr class="is-risk">
+                            <td class="td-strong mono">ORD-025</td>
+                            <td>订单序列</td>
+                            <td>不在计划内</td>
+                            <td>第 65 分钟插入</td>
+                            <td class="num-cell"><span class="delta">+1 单</span></td>
+                            <td><span class="tag tag-info">◐ 待承诺</span></td>
+                          </tr>
+                          <tr>
+                            <td class="td-strong mono">WO-003-02</td>
+                            <td>主体装配设备</td>
+                            <td class="mono">EQ-BODY-01</td>
+                            <td class="mono">EQ-BODY-02</td>
+                            <td class="num-cell"><span class="delta">换机 1</span></td>
+                            <td><span class="tag tag-outline">改派</span></td>
+                          </tr>
+                          <tr>
+                            <td class="td-strong mono">WO-018-01</td>
+                            <td>功能检验设备</td>
+                            <td class="mono">EQ-FUNC-02</td>
+                            <td class="mono">EQ-FUNC-03</td>
+                            <td class="num-cell"><span class="delta">换机 2</span></td>
+                            <td><span class="tag tag-outline">改派</span></td>
+                          </tr>
+                          <tr class="is-warn">
+                            <td class="td-strong mono">WO-002-01</td>
+                            <td>备料结束</td>
+                            <td class="num">55 min</td>
+                            <td class="num">72 min</td>
+                            <td class="num-cell"><span class="delta">+17 min</span></td>
+                            <td><span class="tag tag-warning">▲ 延误</span></td>
+                          </tr>
+                          <tr class="is-warn">
+                            <td class="td-strong mono">WO-006-02</td>
+                            <td>装配开工</td>
+                            <td class="num">60 min</td>
+                            <td class="num">71 min</td>
+                            <td class="num-cell"><span class="delta">+11 min</span></td>
+                            <td><span class="tag tag-danger">■ 破交期</span></td>
+                          </tr>
+                          <tr class="is-warn">
+                            <td class="td-strong mono">WO-025-02</td>
+                            <td>装配开工</td>
+                            <td class="num">170 min</td>
+                            <td class="num">180 min</td>
+                            <td class="num-cell"><span class="delta">+10 min</span></td>
+                            <td><span class="tag tag-danger">■ 破交期</span></td>
+                          </tr>
+                          <tr>
+                            <td class="td-strong mono">WO-014-01</td>
+                            <td>工艺版本</td>
+                            <td class="mono">PROC-02-R1</td>
+                            <td class="mono">PROC-02-R2</td>
+                            <td class="num-cell"><span class="delta">改绑 1</span></td>
+                            <td><span class="tag tag-info">ARC-01</span></td>
+                          </tr>
+                          <tr class="is-warn">
+                            <td class="td-strong mono">MAT-KIT-06</td>
+                            <td>可用量</td>
+                            <td class="num">0 件</td>
+                            <td class="num">127 min 到齐</td>
+                            <td class="num-cell"><span class="delta">−110 件</span></td>
+                            <td><span class="tag tag-warning">▲ 等料</span></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="card-ft">
+                    <span class="xs muted">差额口径：分钟以仿真第 0 分钟为零点；件数为 WMS 盘点差额；换机为设备切换次数。累计新增延误 38 = 17 + 11 + 10（3 张延期工单），按实际交付回算，不作为 KPI 口径。</span>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-hd">
+                    <span class="card-title">影响面与风险</span>
+                    <span class="card-sub">数字旁的「依据」打开本体规则与计算过程</span>
+                    <span class="spacer"></span>
+                    <span class="tag tag-outline">方案 A · 预演结果</span>
+                  </div>
+                  <div class="card-bd">
+                    <div class="impact is-warning">
+                      <div class="impact-row">
+                        <div class="impact-cell">
+                          <div class="ic-l">交期守住 <button class="evi" data-drawer-open="#dw-b1">依据</button></div>
+                          <div class="ic-v">23<small>/25</small></div>
+                          <div class="ic-m">ORD-006 与 ORD-025 破交期</div>
+                        </div>
+                        <div class="impact-cell">
+                          <div class="ic-l">累计新增延误 <button class="evi" data-drawer-open="#dw-b2">依据</button></div>
+                          <div class="ic-v">38<small> 分钟</small></div>
+                          <div class="ic-m">17 + 11 + 10，3 张延期工单</div>
+                        </div>
+                        <div class="impact-cell">
+                          <div class="ic-l">换机 <button class="evi" data-drawer-open="#dw-b3">依据</button></div>
+                          <div class="ic-v">2<small> 次</small></div>
+                          <div class="ic-m">阈值 ≤2，已达上限</div>
+                        </div>
+                        <div class="impact-cell">
+                          <div class="ic-l">冻结</div>
+                          <div class="ic-v">12<small> 张</small></div>
+                          <div class="ic-m">已开工工序不动</div>
+                        </div>
+                      </div>
+                      <hr class="divider">
+                      <div class="impact-chain">
+                        <div class="ic-line"><span class="ic-k">停机</span>EQ-BODY-01 停至第 200 分钟 → LINE-A 主体装配让位 → WO-003-02 改派 EQ-BODY-03（换机 1）</div>
+                        <div class="ic-line"><span class="ic-k">盘亏</span>MAT-KIT-06 −110 件 → 第 127 分钟补货到齐 → WO-025-02 冻结至 127 后开工</div>
+                        <div class="ic-line"><span class="ic-k">交期</span>ORD-023 676 → 260 → 检验窗口零余量 → 换机 2 次已压到阈值（不可回滚点：已派工 0 张）</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="action-bar">
+                  <div class="ab-in">
+                    <span class="ab-title">这一步由人决定</span>
+                    <button class="btn btn-primary btn-sm" data-modal-open="#md-confirm"><span data-icon="check" class="ico-sm"></span>确认重排</button>
+                    <button class="btn btn-secondary btn-sm" data-modal-open="#md-partial">部分采纳</button>
+                    <button class="btn btn-danger-ghost btn-sm" data-modal-open="#md-reject">驳回并说明</button>
+                    <span class="spacer"></span>
+                    <button class="btn btn-ghost btn-sm" data-toast="已把方案 A 复制给当班调度员" data-toast-type="info">转给当班调度员</button>
+                    <span class="ab-note">确认后写入排程库并通知 3 个终端 · 驳回须填原因，原因进入变更留痕</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p4" data-pid="P4" data-title="工艺智能体">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item is-active" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">工艺智能体</span>
+              <span class="tag tag-outline">草案 D-014</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">工艺草案校核：5 项通过、2 项待修正</h1>
+                    <p class="pg-sub">草案 D-014 的路线和工时与参考版本一致；参数单位和设备资质未通过校核。请查看规则记录后修正草案。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <span class="tag tag-success">✓ 通过 5</span>
+                    <span class="tag tag-danger">■ 拦截 2</span>
+                  </div>
+                </div>
+
+                <div class="split-3">
+
+                  <div class="card">
+                    <div class="card-hd"><span class="card-title">P01–P09</span><span class="spacer"></span><span class="xs muted">21:01 起</span></div>
+                    <div class="card-bd">
+                      <div class="psteps">
+                        <div class="pstep is-done"><span class="ps-dot"></span><div class="ps-i">P01 · 21:01</div><div class="ps-n">读取规格·订单要求·历史与规则</div><div class="ps-m">SPEC-02-A · 12 单历史</div></div>
+                        <div class="pstep is-done"><span class="ps-dot"></span><div class="ps-i">P02 · 21:03</div><div class="ps-n">生成工艺草案 D-014</div><div class="ps-m">4 段工序 · 8 个参数</div></div>
+                        <div class="pstep is-block"><span class="ps-dot"></span><div class="ps-i">P03 · 21:05</div><div class="ps-n">工艺校核 · 已拦截</div><div class="ps-m">5 通过 / 2 拦截</div></div>
+                        <div class="pstep is-current"><span class="ps-dot"></span><div class="ps-i">P04</div><div class="ps-n">修正并复核</div><div class="ps-m">等人工复核</div></div>
+                        <div class="pstep"><span class="ps-dot"></span><div class="ps-i">P05</div><div class="ps-n">转换现场工艺文件</div></div>
+                        <div class="pstep"><span class="ps-dot"></span><div class="ps-i">P06</div><div class="ps-n">下发至模拟终端·设备系统·工位</div></div>
+                        <div class="pstep"><span class="ps-dot"></span><div class="ps-i">P07</div><div class="ps-n">回执·版本归档与变更留痕</div></div>
+                        <div class="pstep"><span class="ps-dot"></span><div class="ps-i">P08</div><div class="ps-n">生产及质量反馈</div></div>
+                        <div class="pstep"><span class="ps-dot"></span><div class="ps-i">P09</div><div class="ps-n">工艺改进建议</div></div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stack">
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">草案 D-014 · 工序路线</span>
+                        <span class="spacer"></span>
+                        <span class="tag tag-outline">PRD-02</span>
+                      </div>
+                      <div class="card-bd stack-sm">
+                        <div class="row-wrap">
+                          <span class="chip">规格卡 <b>SPEC-02-A</b></span>
+                          <span class="chip">绑定 <b>PROC-02-R1</b></span>
+                          <span class="chip is-warn">拟升版 <b>PROC-02-R2</b></span>
+                        </div>
+                        <table class="table table-compact table-tight">
+                          <thead><tr><th>工序</th><th class="num-cell">准备</th><th class="num-cell">每件</th><th>设备</th><th>检验</th></tr></thead>
+                          <tbody>
+                            <tr><td class="td-strong">备料</td><td class="num-cell num">4 min</td><td class="num-cell num">1 min</td><td class="mono">EQ-PREP-02</td><td>首件</td></tr>
+                            <tr class="is-warn"><td class="td-strong">装配</td><td class="num-cell num">6 min</td><td class="num-cell num">3 min</td><td class="mono">EQ-BODY-01 → 02</td><td>首件</td></tr>
+                            <tr><td class="td-strong">检验</td><td class="num-cell num">3 min</td><td class="num-cell num">1 min</td><td class="mono">EQ-FUNC-02</td><td>ALL 全检</td></tr>
+                            <tr><td class="td-strong">包装</td><td class="num-cell num">2 min</td><td class="num-cell num">1 min</td><td class="mono">EQ-PACK-01</td><td>抽检</td></tr>
+                          </tbody>
+                        </table>
+                        <p class="xs muted">单件节拍 = 备料 5 + 装配 9 + 检验 4 + 包装 3 = 21 min/件；12 件净节拍 252 min，另计准备 15 min 与换型 15 min。</p>
+                      </div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">参数 · 与参考版本差异</span>
+                        <span class="spacer"></span>
+                        <span class="xs muted">红底行为待修正项</span>
+                      </div>
+                      <div class="card-bd" style="padding:0">
+                        <table class="table table-compact table-tight">
+                          <thead><tr><th>参数</th><th>参考 PROC-02-R1</th><th>草案 D-014</th><th>判定</th></tr></thead>
+                          <tbody>
+                            <tr class="is-risk"><td class="td-strong">标签偏移 label_offset</td><td class="num">1.5 mm</td><td class="num">0.08 in</td><td><span class="tag tag-danger">■ 单位非法</span></td></tr>
+                            <tr class="is-risk"><td class="td-strong">主体装配设备</td><td class="mono">EQ-BODY-02</td><td class="mono">EQ-BODY-01</td><td><span class="tag tag-danger">■ 不在清单</span></td></tr>
+                            <tr><td class="td-strong">检验方式</td><td class="mono">ALL</td><td class="mono">ALL</td><td><span class="tag tag-outline">一致</span></td></tr>
+                            <tr><td class="td-strong">工序顺序</td><td>备料→装配→检验→包装</td><td>同左</td><td><span class="tag tag-outline">一致</span></td></tr>
+                            <tr><td class="td-strong">批量上限</td><td class="num">16 件</td><td class="num">16 件</td><td><span class="tag tag-outline">一致</span></td></tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-hd">
+                      <span class="card-title">校核证据</span>
+                      <span class="spacer"></span>
+                      <span class="tag tag-danger">2 条拦截</span>
+                      <span class="xs muted">7 条</span>
+                    </div>
+                    <div class="card-bd">
+                      <div data-seg>
+                        <div class="seg" style="margin-bottom:12px">
+                          <button type="button" class="seg-item is-on" data-seg-key="before" data-seg-panel="before">修正前</button>
+                          <button type="button" class="seg-item" data-seg-key="after" data-seg-panel="after">修正后</button>
+                          <button type="button" class="seg-item" data-seg-key="fail" data-seg-panel="fail">仅看拦截 2</button>
+                        </div>
+
+                        <div data-seg-view="before" class="is-on">
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-REVISION</div><div class="r-d">版本须已批准且在有效期内 —— PROC-02-R1 状态已批准，有效期至第 720 分钟。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-REVISION-MATCH</div><div class="r-d">工单已绑定须一致 —— WO-014-01 绑定 R1，草案亦绑定 R1。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-SPEC</div><div class="r-d">规格版本须匹配 —— SPEC-02-A 与 PRD-02 版本一致。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-ROUTE</div><div class="r-d">工序顺序完整不可增删 —— 备料→装配→检验→包装 四段齐全。</div></div></div>
+                          <div class="rule is-fail"><span class="r-ic">▨</span><div><div class="r-id">P-EQUIPMENT</div><div class="r-d">设备须有资质且在允许清单 —— 指定 EQ-BODY-01 不在 PROC-02-R2 允许清单（允许 EQ-BODY-02…06），且该机已故障停机。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-INSPECTION</div><div class="r-d">检验方式须逐件全检 —— ALL，符合航空质量体系。</div></div></div>
+                          <div class="rule is-fail"><span class="r-ic">▨</span><div><div class="r-id">P-LABEL</div><div class="r-d">标签偏移须以 mm 表示且在版本区间内 —— 传了 0.08 in，单位非法；须为 mm 且落在 [0, 2] 含首尾。</div></div></div>
+                        </div>
+
+                        <div data-seg-view="after">
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-REVISION</div><div class="r-d">通过 —— PROC-02-R2 生效第 65 分钟，接续 R1。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-REVISION-MATCH</div><div class="r-d">通过 —— WO-014-01 已改绑 R2（审批 ARC-01），草案绑定一致。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-SPEC</div><div class="r-d">通过 —— 规格卡未变。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-ROUTE</div><div class="r-d">通过 —— 四段工序顺序未增删。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-EQUIPMENT</div><div class="r-d">通过 —— 主体装配改为 EQ-BODY-02，在允许清单内且当前空闲。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-INSPECTION</div><div class="r-d">通过 —— 检验方式 ALL 保持不变。</div></div></div>
+                          <div class="rule is-pass"><span class="r-ic">✓</span><div><div class="r-id">P-LABEL</div><div class="r-d">通过 —— label_offset = 1.5 mm，落在 [0, 2] 区间内。</div></div></div>
+                        </div>
+
+                        <div data-seg-view="fail">
+                          <div class="rule is-fail"><span class="r-ic">▨</span><div><div class="r-id">P-EQUIPMENT</div><div class="r-d">拦截 —— 指定 EQ-BODY-01 不在 PROC-02-R2 允许清单（允许 EQ-BODY-02…06），且该机已故障停机 → 改 EQ-BODY-02。</div></div></div>
+                          <div class="rule is-fail"><span class="r-ic">▨</span><div><div class="r-id">P-LABEL</div><div class="r-d">拦截 —— 传了 0.08 in，单位非法；须为 mm 且落在 [0, 2] → 改 1.5 mm。</div></div></div>
+                          <p class="xs muted" style="margin-top:10px">两条拦截对应下方「修正建议与复核」里的参数行，点该行可定位。</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-hd">
+                    <span class="card-title">修正建议与复核</span>
+                    <span class="spacer"></span>
+                    <span class="tag tag-info">◐ 待人工复核</span>
+                  </div>
+                  <div class="card-bd stack">
+
+                    <div class="evi-rule is-fail">
+                      <div>
+                        <div class="er-id">P-EQUIPMENT</div>
+                        <div class="er-v">v3 校核规则</div>
+                      </div>
+                      <div>
+                        <div class="er-val">EQ-BODY-01</div>
+                        <div class="er-bar">
+                          <i class="er-range" style="left:16.7%;width:83.3%"></i>
+                          <i class="er-mark" style="left:8%"></i>
+                        </div>
+                        <div class="er-hint">允许 EQ-BODY-02…06 · 该机第 65 分钟起故障停机</div>
+                      </div>
+                      <div class="er-chip">超差</div>
+                    </div>
+                    <div class="evi-rule is-fail">
+                      <div>
+                        <div class="er-id">P-LABEL</div>
+                        <div class="er-v">v3 校核规则</div>
+                      </div>
+                      <div>
+                        <div class="er-val">0.08<small> in</small></div>
+                        <div class="er-bar">
+                          <i class="er-range" style="left:0;width:80%"></i>
+                          <i class="er-mark" style="left:81%"></i>
+                        </div>
+                        <div class="er-hint">允许 0–2 mm · 折合 2.03 mm 且单位非法</div>
+                      </div>
+                      <div class="er-chip">超差</div>
+                    </div>
+
+                    <div class="alert alert-danger">
+                      <span class="a-ic" data-icon="alert-triangle"></span>
+                      <div>
+                        <div class="a-title">2 条拦截，均可在草案内修正，不影响路线</div>
+                        <div class="a-body">① label_offset: 0.08 in → <b>1.5 mm</b>（同值换算后仍须重新声明单位）② 主体装配设备: EQ-BODY-01 → <b>EQ-BODY-02</b>（允许清单内、同工区、当前空闲）。</div>
+                      </div>
+                    </div>
+                    <div class="row-wrap">
+                      <button class="btn btn-primary" data-drawer-open="#dw-review"><span data-icon="check" class="ico-sm"></span>应用修正并复核</button>
+                      <button class="btn btn-secondary" data-toast="已把 2 条拦截推送给工艺工程师王工" data-toast-type="info">转工程师</button>
+                      <button class="btn btn-ghost" data-goto="p5">跳过，先看下发</button>
+                      <span class="spacer"></span>
+                      <span class="xs muted">复核通过后自动进入 P05 转换现场工艺文件</span>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p5" data-pid="P5" data-title="下发与归档">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item is-active" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">下发与归档</span>
+              <span class="tag tag-outline">SIM-B · simulation_only</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:07 · 第 67 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">工艺文件下发与版本记录</h1>
+                    <p class="pg-sub">演示流程显示工艺包下发至生产终端、设备系统和工位。R2 接续 R1，旧版保留供查阅；回执与时间均为样例。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <span class="tag tag-success">✓ 回执 3/3</span>
+                    <span class="tag tag-outline">⊘ R1 已失效</span>
+                  </div>
+                </div>
+
+                <div class="grid">
+                  <div class="col-4 col-sm-12"><div class="receipt" style="height:100%">
+                    <div class="cc-hd">
+                      <span class="mono strong">SIM-B-TERMINAL</span>
+                      <span class="spacer"></span>
+                      <span class="st st-done"><span class="sym">✓</span>已回执</span>
+                    </div>
+                    <div class="row-between">
+                      <span class="xs muted">生产终端</span>
+                      <span class="mono xs">21:07:12</span>
+                    </div>
+                    <div class="cc-body">工艺卡 <b>14</b> 页、首件检验项 <b>6</b> 条；终端版本号回传与 R2 一致。</div>
+                    <div class="row-wrap">
+                      <span class="tag tag-outline mono">simulation_only: true</span>
+                      <span class="tag tag-success">✓ 校验通过</span>
+                    </div>
+                  </div></div>
+
+                  <div class="col-4 col-sm-12"><div class="receipt" style="height:100%">
+                    <div class="cc-hd">
+                      <span class="mono strong">SIM-B-EQUIPMENT_SYSTEM</span>
+                      <span class="spacer"></span>
+                      <span class="st st-done"><span class="sym">✓</span>已回执</span>
+                    </div>
+                    <div class="row-between">
+                      <span class="xs muted">设备系统</span>
+                      <span class="mono xs">21:07:19</span>
+                    </div>
+                    <div class="cc-body">程序参数 <b>5</b> 项写入 <b>EQ-BODY-02</b>（含压力曲线与保压时间），设备应答 OK。</div>
+                    <div class="row-wrap">
+                      <span class="tag tag-outline mono">simulation_only: true</span>
+                      <span class="tag tag-success">✓ 校验通过</span>
+                    </div>
+                  </div></div>
+
+                  <div class="col-4 col-sm-12"><div class="receipt" style="height:100%">
+                    <div class="cc-hd">
+                      <span class="mono strong">SIM-B-WORKSTATION</span>
+                      <span class="spacer"></span>
+                      <span class="st st-done"><span class="sym">✓</span>已回执</span>
+                    </div>
+                    <div class="row-between">
+                      <span class="xs muted">工位</span>
+                      <span class="mono xs">21:07:26</span>
+                    </div>
+                    <div class="cc-body">作业指导 <b>4</b> 段已上屏，标签偏移显示 <b>1.5 mm</b>；操作工确认 <b>2/2</b>。</div>
+                    <div class="row-wrap">
+                      <span class="tag tag-outline mono">simulation_only: true</span>
+                      <span class="tag tag-success">✓ 校验通过</span>
+                    </div>
+                  </div></div>
+                </div>
+
+                <div class="split-main">
+
+                  <div class="card">
+                    <div class="card-hd">
+                      <span class="card-title">变更留痕</span>
+                      <span class="card-sub">只增不改，可追溯到人</span>
+                      <span class="spacer"></span>
+                      <button class="btn btn-secondary btn-sm" data-icon="download" data-toast="留痕已导出（仿真）" data-toast-type="success">导出</button>
+                    </div>
+                    <div class="card-bd" style="padding:0">
+                      <div class="table-wrap" style="border:0;border-radius:0">
+                        <table class="table table-compact">
+                          <thead><tr><th>时间</th><th>对象</th><th>变更内容</th><th>依据 / 审批</th><th>状态</th></tr></thead>
+                          <tbody>
+                            <tr>
+                              <td class="mono">21:07:05</td>
+                              <td class="mono">WO-014-01</td>
+                              <td>工艺版本 PROC-02-R1 → <b>PROC-02-R2</b></td>
+                              <td class="mono">ARC-01</td>
+                              <td><span class="st st-done"><span class="sym">✓</span>已归档</span></td>
+                            </tr>
+                            <tr>
+                              <td class="mono">21:06:02</td>
+                              <td class="mono">D-014</td>
+                              <td>label_offset 0.08 in → <b>1.5 mm</b></td>
+                              <td class="mono">P-LABEL</td>
+                              <td><span class="st st-done"><span class="sym">✓</span>已记录</span></td>
+                            </tr>
+                            <tr>
+                              <td class="mono">21:06:02</td>
+                              <td class="mono">D-014</td>
+                              <td>主体装配 EQ-BODY-01 → <b>EQ-BODY-02</b></td>
+                              <td class="mono">P-EQUIPMENT</td>
+                              <td><span class="st st-done"><span class="sym">✓</span>已记录</span></td>
+                            </tr>
+                            <tr>
+                              <td class="mono">21:05:40</td>
+                              <td class="mono">PLAN-A</td>
+                              <td>冻结 12 张工单，等待解冻</td>
+                              <td>人工确认（待）</td>
+                              <td><span class="st st-confirm"><span class="sym">◐</span>待确认</span></td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                    <div class="card-ft">
+                      <span class="xs muted">变更条目数 = 4，其中 1 条待人工确认；留痕表与本体实例双向链接。</span>
+                    </div>
+                  </div>
+
+                  <div class="stack">
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">工艺包版本</span>
+                        <span class="spacer"></span>
+                        <span class="tag tag-success">● 生效中</span>
+                      </div>
+                      <div class="card-bd stack-sm">
+                        <div class="row">
+                          <span class="mono strong" style="font-size:var(--fs-lg)">PROC-02-R2</span>
+                          <span class="tag tag-outline">R2</span>
+                        </div>
+                        <dl class="kv">
+                          <dt>生效时刻</dt><dd>第 <span class="num">65</span> 分钟</dd>
+                          <dt>接续</dt><dd class="mono">PROC-02-R1</dd>
+                          <dt>审批号</dt><dd class="mono">ARC-01</dd>
+                          <dt>绑定工单</dt><dd class="mono">WO-014-01</dd>
+                          <dt>变更项</dt><dd>2 项（偏移单位、装配设备）</dd>
+                        </dl>
+                        <div class="row-wrap">
+                          <button class="btn btn-secondary btn-sm" data-toast="已打开 R2 工艺包预览" data-toast-type="info">预览</button>
+                          <button class="btn btn-ghost btn-sm" data-drawer-open="#dw-chat">问版本差异</button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">上一版本</span>
+                        <span class="spacer"></span>
+                        <span class="st st-void st-superseded"><span class="sym">⊘</span>已失效</span>
+                      </div>
+                      <div class="card-bd stack-sm">
+                        <div class="row">
+                          <span class="mono strong" style="color:var(--text-4)">PROC-02-R1</span>
+                          <span class="tag tag-outline">R1</span>
+                        </div>
+                        <p class="xs">已失效 · 被 R2 继承。保留只读，可查看历史回执与当时的 7 条校核结果；不可再下发、不可回滚到该版本。</p>
+                        <div class="row-wrap">
+                          <button class="btn btn-secondary btn-sm" disabled data-icon="download">下载</button>
+                          <button class="btn btn-ghost btn-sm" data-toast="R1 为只读历史版本，已打开对照视图" data-toast-type="info">查看对照</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p6" data-pid="P6" data-title="本体中心">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item is-active" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">本体中心</span>
+              <span class="tag tag-outline">v1.1.17 · OPM 对齐</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">业务对象与关系</h1>
+                    <p class="pg-sub">演示本体包含对象、过程和状态等定义，用于关联订单、工单、工序、设备及规则。下方数量与关系仅为样例。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <span class="chip">ISO 19450 对齐</span>
+                    <span class="chip">样例时间 <b>21:04</b></span>
+                  </div>
+                </div>
+
+                <div class="grid">
+                  <div class="col-4 col-sm-12"><div class="card" style="height:100%">
+                    <div class="card-bd">
+                      <div class="big-num"><span class="num">943</span><small>个类</small></div>
+                      <p class="xs muted" style="margin-top:8px">对象 621 · 过程 187 · 状态 88 · 规则 47</p>
+                    </div>
+                  </div></div>
+                  <div class="col-4 col-sm-12"><div class="card" style="height:100%">
+                    <div class="card-bd">
+                      <div class="big-num"><span class="num">244</span><small>个实例</small></div>
+                      <p class="xs muted" style="margin-top:8px">订单 25 · 工单 45 · 工序 174（另有 6 条归档）</p>
+                    </div>
+                  </div></div>
+                  <div class="col-4 col-sm-12"><div class="card" style="height:100%">
+                    <div class="card-bd">
+                      <div class="big-num"><span class="num">1239</span><small>条链接</small></div>
+                      <p class="xs muted" style="margin-top:8px">施事 312 · 工具 268 · 条件 401 · 结果 258</p>
+                    </div>
+                  </div></div>
+                </div>
+
+                <div class="split-side">
+                  <div class="stack">
+
+                    <div class="card">
+                      <div class="card-hd"><span class="card-title">类树</span><span class="spacer"></span><span class="xs muted">15 / 943</span></div>
+                      <div class="card-bd">
+                        <div class="tree" id="onto-tree">
+                          <div class="tree-group">对象</div>
+                          <div class="tree-item is-obj" data-cls="Order"><span class="ti-s"></span><span class="ti-n">订单 <span class="mono">Order</span></span><span class="ti-c">25</span></div>
+                          <div class="tree-item is-obj" data-cls="WorkOrder"><span class="ti-s"></span><span class="ti-n">工单 <span class="mono">WorkOrder</span></span><span class="ti-c">45</span></div>
+                          <div class="tree-item is-obj" data-cls="Operation"><span class="ti-s"></span><span class="ti-n">工序 <span class="mono">Operation</span></span><span class="ti-c">180</span></div>
+                          <div class="tree-item is-obj is-on" data-cls="Equipment"><span class="ti-s"></span><span class="ti-n">设备 <span class="mono">Equipment</span></span><span class="ti-c">42</span></div>
+                          <div class="tree-item is-obj" data-cls="Material"><span class="ti-s"></span><span class="ti-n">物料 <span class="mono">Material</span></span><span class="ti-c">26</span></div>
+                          <div class="tree-item is-obj" data-cls="Workstation"><span class="ti-s"></span><span class="ti-n">工位 <span class="mono">Workstation</span></span><span class="ti-c">18</span></div>
+                          <div class="tree-item is-obj" data-cls="Bin"><span class="ti-s"></span><span class="ti-n">库位 <span class="mono">Bin</span></span><span class="ti-c">92</span></div>
+                          <div class="tree-item is-obj" data-cls="ProcessKnowledge"><span class="ti-s"></span><span class="ti-n">工艺知识 <span class="mono">ProcessKnowledge</span></span><span class="ti-c">128</span></div>
+                          <div class="tree-group">过程</div>
+                          <div class="tree-item is-proc" data-cls="Scheduling"><span class="ti-s"></span><span class="ti-n">调度 <span class="mono">Scheduling</span></span><span class="ti-c">1</span></div>
+                          <div class="tree-item is-proc" data-cls="ProcessPlanning"><span class="ti-s"></span><span class="ti-n">工艺 <span class="mono">ProcessPlanning</span></span><span class="ti-c">6</span></div>
+                          <div class="tree-group">状态</div>
+                          <div class="tree-item is-state" data-cls="Downtime"><span class="ti-s"></span><span class="ti-n">故障停机 <span class="mono">Downtime</span></span><span class="ti-c">1</span></div>
+                          <div class="tree-item is-state" data-cls="Frozen"><span class="ti-s"></span><span class="ti-n">已冻结 <span class="mono">Frozen</span></span><span class="ti-c">12</span></div>
+                          <div class="tree-item is-state" data-cls="Superseded"><span class="ti-s"></span><span class="ti-n">已失效 <span class="mono">Superseded</span></span><span class="ti-c">3</span></div>
+                          <div class="tree-group">规则</div>
+                          <div class="tree-item is-rule" data-cls="CheckRule"><span class="ti-s"></span><span class="ti-n">校核规则 <span class="mono">CheckRule</span></span><span class="ti-c">7</span></div>
+                          <div class="tree-item is-rule" data-cls="SchedRule"><span class="ti-s"></span><span class="ti-n">排程规则 <span class="mono">SchedRule</span></span><span class="ti-c">5</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title" id="cls-title">类详情 · 设备</span>
+                        <span class="spacer"></span>
+                        <span class="tag tag-outline mono" id="cls-tag">Equipment</span>
+                      </div>
+                      <div class="card-bd stack-sm" id="cls-body"></div>
+                    </div>
+                  </div>
+                  <div class="stack">
+
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title" id="onto-title">本体图 · 以设备为中心</span>
+                        <span class="spacer"></span>
+                        <span class="xs muted" id="onto-meta">6 节点 / 5 链接</span>
+                      </div>
+                      <div class="card-bd">
+                        <div class="onto-wrap" id="onto-graph"></div>
+                        <p class="xs muted" id="onto-note" style="margin-top:8px">点左侧类树切换选中类 —— 类详情与本图同时重绘，链接方向按 ISO 19450 的「施事 / 工具 / 条件 / 结果」四类给出。</p>
+                      </div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title" id="onto-links-title">链接明细 · 设备</span>
+                        <span class="spacer"></span>
+                        <span class="xs muted">点行切到对端类</span>
+                      </div>
+                      <div class="card-bd" style="padding:0">
+                        <div class="table-wrap" style="border:0;border-radius:0">
+                          <table class="table table-compact table-tight">
+                            <thead><tr><th>起点</th><th>链接</th><th>终点</th></tr></thead>
+                            <tbody id="onto-links"></tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p7" data-pid="P7" data-title="复盘与指标">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item is-active" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">复盘与指标</span>
+              <span class="tag tag-outline">第 65 分钟 · 滚动复盘</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">本轮交付与效率</h1>
+                    <p class="pg-sub">按演示方案，预计 23 张订单按期交付，设备综合效率为 78.4%。换机、工艺处理和准备周期数据见下方明细。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <button class="btn btn-secondary btn-sm" data-icon="download" data-toast="复盘报告已导出（仿真）" data-toast-type="success">导出报告</button>
+                  </div>
+                </div>
+
+                <div class="grid">
+                  <div class="col-4 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">订单交付达成</span><span class="stat-icon" data-icon="target"></span></div>
+                    <div class="stat-value num"><span>23</span>/25</div>
+                    <span class="stat-delta up"><span data-icon="trending-up" class="ico-sm"></span>92% · 2 单未达成</span>
+                  </div></div>
+                  <div class="col-4 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">平均延误</span><span class="stat-icon" data-icon="clock"></span></div>
+                    <div class="stat-value num"><span>13</span> <span style="font-size:var(--fs-md)">分钟</span></div>
+                    <span class="stat-delta down"><span data-icon="trending-down" class="ico-sm"></span>累计 38 分钟 ÷ 3 张延期工单</span>
+                  </div></div>
+                  <div class="col-4 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">设备综合效率</span><span class="stat-icon" data-icon="sliders"></span></div>
+                    <div class="stat-value num"><span>78.4</span><span style="font-size:var(--fs-md)">%</span></div>
+                    <span class="stat-delta down"><span data-icon="trending-down" class="ico-sm"></span>含 EQ-BODY-01 停机 135 min</span>
+                  </div></div>
+                  <div class="col-4 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">换机次数</span><span class="stat-icon" data-icon="refresh"></span></div>
+                    <div class="stat-value num"><span>2</span> <span style="font-size:var(--fs-md)">次</span></div>
+                    <span class="stat-delta up"><span data-icon="check-circle" class="ico-sm"></span>未超阈值 ≤2</span>
+                  </div></div>
+                  <div class="col-4 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">工艺自动化率</span><span class="stat-icon" data-icon="file"></span></div>
+                    <div class="stat-value num"><span>92</span><span style="font-size:var(--fs-md)">%</span></div>
+                    <span class="stat-delta up"><span data-icon="info" class="ico-sm"></span>人工介入 3 次</span>
+                  </div></div>
+                  <div class="col-4 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">单件工艺准备周期</span><span class="stat-icon" data-icon="zap"></span></div>
+                    <div class="stat-value num"><span>4</span> <span style="font-size:var(--fs-md)">小时</span></div>
+                    <span class="stat-delta up"><span data-icon="trending-up" class="ico-sm"></span>由 6.5 天压到 4 小时</span>
+                  </div></div>
+                </div>
+
+                <div class="split-main">
+
+                  <div class="card">
+                    <div class="card-hd">
+                      <span class="card-title">一周交付达成</span>
+                      <span class="card-sub">仿真批次 · 达成率 %</span>
+                      <span class="spacer"></span>
+                      <span class="tag tag-outline">今日 92%</span>
+                    </div>
+                    <div class="card-bd">
+                      <svg viewBox="0 0 680 200" role="img" aria-label="本周七天交付达成率折线：96、92、88、95、91、90、92" style="width:100%;height:auto">
+                        <g stroke="var(--divider)" stroke-width="1">
+                          <line x1="40" y1="40" x2="650" y2="40"/>
+                          <line x1="40" y1="80" x2="650" y2="80"/>
+                          <line x1="40" y1="120" x2="650" y2="120"/>
+                          <line x1="40" y1="160" x2="650" y2="160"/>
+                        </g>
+                        <g fill="var(--text-4)" font-size="9" font-family="var(--font-num)" text-anchor="end">
+                          <text x="34" y="43">100</text>
+                          <text x="34" y="83">95</text>
+                          <text x="34" y="123">90</text>
+                          <text x="34" y="163">85</text>
+                        </g>
+                        <path d="M40,72 L140,104 L240,136 L340,80 L440,112 L540,120 L640,104 L640,160 L40,160 Z" fill="var(--brand-500)" opacity=".09"/>
+                        <polyline points="40,72 140,104 240,136 340,80 440,112 540,120 640,104" fill="none" stroke="var(--brand-500)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <g fill="var(--surface)" stroke="var(--brand-500)" stroke-width="2">
+                          <circle cx="40" cy="72" r="3.5"/>
+                          <circle cx="140" cy="104" r="3.5"/>
+                          <circle cx="240" cy="136" r="3.5"/>
+                          <circle cx="340" cy="80" r="3.5"/>
+                          <circle cx="440" cy="112" r="3.5"/>
+                          <circle cx="540" cy="120" r="3.5"/>
+                          <circle cx="640" cy="104" r="4"/>
+                        </g>
+                        <g fill="var(--text-4)" font-size="9" font-family="var(--font-mono)" text-anchor="middle">
+                          <text x="40" y="180">一</text>
+                          <text x="140" y="180">二</text>
+                          <text x="240" y="180">三</text>
+                          <text x="340" y="180">四</text>
+                          <text x="440" y="180">五</text>
+                          <text x="540" y="180">六</text>
+                          <text x="640" y="180" fill="var(--brand-600)">今日</text>
+                        </g>
+                        <g fill="var(--text-3)" font-size="8.5" font-family="var(--font-num)" text-anchor="middle">
+                          <text x="40" y="64">96</text>
+                          <text x="140" y="96">92</text>
+                          <text x="240" y="128">88</text>
+                          <text x="340" y="72">95</text>
+                          <text x="440" y="104">91</text>
+                          <text x="540" y="112">90</text>
+                          <text x="640" y="96">92</text>
+                        </g>
+                      </svg>
+                      <div class="row-wrap" style="margin-top:8px">
+                        <span class="chip is-risk">周三 88% · 单机停机</span>
+                        <span class="chip">周四 95% · 双班并行</span>
+                        <span class="chip is-info">今日 92% · 23/25</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="card">
+                    <div class="card-hd">
+                      <span class="card-title">工艺改进建议</span>
+                      <span class="spacer"></span>
+                      <span class="tag tag-outline">P09</span>
+                    </div>
+                    <div class="card-bd">
+                      <div class="list" style="border:0">
+                        <div class="list-item">
+                          <div class="li-main">
+                            <div class="li-title">备料工序前置 17 分钟缓冲</div>
+                            <div class="li-desc">来源 <span class="mono">WO-002-01</span> · 依据 P-ROUTE 与实测节拍</div>
+                          </div>
+                          <span class="li-meta"><button class="btn btn-secondary btn-sm" data-adopt="KB-C1" data-toast="已加入本页待评审列表（演示）" data-toast-type="success">采纳</button></span>
+                        </div>
+                        <div class="list-item">
+                          <div class="li-main">
+                            <div class="li-title">主体装配增设 1 台备用成形压机</div>
+                            <div class="li-desc">来源 <span class="mono">WO-003-02</span> · 单机停机造成 135 分钟空窗</div>
+                          </div>
+                          <span class="li-meta"><button class="btn btn-secondary btn-sm" data-adopt="KB-C2" data-toast="已加入本页待评审列表（演示）" data-toast-type="success">采纳</button></span>
+                        </div>
+                        <div class="list-item">
+                          <div class="li-main">
+                            <div class="li-title">插单评审增加物料齐套预检</div>
+                            <div class="li-desc">来源 <span class="mono">WO-025-02</span> · MAT-KIT-06 盘亏 −110 件导致等料</div>
+                          </div>
+                          <span class="li-meta"><button class="btn btn-secondary btn-sm" data-adopt="KB-C3" data-toast="已加入本页待评审列表（演示）" data-toast-type="success">采纳</button></span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="card">
+                  <div class="card-hd">
+                    <span class="card-title">25 单明细</span>
+                    <span class="card-sub">按交期排序 · 首屏 6 行</span>
+                    <span class="spacer"></span>
+                    <span class="chip is-risk">未达成 <b>2</b></span>
+                  </div>
+                  <div class="card-bd" style="padding:0">
+                    <div class="table-wrap" style="border:0;border-radius:0">
+                      <table class="table table-compact">
+                        <thead>
+                          <tr><th>订单</th><th>产品</th><th class="num-cell">数量</th><th class="num-cell">计划交期</th><th class="num-cell">实际完工</th><th class="num-cell">偏差</th><th>状态</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><td class="td-strong mono">ORD-001</td><td>PRD-01 机身框缘条</td><td class="num-cell">8 件</td><td class="num-cell num">367</td><td class="num-cell num">359</td><td class="num-cell"><span class="delta">−8 min</span></td><td><span class="st st-done"><span class="sym">✓</span>达成</span></td></tr>
+                          <tr><td class="td-strong mono">ORD-002</td><td>PRD-02 发动机短舱蒙皮</td><td class="num-cell">18 件</td><td class="num-cell num">379</td><td class="num-cell num">372</td><td class="num-cell"><span class="delta">−7 min</span></td><td><span class="st st-done"><span class="sym">✓</span>达成</span></td></tr>
+                          <tr><td class="td-strong mono">ORD-003</td><td>PRD-03 副车架管梁</td><td class="num-cell">22 件</td><td class="num-cell num">391</td><td class="num-cell num">388</td><td class="num-cell"><span class="delta">−3 min</span></td><td><span class="st st-done"><span class="sym">✓</span>达成</span></td></tr>
+                          <tr><td class="td-strong mono">ORD-004</td><td>PRD-04 电池包下箱体边框</td><td class="num-cell">11 件</td><td class="num-cell num">403</td><td class="num-cell num">396</td><td class="num-cell"><span class="delta">−7 min</span></td><td><span class="st st-done"><span class="sym">✓</span>达成</span></td></tr>
+                          <tr><td class="td-strong mono">ORD-005</td><td>PRD-05 座椅骨架横梁</td><td class="num-cell">15 件</td><td class="num-cell num">355</td><td class="num-cell num">348</td><td class="num-cell"><span class="delta">−7 min</span></td><td><span class="st st-done"><span class="sym">✓</span>达成</span></td></tr>
+                          <tr class="is-risk"><td class="td-strong mono">ORD-006</td><td>PRD-06 襟翼滑轨支撑件</td><td class="num-cell">25 件</td><td class="num-cell num">367</td><td class="num-cell num">378</td><td class="num-cell"><span class="delta">+11 min</span></td><td><span class="st st-block"><span class="sym">▨</span>未达成</span></td></tr>
+                        </tbody>
+                        <tfoot>
+                          <tr>
+                            <td colspan="2">合计 25 单（此处展示 6 单）</td>
+                            <td class="num-cell">合计 244 件</td>
+                            <td class="num-cell">—</td>
+                            <td class="num-cell">—</td>
+                            <td class="num-cell"><span class="delta">23 达成 / 2 未达成</span></td>
+                            <td><button class="evi" data-toast="已展开全部 25 单" data-toast-type="info">展开全部</button></td>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="card-ft">
+                    <span class="xs muted">偏差口径：实际完工 − 计划交期，负值为提前。未达成 2 单为 ORD-006 与 ORD-025。</span>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p8" data-pid="P8" data-title="工艺知识">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item is-active" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">工艺知识</span>
+              <span class="tag tag-outline">工艺样例 · 20:58</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">工艺知识与草案引用</h1>
+                    <p class="pg-sub">演示库包含 6 类工艺知识。草案 D-014 引用了 KB-014 的压力参数和 KB-021 的装夹方案；可在下方查看版本与引用记录。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <span class="chip">工艺样例 <b>20:58</b></span>
+                    <span class="chip is-info">本体类 ProcessKnowledge</span>
+                  </div>
+                </div>
+
+                <div class="grid">
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">知识条目</span><span class="stat-icon" data-icon="folder"></span></div>
+                    <div class="stat-value num"><span>128</span> <span style="font-size:var(--fs-md)">条</span></div>
+                    <span class="stat-delta">6 类 · 路线 18 / 参数 42 / 失效 26 / 匹配 15 / 检验 19 / 案例 8</span>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">本轮被引用</span><span class="stat-icon" data-icon="link"></span></div>
+                    <div class="stat-value num"><span>412</span> <span style="font-size:var(--fs-md)">次</span></div>
+                    <span class="stat-delta">平均每条 3.2 次，每次引用都落到具体工单</span>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">复用命中率</span><span class="stat-icon" data-icon="target"></span></div>
+                    <div class="stat-value num"><span>76</span><span style="font-size:var(--fs-md)">%</span></div>
+                    <span class="stat-delta up"><span data-icon="check-circle" class="ico-sm"></span>313 / 412 次引用后进入草案</span>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">待评审</span><span class="stat-icon" data-icon="clock"></span></div>
+                    <div class="stat-value num"><span id="kb-pending">3</span> <span style="font-size:var(--fs-md)">条</span></div>
+                    <span class="stat-delta down"><span data-icon="alert-triangle" class="ico-sm"></span>来自 P7 改进建议，未进正式库</span>
+                  </div></div>
+                </div>
+
+                <div class="split-side">
+                  <div class="stack">
+                    <div class="card">
+                      <div class="card-hd"><span class="card-title">知识分类</span><span class="spacer"></span><span class="xs muted">6 / 6</span></div>
+                      <div class="card-bd">
+                        <div class="tree" id="cat-tree">
+                          <div class="tree-item is-proc" data-cat="RouteTemplate"><span class="ti-s"></span><span class="ti-n">工艺路线模板 <span class="mono">RouteTemplate</span></span><span class="ti-c">18</span></div>
+                          <div class="tree-item is-obj is-on" data-cat="ProcessWindow"><span class="ti-s"></span><span class="ti-n">参数窗口 <span class="mono">ProcessWindow</span></span><span class="ti-c">42</span></div>
+                          <div class="tree-item is-state" data-cat="FailureMode"><span class="ti-s"></span><span class="ti-n">失效模式 <span class="mono">FailureMode</span></span><span class="ti-c">26</span></div>
+                          <div class="tree-item is-rule" data-cat="MatEquip"><span class="ti-s"></span><span class="ti-n">材料-设备匹配 <span class="mono">MatEquip</span></span><span class="ti-c">15</span></div>
+                          <div class="tree-item is-obj" data-cat="InspectSpec"><span class="ti-s"></span><span class="ti-n">检验规范 <span class="mono">InspectSpec</span></span><span class="ti-c">19</span></div>
+                          <div class="tree-item is-proc" data-cat="CaseRef"><span class="ti-s"></span><span class="ti-n">工单案例 <span class="mono">CaseRef</span></span><span class="ti-c">8</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd"><span class="card-title">知识的来路</span></div>
+                      <div class="card-bd stack-sm">
+                        <div class="row-between"><span class="xs muted">CAPP 工艺卡沉淀</span><span class="num strong">64</span></div>
+                        <div class="row-between"><span class="xs muted">工单实测回写</span><span class="num strong">41</span></div>
+                        <div class="row-between"><span class="xs muted">失效库与试验报告</span><span class="num strong">23</span></div>
+                        <hr class="divider">
+                        <p class="xs muted" style="margin:0">被工单引用的条目计入「生效」；其余条目保留草稿状态。本演示数据中，128 条里有 106 条生效。</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stack">
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">知识条目</span>
+                        <span class="card-sub" id="kb-sub">参数窗口 · 按最近引用排序 · 首屏 6 条</span>
+                        <span class="spacer"></span>
+                        <span class="chip" id="kb-count">共 42 条</span>
+                      </div>
+                      <div class="card-bd" style="padding:0">
+                        <div class="table-wrap" style="border:0;border-radius:0">
+                          <table class="table table-compact">
+                            <thead><tr><th>编号</th><th>知识</th><th>类型</th><th>来源</th><th class="num-cell">引用</th><th>最近引用</th><th>状态</th></tr></thead>
+                            <tbody id="kb-rows"></tbody>
+                          </table>
+                        </div>
+                      </div>
+                      <div class="card-ft"><span class="xs muted" id="kb-foot">点任意一行看知识卡：来源版本、参数窗口、引用过它的工单与关联规则都在卡里。</span></div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">本轮沉淀 · 待评审</span>
+                        <span class="card-sub">由 P7 改进建议转入</span>
+                        <span class="spacer"></span>
+                        <span class="tag tag-outline">v1.1.18 候补</span>
+                      </div>
+                      <div class="card-bd">
+                        <div class="list" style="border:0">
+                          <div class="list-item" data-cand="KB-C1" data-state="pending">
+                            <div class="li-main">
+                              <div class="li-title">备料工序前置 17 分钟缓冲</div>
+                              <div class="li-desc">来源 <span class="mono">WO-002-01</span> · 依据 P-ROUTE ＋实测节拍 · 进库后回写 KB-003</div>
+                            </div>
+                            <span class="li-meta" data-cand-status><span class="tag tag-info">◐ 待评审</span></span>
+                          </div>
+                          <div class="list-item" data-cand="KB-C2" data-state="pending">
+                            <div class="li-main">
+                              <div class="li-title">主体装配增设 1 台备用成形压机</div>
+                              <div class="li-desc">来源 <span class="mono">WO-003-02</span> · 单机停机造成 135 分钟空窗 · 属产能类，不计入参数窗口</div>
+                            </div>
+                            <span class="li-meta" data-cand-status><span class="tag tag-info">◐ 待评审</span></span>
+                          </div>
+                          <div class="list-item" data-cand="KB-C3" data-state="pending">
+                            <div class="li-main">
+                              <div class="li-title">插单齐套预检</div>
+                              <div class="li-desc">来源 <span class="mono">WO-025-02</span> · MAT-KIT-06 盘亏 −110 件 → 形成排程规则样例 S-KIT-PRE</div>
+                            </div>
+                            <span class="li-meta" data-cand-status><span class="tag tag-info">◐ 待评审</span></span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="card-ft"><span class="xs muted">在 P7 复盘页点「采纳」会在这三条上同步打勾，并把上方待评审计数减一 —— 知识与建议是同一份记录。</span></div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="page" id="p9" data-pid="P9" data-title="规则库">
+        <div class="shell">
+          <aside class="sidebar">
+            <div class="side-logo"><span class="mark"><span data-icon="sparkles" class="ico-sm"></span></span><span class="name">制造运营流程</span></div>
+            <button class="nav-item" data-goto="p0"><span data-icon="grid"></span>订单总览</button>
+            <div class="side-group">智能体</div>
+            <button class="nav-item" data-goto="p1"><span data-icon="layers"></span>调度智能体</button>
+            <button class="nav-item" data-goto="p4"><span data-icon="file"></span>工艺智能体</button>
+            <div class="side-group">本体与知识</div>
+            <button class="nav-item" data-goto="p6"><span data-icon="box"></span>业务本体</button>
+            <button class="nav-item" data-goto="p8"><span data-icon="folder"></span>工艺知识</button>
+            <button class="nav-item is-active" data-goto="p9"><span data-icon="shield"></span>规则库</button>
+            <div class="side-group">作业</div>
+            <button class="nav-item" data-goto="p2"><span data-icon="calendar"></span>排程与设备</button>
+            <button class="nav-item" data-goto="p3"><span data-icon="alert-triangle"></span>异常与重排</button>
+            <button class="nav-item" data-goto="p5"><span data-icon="upload"></span>下发与归档</button>
+            <button class="nav-item" data-goto="p7"><span data-icon="chart"></span>复盘与指标</button>
+            <div class="side-foot"><div class="side-group">数据说明</div><div class="fm-row"><span class="fm-n">当前为演示样例</span></div><div class="fm-row"><span class="fm-n">未连接生产系统</span></div></div>
+          </aside>
+
+          <div class="main">
+            <header class="topbar">
+              <button class="btn btn-ghost btn-icon btn-sm topbar-menu-btn" data-sidebar-toggle data-icon="menu"></button>
+              <span class="topbar-title">规则库</span>
+              <span class="tag tag-outline">本体 v1.1.17 · 只读</span>
+              <span class="spacer"></span>
+              <span class="clock"><span class="cd"></span>21:05 · 第 65 分钟</span>
+              <button class="btn btn-secondary btn-sm" data-drawer-open="#dw-chat"><span data-icon="message" class="ico-sm"></span>智能体对话</button>
+            </header>
+
+            <div class="content">
+              <div class="content-inner stack-lg">
+                <div class="pg-head">
+                  <div>
+                    <h1 class="pg-title">排程与工艺规则</h1>
+                    <p class="pg-sub">演示规则包括 7 条工艺校核和 5 条排程约束。草案 D-014 因设备资质和参数单位不符被拦截；规则变更需经过版本评审。</p>
+                  </div>
+                  <span class="spacer"></span>
+                  <div class="row-wrap">
+                    <span class="chip">本体版本 <b>v1.1.17</b></span>
+                    <span class="chip is-info">只读 · 不可运行时修改</span>
+                  </div>
+                </div>
+
+                <div class="grid">
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">规则总数</span><span class="stat-icon" data-icon="shield"></span></div>
+                    <div class="stat-value num"><span>12</span> <span style="font-size:var(--fs-md)">条</span></div>
+                    <span class="stat-delta">校核 7 · 排程 5，全部挂在具体本体类上</span>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">今日触发</span><span class="stat-icon" data-icon="zap"></span></div>
+                    <div class="stat-value num"><span>332</span> <span style="font-size:var(--fs-md)">次</span></div>
+                    <span class="stat-delta">平均每条 27.7 次 · 逐条可查触发记录</span>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">拦截</span><span class="stat-icon" data-icon="x-circle"></span></div>
+                    <div class="stat-value num"><span>2</span> <span style="font-size:var(--fs-md)">次</span></div>
+                    <span class="stat-delta down"><span data-icon="alert-triangle" class="ico-sm"></span>均命中草案 D-014 · 误拦截 0 次</span>
+                  </div></div>
+                  <div class="col-3 col-sm-12"><div class="stat">
+                    <div class="row-between"><span class="stat-label">待评审</span><span class="stat-icon" data-icon="clock"></span></div>
+                    <div class="stat-value num"><span>1</span> <span style="font-size:var(--fs-md)">条</span></div>
+                    <span class="stat-delta">S-KIT-PRE · 来源 WO-025-02</span>
+                  </div></div>
+                </div>
+
+                <div class="split-side">
+                  <div class="stack">
+                    <div class="card">
+                      <div class="card-hd"><span class="card-title">规则分组</span><span class="spacer"></span><span class="xs muted">点一条看详情</span></div>
+                      <div class="card-bd" style="padding:0 var(--sp-3)">
+                        <div class="tree-group">校核规则 · 7</div>
+                        <div class="list" style="border:0">
+                          <div class="list-item is-on" data-rule="P-EQUIPMENT"><div class="li-main"><div class="li-title mono">P-EQUIPMENT</div><div class="li-desc">设备须有资质且在允许清单</div></div><span class="li-meta">42</span></div>
+                          <div class="list-item" data-rule="P-ROUTE"><div class="li-main"><div class="li-title mono">P-ROUTE</div><div class="li-desc">工序顺序完整不可增删</div></div><span class="li-meta">45</span></div>
+                          <div class="list-item" data-rule="P-SPEC"><div class="li-main"><div class="li-title mono">P-SPEC</div><div class="li-desc">规格版本须匹配</div></div><span class="li-meta">31</span></div>
+                          <div class="list-item" data-rule="P-INSPECTION"><div class="li-main"><div class="li-title mono">P-INSPECTION</div><div class="li-desc">检验须逐件全检 ALL</div></div><span class="li-meta">28</span></div>
+                          <div class="list-item" data-rule="P-REVISION"><div class="li-main"><div class="li-title mono">P-REVISION</div><div class="li-desc">版本须已批准且在有效期</div></div><span class="li-meta">24</span></div>
+                          <div class="list-item" data-rule="P-REVISION-MATCH"><div class="li-main"><div class="li-title mono">P-REVISION-MATCH</div><div class="li-desc">工单已绑定须一致</div></div><span class="li-meta">19</span></div>
+                          <div class="list-item" data-rule="P-LABEL"><div class="li-main"><div class="li-title mono">P-LABEL</div><div class="li-desc">标签偏移 mm 且在 [0,2]</div></div><span class="li-meta">17</span></div>
+                        </div>
+                        <div class="tree-group">排程规则 · 5</div>
+                        <div class="list" style="border:0">
+                          <div class="list-item" data-rule="S-CALENDAR"><div class="li-main"><div class="li-title mono">S-CALENDAR</div><div class="li-desc">班次可用窗口约束</div></div><span class="li-meta">45</span></div>
+                          <div class="list-item" data-rule="S-KIT-MATCH"><div class="li-main"><div class="li-title mono">S-KIT-MATCH</div><div class="li-desc">物料齐套前置约束</div></div><span class="li-meta">38</span></div>
+                          <div class="list-item" data-rule="S-CHANGEOVER"><div class="li-main"><div class="li-title mono">S-CHANGEOVER</div><div class="li-desc">换机次数上限 ≤2</div></div><span class="li-meta">22</span></div>
+                          <div class="list-item" data-rule="S-FREEZE"><div class="li-main"><div class="li-title mono">S-FREEZE</div><div class="li-desc">已开工工序不参与重排</div></div><span class="li-meta">12</span></div>
+                          <div class="list-item" data-rule="S-PRIORITY"><div class="li-main"><div class="li-title mono">S-PRIORITY</div><div class="li-desc">P0 插单先于已排未开工</div></div><span class="li-meta">9</span></div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd"><span class="card-title">版本与评审</span><span class="spacer"></span><span class="tag tag-outline mono">v1.1.17</span></div>
+                      <div class="card-bd stack-sm">
+                        <div class="row-between"><span class="xs muted">当前生效</span><span class="st st-done"><span class="sym">✓</span>12 条全部生效</span></div>
+                        <div class="row-between"><span class="xs muted">待评审（v1.1.18-draft）</span><span class="st st-confirm"><span class="sym">◐</span>S-KIT-PRE</span></div>
+                        <p class="xs muted" style="margin:0">S-KIT-PRE：插单前先做物料齐套预检，来源 WO-025-02（MAT-KIT-06 盘亏 −110 件）。若生效，ORD-025 这类插单的承诺时间将自动多算 6 分钟。</p>
+                        <div class="row-wrap">
+                          <button class="btn btn-secondary btn-sm" data-goto="p8">看来源知识</button>
+                          <button class="btn btn-secondary btn-sm" data-toast="已提交评审，需工艺与计划双签" data-toast-type="info">提交评审</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="stack">
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">规则详情</span>
+                        <span class="card-sub">点左侧任一条切换</span>
+                        <span class="spacer"></span>
+                        <span class="tag tag-outline">只读</span>
+                      </div>
+                      <div class="card-bd stack-sm" id="rule-detail"></div>
+                    </div>
+
+                    <div class="card">
+                      <div class="card-hd">
+                        <span class="card-title">12 条规则全表</span>
+                        <span class="card-sub">触发次数为本仿真批次累计</span>
+                        <span class="spacer"></span>
+                        <div class="chip-row">
+                          <span class="chip is-info">校核 <b>7</b></span>
+                          <span class="chip">排程 <b>5</b></span>
+                        </div>
+                      </div>
+                      <div class="card-bd" style="padding:0">
+                        <div class="table-wrap" style="border:0;border-radius:0">
+                          <table class="table table-compact">
+                            <thead><tr><th>规则</th><th>类型</th><th>说明</th><th class="num-cell">触发</th><th>最近触发</th><th>结论</th><th>证据</th></tr></thead>
+                            <tbody>
+                              <tr><td class="td-strong mono">P-ROUTE</td><td>校核</td><td>工序顺序完整不可增删</td><td class="num-cell num">45</td><td class="mono">21:05:40</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="P-ROUTE" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">S-CALENDAR</td><td>排程</td><td>班次可用窗口约束</td><td class="num-cell num">45</td><td class="mono">21:04:52</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="S-CALENDAR" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr class="is-risk"><td class="td-strong mono">P-EQUIPMENT</td><td>校核</td><td>设备须有资质且在允许清单</td><td class="num-cell num">42</td><td class="mono">21:05:11 · 拦截</td><td><span class="st st-block"><span class="sym">▨</span>拦截</span></td><td><button class="evi" data-rule-open="P-EQUIPMENT" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">S-KIT-MATCH</td><td>排程</td><td>物料齐套前置约束</td><td class="num-cell num">38</td><td class="mono">21:04:58</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="S-KIT-MATCH" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">P-SPEC</td><td>校核</td><td>规格版本须匹配</td><td class="num-cell num">31</td><td class="mono">21:03:47</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="P-SPEC" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">P-INSPECTION</td><td>校核</td><td>检验须逐件全检 ALL</td><td class="num-cell num">28</td><td class="mono">21:03:47</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="P-INSPECTION" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">P-REVISION</td><td>校核</td><td>版本须已批准且在有效期</td><td class="num-cell num">24</td><td class="mono">21:05:11</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="P-REVISION" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">S-CHANGEOVER</td><td>排程</td><td>换机次数上限 ≤2</td><td class="num-cell num">22</td><td class="mono">21:04:52</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="S-CHANGEOVER" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">P-REVISION-MATCH</td><td>校核</td><td>工单已绑定版本须一致</td><td class="num-cell num">19</td><td class="mono">21:05:11</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="P-REVISION-MATCH" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr class="is-risk"><td class="td-strong mono">P-LABEL</td><td>校核</td><td>标签偏移 mm 且在 [0,2]</td><td class="num-cell num">17</td><td class="mono">21:05:11 · 拦截</td><td><span class="st st-block"><span class="sym">▨</span>拦截</span></td><td><button class="evi" data-rule-open="P-LABEL" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">S-FREEZE</td><td>排程</td><td>已开工工序不参与重排</td><td class="num-cell num">12</td><td class="mono">21:05:40</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="S-FREEZE" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                              <tr><td class="td-strong mono">S-PRIORITY</td><td>排程</td><td>P0 插单先于已排未开工</td><td class="num-cell num">9</td><td class="mono">21:02:06</td><td><span class="st st-done"><span class="sym">✓</span>通过</span></td><td><button class="evi" data-rule-open="S-PRIORITY" data-drawer-open="#dw-rule">看证据</button></td></tr>
+                            </tbody>
+                            <tfoot><tr><td colspan="3">12 条合计</td><td class="num-cell num strong">332</td><td colspan="3">拦截 2 · 通过 330</td></tr></tfoot>
+                          </table>
+                        </div>
+                      </div>
+                      <div class="card-ft"><span class="xs muted">规则内容变更须走版本流程（v1.1.17 → v1.1.18），运行时不可编辑 —— 智能体不能给自己放宽判据。</span></div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        </div>
+      </section>
+
+
+      <div class="drawer drawer-right" id="dw-chat">
+        <div class="drawer-hd">
+          <span data-icon="message" style="color:var(--brand-500)"></span>
+          <span class="drawer-title">智能体对话</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd">
+          <div class="chat-wrap">
+            <div class="row-wrap">
+              <span class="chip">上下文 <b>P0 · 仿真 SIM-B</b></span>
+              <span class="chip">第 65 分钟</span>
+            </div>
+
+            <div class="chat-quick">
+              <button class="btn btn-secondary btn-sm" data-toast="演示问答未连接业务系统" data-toast-type="info">ORD-023 为什么能守住交期？</button>
+              <button class="btn btn-secondary btn-sm" data-toast="演示问答未连接业务系统" data-toast-type="info">EQ-BODY-01 停机影响哪些单？</button>
+              <button class="btn btn-secondary btn-sm" data-toast="演示问答未连接业务系统" data-toast-type="info">D-014 为什么被拦？</button>
+            </div>
+
+            <div class="chat-msg who-q">
+              <div class="cm-t">21:06 · 生产调度员</div>
+              为什么把 WO-014-01 改绑 R2？R1 昨天才批过。
+            </div>
+
+            <div class="chat-msg who-a">
+              <div class="cm-t">21:06 · 调度智能体</div>
+              因为 R1 的允许设备清单里有 EQ-BODY-01，而这台在第 65 分钟停机到第 200 分钟；R2 把允许清单收窄到 EQ-BODY-02…06，并顺手修正了 label_offset 的单位（0.08 in → 1.5 mm）。WO-014-01 的装配必须落在停机窗口之外，R1 在现有窗口里排不出可行解，R2 可以。
+              <div class="chat-ref">
+                <span class="chat-chip">P-ROUTE · 路线四段未增删</span>
+                <span class="chat-chip">PROC-02-R2 · 第 65 分钟生效</span>
+                <span class="chat-chip">ARC-01 · 审批号</span>
+              </div>
+            </div>
+
+            <div class="chat-msg who-q">
+              <div class="cm-t">21:07 · 生产调度员</div>
+              改绑会不会影响已经开工的工序？
+            </div>
+
+            <div class="chat-msg who-a">
+              <div class="cm-t">21:07 · 调度智能体</div>
+              不会。S-FREEZE 规则把已开工工序整体排除在重排之外，本轮只冻结了 12 张未开工工单；WO-014-01 的装配尚未开工，因此改绑不触碰在制件，也不需要质量特批。
+              <div class="chat-ref">
+                <span class="chat-chip">S-FREEZE · 已开工不参与</span>
+                <span class="chat-chip">留痕 4 条</span>
+              </div>
+            </div>
+
+            <div class="alert alert-info">
+              <span class="a-ic" data-icon="info"></span>
+              <div class="a-body">回答只引用本体规则与本次运行数据，不引用未验证的经验值；涉及人工决策的建议会明确标注「需你确认」。</div>
+            </div>
+          </div>
+        </div>
+        <div class="drawer-ft">
+          <div class="chat-input" style="flex:1">
+            <input class="input" placeholder="追问任意数字的依据，例如「38 分钟怎么算的」">
+            <button class="btn btn-primary btn-icon" style="flex:0 0 auto" data-toast="演示问答未连接业务系统" data-toast-type="success" data-icon="send"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-hangyu-order">
+        <div class="drawer-hd">
+          <span class="drawer-title" id="hangyu-order-title">订单详情</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x" aria-label="关闭订单详情"></button>
+        </div>
+        <div class="drawer-bd stack" id="hangyu-order-body" role="status">正在查询订单详情…</div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-eq">
+        <div class="drawer-hd">
+          <span data-icon="sliders" style="color:var(--brand-500)"></span>
+          <span class="drawer-title" id="eq-title">设备卡 · EQ-BODY-01</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd stack" id="eq-body"></div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-freeze">
+        <div class="drawer-hd">
+          <span data-icon="lock" style="color:var(--brand-500)"></span>
+          <span class="drawer-title">冻结工单 12 张</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd">
+          <div class="list">
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-003-02</div><div class="li-desc">等机 · EQ-BODY-01 停机</div></div><span class="li-meta">LINE-A</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-006-02</div><div class="li-desc">等料 · MAT-KIT-06 第 127 分钟到齐</div></div><span class="li-meta">LINE-C</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-014-01</div><div class="li-desc">改绑 PROC-02-R2（ARC-01）</div></div><span class="li-meta">LINE-B</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-018-01</div><div class="li-desc">换机 · EQ-FUNC-02 → EQ-FUNC-03</div></div><span class="li-meta">LINE-C</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-023-01 / 02</div><div class="li-desc">交期提前 416 min，重算窗口</div></div><span class="li-meta">LINE-B</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-025-02</div><div class="li-desc">插单 + 等料，解冻后 180–215</div></div><span class="li-meta">LINE-B</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-002-01</div><div class="li-desc">备料延误 +17 min，重算后续</div></div><span class="li-meta">LINE-B</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title">其余 5 张</div><div class="li-desc">同批次排队，不改设备、不等料</div></div><span class="li-meta">—</span></div>
+          </div>
+        </div>
+        <div class="drawer-ft">
+          <button class="btn btn-primary" data-close data-toast="已标记为跟进清单" data-toast-type="success">标记跟进</button>
+        </div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-rule">
+        <div class="drawer-hd">
+          <span data-icon="shield" style="color:var(--brand-500)"></span>
+          <span class="drawer-title" id="rule-title">规则详情 · P-EQUIPMENT</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd stack-sm" id="rule-body"></div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-kb">
+        <div class="drawer-hd">
+          <span data-icon="folder" style="color:var(--brand-500)"></span>
+          <span class="drawer-title" id="kb-title">知识卡 · KB-014</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd stack" id="kb-body"></div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-b1">
+        <div class="drawer-hd">
+          <span data-icon="target" style="color:var(--brand-500)"></span>
+          <span class="drawer-title">交期守住 23/25 · 依据</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd stack">
+          <div class="stack-sm">
+            <span class="xs muted">适用规则</span>
+            <div class="row-wrap">
+              <span class="chat-chip">S-CALENDAR</span>
+              <span class="chat-chip">S-KIT-MATCH</span>
+              <span class="chat-chip">S-FREEZE</span>
+            </div>
+          </div>
+          <hr class="divider">
+          <div class="stack-sm">
+            <span class="xs muted">计算过程</span>
+            <ol class="body" style="display:flex;flex-direction:column;gap:8px;list-style:decimal;padding-left:18px">
+              <li>基线 25 单，按交期排序生成 3 个候选解（A/B/C）。</li>
+              <li>剔除违反 S-FREEZE 的解：已开工工序不得移动 → 剩 A、C。</li>
+              <li>剔除违反 S-KIT-MATCH 的解：WO-025-02 装配不得早于第 127 分钟 → 剩 A。</li>
+              <li>按 S-CALENDAR 校验交付窗口：23 单完工 ≤ 交期，2 单超出。</li>
+            </ol>
+          </div>
+          <div class="stack-sm">
+            <div class="row-between"><span class="xs muted">25 − 2 = 23</span><span class="num strong">23/25</span></div>
+            <div class="progress progress-thin"><div class="progress-bar" data-progress="92"></div></div>
+            <p class="xs muted">破交期 2 单：ORD-006（缺料 +11 min）、ORD-025（插单挤占 +10 min）。两单均可在下一班补交，需人工确认是否接受。</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-b2">
+        <div class="drawer-hd">
+          <span data-icon="clock" style="color:var(--brand-500)"></span>
+          <span class="drawer-title">总延误 38 分钟 · 依据</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd stack">
+          <div class="row-wrap">
+            <span class="chat-chip">S-CHANGEOVER</span>
+            <span class="chat-chip">S-KIT-MATCH</span>
+          </div>
+          <table class="table table-compact table-tight">
+            <thead><tr><th>工单</th><th>原因</th><th class="num-cell">延误</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">WO-002-01</td><td>备料工序延误（EV-06）</td><td class="num-cell num">17 min</td></tr>
+              <tr><td class="mono">WO-006-02</td><td>等料 MAT-KIT-06 补货</td><td class="num-cell num">11 min</td></tr>
+              <tr><td class="mono">WO-025-02</td><td>插单挤占 + 等料</td><td class="num-cell num">10 min</td></tr>
+            </tbody>
+            <tfoot><tr><td colspan="2">合计</td><td class="num-cell num strong">38 min</td></tr></tfoot>
+          </table>
+          <p class="xs muted">口径：仅统计开工时间较原计划的偏移，不含换型时间（换型 15 min/次已单独计入设备效率，不重复计延误）。</p>
+        </div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-b3">
+        <div class="drawer-hd">
+          <span data-icon="refresh" style="color:var(--brand-500)"></span>
+          <span class="drawer-title">换机 2 次 · 依据</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd stack">
+          <div class="row-wrap"><span class="chat-chip">S-CHANGEOVER · 上限 ≤2</span></div>
+          <div class="list">
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-003-02</div><div class="li-desc">EQ-BODY-01 → EQ-BODY-02，因停机</div></div><span class="li-meta">换机 1</span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">WO-018-01</div><div class="li-desc">EQ-FUNC-02 → EQ-FUNC-03，因交期压缩</div></div><span class="li-meta">换机 2</span></div>
+          </div>
+          <p class="xs muted">每次换机成本：换型 15 min + 首件复检 1 次。若第 3 次换机，总延误将由 38 分钟升至 53 分钟，超过可接受上限，因此方案 A 主动放弃 ORD-018 的原窗口。</p>
+          <div class="alert alert-warning">
+            <span class="a-ic" data-icon="alert-triangle"></span>
+            <div class="a-body">换机 2 次已达阈值，本方案没有余量再吸收一台停机。</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer drawer-right" id="dw-review">
+        <div class="drawer-hd">
+          <span data-icon="check-circle" style="color:var(--success)"></span>
+          <span class="drawer-title">复核结论 · 7/7 通过</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="drawer-bd stack">
+          <div class="alert alert-success">
+            <span class="a-ic" data-icon="check-circle"></span>
+            <div>
+              <div class="a-title">草案 D-014 修正后通过全部校核（5 通过 / 2 拦截 → 7 通过 / 0 拦截）</div>
+              <div class="a-body">可进入 P05 转换现场工艺文件，并在 P06 下发到生产终端、设备系统与工位。</div>
+            </div>
+          </div>
+          <div class="stack-sm">
+            <span class="xs muted">修正项</span>
+            <dl class="kv">
+              <dt>label_offset</dt><dd><span class="delta">0.08 in → 1.5 mm</span></dd>
+              <dt>主体装配设备</dt><dd><span class="mono">EQ-BODY-01 → EQ-BODY-02</span></dd>
+              <dt>依据</dt><dd class="mono">P-LABEL · P-EQUIPMENT</dd>
+            </dl>
+          </div>
+          <hr class="divider">
+          <div class="list">
+            <div class="list-item"><div class="li-main"><div class="li-title mono">P-EQUIPMENT</div><div class="li-desc">EQ-BODY-02 在 R2 允许清单内，且当前空闲</div></div><span class="li-meta"><span class="st st-done"><span class="sym">✓</span>通过</span></span></div>
+            <div class="list-item"><div class="li-main"><div class="li-title mono">P-LABEL</div><div class="li-desc">1.5 mm 落在 [0, 2] 含首尾区间</div></div><span class="li-meta"><span class="st st-done"><span class="sym">✓</span>通过</span></span></div>
+          </div>
+          <p class="xs muted">版本升级：D-014 通过后作为 PROC-02-R2 的正式内容归档，回执在 P06 下发后按终端回传。</p>
+        </div>
+        <div class="drawer-ft">
+          <button class="btn btn-primary" data-goto="p5">去下发与归档</button>
+          <button class="btn btn-secondary" data-close>留在本页</button>
+        </div>
+      </div>
+
+      <div class="modal modal-sm" id="md-confirm">
+        <div class="modal-hd">
+          <span data-icon="alert-triangle" style="color:var(--warning)"></span>
+          <span class="modal-title">确认重排方案 A？</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="modal-bd stack">
+          <p class="body">这一步会立即写入排程库并通知 3 个终端，<span class="strong">确认后不接受撤销</span>。回滚只能通过下一轮重排覆盖。</p>
+          <dl class="kv">
+            <dt>解冻工单</dt><dd><span class="num">12</span> 张</dd>
+            <dt>改派设备</dt><dd><span class="num">2</span> 台（EQ-BODY-02 / EQ-FUNC-03）</dd>
+            <dt>改绑工单</dt><dd class="mono">WO-014-01 → PROC-02-R2</dd>
+            <dt>破交期</dt><dd><span class="num">2</span> 单（ORD-006 / ORD-025）</dd>
+          </dl>
+          <div class="alert alert-warning">
+            <span class="a-ic" data-icon="alert-triangle"></span>
+            <div class="a-body">重排后换机次数达到阈值 2 次，本班不再有余量吸收新的停机。</div>
+          </div>
+        </div>
+        <div class="modal-ft">
+          <button class="btn btn-ghost btn-auto" data-close>取消</button>
+          <button class="btn btn-primary" data-loading="1200" data-loading-done="重排已确认，3 个终端已通知" data-close>确认重排</button>
+        </div>
+      </div>
+
+      <div class="modal" id="md-partial">
+        <div class="modal-hd">
+          <span class="modal-title">部分采纳</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" data-close data-icon="x"></button>
+        </div>
+        <div class="modal-bd stack">
+          <p class="body">逐项决定是否采纳方案 A 的改动，未勾选项保持原计划。</p>
+          <div class="stack-sm">
+            <label class="check"><input type="checkbox" checked><span class="box"></span>设备改派：WO-003-02 → EQ-BODY-02、WO-018-01 → EQ-FUNC-03</label>
+            <label class="check"><input type="checkbox" checked><span class="box"></span>订单序列：ORD-025 插队，ORD-023 交期按 260 重算</label>
+            <label class="check"><input type="checkbox"><span class="box"></span>工艺改绑：WO-014-01 由 R1 改绑 R2（审批 ARC-01）</label>
+          </div>
+          <div class="field">
+            <label class="field-label">补充说明（可选）</label>
+            <textarea class="textarea" rows="3" placeholder="例如：工艺改绑留到下一轮，先只动设备与序列"></textarea>
+            <span class="field-msg"></span>
+          </div>
+        </div>
+        <div class="modal-ft">
+          <button class="btn btn-ghost btn-auto" data-close>取消</button>
+          <button class="btn btn-primary" data-close data-toast="已按所选 2 项生效，其余保持原计划" data-toast-type="success">应用所选</button>
+        </div>
+      </div>
+
+      <form class="modal modal-sm" id="md-reject" data-validate data-success-toast="驳回已提交，原因写入变更留痕">
+        <div class="modal-hd">
+          <span data-icon="x-circle" style="color:var(--danger)"></span>
+          <span class="modal-title">驳回方案 A</span>
+          <span class="spacer"></span>
+          <button class="btn btn-ghost btn-icon btn-sm" type="button" data-close data-icon="x"></button>
+        </div>
+        <div class="modal-bd stack">
+          <p class="body">驳回原因会写入变更留痕，并作为下一轮排程的硬约束。请写清楚「哪一项不可接受」与「改为怎样」。</p>
+          <div class="field">
+            <label class="field-label">驳回原因<span class="req">*</span></label>
+            <textarea class="textarea" rows="4" data-required data-min="10" data-msg="请至少写 10 个字，说明哪一项不可接受"></textarea>
+            <span class="field-hint">例：不接受 ORD-006 破交期，宁可多换 1 次机也要守住。</span>
+            <span class="field-msg"></span>
+          </div>
+          <div class="field">
+            <label class="field-label">抄送</label>
+            <div class="select-wrap">
+              <select class="select">
+                <option>当班调度员 + 工艺工程师</option>
+                <option>仅当班调度员</option>
+                <option>上升至厂长</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-ft">
+          <button class="btn btn-ghost btn-auto" type="button" data-close>取消</button>
+          <button class="btn btn-danger" type="submit" data-loading="700" data-loading-done="驳回已提交">提交驳回</button>
+        </div>
+      </form>
+
+      </div>
+    </div>
+  </div>
+</div>
+<script src="hifi.js"></script>
+<script src="app.js"></script>
+<script src="live-data.js"></script>
+<script src="scenario-data.js"></script>
+<script src="scenario-early.js"></script>
+<script src="scenario-late.js"></script>
+<script src="order-detail.js"></script>
+<script src="order-list.js"></script>
+<script src="equipment-detail.js"></script>
+</body>
+</html>

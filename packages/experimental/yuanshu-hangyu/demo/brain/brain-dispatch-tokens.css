@@ -1,0 +1,26 @@
+/** 航宇智能调度视觉令牌；仅在航宇主题容器内生效，供内页和宿主问答共用，不修改宿主全局主题。 */
+.hangyu-dispatch-theme {
+  --dsw-hangyu-bg: #040a14;
+  --dsw-hangyu-surface: #08101c;
+  --dsw-hangyu-raised: #0d1828;
+  --dsw-hangyu-hover: #12243a;
+  --dsw-hangyu-text: #d9efff;
+  --dsw-hangyu-muted: #8caece;
+  --dsw-hangyu-dim: #7395b7;
+  --dsw-hangyu-cyan: #35e0ff;
+  --dsw-hangyu-blue: #4f8dff;
+  --dsw-hangyu-green: #3ce6a0;
+  --dsw-hangyu-amber: #ffc94d;
+  --dsw-hangyu-red: #ff5f6b;
+  --dsw-hangyu-pink: #f18fca;
+  --dsw-hangyu-violet: #b18cff;
+  --dsw-hangyu-line: color-mix(in srgb, var(--dsw-hangyu-cyan) 22%, transparent);
+  --dsw-hangyu-line-strong: color-mix(in srgb, var(--dsw-hangyu-cyan) 44%, transparent);
+  --dsw-hangyu-selected: color-mix(in srgb, var(--dsw-hangyu-cyan) 12%, var(--dsw-hangyu-surface));
+  --dsw-hangyu-glow: color-mix(in srgb, var(--dsw-hangyu-cyan) 12%, transparent);
+  --dsw-hangyu-panel: linear-gradient(160deg, rgb(13 24 40 / 88%), rgb(8 15 26 / 90%));
+  --dsw-hangyu-shadow: 0 0 18px var(--dsw-hangyu-glow), inset 0 0 22px rgb(20 40 70 / 25%);
+  --dsw-hangyu-radius: 6px;
+  --dsw-hangyu-font: "PingFang SC", "Microsoft YaHei", sans-serif;
+  --dsw-hangyu-mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}

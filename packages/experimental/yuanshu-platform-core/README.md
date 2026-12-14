@@ -5,8 +5,6 @@ kind: "package-bundle"
 
 # 元枢基础服务
 
-English | [中文](README.zh.md)
-
 `@deepseek-ai/dsh-yuanshu-platform-core` 为独立业务插件提供身份权限、服务目录、A2UI 确认表单、原生设置、智能问答会话和技能加载。岗位工作台页面、侧栏入口与旧插件注册已经删除；本包不提供主内容页。
 
 ## 配置与兼容
@@ -18,15 +16,19 @@ English | [中文](README.zh.md)
 ## 使用入口
 
 - 项目、业务中心、工作记录、工程日历和待办通过各自独立插件打开。
-- 智能问答与问题反馈由独立业务插件提供。
+- 智能问答由[独立插件](../yuanshu-ai-assistant/README.md)提供；问题反馈由[反馈插件](../yuanshu-feedback/README.md)提供。
 - 个人配置、业务设置和数据同步显示在 Harness 原生设置中。
-- 登录后进入 Harness 对话；租户业务分支可以提供自己的页面入口。基础服务不选择或替换主页面。
+- 登录后普通租户进入原生对话；航宇租户保留航宇页面。基础服务不选择或替换主页面。
 
 ## 行为边界
 
 登录后异步刷新后台目录、MCP 能力与账号权限。业务接口元数据和字段定义由云端发布，技能描述操作流程。写入先通过 A2UI 展示并等待用户确认，收到正式成功回执后才结束；失败保留表单和用户输入。接口不可用或权限不足时显示实际状态，不伪造数据。
 
 客户端公共能力见 [plugin-support.ts](src/client/plugin-support.ts)，宿主路由和后台能力见 [src/index.ts](src/index.ts)，随包技能见 [skills](skills/AGENTS.md)。停用基础服务会影响仍使用这些公共能力的业务插件。
+
+## New conversation home
+
+Only the Hangyu Zhizao tenant displays static scenario prompts on the standalone blank conversation home through the host's `conversation.hero.suggestions` slot. Selecting a prompt fills the draft; the user reviews and sends it. The source contract in `src/client/app/conversation-suggestions/` can later be backed by authorized todo or notification summaries without changing the host shell. Until an API is connected, the home shows prompts only and makes no claims about live business data. Other tenants do not register this slot.
 
 ## 财务支出看板
 

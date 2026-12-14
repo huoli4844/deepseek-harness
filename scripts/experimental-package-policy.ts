@@ -20,6 +20,7 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/yuanshu-avatar-voice': '@deepseek-ai/dsh-yuanshu-avatar-voice',
   'packages/experimental/yuanshu-avatar-proactive': '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   'packages/experimental/yuanshu-avatar-3d': '@deepseek-ai/dsh-yuanshu-avatar-3d',
+  'packages/experimental/yuanshu-hangyu-tasks': '@deepseek-ai/dsh-yuanshu-hangyu-tasks',
   'packages/experimental/exec-host-local': '@deepseek-ai/dsh-exec-host-local',
   'packages/experimental/exec-host-ssh-config': '@deepseek-ai/dsh-exec-host-ssh-config',
   'packages/experimental/exec-host': '@deepseek-ai/dsh-exec-host',
@@ -74,6 +75,7 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/yuanshu-doclib': '@deepseek-ai/dsh-yuanshu-doclib',
   'packages/experimental/yuanshu-skills': '@deepseek-ai/dsh-yuanshu-skills',
   'packages/experimental/yuanshu-platform-core': '@deepseek-ai/dsh-yuanshu-platform-core',
+  'packages/experimental/yuanshu-hangyu': '@deepseek-ai/dsh-yuanshu-hangyu',
 } satisfies Record<`packages/experimental/${string}`, `@deepseek-ai/dsh-${string}`>
 
 /** Legacy npm namespace, allowed only in `LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES`. */

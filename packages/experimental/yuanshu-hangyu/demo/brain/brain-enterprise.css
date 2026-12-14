@@ -1,0 +1,43 @@
+/** 企业布局与资料视觉：企业事实、基地专业分工和运行仿真各自保持明确口径。 */
+.enterprise-layout { display: none; position: absolute; inset: 138px 24px 30px; grid-template-columns: 240px minmax(0,1fr) 280px; gap: 20px; }
+.enterprise-people-profile { position: absolute; left: 236px; right: 300px; bottom: 118px; display: flex; align-items: baseline; gap: 22px; padding: 10px 12px; border-top: 1px solid #345060; background: #0c1d2cbb; }
+.enterprise-people-profile > span { color: #7896a9; font-size: 9px; }.enterprise-people-profile > b { color: #d1e4ec; font: 17px var(--brain-mono); }.enterprise-people-profile small { font: 9px var(--brain-font); color: #8baabc; }.enterprise-people-profile p { display: none; }
+.show-enterprise .enterprise-layout { display: grid; }
+.show-enterprise .spatial-stage, .show-enterprise .demo-left-rail, .show-enterprise .demo-right-rail, .show-enterprise .product-object-detail, .show-enterprise .factory-map-host, .show-enterprise .demo-map-caption, .show-enterprise .network-entry, .show-enterprise .demo-log, .show-enterprise .demo-order-dock, .show-enterprise .demo-summary, .show-enterprise .demo-source-note { display: none !important; }
+.enterprise-profile { padding: 18px 2px; border-top: 2px solid #4a94ac; }
+.enterprise-profile > span { color: #7ca9bc; font-size: 10px; letter-spacing: 2px; }
+.enterprise-profile h2 { font-size: clamp(20px,2vw,29px); line-height: 1.5; font-weight: 500; margin: 15px 0; color: #d6e9f1; letter-spacing: 1px; }
+.enterprise-profile > p { color: #8ca7b6; line-height: 1.9; font-size: 11px; }
+.enterprise-facts { display: flex; gap: 25px; padding: 24px 0; border-bottom: 1px solid #294451; }
+.enterprise-facts b { display: block; font: 25px var(--brain-mono); color: #d4e5ed; }
+.enterprise-facts span { display: block; font-size: 9px; color: #7697a9; margin-top: 8px; }
+.enterprise-businesses { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; }
+.enterprise-businesses button { text-align: left; padding: 10px 12px; background: #18303e66; color: #95b2c3; border: 1px solid transparent; font: 11px var(--brain-font); cursor: pointer; border-radius: 3px; }
+.enterprise-businesses button[aria-pressed="true"] { background: #275365; color: #def0f5; border-color: #54899b; }
+.enterprise-planning { margin-top: 22px; padding: 14px 0; border-top: 1px solid #294451; }
+.enterprise-planning > span { color: #a68f6a; font-size: 9px; }.enterprise-planning b { display: block; font-size: 12px; font-weight: 400; color: #b6cdd8; margin: 8px 0; }.enterprise-planning small { font-size: 10px; color: #688c9e; }
+.enterprise-map { position: relative; min-width: 0; background: radial-gradient(ellipse at 55% 55%,#23516c55,transparent 70%); }
+.enterprise-map-surface { position: absolute; top: 50%; left: -4%; right: -4%; aspect-ratio: 960 / 520; transform: translateY(-50%); background: url("china-outline.svg") center / 100% 100% no-repeat; filter: drop-shadow(0 7px 1px #1e455a) drop-shadow(0 14px 1px #122b3d); opacity: .8; }
+.enterprise-map-label { position: absolute; top: 10px; left: 20px; color: #b1d0df; font-size: 12px; letter-spacing: 2px; }.enterprise-map-label small { display: block; color: #658d9f; margin-top: 7px; font-size: 10px; letter-spacing: 0; }
+.enterprise-pins { position: absolute; top: 50%; left: -4%; right: -4%; aspect-ratio: 960 / 520; transform: translateY(-50%); }
+.enterprise-pin { position: absolute; transform: translate(-50%,-50%); z-index: 2; padding: 2px; border: 0; background: none; cursor: pointer; color: #bfdce6; }
+.enterprise-pin[data-site="hefei"] { margin-left: 7px; margin-top: -5px; }.enterprise-pin[data-site="luan"] { margin-left: -6px; margin-top: 6px; }
+.enterprise-pin[data-site="changsha"] { margin-top: -7px; }.enterprise-pin[data-site="xiangtan"] { margin-top: 8px; }
+.enterprise-pin i, .enterprise-pin span { pointer-events: none; }
+.enterprise-pin i { display: block; margin: 0 auto 6px; height: 9px; width: 9px; border: 2px solid #55bac4; background: #183b4e; box-shadow: 0 0 0 5px #55bac417; transform: rotate(45deg); }
+.enterprise-pin span { position: absolute; left: 50%; top: 50%; transform: translate(calc(-50% + var(--label-x)),var(--label-y)); white-space: nowrap; font: 10px var(--brain-font); background: #0b2030cf; padding: 3px 5px; }
+.enterprise-pin.pin-总部 i { border-color: #e2bc78; height: 13px; width: 13px; }.enterprise-pin.pin-研发 i { border-radius: 50%; border-color: #939fce; }
+.enterprise-pin[aria-pressed="true"] { z-index: 5; }.enterprise-pin[aria-pressed="true"] i { background: #e8bf70; border-color: #ffdc99; box-shadow: 0 0 0 9px #e0b76120,0 0 24px #e0b76166; }
+.enterprise-pin[aria-pressed="true"] span { color: #f5d89c; }.enterprise-pin.is-muted { opacity: .17; }
+.enterprise-map-legend { position: absolute; bottom: 10px; left: 20px; display: flex; gap: 20px; color: #7c9bad; font-size: 10px; }.enterprise-map-legend span::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 7px; background: #55bac4; }.enterprise-map-legend span:first-child::before { background: #d6b16e; }.enterprise-map-legend span:nth-child(2)::before { background: #939fce; border-radius: 50%; }
+.enterprise-site-detail { align-self: start; margin-top: 7px; border: 1px solid #36515f; border-radius: 4px; overflow: hidden; padding: 0 18px 20px; background: #112432c9; }
+.enterprise-site-photo { height: 185px; margin: 0 -18px 20px; background-image: linear-gradient(0deg,#091b2ac7,transparent 50%),url("enterprise-campus-reference.png"); display: flex; align-items: end; padding: 12px; color: #dceaf1; font-size: 10px; }
+.enterprise-site-photo[hidden] { display: none; }
+.enterprise-site-type { display: block; margin-top: 18px; color: #83a9bb; font-size: 10px; }.enterprise-site-detail h3 { color: #dcebf0; font-size: 17px; font-weight: 500; margin: 10px 0; line-height: 1.6; }
+.enterprise-site-role { color: #a9c8d7; line-height: 1.8; font-size: 12px; }.enterprise-site-business { margin: 17px 0; padding: 10px 0; border-block: 1px solid #2c4858; color: #68bac7; font-size: 11px; }
+.enterprise-site-note { color: #92adbd; font-size: 11px; line-height: 1.9; }.enterprise-open-simulation { margin-top: 20px; width: 100%; background: #294b5b; color: #d3e9ee; border: 1px solid #4c7a8d; border-radius: 3px; padding: 9px; font: 11px var(--brain-font); cursor: pointer; }
+.enterprise-site-source { display: block; margin-top: 18px; font-size: 9px; line-height: 1.8; color: #658899; }.enterprise-footnote { position: absolute; bottom: -13px; right: 0; color: #5d7c8e; font-size: 9px; }
+@media (max-height: 800px) { .enterprise-layout { top: 125px; }.enterprise-profile { padding-top: 10px; }.enterprise-profile h2 { margin: 10px 0; font-size: 22px; }.enterprise-facts { padding-block: 15px; }.enterprise-businesses { margin-top: 14px; gap: 4px; }.enterprise-businesses button { padding: 7px 10px; }.enterprise-planning { margin-top: 15px; }.enterprise-site-photo { height: 140px; }.enterprise-profile > p { font-size: 10px; }.enterprise-site-detail { padding-bottom: 12px; }.enterprise-site-note { font-size: 10px; } }
+@media (max-width: 1100px) { .enterprise-layout { grid-template-columns: 190px minmax(0,1fr) 225px; gap: 12px; }.enterprise-profile h2 { font-size: 21px; }.enterprise-facts { gap: 14px; }.enterprise-facts b { font-size: 21px; }.enterprise-site-detail h3 { font-size: 14px; }.enterprise-pin span { font-size: 9px; } }
+@media (max-width: 760px) { .enterprise-layout { inset: 124px 14px 30px; grid-template-columns: 1fr; grid-template-rows: auto 1fr 170px; gap: 10px; overflow: auto; }.enterprise-profile { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: 0; }.enterprise-profile > span,.enterprise-profile h2,.enterprise-profile > p,.enterprise-facts,.enterprise-planning { display: none; }.enterprise-businesses { flex-direction: row; flex-wrap: wrap; margin: 0; }.enterprise-map { min-height: 320px; }.enterprise-site-detail { margin: 0; padding: 10px; overflow: auto; }.enterprise-site-photo { display: none; }.enterprise-site-type { margin: 0; }.enterprise-site-detail h3 { margin: 4px 0; }.enterprise-site-business { margin: 6px 0; padding: 4px 0; }.enterprise-site-source { margin-top: 5px; }.enterprise-site-note { font-size: 10px; }.enterprise-footnote { display: none; } }
+@media (max-width: 1000px) { .enterprise-people-profile { display: none; } }

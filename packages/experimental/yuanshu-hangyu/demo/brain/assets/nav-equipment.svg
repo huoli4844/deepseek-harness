@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 104" fill="none">
+  <path fill="#0d1f2b" d="M0 0h180v104H0z"/><path stroke="#557383" d="M10 13h58m11 0h91"/>
+  <g fill="#326b6d" stroke="#76b2af" stroke-width=".6"><rect x="10" y="22" width="11" height="11" rx="1"/><rect x="26" y="22" width="11" height="11" rx="1"/><rect x="42" y="22" width="11" height="11" rx="1"/><rect x="58" y="22" width="11" height="11" rx="1"/><rect x="10" y="39" width="11" height="11" rx="1"/><rect x="26" y="39" width="11" height="11" rx="1"/><rect x="42" y="39" width="11" height="11" rx="1"/><rect x="58" y="39" width="11" height="11" rx="1"/><rect x="10" y="56" width="11" height="11" rx="1"/><rect x="26" y="56" width="11" height="11" rx="1"/><rect x="42" y="56" width="11" height="11" rx="1"/><rect x="58" y="56" width="11" height="11" rx="1"/></g>
+  <path fill="#daaa67" d="M27 23h9v9h-9zM59 40h9v9h-9z"/><path fill="#b77d85" d="M43 57h9v9h-9z"/>
+  <g stroke="#2b495a"><path d="M80 23h90M80 39h90M80 55h90M80 71h90M92 19v55M117 19v55M142 19v55M167 19v55"/></g>
+  <g fill="#598d9d"><rect x="82" y="26" width="39" height="7" rx="1"/><rect x="112" y="42" width="43" height="7" rx="1"/><rect x="83" y="58" width="21" height="7" rx="1"/></g><rect x="129" y="26" width="27" height="7" rx="1" fill="#c3a36e"/><rect x="111" y="58" width="54" height="7" rx="1" fill="#558b82"/>
+</svg>

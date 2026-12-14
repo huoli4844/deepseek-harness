@@ -430,6 +430,8 @@
     { "path": "./packages/experimental/yuanshu-quality-center/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-work-records/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-engineering-calendar/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-hangyu/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-hangyu-tasks/tsconfig.host.json" },
     { "path": "./packages/boot/remote-config" },
     { "path": "./packages/experimental/im-bundle" },
     { "path": "./packages/experimental/im" },

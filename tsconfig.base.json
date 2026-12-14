@@ -793,6 +793,7 @@
       "@deepseek-ai/dsh-workspace-changes": ["./packages/deliverables/workspace-changes/src"],
       "@deepseek-ai/dsh-yuanshu-doclib": ["./packages/experimental/yuanshu-doclib/src"],
       "@deepseek-ai/dsh-yuanshu-engineering-calendar": ["./packages/experimental/yuanshu-engineering-calendar/src"],
+      "@deepseek-ai/dsh-yuanshu-hangyu": ["./packages/experimental/yuanshu-hangyu/src"],
       "@deepseek-ai/dsh-yuanshu-login-server": ["./packages/yuanshu/yuanshu-login-server/src"],
       "@deepseek-ai/dsh-yuanshu-skills": ["./packages/experimental/yuanshu-skills/src"],
       "@deepseek-ai/dsh-yuanshu-work-records": ["./packages/experimental/yuanshu-work-records/src"],
@@ -809,6 +810,7 @@
       ,"@deepseek-ai/dsh-yuanshu-avatar-voice": ["./packages/experimental/yuanshu-avatar-voice/src"]
       ,"@deepseek-ai/dsh-yuanshu-avatar-proactive": ["./packages/experimental/yuanshu-avatar-proactive/src"]
       ,"@deepseek-ai/dsh-yuanshu-avatar-3d": ["./packages/experimental/yuanshu-avatar-3d/src"]
+      ,"@deepseek-ai/dsh-yuanshu-hangyu-tasks": ["./packages/experimental/yuanshu-hangyu-tasks/src"]
       // END generated package aliases
     }
   }
