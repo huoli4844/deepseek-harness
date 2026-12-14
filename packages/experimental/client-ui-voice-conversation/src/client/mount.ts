@@ -12,15 +12,15 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-experimental-api-speech-to-text/remote'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
-import { ContinuousCapture } from './capture.ts'
+import { ContinuousCapture } from './audio-runtime.ts'
 import type { VoiceConversationInjected } from './contract.ts'
 import { de, en, es, fr, ja, NS, pt, ru, zh } from './locales.ts'
 import { VoiceConversationController } from './orchestrator.ts'
 import { lastAssistantMessage } from './session-watch.ts'
-import { createBrowserSpeaker } from './tts.ts'
+import { createBrowserSpeaker } from './audio-runtime.ts'
 import { VoiceConversationButton } from './VoiceConversationButton.tsx'
 import { VoiceConversationPanel } from './VoiceConversationPanel.tsx'
-import { audioBase64 } from './wav.ts'
+import { audioBase64 } from './audio-runtime.ts'
 
 /** 插件级服务依赖：语音识别 Remote、会话对象层、插槽与文案。 */
 export const inject = ['remote', 'sessions', 'slots', 'locale']

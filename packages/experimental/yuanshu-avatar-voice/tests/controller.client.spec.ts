@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { createVoice } from '../src/client/controller.ts'
 import { sentences } from '../src/client/sentences.ts'
 import type { VoicePorts } from '../src/client/model.ts'
-import { encodeWave } from '../../client-ui-voice-conversation/src/client/wav.ts'
+import { encodeWave } from '@deepseek-ai/dsh-client-audio-runtime/src/wav.ts'
 
 function sample(level = 0.08, duration = 0.5) {
   const audio = new Float32Array(16000 * (duration + 0.6))
