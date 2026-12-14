@@ -90,7 +90,7 @@ export function apply(ctx: Context): void {
   const hangyuTenant = isHangyuTenant()
   const settingsSource = createSettingsSource(ctx)
   if (!hangyuTenant) registerSharedWorkspaceControl(ctx)
-  if (!hangyuTenant) ctx.effect(() => {
+  ctx.effect(() => {
     const lifetime = new AbortController()
     void initializeEnterpriseLogin(lifetime.signal)
     return () => { lifetime.abort() }

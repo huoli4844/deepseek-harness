@@ -26,15 +26,20 @@ function FixtureFrame({ renderSlot }: PropsRenderSlots<'main' | 'sidebar.panelli
 afterEach(async () => {
   for (const owner of owners) await owner.dispose()
   owners.clear()
+  vi.unstubAllGlobals()
   localStorage.clear()
 })
 
 it.each([false, true])('基础服务租户过滤（航宇租户：%s）', async (hangyuTenant) => {
   localStorage.clear()
+  const tenant = hangyuTenant ? '12' : '8'
+  localStorage.setItem('yuanshu-active-tenant', tenant)
+  localStorage.setItem('workbench-client-token', 'fixture-token')
   if (hangyuTenant) {
-    localStorage.setItem('yuanshu-active-tenant', '12')
     localStorage.setItem('yuanshu-login-landing', '12:yuanshu-hangyu')
   }
+  const fetch = vi.fn(async () => Response.json({}))
+  vi.stubGlobal('fetch', fetch)
   const root = new Context()
   let context: Context | undefined
   const owner = root.plugin((ctx: Context) => {
@@ -87,6 +92,12 @@ it.each([false, true])('基础服务租户过滤（航宇租户：%s）', async 
   ctx.provide('remote.workspace', {} as never)
   const plugin = ctx.plugin({ inject, apply })
   await plugin.await()
+  for (const path of ['employee-access', 'swagger-capabilities/login', 'mcp-capabilities/login']) {
+    expect(fetch).toHaveBeenCalledWith(`/yuanshu-workbench/${path}`, expect.objectContaining({
+      method: 'POST',
+      headers: { authorization: 'Bearer fixture-token', 'X-Active-Tenant': tenant },
+    }))
+  }
   expect(selectPanel).not.toHaveBeenCalled()
   expect(slots.entries('main').map(entry => entry.options.key)).toEqual(['conversation'])
   expect(slots.entries('sidebar.panellist')).toHaveLength(0)
@@ -94,8 +105,7 @@ it.each([false, true])('基础服务租户过滤（航宇租户：%s）', async 
   expect(slots.entries('sidebar.brand.mark')).toHaveLength(1)
   expect(slots.entries('sidebar.brand.name')).toHaveLength(1)
   expect(slots.entries('conversation.hero.brand.mark')).toHaveLength(1)
-  expect(slots.entries('conversation.hero.suggestions').map(entry => entry.options.id))
-    .toEqual(hangyuTenant ? ['yuanshu-conversation-starters'] : [])
+  expect(slots.entries('conversation.hero.suggestions')).toHaveLength(0)
   expect(slots.entries('settings.section')).toHaveLength(11)
   expect(slots.entries('settings.section').map(entry => entry.options.id)).toContain('yuanshu-personalConfig')
   if (hangyuTenant) {
