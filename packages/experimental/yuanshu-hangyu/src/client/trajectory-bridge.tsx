@@ -65,7 +65,7 @@ export function argumentSummary(raw: unknown): string {
   if (typeof raw !== 'string' || raw === '' || raw.length > 400_000) return ''
   let args: Record<string, unknown>
   try {
-    const parsed = JSON.parse(raw) as unknown
+    const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object') return ''
     args = parsed as Record<string, unknown>
   } catch {

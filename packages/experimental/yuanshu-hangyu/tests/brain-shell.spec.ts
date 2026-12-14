@@ -96,9 +96,9 @@ it('右上角全屏按钮可进入全屏并再次点击恢复，图标与文案�
     expect(button.classList.contains('is-full')).toBe(false)
     expect(button.title).toBe('全屏')
   } finally {
-    delete (document.documentElement as unknown as Record<string, unknown>).requestFullscreen
-    delete (document as unknown as Record<string, unknown>).exitFullscreen
-    delete (document as unknown as Record<string, unknown>).fullscreenElement
+    Reflect.deleteProperty(document.documentElement, 'requestFullscreen')
+    Reflect.deleteProperty(document, 'exitFullscreen')
+    Reflect.deleteProperty(document, 'fullscreenElement')
   }
 })
 

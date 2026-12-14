@@ -77,16 +77,23 @@ const caseOf = (id: string): AnalysisCase => {
   return item
 }
 
+function itemAt<T>(items: readonly T[], index: number): T {
+  const item = items[index]
+  if (item === undefined) throw new Error(`缺少测试项：${index}`)
+  return item
+}
+
 /** 追加一条人工异常，模拟用户在表单里手填编号。 */
 function withManualEvent(): unknown {
-  const copy = structuredClone(snapshot)
-  const events = copy.items.find(item => item.domain === 'events')
-  if (!events) throw new Error('快照缺少事件数据域')
-  events.payload.records.push({
-    event_id: 'EV-NEW', at: '人工新增', type: '人工异常', object: 'ZZ-01', source: '人工新增',
-    rule: '', severity: 'warning', summary: '人工新增异常',
-  })
-  return copy
+  return {
+    ...snapshot,
+    items: snapshot.items.map(item => item.domain === 'events'
+      ? { domain: 'events', payload: { records: [{
+        event_id: 'EV-NEW', at: '人工新增', type: '人工异常', object: 'ZZ-01', source: '人工新增',
+        rule: '', severity: 'warning', summary: '人工新增异常',
+      }] } }
+      : item),
+  }
 }
 
 describe('实时分析判定模型', () => {
@@ -145,8 +152,8 @@ describe('会话轨迹适配', () => {
   it('按父子关系生成节点与连线，子智能体保留分叉', () => {
     const graph = conversation.toGraph(payload)
     expect(graph.nodes.map(node => node.kind)).toEqual(['input', 'conclusion', 'subagent', 'tool'])
-    expect(graph.nodes[2].deps).toEqual(['c2'])
-    expect(graph.nodes[3]).toMatchObject({ kind: 'tool', status: 'calling', deps: ['c3'] })
+    expect(itemAt(graph.nodes, 2).deps).toEqual(['c2'])
+    expect(itemAt(graph.nodes, 3)).toMatchObject({ kind: 'tool', status: 'calling', deps: ['c3'] })
     expect(graph.edges).toEqual([
       { from: 'c1', to: 'c2', status: 'done' },
       { from: 'c2', to: 'c3', status: 'done' },
@@ -170,8 +177,8 @@ describe('会话轨迹适配', () => {
       { from: 't1', to: 'k1', status: 'done' },
       { from: 't2', to: 'k1', status: 'done' },
     ])
-    expect(graph.nodes[0].kind).toBe('step')
-    expect(graph.nodes[3].deps).toEqual(['t1', 't2'])
+    expect(itemAt(graph.nodes, 0).kind).toBe('step')
+    expect(itemAt(graph.nodes, 3).deps).toEqual(['t1', 't2'])
   })
 
   it('非法帧或缺失父节点不会造出脏连线', () => {
@@ -187,12 +194,12 @@ describe('画布布局', () => {
     const nodes: LayoutNode[] = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
     const edges: LayoutEdge[] = [{ from: 'a', to: 'b' }, { from: 'b', to: 'c' }, { from: 'a', to: 'd' }]
     const size = layout.layout(nodes, edges)
-    expect(nodes[0].x).toBe(26)
-    expect(nodes[1].x).toBe(26 + 286)
-    expect(nodes[2].x).toBe(26 + 572)
-    expect(nodes[3].x).toBe(26 + 286)
-    expect(nodes[1].y).toBe(26)
-    expect(nodes[3].y).toBe(26 + 120)
+    expect(itemAt(nodes, 0).x).toBe(26)
+    expect(itemAt(nodes, 1).x).toBe(26 + 286)
+    expect(itemAt(nodes, 2).x).toBe(26 + 572)
+    expect(itemAt(nodes, 3).x).toBe(26 + 286)
+    expect(itemAt(nodes, 1).y).toBe(26)
+    expect(itemAt(nodes, 3).y).toBe(26 + 120)
     expect(size.width).toBeGreaterThan(26 + 572 + 238)
     expect(size.height).toBe(26 + 120 + 94 + 26)
   })
@@ -201,8 +208,8 @@ describe('画布布局', () => {
     const nodes: LayoutNode[] = [{ id: 'a' }, { id: 'b' }]
     const edges: LayoutEdge[] = [{ from: 'a', to: 'b' }]
     layout.layout(nodes, edges, { b: { x: 600, y: 320 } })
-    expect(nodes[1]).toMatchObject({ x: 600, y: 320 })
-    expect(edges[0].d).toContain('600 367')
+    expect(itemAt(nodes, 1)).toMatchObject({ x: 600, y: 320 })
+    expect(itemAt(edges, 0).d).toContain('600 367')
     const size = layout.layout(nodes, edges, { b: { x: 600, y: 320 } })
     expect(size.width).toBeGreaterThan(600)
   })
@@ -211,7 +218,7 @@ describe('画布布局', () => {
     const nodes: LayoutNode[] = [{ id: 'a' }, { id: 'b' }]
     const edges: LayoutEdge[] = [{ from: 'a', to: 'b' }, { from: 'a', to: 'ghost' }]
     layout.layout(nodes, edges)
-    expect(edges[0].d).toMatch(/^M\d+ \d+ C/u)
-    expect(edges[1].d).toBe('')
+    expect(itemAt(edges, 0).d).toMatch(/^M\d+ \d+ C/u)
+    expect(itemAt(edges, 1).d).toBe('')
   })
 })

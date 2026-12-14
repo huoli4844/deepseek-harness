@@ -17,13 +17,17 @@ const api = {
   chart: (key: string, spec: object) => `<div class="fc-chart" data-factory-chart="${key}" data-chart-spec="${escape(JSON.stringify(spec))}"></div>`,
 }
 
+function installTestApi(): void {
+  Object.defineProperty(window, 'HangyuTestApi', { configurable: true, value: api })
+}
+
 it('四厂四个运行分页的指标、图表与洞察均可渲染', async () => {
   const root = resolve('packages/experimental/yuanshu-hangyu/demo/brain')
   for (const file of ['brain-operating-data.js', 'brain-executive-data.js', 'brain-executive-model.js',
     'brain-manufacturing-data.js', 'brain-manufacturing-model.js', 'brain-manufacturing-pages.js']) {
     window.eval(await readFile(resolve(root, file), 'utf8'))
   }
-  ;(window as unknown as { HangyuTestApi: typeof api }).HangyuTestApi = api
+  installTestApi()
   expect(window.eval('typeof window.HangyuFactoryPages')).toBe('object')
   const modes = { production: 2, equipment: 3, quality: 2, material: 2 } as const
   for (const id of ['hefei', 'tianjin', 'nanchang', 'luan']) {
@@ -51,7 +55,7 @@ it('模式栏口径随分页切换，运营总览沿用当班承诺口径', asyn
     'brain-manufacturing-data.js', 'brain-manufacturing-model.js', 'brain-manufacturing-pages.js']) {
     window.eval(await readFile(resolve(root, file), 'utf8'))
   }
-  ;(window as unknown as { HangyuTestApi: typeof api }).HangyuTestApi = api
+  installTestApi()
   const note = (mode: string) => String(window.eval(
     `window.HangyuFactoryPages.note('${mode}', window.HangyuOperating.manufacturing.select('nanchang'), window.HangyuTestApi)`))
   expect(note('operation')).toBe('')

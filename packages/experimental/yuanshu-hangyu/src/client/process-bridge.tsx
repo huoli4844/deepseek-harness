@@ -43,7 +43,7 @@ function parseEvent(raw: unknown, callId: string): ProcessEvent | null {
   if (typeof raw !== 'string' || raw.length > 200_000) return null
   let args: Record<string, unknown>
   try {
-    const parsed = JSON.parse(raw) as unknown
+    const parsed: unknown = JSON.parse(raw)
     if (!parsed || typeof parsed !== 'object') return null
     args = parsed as Record<string, unknown>
   } catch {

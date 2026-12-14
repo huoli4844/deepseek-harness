@@ -24,19 +24,53 @@ Install and enable `@deepseek-ai/dsh-yuanshu-hangyu`, then select **运营监控
 
 ## Model Experience
 
-The plugin registers `hangyu_api_search`, `hangyu_api_describe`, and `hangyu_api_query` when the DSH tool service is available. Their schemas guide the model to search the live HangYu OpenAPI catalog, inspect one definition, then execute a declared GET. Each call reloads the contract; only operations explicitly marked `x-hangyu-query: true` enter the catalog. The tools query the local demonstration dataset across chats where the registry offers them; they do not apply employee role or tenant authorization.
+### HangYu data queries
 
-The model receives selected definitions and bounded JSON results with dataset version, simulation status, timestamps, and truncation notices. It receives no database credentials. Results are limited to 48,000 UTF-8 bytes and 20 records per array by default, up to 50. Pagination and truncation must remain visible in conclusions. Business suggestions cite record identifiers and distinguish simulation evidence from actual execution; the 14-order cost dataset and the 25-order manufacturing dataset cannot be summed.
+#### What the model sees
 
-The specialized catalog exposes 41 reads covering orders, equipment, materials, inventory, personnel assignments and changes, labor hours, teams, tasks, and production reports. Operations under `/reference/` read copied records that have not been mapped into a HangYu scenario; mapped rows are excluded. Those responses use `reference_copy` and null source version/time, and cannot be treated as HangYu operating facts or added to simulation totals. Personnel reads omit salary, contact details, and change snapshots. User names require the separate YuanShu identity service; task and report activity do not establish attendance or location.
+When the tool registry is available, the model can call `hangyu_api_search`, `hangyu_api_describe`, and `hangyu_api_query` to discover declared read operations and receive bounded JSON results. Only GET operations marked `x-hangyu-query: true` are queryable. Results include source and truncation metadata; reference copies and simulation data must not be presented as actual operating facts.
+
+#### Token effect
+
+Tool definitions are available while the plugin is mounted; live definitions and query results enter the conversation only after the model requests them. Results are limited to 48,000 UTF-8 bytes and 20 records per array by default, with a maximum of 50. The complete OpenAPI document and database credentials are not added to model input.
 
 #### KV Cache effect
 
-Three stable tool schemas are added while the plugin is mounted. Live definitions and query results enter conversation history only when requested. No complete OpenAPI document is injected. Plugin disposal removes the tools.
+The tool definitions remain stable during a mounted plugin lifetime. Each tool result appends request context; plugin updates that change definitions can change the tool portion of a later request prefix.
 
-For a local Session whose selected workspace contains a recognized HangYu manifest, the plugin also contributes a short system section directing the model to retrieve relevant operating records with the Session's file tools before answering business questions. The section contains a relative directory and fixed retrieval rules, never business-file contents or credentials. It is empty for unrelated workspaces and remote tool environments. File evidence enters context only when retrieved; unloading the plugin removes the section. No vector index or complete-dataset context is created.
+### Business process events
+
+#### What the model sees
+
+`hangyu_business_process` accepts structured events for the HangYu process canvas. Calls update the visible flow only; they do not write production business data. The anomaly-disposal skill may direct the model to use this tool for each flow step and pause for human confirmation when required.
+
+#### Token effect
+
+The tool definition is available while the plugin is mounted. Flow identifiers and event results enter context only when the skill is retrieved and the tool is called.
+
+#### KV Cache effect
+
+The tool definition is stable for the mounted plugin lifetime. Calls append their recorded results; changing the tool definition or the retrieved skill can change later request context.
+
+### Workspace guidance
+
+#### What the model sees
+
+For a local Session whose selected workspace contains a recognized HangYu manifest, a system section directs the model to retrieve relevant records with the Session's file tools. It names the relative data directory and retrieval rules but includes no business-file contents or credentials. The section is absent for unrelated workspaces and remote tool environments.
+
+#### Token effect
+
+The guidance adds a bounded system section only for matching local workspaces. File evidence enters model input only when retrieved; no vector index or complete-dataset context is created.
+
+#### KV Cache effect
+
+The guidance stays unchanged for the same recognized workspace and is omitted when the plugin is unloaded or the workspace does not match. A change to the workspace directory or guidance text changes the system-prompt portion of later requests.
 
 ## Known Limitations and Deferred Work
+
+- **Production integration** — the packaged desktop app does not deploy the local Python service, and the current local dataset is a demonstration dataset rather than a production system.
+- **Identity authorization** — query tools do not enforce employee role or tenant authorization; multi-user production use requires a HangYu identity service and a dedicated database role.
+- **Business records** — reference copies are not mapped operating records, and cost or manufacturing datasets must not be combined as one scenario.
 
 航宇外壳通过 `yuanshu.hangyu.assistant` / `yuanshu.hangyu.conversation` 注册浮动工作区问答。移入右边缘或点击入口展开，标题栏可拖动，手动关闭及 Escape 收起；页面切换保留位置和会话。会话按用户选定的工作区独立创建，复用原生模型、文件和对话能力，不调用页面固定回复，不自动提交生产写入。插件卸载释放会话引用。当前本地工作区根或约定子目录存在有效资料清单时，宿主通过 systemPrompt 注册有界检索指引，模型主动检索文件；无需用户指定 README，也不把整包自动附加到消息。没有资料或远端环境时不注入指引；文件正文不提升为系统指令。浮窗复用元枢工作台的中性主题、紧凑工具栏与底部工作区行，不展示索引技术提示或磁盘路径。
 
@@ -85,7 +119,7 @@ CEO 总览包含成本视角：顶部展示累计营业收入、已结转营业�
 - Scheduling and plan writes, employee authorization, and cost parameter editing are not implemented. Read-only conversational queries are available through the three tools.
 - This is a local demonstration data service, not a production business system.
 
-## Database discovery
+### Database discovery
 
 The search tool also queries `/data/catalog` for current business tables. After a resource match, query `/data/definition` for current fields, comments, keys and incoming/outgoing foreign keys, then `/data/rows` or `/data/aggregate`. These four GET operations cover the current database catalog of 476 tables, of which 470 allow tenant-scoped, non-deleted row queries; the other six expose definitions only. The 41 specialized reads remain available, for 45 registered GET operations in total. Queries accept declared field filters, projection, sorting and pagination; aggregates support categories and date periods. They never accept SQL.
 

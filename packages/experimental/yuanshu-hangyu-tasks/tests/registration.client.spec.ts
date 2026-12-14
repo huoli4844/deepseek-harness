@@ -46,7 +46,8 @@ it.each([true, false])('航宇租户=%s 时按租户范围注册一级待办入�
   await ctx.loader.await()
   expect(slots.entries('sidebar.panellist').map(entry => entry.options.id))
     .toEqual(isHangyu ? ['yuanshu-hangyu-tasks'] : [])
-  if (isHangyu) expect(slots.entries('sidebar.panellist')[0]?.options.label?.()).toBe('待办事项')
+  const label = slots.entries('sidebar.panellist')[0]?.options.label
+  if (isHangyu) expect(typeof label === 'function' ? label() : label).toBe('待办事项')
   const entry = [...ctx.loader.entries()].find(row => row.options.name === '@deepseek-ai/dsh-yuanshu-hangyu-tasks')
   if (!entry?.fiber) throw new Error('航宇待办插件未装配')
   await entry.fiber.dispose()

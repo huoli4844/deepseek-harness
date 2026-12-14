@@ -198,6 +198,11 @@ export function readWorkspaceManifests(repositoryRoot: string): WorkspaceManifes
 const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   // 工作台宿主从随包目录加载员工技能。
   '@deepseek-ai/dsh-yuanshu-platform-core': ['skills'],
+  // 航宇宿主按需读取随包原型页面，并加载本地打包脚本与处置技能。
+  '@deepseek-ai/dsh-yuanshu-hangyu': [
+    'demo', 'skills', 'scripts/export-workspace-data.mjs', 'scripts/workspace-index.mjs',
+    'scripts/workspace-templates',
+  ],
   // Tools entry points share error classes and invocation stages through runtime chunks.
   '@deepseek-ai/dsh-tools': ['lib/pipeline.js', 'lib/shared-*.js'],
   // The embedded OAR implementation retains its upstream license.

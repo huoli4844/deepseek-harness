@@ -33,7 +33,8 @@ export async function readHangyuJson(path: string, signal: AbortSignal, request:
       text += decoder.decode(chunk.value, { stream: true })
     }
     text += decoder.decode()
-    return JSON.parse(text) as unknown
+    const payload: unknown = JSON.parse(text)
+    return payload
   } catch (error) {
     await reader.cancel().catch(() => {})
     if (error instanceof SyntaxError) throw new Error('航宇接口 JSON 无法解析，请后台服务开发人员检查接口')

@@ -39,7 +39,7 @@ it('返回按钮通知宿主退出整窗插件页', () => {
 })
 
 it('目标导航在内页加载完成后发送，风控定位使用固定目标', () => {
-  const useDestination = () => 'risk:1'
+  const useDestination = <Selected,>(select: (value: string | undefined) => Selected): Selected => select('risk:1')
   render(<HangyuPanel onReturn={() => {}} renderSlot={() => null} useDestination={useDestination} />)
   const frame = screen.getByTitle<HTMLIFrameElement>('元枢智慧脑')
   if (!frame.contentWindow) throw new Error('内页未加载')

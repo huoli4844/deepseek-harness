@@ -12,7 +12,8 @@ export async function readDataResponse(response: Response, label: string): Promi
     throw new Error(`${label}加载失败（${response.status}）。`)
   }
   try {
-    return await response.json() as unknown
+    const payload: unknown = await response.json()
+    return payload
   } catch {
     throw new Error(`${label}返回的内容无法解析，请检查数据服务。`)
   }

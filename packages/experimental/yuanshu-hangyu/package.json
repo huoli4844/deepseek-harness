@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-hangyu",
-  "version": "0.2.3-alpha.3",
+  "version": "0.3.0-rc.1",
   "description": "运营监控中心：协作总览、经营分析与制造运营",
   "type": "module",
   "main": "lib/index.js",
@@ -81,16 +81,16 @@
   "files": [
     "lib/index.js",
     "lib/client.js",
-    "lib/assets",
-    "lib/types/**/*.d.ts",
-    "lib/types/**/*.d.ts.map",
-    "lib/**/*.js.map",
     "dsh/cordis.patch.yml",
     "demo",
     "skills",
     "scripts/export-workspace-data.mjs",
     "scripts/workspace-index.mjs",
-    "scripts/workspace-templates"
+    "scripts/workspace-templates",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "lib/**/*.js.map",
+    "src"
   ],
   "publishConfig": {
     "access": "public"

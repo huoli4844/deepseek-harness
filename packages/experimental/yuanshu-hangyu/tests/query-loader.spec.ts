@@ -38,10 +38,10 @@ it('Loader 挂载航宇后可按目录查询，卸载后模型看不到航宇工
       ['test-system-prompt', SystemPrompt], ['test-tools', Tools],
       ['test-projections', SessionProjectionRegistry],
       ['test-native', NativeTools], ['test-hangyu', Hangyu]])
-    ctx.loader.internal = { version: 'v2', async import(name: string) {
+    Object.defineProperty(ctx.loader, 'internal', { configurable: true, value: { version: 'v2', async import(name: string) {
       if (!modules.has(name)) throw new Error(`未登记的测试插件 ${name}`)
       return modules.get(name)
-    } } as unknown as NonNullable<typeof ctx.loader.internal>
+    } } })
     await ctx.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(join(root, 'cordis.yml')).href } })
     await ctx.loader.await()
     expect(ctx.tools.getAll().map(tool => tool.name))

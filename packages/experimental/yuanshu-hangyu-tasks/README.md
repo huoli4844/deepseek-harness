@@ -19,11 +19,20 @@ kind: "package-bundle"
 
 ## Model Experience
 
-- Tools: 注册五个航宇专属待办工具；工具只读写航宇清单。
-- Prompts: 不增加系统提示词或技能。
-- Tokens: 仅工具调用及任务数据按需进入会话，不预载待办清单。
-- KV cache: 不改变模型请求前缀或缓存策略。
+### HangYu todo operations
+
+#### What the model sees
+
+The model can call `hangyu_todo_list`, `hangyu_todo_add`, `hangyu_todo_complete`, `hangyu_todo_update`, and `hangyu_todo_remove` to manage only the HangYu list. Add, completion, update, and removal descriptions require an explicit employee request or confirmation as applicable; the tools cannot access the Shaoshi list.
+
+#### Token effect
+
+Tool definitions are available while the plugin is mounted. Todo records enter the conversation only after a tool call; the list is not preloaded.
+
+#### KV Cache effect
+
+The tool definitions stay stable during the mounted plugin lifetime. Tool results append to conversation context; changing a definition can change the tool portion of later requests.
 
 ## Known Limitations and Deferred Work
 
-待办目前存于本机 DSH 目录，不跨设备同步；需要多人或跨设备共享时，应由航宇服务提供带身份校验的持久化 API。
+- **Cross-device storage** — todos are stored in the local DSH directory and do not synchronize between devices; shared use requires a persistent API with identity checks.
