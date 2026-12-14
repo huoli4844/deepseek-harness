@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/client/audio-runtime/README.md
+/:
+  en: c9be16aa9c008656
+  zh: 72c66af3d96cbe1a
+/deepseek-ai-dsh-client-audio-runtime:
+  en: 84e30e94461c5310
+  zh: 33e7d951325ed8ff
+/deepseek-ai-dsh-client-audio-runtime/summary:
+  en: 49c8c1293abf553c
+  zh: 21e1d3af2cc54188
+/deepseek-ai-dsh-client-audio-runtime/table-of-contents:
+  en: 4d5ec89f7a524c33
+  zh: 68deaa30620c2d2d
+/deepseek-ai-dsh-client-audio-runtime/use-this-package:
+  en: 48dce7194f6b415e
+  zh: f74e6f02387dd8dc
+/deepseek-ai-dsh-client-audio-runtime/understand-the-implementation:
+  en: 656c97677d205ad1
+  zh: a7d7dc72e67d3377
+/deepseek-ai-dsh-client-audio-runtime/further-exploration:
+  en: 53741fd7866ff99f
+  zh: e68105075926b222
+/deepseek-ai-dsh-client-audio-runtime/model-experience:
+  en: 9ebab6cfae5c447f
+  zh: f3760460ae4e3ca1
+/deepseek-ai-dsh-client-audio-runtime/model-experience/kv-cache-effect:
+  en: fc9d585ebeaf02de
+  zh: cbcd5a2aaa6c3d5f
+/deepseek-ai-dsh-client-audio-runtime/known-limitations-and-deferred-work:
+  en: fc953b02e50c0001
+  zh: ffdb624709e70b1a
+/deepseek-ai-dsh-client-audio-runtime/known-limitations-and-deferred-work/dev-note:
+  en: fafcd13b9c770781
+  zh: 41dcfea4cb1c7f79

@@ -1,6 +1,6 @@
 /** 模拟浏览器采集与解码，验证播报静音边界，不访问真实设备。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { ContinuousCapture } from '../src/client/capture.ts'
+import { ContinuousCapture } from '@deepseek-ai/dsh-client-audio-runtime/src/capture.ts'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 

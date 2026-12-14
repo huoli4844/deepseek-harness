@@ -61,6 +61,7 @@ const PACKAGE_LIBRARIES: Readonly<Record<string, string>> = {
   'packages/boot/cmdline': 'Command-line library the app bins import; plain module exports.',
   'packages/util/official-bundles': 'Bundle-list data library the launcher and plugin manager import; plain constant exports.',
   'packages/client/store': 'Browser-side state primitives; plain function/type exports.',
+  'packages/client/audio-runtime': 'Browser audio primitives shared by Client features; plain module exports.',
   'packages/client/web': 'Browser application boot library; exports the app entry and static module table.',
   'packages/core/scope': 'Scoped-context primitives; exports functions and types without a plugin entry.',
   'packages/core/session': 'Session types, type guards, validators, and pure log functions; dsh-session-store provides ctx.sessions.',

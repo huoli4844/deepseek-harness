@@ -4355,6 +4355,12 @@ importers:
         specifier: 0.2.5
         version: 0.2.5
 
+  packages/client/audio-runtime:
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+
   packages/client/config:
     devDependencies:
       '@deepseek-ai/cordis':
@@ -12493,6 +12499,9 @@ importers:
       '@deepseek-ai/dsh-api-session-controller':
         specifier: workspace:*
         version: link:../../api/session-controller
+      '@deepseek-ai/dsh-client-audio-runtime':
+        specifier: workspace:*
+        version: link:../../client/audio-runtime
       '@deepseek-ai/dsh-client-locale':
         specifier: workspace:*
         version: link:../../client/locale
@@ -16740,6 +16749,9 @@ importers:
       '@deepseek-ai/dsh-api-session-controller':
         specifier: workspace:*
         version: link:../../api/session-controller
+      '@deepseek-ai/dsh-client-audio-runtime':
+        specifier: workspace:*
+        version: link:../../client/audio-runtime
       '@deepseek-ai/dsh-client-ui-conversation':
         specifier: workspace:*
         version: link:../../client/ui-conversation
@@ -16749,6 +16761,12 @@ importers:
       '@deepseek-ai/dsh-experimental-api-speech-to-text':
         specifier: workspace:*
         version: link:../api-speech-to-text
+      '@deepseek-ai/dsh-llm':
+        specifier: workspace:*
+        version: link:../../llm/llm
+      '@deepseek-ai/dsh-session':
+        specifier: workspace:*
+        version: link:../../core/session
       '@deepseek-ai/dsh-yuanshu-platform-core':
         specifier: workspace:*
         version: link:../yuanshu-platform-core

@@ -107,7 +107,9 @@ export class ContinuousCapture {
     this.timer = setInterval(() => { this.tick() }, this.frameMs)
   }
 
-  /** 播报期间静音并作废正在录制或异步解码的片段，恢复后重新判定起音。 */
+  /** 播报期间静音并作废正在录制或异步解码的片段，恢复后重新判定起音。
+   * @param muted - 是否静音麦克风音轨。
+   */
   setMuted(muted: boolean): void {
     if (this.stopped || muted === this.muted) return
     this.muted = muted
