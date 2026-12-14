@@ -4,6 +4,7 @@ import { avatarWorkspace } from './app/avatar-workspace.ts'
 
 /** 桌宠窗口与待办提醒的共享 API：供形象插件等外部包复用（桌面宿主桥接与真实待办筛选）。 */
 export { currentWindowMode, movePetWindow, switchWindowMode, expandPetWindow } from './app/desktop-window-mode.ts'
+export { createAvatarEnabledStore } from './app/avatar-enabled.ts'
 export type { WindowMode } from './app/desktop-window-mode.ts'
 export { fetchTodos } from './modules/todos/todos-source.ts'
 export { fetchTodoSnapshot } from './modules/todos/todos-source.ts'
