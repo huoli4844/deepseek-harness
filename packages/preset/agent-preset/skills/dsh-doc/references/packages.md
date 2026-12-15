@@ -161,7 +161,13 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@deepseek-ai/dsh-app-cast` | yes | Agent application casting through Desktop shared textures |
 | `@deepseek-ai/dsh-computer-use` | no | Exclusive named computer-use provider registration |
+| `@deepseek-ai/dsh-cua` | yes | Shared Computer Use application objects, authorization, and logged tool execution |
+| `@deepseek-ai/dsh-cua-animations` | yes | Border and pointer animations on the windows that Computer Use operates |
+| `@deepseek-ai/dsh-cua-macos` | yes | macOS native provider for shared Computer Use application and window objects |
+| `@deepseek-ai/dsh-cua-mcp` | yes | Computer Use as an MCP stdio server: a dsh profile bundle that exposes cua_run_code to external agent harnesses |
+| `@deepseek-ai/dsh-cua-windows` | yes | Windows C# computer use through shared application and window objects |
 
 ## connector
 
@@ -230,8 +236,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
-| `@deepseek-ai/dsh-client-ui-voice-conversation` | no | Continuous hands-free voice conversation: always-on microphone, utterance segmentation, auto-send, and spoken replies |
-| `@deepseek-ai/dsh-app-cast` | yes | Experimental Agent application casting through Desktop shared textures |
 | `@deepseek-ai/dsh-client-ui-connectors` | no | Plugins page tab that lists, installs, and opens the official connectors and manages custom MCP servers |
 | `@deepseek-ai/dsh-client-ui-exec-host` | no | New Session option that chooses the execution host and directory the Session's tool calls run on |
 | `@deepseek-ai/dsh-client-ui-im-connector` | no | IM bots page in the sidebar: add Feishu/Lark or QQ bots by QR code or credentials in a dialog, edit access and dispatch, check readiness |
@@ -239,11 +243,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-client-ui-read-aloud` | no | Read assistant replies aloud from the message action row |
 | `@deepseek-ai/dsh-client-ui-sidechat` | no | Branch the conversation at its current point into a side conversation that opens in the right Sidebar |
 | `@deepseek-ai/dsh-client-ui-slot-inspector` | no | Experimental Slot and Factory tree inspector tab in the Developer tools bottom panel |
-| `@deepseek-ai/dsh-cua` | yes | Shared Computer Use application objects, authorization, and logged tool execution |
-| `@deepseek-ai/dsh-cua-animations` | yes | Experimental border and pointer animations on the windows that Computer Use operates |
-| `@deepseek-ai/dsh-cua-macos` | yes | macOS native provider for shared Computer Use application and window objects |
-| `@deepseek-ai/dsh-cua-mcp` | yes | Computer Use as an MCP stdio server: a dsh profile bundle that exposes cua_run_code to external agent harnesses |
-| `@deepseek-ai/dsh-cua-windows` | yes | Windows C# computer use through shared application and window objects |
+| `@deepseek-ai/dsh-client-ui-voice-conversation` | no | Continuous hands-free voice conversation: always-on microphone, utterance segmentation, auto-send, and spoken replies |
 | `@deepseek-ai/dsh-exec-host` | yes | Runs tool-owned functions in provider-managed execution processes, with calls back to host handlers |
 | `@deepseek-ai/dsh-exec-host-local` | yes | Local execution host provider using a managed Node process |
 | `@deepseek-ai/dsh-exec-host-ssh` | yes | OpenSSH transport for the execution host, with strict host-key checking |
@@ -274,7 +274,6 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-experimental-translator` | yes | Machine translation with reusable Session results |
 | `@deepseek-ai/dsh-experimental-worktree` | yes | Creates a named Git worktree and changes the calling Session working directory |
 | `@deepseek-ai/dsh-forge-gitlab` | yes | GitLab provider for the experimental forge registry, read and written through the GitLab CLI on the host |
-| `@deepseek-ai/dsh-frame-forwarding` | yes | Experimental native frame forwarding: transferable channels whose producer processes present frames through Desktop shared textures |
 | `@deepseek-ai/dsh-hooks-claude-code` | yes | Bridge plugin: run a Claude Code hooks.json / settings hook config on the DeepSeek Harness interception seams |
 | `@deepseek-ai/dsh-hooks-codex` | yes | Bridge plugin: run a Codex hooks.json hook config on the DeepSeek Harness interception seams |
 | `@deepseek-ai/dsh-im` | yes | Platform-neutral IM host: intake, message store, im/message waterfall, hosted sessions, send funnel and output renderers |
@@ -300,9 +299,16 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-tool-terminal` | yes | Six model-facing persistent PTY tools with owner isolation and generic background-job integration |
 | `@deepseek-ai/dsh-webhook` | no | Fire-and-forget webhook rule runtime that creates Workspace-backed DeepSeek Harness Sessions |
 | `@deepseek-ai/dsh-webhook-github` | yes | Signed GitHub HTTP webhook adapter for the DeepSeek Harness webhook runtime |
+| `@deepseek-ai/dsh-yuanshu-ai-assistant` | no | 元枢智能问答浮窗插件 |
+| `@deepseek-ai/dsh-yuanshu-avatar-3d` | no | 元枢 3D 数字人形象插件 |
+| `@deepseek-ai/dsh-yuanshu-avatar-proactive` | no | 元枢数字人主动待办提醒 |
+| `@deepseek-ai/dsh-yuanshu-avatar-voice` | no | 元枢数字人无弹窗语音对话 |
 | `@deepseek-ai/dsh-yuanshu-doclib` | yes | YuanShu document library panel browsing enterprise knowledge-base documents |
+| `@deepseek-ai/dsh-yuanshu-feedback` | yes | 元枢全局问题反馈插件 |
+| `@deepseek-ai/dsh-yuanshu-hangyu` | no | 运营监控中心：协作总览、经营分析与制造运营 |
+| `@deepseek-ai/dsh-yuanshu-platform-core` | yes | 元枢基础服务：身份、设置、业务代理与 A2UI 通用能力 |
+| `@deepseek-ai/dsh-yuanshu-session-panel` | no | 对话右侧运行面板：会话状态、智能体关系、任务与待处理输入 |
 | `@deepseek-ai/dsh-yuanshu-skills` | yes | YuanShu skills market panel browsing and installing enterprise skills |
-| `@deepseek-ai/dsh-yuanshu-platform-core` | yes | Opt-in Shaoshi role workbench backed by YuanShu cloud services |
 
 ## extensions
 
@@ -491,6 +497,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 
 | Package | Config | Description |
 |---|---|---|
+| `@deepseek-ai/dsh-frame-forwarding` | yes | Native frame forwarding: transferable channels whose producer processes present frames through Desktop shared textures |
 | `@deepseek-ai/dsh-shared-texture` | no | Host and Client shared-texture Cordis services (ctx.sharedTexture) and renderer bridge types |
 
 ## shell

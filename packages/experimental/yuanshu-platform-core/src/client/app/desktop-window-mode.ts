@@ -1,5 +1,6 @@
 /** 桌面窗口模式偏好：只调用桌面预加载桥，不接触 Electron 主进程。 */
 import { useEffect, useState } from 'react'
+import { avatarEnabled } from './avatar-enabled.ts'
 
 /** 元枢工作台支持的窗口外形。 */
 export type WindowMode = 'workbench' | 'chat' | 'pet'
@@ -60,6 +61,7 @@ export function expandPetWindow(expanded: boolean): Promise<void> {
 
 /** 保存选择并让桌面宿主重建对应外形的主窗口。 */
 export async function switchWindowMode(mode: WindowMode): Promise<void> {
+  if (mode === 'pet' && !avatarEnabled()) throw new Error('请先在「设置 → 数字人」中开启数字人')
   const bridge = desktopBridge()
   if (bridge === undefined) throw new Error('当前环境不支持独立窗口')
   let previous: string | null = null

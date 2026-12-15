@@ -19,7 +19,10 @@
 # - 必须清除外层注入的 NODE_OPTIONS / ELECTRON_RUN_AS_NODE，并使用
 #   .local-tools/node-current（v24.22.3），否则 pnpm / electron 会挂起。
 # - DSH_DESKTOP_WEB_LOGIN=1：使用 web 端同款元枢登录页。
+# - 桌面开发入口会复用健康的航宇本地数据服务，或从同级 hangyu-backend
+#   启动已配置的 Python 环境。缺少环境时工作台照常启动，航宇数据页提示不可用。
 # - 日志：.local-tools/desktop-dev.log（启动）、.local-tools/build.log（编译）、
+#   apps/desktop/.desktop-dev/hangyu-backend.log（航宇本地数据服务）。
 
 set -u
 

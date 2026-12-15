@@ -1,20 +1,18 @@
-/** 资料库左侧分类栏纯组件：分类导航、工作区路径或集合与目录树、存储设置。 */
+/** 资料库左侧分类栏纯组件：分类导航、集合与目录树、存储设置。 */
 import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { DoclibCollection, DoclibDirectoryNode, DoclibTab, DoclibT } from '../model.ts'
-import type { WorkspaceBrowser } from '../use-workspace.ts'
 import { visibleDirectoryNodes } from '../viewmodel.ts'
-import { WorkspaceTree } from './WorkspaceTree.tsx'
 import css from '../doclib.module.css'
 import treeCss from './DoclibRail.module.css'
 
 /** 左侧导航的分类顺序。 */
-const TAB_ORDER: readonly DoclibTab[] = ['personal', 'drive-personal', 'drive-public', 'projects', 'policies', 'ontology', 'work-methods']
+const TAB_ORDER: readonly DoclibTab[] = ['drive-personal', 'drive-public', 'projects', 'policies', 'ontology']
 
 /** 分类图标：文件夹、图层、制度手册，均为内联 SVG，不引入额外依赖。 */
 function RailGlyph({ tab }: { readonly tab: DoclibTab }) {
   const common = { width: 15, height: 15, viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', strokeWidth: 1.3 }
   if (tab === 'ontology') return <svg {...common} aria-hidden="true"><path d="M8 5v3M3 11V8h10v3"/><rect x="6" y="1" width="4" height="4"/><rect x="1" y="11" width="4" height="4"/><rect x="11" y="11" width="4" height="4"/></svg>
-  if (tab === 'personal' || tab === 'drive-personal' || tab === 'drive-public') {
+  if (tab === 'drive-personal' || tab === 'drive-public') {
     return <svg {...common} aria-hidden="true">
       <path d="M1.8 4.2a1 1 0 0 1 1-1h3l1.2 1.4h5.2a1 1 0 0 1 1 1v6.2a1 1 0 0 1-1 1H2.8a1 1 0 0 1-1-1z" />
     </svg>
@@ -107,14 +105,13 @@ function DirectoryList(props: {
 }
 
 /**
- * 资料库左侧栏：分类导航 + 当前分类的次级内容（工作区路径 / 集合与目录）。
+ * 资料库左侧栏：分类导航 + 当前分类的次级内容（集合与目录）。
  * @param props - 当前分类、知识库集合与目录状态、存储设置入口。
  */
 export function DoclibRail(props: {
   readonly treeRef?: (element: HTMLDivElement | null) => void
   readonly active: DoclibTab
   readonly t: DoclibT
-  readonly browser: WorkspaceBrowser
   readonly collections: readonly DoclibCollection[]
   readonly collectionId: string
   readonly collectionsLoading: boolean
@@ -145,16 +142,13 @@ export function DoclibRail(props: {
         <div className={css.railSection} ref={props.treeRef} />}
       {active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
         <div className={css.railSectionHead}>
-          {active === 'personal' ? t('doclib.rail.workspace') : t('doclib.rail.collections')}
+          {t('doclib.rail.collections')}
         </div>
-        {active === 'personal'
-          ? <WorkspaceTree key={`${props.browser.workspaceId ?? ''}:${props.browser.root ?? ''}`}
-            browser={props.browser} t={t} />
-          : <CollectionList collections={collections} collectionId={collectionId}
-            loading={props.collectionsLoading} error={props.collectionsError} t={t}
-            onSelect={props.onSelectCollection} />}
+        <CollectionList collections={collections} collectionId={collectionId}
+          loading={props.collectionsLoading} error={props.collectionsError} t={t}
+          onSelect={props.onSelectCollection} />
       </section>}
-      {active !== 'work-methods' && active !== 'personal' && active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
+      {active !== 'ontology' && active !== 'drive-personal' && active !== 'drive-public' && <section className={css.railSection}>
         <div className={css.railSectionHead}>{t('doclib.rail.directories')}</div>
         <DirectoryList directories={props.directories} directory={props.directory}
           loading={props.indexLoading} collapsed={props.collapsedDirectories} t={t}
@@ -162,7 +156,7 @@ export function DoclibRail(props: {
       </section>}
     </div>
     <div className={css.railFooter}>
-      <span>{active === 'personal' ? t('doclib.files.accessPersonal') : t('doclib.rail.readonly')}</span>
+      <span>{t('doclib.rail.readonly')}</span>
       <button type="button" className={css.railAction} title={t('doclib.storage.title')}
         aria-label={t('doclib.storage.title')} onClick={props.onOpenStorage}>⚙</button>
     </div>

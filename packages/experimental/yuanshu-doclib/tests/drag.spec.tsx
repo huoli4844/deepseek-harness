@@ -3,10 +3,9 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives'
-import { DoclibWorkbench } from '../src/client/DoclibWorkbench.tsx'
 import { DocumentTable } from '../src/client/components/DocumentTable.tsx'
 import type { DoclibDocument } from '../src/client/model.ts'
-import { remoteStub, sessionsStub, t, urlText } from './support.client.ts'
+import { t } from './support.client.ts'
 
 afterEach(() => {
   cleanup()
@@ -33,66 +32,6 @@ function transfer(): DataTransfer {
 async function settle(): Promise<void> {
   await act(async () => { await Promise.resolve() })
 }
-
-it('本地文件行按下时预取字节，拖拽交给宿主服务', async () => {
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input) => {
-    const url = urlText(input)
-    if (url.includes('/workspace/download')) {
-      return new Response('hello workspace', { headers: { 'content-type': 'text/markdown' } })
-    }
-    return Response.json({ ok: true })
-  }))
-  const drag = dragStub()
-  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} fileDrag={drag.actions} />)
-
-  const name = await screen.findByRole('button', { name: 'README.md' })
-  const row = name.closest('tr')
-  expect(row?.getAttribute('draggable')).toBe('true')
-
-  fireEvent.pointerDown(name, { button: 0 })
-  await waitFor(() => { expect(drag.prepare).toHaveBeenCalled() })
-  expect(drag.prepare).toHaveBeenCalledWith(expect.objectContaining({
-    kind: 'blob', name: 'README.md', mediaType: 'text/markdown',
-  }), expect.any(AbortSignal))
-
-  const data = transfer()
-  await settle()
-  fireEvent.dragStart(row!, { dataTransfer: data })
-  expect(drag.start).toHaveBeenCalledWith(data, row)
-})
-
-it('勾选框按下不触发预取，未提供拖拽服务时文件行不可拖', async () => {
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => Response.json({ ok: true })))
-  const drag = dragStub()
-  const { unmount } = render(
-    <DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} fileDrag={drag.actions} />,
-  )
-  const name = await screen.findByRole('button', { name: 'README.md' })
-  const row = name.closest('tr')!
-  fireEvent.pointerDown(row.querySelector('input[type="checkbox"]')!, { button: 0 })
-  expect(drag.prepare).not.toHaveBeenCalled()
-  unmount()
-
-  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
-  const plain = await screen.findByRole('button', { name: 'README.md' })
-  expect(plain.closest('tr')?.getAttribute('draggable')).toBe('false')
-})
-
-it('文件右键菜单提供「添加至对话」，点击后进入附件入口', async () => {
-  vi.stubGlobal('fetch', vi.fn<typeof fetch>(async (input) => {
-    const url = urlText(input)
-    if (url.includes('/workspace/download')) {
-      return new Response('hello workspace', { headers: { 'content-type': 'text/markdown' } })
-    }
-    return Response.json({ ok: true })
-  }))
-  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
-  const name = await screen.findByRole('button', { name: 'README.md' })
-  fireEvent.contextMenu(name.closest('tr')!, { clientX: 24, clientY: 24 })
-  fireEvent.click(await screen.findByText('添加至对话'))
-  // jsdom 没有 DataTransfer，也没有对话输入框，走到失败提示即证明菜单已接到附件入口。
-  expect(await screen.findByText('无法添加至对话，请先打开对话')).toBeTruthy()
-})
 
 it('知识库文档行按文件类型与标题预取', async () => {
   const drag = dragStub()

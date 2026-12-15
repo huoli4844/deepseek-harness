@@ -51,6 +51,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
  * blocks. A package moves on or off this list with its context behavior.
  */
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+  'packages/client/audio-runtime': { kind: 'none', reason: 'Browser-side audio primitives; register nothing model-facing.' },
   'packages/yuanshu/yuanshu-login-server': { kind: 'none', reason: 'Browser sign-in routes and static assets add no model input.' },
   'packages/experimental/yuanshu-engineering-calendar': { kind: 'none', reason: 'Independent business panels add no model tools or prompt input.' },
   'packages/experimental/yuanshu-work-records': { kind: 'none', reason: 'Independent business panels add no model tools or prompt input.' },
@@ -70,8 +71,8 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/ui-entry-customization': { kind: 'none', reason: 'Controls browser launchers and prepares a reviewable Creator draft without submitting model input.' },
   'packages/experimental/client-ui-cot-translation': { kind: 'indirect', reason: 'The translator owns optional paid queries; normal Session activation delegates startup context to the preset.' },
   'packages/experimental/client-ui-exec-host': { kind: 'indirect', reason: 'The bundle mounts tool-exec-host, which routes supported tool calls to the execution host selected in the option.' },
-  'packages/experimental/cua-animations': { kind: 'none', reason: 'Borders and pointers are drawn on the desktop for the person watching; the plugin contributes no model context, tools or Session events.' },
-  'packages/experimental/frame-forwarding': { kind: 'none', reason: 'Native frame transport between Host plugins and the Desktop renderer; it contributes no model context or Session events.' },
+  'packages/computer-use/cua-animations': { kind: 'none', reason: 'Borders and pointers are drawn on the desktop for the person watching; the plugin contributes no model context, tools or Session events.' },
+  'packages/shared-texture/frame-forwarding': { kind: 'none', reason: 'Native frame transport between Host plugins and the Desktop renderer; it contributes no model context or Session events.' },
   'packages/experimental/client-ui-office-frame-forwarding': { kind: 'none', reason: 'Office document interaction remains in Desktop UI and does not contribute model context or Session events.' },
   'packages/experimental/cot-translation-bundle': { kind: 'indirect', reason: 'The GUI consumer delegates paid query prompts to the translator and normal activation context to the Session preset.' },
   'packages/client/product-analytics': { kind: 'none', reason: 'Desktop analytics observes selected interactions without contributing model context or Session events.' },

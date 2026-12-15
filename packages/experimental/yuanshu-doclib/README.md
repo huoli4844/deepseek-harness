@@ -1,5 +1,5 @@
 ---
-description: "YuanShu document-library panel: browse personal workspace files plus project and company knowledge-base documents as an independent Harness panel, with YuanShu REST calls proxied by the Host."
+description: "YuanShu document-library panel: browse drive files plus project and company knowledge-base documents as an independent Harness panel, with YuanShu REST calls proxied by the Host."
 kind: "package-reference"
 ---
 
@@ -9,17 +9,17 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The YuanShu "Document Library" panel registers an independent Document Center entry in the Harness sidebar, with a category sidebar on the left and a content area on the right, browsing enterprise documents and local files across three material categories. It provides a personal workspace file browser plus project and company knowledge-base browsers. The Host proxies YuanShu REST calls and performs workspace file operations on disk; the browser only calls same-origin `/yuanshu-doclib/*` routes.
+The YuanShu Document Library registers an independent Document Center entry in the Harness sidebar. It defaults to the personal drive and also provides the shared drive, project folders, company policies, ontology data. The Host proxies YuanShu REST calls through same-origin routes.
 
 ## Target roles
 
-Employees and managers: manage personal materials in the personal workbench like a file server, and consult project folders and company policy documents.
+Employees and managers manage personal and shared drive files and consult project folders and company policy documents.
 
 ## Material categories and data scope
 
 | Tab | Data source | Scope |
 | --- | --- | --- |
-| Personal files | DSH platform's own `workspaceFiles.list` + Host workspace file routes | Current session workspace directory tree: browse, search, sort, create, upload, download, rename, move, copy, delete, and view properties |
+| Personal / shared drive | YuanShu drive API | Files and folders authorized for the current employee and tenant |
 | Project folders | YuanShu backend knowledge-base collections + document APIs | Document list, directory tree (aggregated in the frontend from `directory_path`), search, sort, upload, download, preview, delete, and details within the selected collection |
 | Company policy documents | YuanShu backend knowledge-base collections + document APIs | Same as above with independent collection selection, directory, and search state |
 
@@ -56,21 +56,6 @@ The local workspace is operated on disk directly by the Host (not through the Yu
 
 ## File actions
 
-### Personal files (local workspace)
-
-| Gesture | Behavior |
-| --- | --- |
-| Double-click a folder row / click the name | Enter the subdirectory |
-| Single-click a file name | Open the in-app preview: images, PDF, Office (doc/docx/xls/xlsx/ppt/pptx converted to PDF by the Host), and text shown inline; archives and other types fall back to a download hint; the preview dialog offers "download to local" or "details" |
-| Double-click a file row | Open with the system default application (`remote.session.openWorkspacePath`) |
-| Header column borders | Drag left/right to adjust the type and size column widths; the name column takes the remaining width |
-| Toolbar / right-click | New folder, upload (multi-select), refresh, sort by name/type/size, search in the current directory |
-| Toolbar / right-click after multi-select | Batch download, copy, move, delete |
-| Right-click a file | Open, open containing folder, download, rename, move, copy, delete, properties, copy name, copy path |
-| Right-click a folder | Open, rename, move, copy, delete, properties, copy name, copy path |
-
-Deletion requires a second confirmation; rename, move, and copy enter the name or target directory through a dialog. Downloads go through the desktop `fileActions.save(source, 'saveAs')` system save dialog, and the Web client falls back to browser download. Single-click preview and double-click default-application open coexist: the preview is delayed by 300ms and cancelled on double-click.
-
 ### Project folders / company policy documents (remote documents)
 
 | Gesture | Behavior |
@@ -95,7 +80,7 @@ Acceptance examples: an employee with drive access sees both spaces, downloads a
 ## Boundaries
 
 - The remote knowledge base only exposes upload, download, preview, and delete; the online rename and move APIs currently return 500, so the UI does not offer those two actions.
-- Write operations on personal files stay inside the current session workspace root; paths are validated segment by segment and resolved to real paths, rejecting `..`, absolute paths, and symlink escapes.
+- Host workspace file routes restrict writes to the current session workspace root; paths are validated segment by segment and resolved to real paths, rejecting `..`, absolute paths, and symlink escapes.
 - The only knowledge-base configuration write entry is the NAS (external storage) configuration; when credentials are left empty, the server's existing keys are reused and never echoed back in plaintext.
 - The in-app preview turns upstream or local byte streams into local Blob URLs (images, PDFs, Office-converted PDFs) or decoded text; raw Office bytes go through the same-origin `POST /yuanshu-doclib/office/pdf?ext=` to the Host `officeKit` for conversion (conversion results are not cached to disk, capped at 64MB, falling back to a download hint when the service is unavailable); the URL is released immediately when the preview closes and never retained.
 - The preview dialog title bar is draggable; "standalone window" opens a same-origin `/yuanshu-doclib/window` system window (allowed by the desktop shell) that can move outside the application window; the window page has its own download and Esc close. Local workspace files have no system-level window entry.
@@ -125,9 +110,9 @@ None.
 
 正常验收：选取模板后可预览，按钮将原附件和项目提示语加入当前原生对话输入框，原有草稿和附件保留。受限验收：无权限、原文件缺失或输入框正在发送时明确提示并允许重试；切换项目取消旧读取，不自动发送或执行生成。
 
-The plugin owns its locale and output-sync mount. The workbench links to this independent panel; project template components remain exported for reuse. Disabling the plugin releases its contributions and directory watchers. Enterprise documents still require the current account and tenant authorization.
+## Independent plugin operation
 
-The Document Center now owns Work Methods, including static business chains and the authorized flow-graph browser. Its charts directory is the shared chart implementation; old workbench paths are compatibility exports only.
+The plugin owns its locale and output-sync mount. The workbench links to this independent panel; project template components remain exported for reuse. Disabling the plugin releases its contributions and directory watchers. Enterprise documents still require the current account and tenant authorization.
 
 ### 紧凑协作关系图
 

@@ -25,3 +25,22 @@ it('旧插件和补丁迁为基础服务，保留云端连接与其他插件，�
   expect(readFileSync(path, 'utf8')).toBe(before)
   expect(readFileSync(patch, 'utf8')).toBe(patchBefore)
 })
+
+it('基础版升级移除旧业务包依赖及加载项，重复启动不改配置', () => {
+  const root = mkdtempSync(join(tmpdir(), 'base-business-plugins-'))
+  onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
+  const path = join(root, 'package.json')
+  const removed = ['my-tasks', 'hangyu-tasks', 'project-management', 'work-records', 'engineering-calendar', 'procurement-center',
+    'material-center', 'quality-center', 'finance-center', 'human-center']
+    .map(name => `@deepseek-ai/dsh-yuanshu-${name}`)
+  writeFileSync(path, JSON.stringify({ dependencies: {
+    custom: '1.0.0', ...Object.fromEntries(removed.map(name => [name, 'workspace:*'])),
+  }, dsh: { profile: { bundles: ['custom', ...removed] } } }))
+  migrateRetiredWorkbench(root)
+  expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({
+    dependencies: { custom: '1.0.0' }, dsh: { profile: { bundles: ['custom'] } },
+  })
+  const before = readFileSync(path, 'utf8')
+  migrateRetiredWorkbench(root)
+  expect(readFileSync(path, 'utf8')).toBe(before)
+})

@@ -4,6 +4,19 @@ import { join } from 'node:path'
 
 const retired = '@deepseek-ai/dsh-yuanshu-workbench'
 const replacement = '@deepseek-ai/dsh-yuanshu-platform-core'
+// 基础分支移出的业务包也可能留在旧桌面 profile 中。
+const removedBusinessBundles = new Set([
+  '@deepseek-ai/dsh-yuanshu-my-tasks',
+  '@deepseek-ai/dsh-yuanshu-hangyu-tasks',
+  '@deepseek-ai/dsh-yuanshu-project-management',
+  '@deepseek-ai/dsh-yuanshu-work-records',
+  '@deepseek-ai/dsh-yuanshu-engineering-calendar',
+  '@deepseek-ai/dsh-yuanshu-procurement-center',
+  '@deepseek-ai/dsh-yuanshu-material-center',
+  '@deepseek-ai/dsh-yuanshu-quality-center',
+  '@deepseek-ai/dsh-yuanshu-finance-center',
+  '@deepseek-ai/dsh-yuanshu-human-center',
+])
 interface Manifest {
   dependencies?: Record<string, string>
   dsh?: { profile?: { bundles?: string[] } }
@@ -21,10 +34,16 @@ export function migrateRetiredWorkbench(directory: string): void {
       dependencies[replacement] ??= previous.replace('experimental/yuanshu-workbench', 'experimental/yuanshu-platform-core')
       delete dependencies['@deepseek-ai/dsh-yuanshu-workbench']
     }
+    const keptDependencies = Object.entries(dependencies ?? {}).filter(([name]) => !removedBusinessBundles.has(name))
+    const removedBusinessDependency = keptDependencies.length !== Object.keys(dependencies ?? {}).length
+    if (removedBusinessDependency) manifest.dependencies = Object.fromEntries(keptDependencies)
     const profile = manifest.dsh?.profile
     const hadRetiredBundle = profile?.bundles?.includes(retired) === true
-    if (profile?.bundles) profile.bundles = [...new Set(profile.bundles.map(name => name === retired ? replacement : name))]
-    const changed = previous !== undefined || hadRetiredBundle
+    const hadBusinessBundle = profile?.bundles?.some(name => removedBusinessBundles.has(name)) === true
+    if (profile?.bundles) profile.bundles = [...new Set(profile.bundles
+      .filter(name => !removedBusinessBundles.has(name))
+      .map(name => name === retired ? replacement : name))]
+    const changed = previous !== undefined || hadRetiredBundle || hadBusinessBundle || removedBusinessDependency
     if (changed) writeFileSync(path, `${JSON.stringify(manifest, undefined, 2)}\n`, { mode: 0o600 })
   }
   for (const file of ['cordis.yml', 'cordis.patch.yml']) {
