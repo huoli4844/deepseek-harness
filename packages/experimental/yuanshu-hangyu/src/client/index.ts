@@ -28,7 +28,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
   interface SlotMap {
     /** 航宇全页面共用的浮动问答容器。 */
-    'yuanshu.hangyu.assistant': { kind: 'single'; scope: 'global' }
+    'yuanshu.hangyu.assistant': { kind: 'single'; scope: 'root' }
     /** 指定工作区原生会话内容。 */
     'yuanshu.hangyu.conversation': { kind: 'single'; scope: 'session' }
   }
@@ -80,7 +80,7 @@ export function apply(ctx: Context): void {
     }, HangyuAssistant))
     yield ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: id, locale: 'yuanshu.hangyu',
-      children: { 'yuanshu.hangyu.assistant': { kind: 'single', scope: 'global' } },
+      children: { 'yuanshu.hangyu.assistant': { kind: 'single', scope: 'root' } },
       inject: () => ({ hooks: { destination }, onReturn: () => { ctx.layout.selectPanel(null) } }),
     }, HangyuPanel))
     const tenantId = localStorage.getItem('yuanshu-active-tenant')
