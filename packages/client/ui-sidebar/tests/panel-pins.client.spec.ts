@@ -1,33 +1,29 @@
 // @vitest-environment jsdom
-/** Sidebar launcher pins stay in memory per panel id and ignore the fixed Plugins panel. */
+/** 侧栏面板显示偏好：取消固定与用户排序持久化到 localStorage，新实例恢复。 */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createPanelPins } from '../src/client/panel-pins.ts'
 
-const KEY = 'dsh.slot.manual-order.sidebar.panellist.v1'
+const KEY = 'dsh.sidebar.panel-display.v1'
+const LEGACY_KEY = 'dsh.slot.manual-order.sidebar.panellist.v1'
 afterEach(() => { localStorage.clear(); vi.restoreAllMocks() })
 
-describe('sidebar panel pins', () => {
-  it('keeps unpinned panel ids in memory without restoring them in a new instance', () => {
+describe('侧栏面板显示偏好', () => {
+  it('取消固定后写入 localStorage，并在新实例中恢复', () => {
     const pins = createPanelPins()
-    const listener = vi.fn()
-    pins.unpinned.subscribe(listener)
-    const initial = pins.unpinned.getSnapshot()
-    expect(initial).toEqual([])
-    expect(pins.unpinned.getSnapshot()).toBe(initial)
     pins.setPinned('notes', false)
     pins.setPinned('tasks', false)
     expect(pins.unpinned.getSnapshot()).toEqual(['notes', 'tasks'])
-    expect(localStorage.getItem(KEY)).toBeNull()
-    expect(listener).toHaveBeenCalledTimes(2)
-    expect(createPanelPins().unpinned.getSnapshot()).toEqual([])
+    expect(localStorage.getItem(KEY)).toBe(JSON.stringify({ unpinned: ['notes', 'tasks'], order: [] }))
+    expect(createPanelPins().unpinned.getSnapshot()).toEqual(['notes', 'tasks'])
     pins.setPinned('notes', true)
     expect(pins.unpinned.getSnapshot()).toEqual(['tasks'])
-    expect(localStorage.getItem(KEY)).toBeNull()
+    expect(createPanelPins().unpinned.getSnapshot()).toEqual(['tasks'])
   })
 
-  it('ignores Plugins and repeated choices without republishing', () => {
+  it('忽略固定面板与重复选择，不重发布也不重写存储', () => {
     const pins = createPanelPins()
     pins.setPinned('notes', false)
+    localStorage.setItem(KEY, JSON.stringify({ unpinned: ['notes'], order: [] }))
     const snapshot = pins.unpinned.getSnapshot()
     const listener = vi.fn()
     pins.unpinned.subscribe(listener)
@@ -36,22 +32,35 @@ describe('sidebar panel pins', () => {
     pins.setPinned('absent', true)
     expect(pins.unpinned.getSnapshot()).toBe(snapshot)
     expect(listener).not.toHaveBeenCalled()
+    expect(localStorage.getItem(KEY)).toBe(JSON.stringify({ unpinned: ['notes'], order: [] }))
   })
 
-  it('keeps ids of panels that are not registered', () => {
+  it('保留未注册面板的隐藏 id', () => {
     const pins = createPanelPins()
     pins.setPinned('removed-plugin', false)
     pins.setPinned('notes', false)
     expect(pins.unpinned.getSnapshot()).toEqual(['removed-plugin', 'notes'])
+    expect(createPanelPins().unpinned.getSnapshot()).toEqual(['removed-plugin', 'notes'])
   })
 
-  it('ignores a legacy stored list instead of restoring it', () => {
-    localStorage.setItem(KEY, JSON.stringify({ unpinned: ['notes'] }))
+  it('忽略旧版存储键与损坏的 JSON，回退默认值', () => {
+    localStorage.setItem(LEGACY_KEY, JSON.stringify({ unpinned: ['notes'] }))
+    localStorage.setItem(KEY, '{')
+    expect(createPanelPins().unpinned.getSnapshot()).toEqual([])
+    expect(createPanelPins().order.getSnapshot()).toEqual([])
+  })
+
+  it('用户排序写入 localStorage 并在新实例中恢复', () => {
     const pins = createPanelPins()
-    const snapshot = pins.unpinned.getSnapshot()
-    expect(snapshot).toEqual([])
-    expect(pins.unpinned.getSnapshot()).toBe(snapshot)
-    pins.setPinned('notes', false)
-    expect(pins.unpinned.getSnapshot()).toEqual(['notes'])
+    const listener = vi.fn()
+    pins.subscribe(listener)
+    pins.setOrder(['tasks', 'notes'])
+    expect(pins.order.getSnapshot()).toEqual(['tasks', 'notes'])
+    expect(localStorage.getItem(KEY)).toBe(JSON.stringify({ unpinned: [], order: ['tasks', 'notes'] }))
+    expect(createPanelPins().order.getSnapshot()).toEqual(['tasks', 'notes'])
+    expect(listener).toHaveBeenCalledTimes(1)
+    // 相同内容不重发布。
+    pins.setOrder(['tasks', 'notes'])
+    expect(listener).toHaveBeenCalledTimes(1)
   })
 })

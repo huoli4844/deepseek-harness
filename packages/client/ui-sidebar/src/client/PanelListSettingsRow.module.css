@@ -1,0 +1,98 @@
+/* 左侧插件列表设置行：标题区、可拖拽排序的面板行列表与插入点指示线。 */
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l2);
+}
+
+.title {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.description {
+  margin-top: 4px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panelRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-lg);
+  background: var(--dsw-alias-bg-module-platform);
+}
+
+/* 隐藏（开关关闭）的面板行降透明度提示，仍参与排序。 */
+.panelRow[data-hidden] {
+  opacity: 0.55;
+}
+
+.panelRow[data-dragging] {
+  opacity: 0.4;
+}
+
+.grip {
+  display: inline-flex;
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* 插入点指示线：覆盖行间一半间隙，出现在目标行的上半区或下半区。 */
+.panelRow::before,
+.panelRow::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  height: 3px;
+  visibility: hidden;
+}
+
+.panelRow::before {
+  top: -3.5px;
+}
+
+.panelRow::after {
+  bottom: -3.5px;
+}
+
+.panelRow[data-drop-target='before']::before,
+.panelRow[data-drop-target='after']::after {
+  visibility: visible;
+  background: var(--dsw-alias-state-business-primary);
+  border-radius: 1.5px;
+}
+
+.panelDragPreview {
+  background: var(--dsw-alias-bg-module-platform);
+}
