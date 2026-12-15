@@ -6,12 +6,13 @@ export interface DesktopElectronBuilderConfig {
   readonly productName: string
   readonly copyright: string
   readonly artifactName: string
-  readonly protocols: readonly [{ readonly name: '元枢 · AI 智慧领域大脑'; readonly schemes: readonly ['dsh'] }]
+  readonly protocols: readonly [{ readonly name: '元枢 · AI 智慧领域大脑'; readonly schemes: readonly ['yuanshu'] }]
   readonly directories: {
     readonly output: string
   }
   readonly files: readonly [...string[], { readonly from: string, readonly to: 'dsh', readonly filter: readonly ['**/*'] }, { readonly from: string, readonly to: 'dsh/node_modules', readonly filter: readonly ['**/*'] }]
   readonly extraMetadata: {
+    readonly name: '@yuanshu/dsh-desktop'
     readonly dshDesktopAppId: string
     readonly dshDesktopProductName: string
     readonly dshDesktopUpdateChannel: string
