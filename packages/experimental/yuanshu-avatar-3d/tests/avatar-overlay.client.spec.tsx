@@ -2,11 +2,15 @@
 /** 形象浮层渲染冒烟测试：jsdom 无 WebGL，断言内置形象直出与隐藏交互不崩溃。 */
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
+import { useSyncExternalStore } from 'react'
 import { AvatarOverlay } from '../src/client/VrmAvatar.tsx'
+import { AvatarHost, AvatarSettingsHost } from '../src/client/AvatarHost.tsx'
+import { createAvatarEnabledStore } from '../../yuanshu-platform-core/src/client/app/avatar-enabled.ts'
 import { createAssistantService } from '../../yuanshu-platform-core/src/client/app/assistant-service.ts'
 
 // 平台核完整 bundle 依赖宿主运行时，冒烟测试只关注浮层自身渲染逻辑。
 vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
+  currentWindowMode: () => 'workbench',
   movePetWindow: () => Promise.reject(new Error('桌面桥不可用')),
   switchWindowMode: () => Promise.resolve(),
   fetchTodos: () => Promise.resolve([]),
@@ -15,6 +19,27 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
 }))
 
 describe('数字人形象浮层渲染冒烟', () => {
+  it('设置默认关闭浮层，取消勾选后停止语音', () => {
+    const unused = async (): Promise<never> => { throw new Error('不应创建会话') }
+    const assistant = createAssistantService({ identityGuard: () => () => true,
+      openSession: unused, openExisting: unused, createSession: unused })
+    const stop = vi.fn()
+    assistant.voice.set({ getSnapshot: () => '', subscribe: () => () => {}, toggle: vi.fn(), stop })
+    localStorage.removeItem('yuanshu-avatar-enabled:local')
+    const enabled = createAvatarEnabledStore()
+    const useEnabled = <T,>(select: (value: boolean) => T) => select(useSyncExternalStore(enabled.subscribe, enabled.getSnapshot))
+    const view = render(<><AvatarHost assistant={assistant} useEnabled={useEnabled} />
+      <AvatarSettingsHost assistant={assistant} useEnabled={useEnabled} setEnabled={enabled.set} /></>)
+    const checkbox = screen.getByRole('checkbox', { name: '启用数字人' })
+    expect(screen.queryByRole('region', { name: '数字人形象' })).toBeNull()
+    expect(stop).not.toHaveBeenCalled()
+    fireEvent.click(checkbox)
+    expect(screen.getByRole('img', { name: '数字人形象' })).toBeTruthy()
+    fireEvent.click(checkbox)
+    expect(screen.queryByRole('img', { name: '数字人形象' })).toBeNull()
+    expect(stop).toHaveBeenCalled()
+    view.unmount()
+  })
   it('待办由当前租户直接导航，形象不再读取清单', () => {
     const unused = async (): Promise<never> => { throw new Error('不应创建会话') }
     const assistant = createAssistantService({ identityGuard: () => () => true,

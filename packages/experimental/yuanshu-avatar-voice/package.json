@@ -46,6 +46,9 @@
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
     "@deepseek-ai/dsh-experimental-api-speech-to-text": "workspace:*",
     "@deepseek-ai/dsh-client-ui-voice-conversation": "workspace:*",
+    "@deepseek-ai/dsh-client-audio-runtime": "workspace:*",
+    "@deepseek-ai/dsh-llm": "workspace:*",
+    "@deepseek-ai/dsh-session": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*"
   },
   "files": [

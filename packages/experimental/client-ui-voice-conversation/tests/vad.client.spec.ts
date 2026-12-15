@@ -1,6 +1,6 @@
 /** 纯逻辑 VAD 的断句行为。 */
 import { describe, expect, it } from 'vitest'
-import { DEFAULT_VAD, VoiceActivityDetector } from '../src/client/vad.ts'
+import { DEFAULT_VAD, VoiceActivityDetector } from '@deepseek-ai/dsh-client-audio-runtime/src/vad.ts'
 
 /** 依次喂入同一音量若干帧，返回出现的事件序列。 */
 function feed(detector: VoiceActivityDetector, level: number, frames: number): (string | undefined)[] {

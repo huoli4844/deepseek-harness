@@ -44,7 +44,7 @@ pnpm dsh web
 
 The Yuanshu employee workbench in this repository separates shared platform capabilities from tenant and business-domain plugins. The current phase uses branch isolation in one repository. The same dependency boundaries can be preserved if the code is later split into multiple repositories.
 
-The `yuanshu-dev-base` branch has been created. Its initial snapshot still contains business plugins awaiting migration. The [repository rules](AGENTS.md) govern where subsequent changes belong.
+A fresh checkout of `yuanshu-dev-base` excludes the Hangyu workbench, Hangyu todo and session panel plugins, and the Shaoshi todo plugin. The default desktop build uses the same base package selection. See the [repository rules](AGENTS.md) for branch ownership.
 
 The base branch is `yuanshu-dev-base`. It owns login and tenant context, MCP and backend API integration, plugin lifecycle, the workbench shell, digital-human voice interaction, generic todo abstractions, permissions, audit, and logging. Tenant-specific fields, pages, business rules, and API mappings do not belong in the base branch.
 

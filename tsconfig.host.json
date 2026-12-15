@@ -133,7 +133,6 @@
     "packages/yuanshu/yuanshu-login-server/tests/**/*.ts"
   ],
   "references": [
-    { "path": "./packages/experimental/yuanshu-hangyu/tsconfig.host.json" },
     { "path": "./packages/boot/remote-config" },
     { "path": "./packages/experimental/im-bundle" },
     { "path": "./packages/experimental/im" },
@@ -512,7 +511,6 @@
     { "path": "./packages/experimental/yuanshu-platform-core/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-feedback/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-ai-assistant/tsconfig.host.json" },
-    { "path": "./packages/experimental/yuanshu-session-panel/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-avatar-voice/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-avatar-proactive/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-avatar-3d/tsconfig.host.json" },

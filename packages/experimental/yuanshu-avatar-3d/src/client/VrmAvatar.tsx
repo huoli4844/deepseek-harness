@@ -1,6 +1,5 @@
 /** 数字人浮层负责形象、拖动和交互，待办导航由当前租户提供。 */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import {
   movePetWindow, switchWindowMode, type AssistantService,
@@ -16,7 +15,7 @@ import { consumeTodoNavigation, openWorkbenchTodos } from './todo-navigation.ts'
 import { createAvatarScene, type AvatarScene } from './vrm-scene.ts'
 import css from './avatar.module.css'
 
-type OverlayProps = PropsRuntime<'shell.overlay'> & { readonly assistant?: AssistantService }
+type OverlayProps = { readonly assistant?: AssistantService }
 const inactive = () => () => {}
 const unavailable = () => undefined
 const idle = () => ''

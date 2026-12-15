@@ -11,6 +11,7 @@ it('主动探测每次刷新知识库目录，并请求后台接口服务', asyn
   vi.stubGlobal('fetch', fetchMock)
   const scope = {
     effect: (register: () => unknown) => { register() },
+    inject: () => {},
     logger: { info: vi.fn(), warn: vi.fn() },
     mcpManager: {
       list: () => [{ name: 'employee', status: { state: 'connected', toolCount: 2 } }],

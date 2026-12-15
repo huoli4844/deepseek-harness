@@ -4,8 +4,8 @@ export interface LandingTenant {
   readonly name: string
 }
 
-/** 仅航宇智造租户进入航宇，其余租户使用 Harness 对话入口。 */
+/** 基础分支的所有租户均使用 Harness 对话入口。 */
 export function tenantLanding(tenant: LandingTenant): string {
   if (!Number.isSafeInteger(tenant.id) || tenant.id <= 0) throw new Error('租户标识无效')
-  return `${tenant.id}:${tenant.name.trim() === '航宇智造' ? 'yuanshu-hangyu' : 'conversation'}`
+  return `${tenant.id}:conversation`
 }

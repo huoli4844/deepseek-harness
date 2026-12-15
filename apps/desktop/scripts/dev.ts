@@ -7,13 +7,13 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DESKTOP_HOST_PROTOCOL_VERSION } from '../src/host-protocol.ts'
 import type { DesktopRelease } from '../src/release.ts'
+import { YUANSHU_DESKTOP_BUNDLES } from '../src/yuanshu-product.ts'
 import { developmentRuntimeDirectory, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { prepareDevelopmentProject } from './development-project.ts'
 import { prepareDevelopmentApp } from './development-app.ts'
 import { prepareDevelopmentState } from './development-state.ts'
 import { ensureDevelopmentProfilePlugin } from './development-profile-plugin.ts'
-import { startHangyuDevelopmentService } from './hangyu-development-service.ts'
-import { buildNativePackage, nativeBuildEnvironment, nativePackageBuildAt, type NativePackageBuild } from './native-package-builds.mjs'
+import { nativeBuildEnvironment } from './native-package-builds.mjs'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
 
 const APP_ROOT = resolve(import.meta.dirname, '..')
@@ -68,13 +68,11 @@ async function launchElectron(): Promise<void> {
   const rendererPort = debugPort('DSH_DESKTOP_RENDERER_DEBUG_PORT', 9222)
   const hostPort = debugPort('DSH_DESKTOP_HOST_INSPECT_PORT', 9230)
   const { home, userData } = prepareDevelopmentState(APP_ROOT)
-  ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), '@deepseek-ai/dsh-yuanshu-hangyu',
-    join(REPOSITORY_ROOT, 'packages', 'experimental', 'yuanshu-hangyu'))
   ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), '@deepseek-ai/dsh-yuanshu-login-server',
     join(REPOSITORY_ROOT, 'packages', 'yuanshu', 'yuanshu-login-server'))
-  for (const name of ['yuanshu-platform-core', 'yuanshu-ai-assistant', 'yuanshu-avatar-voice', 'yuanshu-avatar-proactive', 'yuanshu-avatar-3d', 'yuanshu-feedback']) {
-    ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), `@deepseek-ai/dsh-${name}`,
-      join(REPOSITORY_ROOT, 'packages', 'experimental', name))
+  for (const name of YUANSHU_DESKTOP_BUNDLES) {
+    ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), name,
+      join(REPOSITORY_ROOT, 'packages', 'experimental', name.slice('@deepseek-ai/dsh-'.length)))
   }
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
@@ -150,15 +148,7 @@ async function main(): Promise<void> {
   })
   // 开发启动复用未变更的运行时产物，避免每次重装重拷数百 MB；打包流程仍走完整装配。
   await preparePrimaryRuntime({ reuse: true })
-  const hangyuService = await startHangyuDevelopmentService(REPOSITORY_ROOT).catch((error: unknown) => {
-    console.warn(error instanceof Error ? error.message : String(error))
-    return undefined
-  })
-  try {
-    await launchElectron()
-  } finally {
-    await hangyuService?.stop()
-  }
+  await launchElectron()
 }
 
 await main().catch((error: unknown) => {

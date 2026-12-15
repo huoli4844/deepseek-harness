@@ -501,7 +501,138 @@ export function apply(ctx: Context, config: Config): void {
     ctx.inject(['webServer'], (scope) => { registerEmployeeAccess(scope, access) })
   }
   ctx.inject(['webServer', 'mcpManager'], (scope) => {
-    checkCapabilities = registerMcpCapabilities(scope, name, mcp.apiUrl.replace(/\/+$/u, ''))
+    const api = mcp.apiUrl.replace(/\/+$/u, '')
+    const authorize = async (employee: Awaited<ReturnType<typeof loadEmployee>>, authorization: string,
+      signal: AbortSignal, send: (status: number, payload?: object) => void, tenant?: string): Promise<void> => {
+      const automatic = tenant !== undefined
+      if (automatic) {
+        if (employee.tenantId !== tenant && employee.tenantCode !== tenant) return
+        const status = scope.mcpManager.list().find(server => server.name === name)?.status
+        if (status?.state !== 'waiting-authorization' || status.reason !== 'missing') return
+      }
+      if (pendingConsent !== undefined) {
+        // An explicit-consent window is already open: re-hand out the
+        // same authorization URL instead of starting a rival attempt.
+        send(403, { authorizationUrl: pendingConsent.url })
+        return
+      }
+      if (connecting) {
+        send(409)
+        return
+      }
+      connecting = true
+      const attempt = await scope.mcpManager.startAuthorization(name).catch((error: unknown) => { connecting = false; throw error })
+      try {
+        let submitted = false
+        let responded = false
+        // The explicit-consent window outlives the HTTP request: after
+        // the authorization URL reaches the browser the connection may
+        // close, so the watch runs on its own deadline and the callback
+        // can still land while no request is attached.
+        const watchDeadline = automatic ? signal : AbortSignal.timeout(Math.max(mcp.requestTimeoutMs, 300_000))
+        for await (const servers of scope.mcpManager.watch(watchDeadline)) {
+          const view = servers.find(server => server.name === name)?.authorization
+          if (view?.id !== attempt.id || view.phase === 'failed' || view.phase === 'cancelled') {
+            if (!responded) send(503)
+            return
+          }
+          if (view.phase === 'authorized') {
+            if (!responded) send(204)
+            return
+          }
+          if (submitted || view.phase !== 'waiting-browser' || view.authorizationUrl === undefined) continue
+          const request = new URL(view.authorizationUrl)
+          const endpoint = new URL(`${api}/api/v1/mcp/oauth/preauthorize`)
+          if (request.origin !== endpoint.origin || request.pathname !== '/api/v1/mcp/oauth/authorize') {
+            send(502)
+            return
+          }
+          const grant = await fetch(endpoint, {
+            method: 'POST',
+            headers: { authorization, 'X-Active-Tenant': employee.tenantId },
+            body: request.searchParams,
+            signal,
+            redirect: 'error',
+          })
+          if (grant.status === 403) {
+            // consent_required: the tenant has not approved this client
+            // for this grant yet, so preauthorize cannot grant silently.
+            // The consent page's own protocol (authorize + consent=approve
+            // with the employee token) can approve programmatically, so
+            // complete the consent server-side without any browser round
+            // trip; only fall back to the explicit browser consent page
+            // when the backend refuses the programmatic approval.
+            const consent = new URLSearchParams(request.searchParams)
+            consent.set('consent', 'approve')
+            consent.set('tenant', employee.tenantCode)
+            const approve = await fetch(`${api}/api/v1/mcp/oauth/authorize`, {
+              method: 'POST',
+              headers: { authorization, 'X-Active-Tenant': employee.tenantCode, accept: 'application/json' },
+              body: consent,
+              signal,
+              redirect: 'error',
+            }).catch(() => undefined)
+            if (approve !== undefined && approve.ok) {
+              const redirect = field(await approve.json(), 'redirect_uri')
+              if (typeof redirect === 'string') {
+                const callback = new URL(redirect)
+                const expected = new URL(request.searchParams.get('redirect_uri') ?? '')
+                if (callback.origin === expected.origin && callback.pathname === expected.pathname &&
+                    !callback.username && !callback.password && !callback.hash &&
+                    callback.searchParams.get('state') === request.searchParams.get('state')) {
+                  const result = await fetch(callback, { signal, redirect: 'error' })
+                  if (result.ok) {
+                    submitted = true
+                    continue
+                  }
+                }
+              }
+            }
+            if (automatic) { send(403); return }
+            pendingConsent = { url: view.authorizationUrl }
+            responded = true
+            send(403, { authorizationUrl: view.authorizationUrl })
+            continue
+          }
+          if (!grant.ok) {
+            // Surface the backend's own status (rate limit, validation,
+            // outage…) so the browser can explain what actually failed.
+            send(502, { upstream: grant.status })
+            return
+          }
+          const redirect = field(await grant.json(), 'redirect_uri')
+          if (typeof redirect !== 'string') {
+            send(502)
+            return
+          }
+          const callback = new URL(redirect)
+          const expected = new URL(request.searchParams.get('redirect_uri') ?? '')
+          if (callback.origin !== expected.origin || callback.pathname !== expected.pathname ||
+              callback.username || callback.password || callback.hash ||
+              callback.searchParams.get('state') !== request.searchParams.get('state')) {
+            send(502)
+            return
+          }
+          submitted = true
+          const result = await fetch(callback, { signal, redirect: 'error' })
+          if (!result.ok) {
+            send(502, { upstream: result.status })
+            return
+          }
+        }
+        if (!responded) send(503)
+        return
+      } finally {
+        pendingConsent = undefined
+        try { await scope.mcpManager.cancelAuthorization(name, attempt.id) }
+        finally { connecting = false }
+      }
+    }
+    checkCapabilities = registerMcpCapabilities(scope, name, api, async (employee, authorization, tenant, signal) => {
+      await authorize(employee, authorization, signal, (status) => {
+        if (status >= 400) scope.logger.warn('元枢 MCP 登录预授权未完成（HTTP %s）', status)
+      }, tenant)
+    })
     scope.effect(() => () => { checkCapabilities = undefined }, 'yuanshu: clear capability callback')
     registerIntegrationStatus(scope, { api: mcp.apiUrl.replace(/\/+$/u, ''), server: name,
       databaseHealth: () => catalog?.databaseHealth(),
@@ -574,120 +705,8 @@ export function apply(ctx: Context, config: Config): void {
             return
           }
           if (req.method === 'POST') {
-            const employee = await loadEmployee(api, headers, signal)
-            if (pendingConsent !== undefined) {
-              // An explicit-consent window is already open: re-hand out the
-              // same authorization URL instead of starting a rival attempt.
-              send(403, { authorizationUrl: pendingConsent.url })
-              return
-            }
-            if (connecting) {
-              send(409)
-              return
-            }
-            connecting = true
-            const attempt = await scope.mcpManager.startAuthorization(name).catch((error: unknown) => { connecting = false; throw error })
-            try {
-              let submitted = false
-              let responded = false
-              // The explicit-consent window outlives the HTTP request: after
-              // the authorization URL reaches the browser the connection may
-              // close, so the watch runs on its own deadline and the callback
-              // can still land while no request is attached.
-              const watchDeadline = AbortSignal.timeout(Math.max(mcp.requestTimeoutMs, 300_000))
-              for await (const servers of scope.mcpManager.watch(watchDeadline)) {
-                const view = servers.find(server => server.name === name)?.authorization
-                if (view?.id !== attempt.id || view.phase === 'failed' || view.phase === 'cancelled') {
-                  if (!responded) send(503)
-                  return
-                }
-                if (view.phase === 'authorized') {
-                  if (!responded) send(204)
-                  return
-                }
-                if (submitted || view.phase !== 'waiting-browser' || view.authorizationUrl === undefined) continue
-                const request = new URL(view.authorizationUrl)
-                const endpoint = new URL(`${api}/api/v1/mcp/oauth/preauthorize`)
-                if (request.origin !== endpoint.origin || request.pathname !== '/api/v1/mcp/oauth/authorize') {
-                  send(502)
-                  return
-                }
-                const grant = await fetch(endpoint, {
-                  method: 'POST',
-                  headers: { authorization, 'X-Active-Tenant': employee.tenantId },
-                  body: request.searchParams,
-                  signal,
-                  redirect: 'error',
-                })
-                if (grant.status === 403) {
-                  // consent_required: the tenant has not approved this client
-                  // for this grant yet, so preauthorize cannot grant silently.
-                  // The consent page's own protocol (authorize + consent=approve
-                  // with the employee token) can approve programmatically, so
-                  // complete the consent server-side without any browser round
-                  // trip; only fall back to the explicit browser consent page
-                  // when the backend refuses the programmatic approval.
-                  const consent = new URLSearchParams(request.searchParams)
-                  consent.set('consent', 'approve')
-                  consent.set('tenant', employee.tenantCode)
-                  const approve = await fetch(`${api}/api/v1/mcp/oauth/authorize`, {
-                    method: 'POST',
-                    headers: { authorization, 'X-Active-Tenant': employee.tenantCode, accept: 'application/json' },
-                    body: consent,
-                    signal,
-                    redirect: 'error',
-                  }).catch(() => undefined)
-                  if (approve !== undefined && approve.ok) {
-                    const redirect = field(await approve.json(), 'redirect_uri')
-                    if (typeof redirect === 'string') {
-                      const callback = new URL(redirect)
-                      const expected = new URL(request.searchParams.get('redirect_uri') ?? '')
-                      if (callback.origin === expected.origin && callback.pathname === expected.pathname &&
-                          !callback.username && !callback.password && !callback.hash &&
-                          callback.searchParams.get('state') === request.searchParams.get('state')) {
-                        const result = await fetch(callback, { signal, redirect: 'error' })
-                        if (result.ok) continue
-                      }
-                    }
-                  }
-                  pendingConsent = { url: view.authorizationUrl }
-                  responded = true
-                  send(403, { authorizationUrl: view.authorizationUrl })
-                  continue
-                }
-                if (!grant.ok) {
-                  // Surface the backend's own status (rate limit, validation,
-                  // outage…) so the browser can explain what actually failed.
-                  send(502, { upstream: grant.status })
-                  return
-                }
-                const redirect = field(await grant.json(), 'redirect_uri')
-                if (typeof redirect !== 'string') {
-                  send(502)
-                  return
-                }
-                const callback = new URL(redirect)
-                const expected = new URL(request.searchParams.get('redirect_uri') ?? '')
-                if (callback.origin !== expected.origin || callback.pathname !== expected.pathname ||
-                    callback.username || callback.password || callback.hash ||
-                    callback.searchParams.get('state') !== request.searchParams.get('state')) {
-                  send(502)
-                  return
-                }
-                submitted = true
-                const result = await fetch(callback, { signal, redirect: 'error' })
-                if (!result.ok) {
-                  send(502, { upstream: result.status })
-                  return
-                }
-              }
-              if (!responded) send(503)
-              return
-            } finally {
-              pendingConsent = undefined
-              try { await scope.mcpManager.cancelAuthorization(name, attempt.id) }
-              finally { connecting = false }
-            }
+            await authorize(await loadEmployee(api, headers, signal), authorization, signal, send)
+            return
           }
           let lastRestartAt = 0
           for await (const servers of scope.mcpManager.watch(signal)) {

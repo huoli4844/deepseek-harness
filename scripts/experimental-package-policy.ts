@@ -8,7 +8,6 @@
 export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, string>> = {
   'packages/experimental/yuanshu-feedback': '@deepseek-ai/dsh-yuanshu-feedback',
   'packages/experimental/yuanshu-ai-assistant': '@deepseek-ai/dsh-yuanshu-ai-assistant',
-  'packages/experimental/yuanshu-session-panel': '@deepseek-ai/dsh-yuanshu-session-panel',
   'packages/experimental/yuanshu-avatar-voice': '@deepseek-ai/dsh-yuanshu-avatar-voice',
   'packages/experimental/yuanshu-avatar-proactive': '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   'packages/experimental/yuanshu-avatar-3d': '@deepseek-ai/dsh-yuanshu-avatar-3d',
@@ -56,7 +55,6 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/client-ui-slot-inspector': '@deepseek-ai/dsh-client-ui-slot-inspector',
   'packages/experimental/llm-mock': '@deepseek-ai/dsh-llm-mock',
   'packages/experimental/yuanshu-doclib': '@deepseek-ai/dsh-yuanshu-doclib',
-  'packages/experimental/yuanshu-hangyu': '@deepseek-ai/dsh-yuanshu-hangyu',
   'packages/experimental/yuanshu-skills': '@deepseek-ai/dsh-yuanshu-skills',
   'packages/experimental/yuanshu-platform-core': '@deepseek-ai/dsh-yuanshu-platform-core',
 } satisfies Record<`packages/experimental/${string}`, `@deepseek-ai/dsh-${string}`>

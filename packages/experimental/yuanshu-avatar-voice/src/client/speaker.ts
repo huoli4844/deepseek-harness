@@ -1,5 +1,5 @@
 /** 立绘与 VRM 共用形象音色，缺少桌面音频桥时按系统可用音色回退。 */
-import { createBrowserSpeaker } from '../../../client-ui-voice-conversation/src/client/audio-runtime.js'
+import { createBrowserSpeaker } from '@deepseek-ai/dsh-client-audio-runtime'
 import { VoiceNotice } from './controller.ts'
 import { playStream, type StreamSpeech } from './pcm-player.ts'
 
