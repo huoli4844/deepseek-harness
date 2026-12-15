@@ -121,8 +121,12 @@ export function createElectronBuilderConfig(
   const packaged = resolveDesktopBuildCommit(env)
   return {
     appId,
-    protocols: [{ name: productName, schemes: ['dsh'] }],
+    protocols: [{ name: productName, schemes: ['yuanshu'] }],
     extraMetadata: {
+      // The packaged manifest name owns the Electron default userData directory, so this name
+      // keeps the 元枢 desktop app's settings and single-instance lock separate from the official
+      // DeepSeek Harness install, which still ships the '@deepseek-ai/dsh-desktop' name.
+      name: '@yuanshu/dsh-desktop',
       dshDesktopProductName: productName,
       dshDesktopAppId: appId,
       dshDesktopUpdateChannel: update?.channel ?? resolveDesktopUpdateChannel(env),

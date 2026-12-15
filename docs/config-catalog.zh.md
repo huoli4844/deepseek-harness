@@ -469,7 +469,7 @@ export interface AppCastClientConfig {
 ```ts config-catalog
 /** Local attachment backend configuration. */
 export interface Config {
-  /** Explicit harness home; omitted follows `DSH_HOME`, then `~/.dsh`. */
+  /** Explicit harness home; omitted follows `DSH_HOME`, then `~/.yuanshu`. */
   dshHome?: string
   /** Maximum encoded bytes accepted for one submitted image. Default: 50 MiB. */
   maxImageBytes?: number
@@ -871,6 +871,8 @@ export interface Config extends ContactConfig {
 
 /** Questionnaire destination shared by Host and Client. */
 export interface ContactConfig {
+  /** Whether to show the external questionnaire in the account menu. */
+  showContactUs: boolean
   /** HTTPS questionnaire URL; override for a test form. */
   contactFormUrl: string
   /** Questionnaire source option; empty until Harness is supported by the form. */
@@ -1104,7 +1106,7 @@ export interface Config {
 export interface Config {
   /** Credentials document path; defaults to `.credentials.yaml` under the harness home. */
   path?: string
-  /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** Harness home used when `path` is omitted; defaults to `$DSH_HOME` or `~/.yuanshu`. */
   dshHome?: string
   /** Watch the document and hot-publish external edits; defaults to true. */
   watch?: boolean
@@ -4675,7 +4677,7 @@ export interface Config extends SessionTitleLlmConfig {
 ```ts config-catalog
 /** Plugin config (all optional — the built-in facts resolve without defaults). */
 export interface Config {
-  /** DeepSeek Harness home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** DeepSeek Harness home directory exposed as `DSH_HOME`; defaults to `$DSH_HOME` or `~/.yuanshu`. */
   dshHome?: string
 }
 ```
@@ -4712,7 +4714,7 @@ export interface Config {
   providerName?: string
   /** Whether project and user roots are included around custom roots. */
   includeDefaultRoots?: boolean
-  /** DeepSeek Harness config root. Defaults to `$DSH_HOME` or `~/.dsh`. */
+  /** DeepSeek Harness config root. Defaults to `$DSH_HOME` or `~/.yuanshu`. */
   dshHome?: string
   /** Shared agent config root. Defaults to `$DSH_AGENTS_HOME` or `~/.agents`. */
   agentsHome?: string
@@ -6609,16 +6611,33 @@ export interface Config {
 
 ## `@deepseek-ai/dsh-yuanshu-doclib`
 
-- `source`: [`packages/experimental/yuanshu-doclib/src/index.ts:17`](../packages/experimental/yuanshu-doclib/src/index.ts)
+- `source`: [`packages/experimental/yuanshu-doclib/src/index.ts`](../packages/experimental/yuanshu-doclib/src/index.ts)
 
 ```ts config-catalog
 /** 资料库插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址。 */
+  /** 元枢后台 API 基地址，默认使用基础分支配置的远端服务。 */
   apiUrl: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-doclib -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-feedback -->
+<a id="deepseek-aidsh-yuanshu-feedback"></a>
+
+## `@deepseek-ai/dsh-yuanshu-feedback`
+
+- `inject`: `webServer`
+- `source`: [`packages/experimental/yuanshu-feedback/src/index.ts`](../packages/experimental/yuanshu-feedback/src/index.ts)
+
+```ts config-catalog
+/** 反馈后台配置，不接收浏览器提供的服务地址。 */
+export interface Config {
+  /** 反馈后台的基础地址。 */
+  readonly apiUrl: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-feedback -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-login-server -->
 <a id="deepseek-aidsh-yuanshu-login-server"></a>
@@ -6626,7 +6645,7 @@ export interface Config {
 ## `@deepseek-ai/dsh-yuanshu-login-server`
 
 - `inject`: `webServer` · `connection` · `connection.authentication` · `webApp`
-- `source`: [`packages/yuanshu/yuanshu-login-server/src/index.ts:35`](../packages/yuanshu/yuanshu-login-server/src/index.ts)
+- `source`: [`packages/yuanshu/yuanshu-login-server/src/index.ts`](../packages/yuanshu/yuanshu-login-server/src/index.ts)
 
 ```ts config-catalog
 /** Login asset directory and YuanShu authentication endpoint. */
@@ -6639,28 +6658,12 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-login-server -->
 
-<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
-<a id="deepseek-aidsh-yuanshu-skills"></a>
-
-## `@deepseek-ai/dsh-yuanshu-skills`
-
-- `source`: [`packages/experimental/yuanshu-skills/src/index.ts:13`](../packages/experimental/yuanshu-skills/src/index.ts)
-
-```ts config-catalog
-/** 技能市场插件配置。 */
-export interface Config {
-  /** 元枢后台 API 基地址。 */
-  apiUrl: string
-}
-```
-<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
-
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-platform-core -->
-<a id="deepseek-aidsh-yuanshu-workbench"></a>
+<a id="deepseek-aidsh-yuanshu-platform-core"></a>
 
 ## `@deepseek-ai/dsh-yuanshu-platform-core`
 
-- `source`: [`packages/experimental/yuanshu-platform-core/src/index.ts:35`](../packages/experimental/yuanshu-platform-core/src/index.ts)
+- `source`: [`packages/experimental/yuanshu-platform-core/src/index.ts`](../packages/experimental/yuanshu-platform-core/src/index.ts)
 
 ```ts config-catalog
 /** Optional employee MCP connection for a single-account DSH Host. */
@@ -6686,6 +6689,22 @@ export interface Config {
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-platform-core -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
+<a id="deepseek-aidsh-yuanshu-skills"></a>
+
+## `@deepseek-ai/dsh-yuanshu-skills`
+
+- `source`: [`packages/experimental/yuanshu-skills/src/index.ts`](../packages/experimental/yuanshu-skills/src/index.ts)
+
+```ts config-catalog
+/** 技能市场插件配置。 */
+export interface Config {
+  /** 元枢后台 API 基地址。 */
+  apiUrl: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
 
 ## 无配置的可加载插件
 
@@ -6836,6 +6855,10 @@ export interface Config {
 | `@deepseek-ai/dsh-user-questions` | — | [`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts) |
 | `@deepseek-ai/dsh-webhook` | `agents` · `agentDefaultModel` · `agentPresets` · `permissionPresets` · `sessionTitle` · `workspaceRegistry` | [`packages/experimental/webhook/src/index.ts`](../packages/experimental/webhook/src/index.ts) |
 | `@deepseek-ai/dsh-working-directory-context` | `systemPrompt` · `workingDirectory` | [`packages/context/working-directory-context/src/index.ts`](../packages/context/working-directory-context/src/index.ts) |
+| `@deepseek-ai/dsh-yuanshu-ai-assistant` | — | [`packages/experimental/yuanshu-ai-assistant/src/index.ts`](../packages/experimental/yuanshu-ai-assistant/src/index.ts) |
+| `@deepseek-ai/dsh-yuanshu-avatar-3d` | — | [`packages/experimental/yuanshu-avatar-3d/src/index.ts`](../packages/experimental/yuanshu-avatar-3d/src/index.ts) |
+| `@deepseek-ai/dsh-yuanshu-avatar-proactive` | — | [`packages/experimental/yuanshu-avatar-proactive/src/index.ts`](../packages/experimental/yuanshu-avatar-proactive/src/index.ts) |
+| `@deepseek-ai/dsh-yuanshu-avatar-voice` | — | [`packages/experimental/yuanshu-avatar-voice/src/index.ts`](../packages/experimental/yuanshu-avatar-voice/src/index.ts) |
 <!-- END GENERATED config-catalog:no-config -->
 
 ## Seam 包（不可直接加载）
@@ -6876,6 +6899,7 @@ export interface Config {
 | `@deepseek-ai/dsh-base` | — | [`packages/bundle/base/src/index.ts`](../packages/bundle/base/src/index.ts) |
 | `@deepseek-ai/dsh-brand` | — | [`packages/util/brand/src/index.ts`](../packages/util/brand/src/index.ts) |
 | `@deepseek-ai/dsh-chunked-list` | — | [`packages/util/chunked-list/src/index.ts`](../packages/util/chunked-list/src/index.ts) |
+| `@deepseek-ai/dsh-client-audio-runtime` | — | [`packages/client/audio-runtime/src/index.js`](../packages/client/audio-runtime/src/index.js) |
 | `@deepseek-ai/dsh-client-store` | — | [`packages/client/store/src/index.ts`](../packages/client/store/src/index.ts) |
 | `@deepseek-ai/dsh-client-test-runtime` | — | [`packages/test-support/client-runtime/src/index.ts`](../packages/test-support/client-runtime/src/index.ts) |
 | `@deepseek-ai/dsh-client-web` | — | [`packages/client/web/src/index.ts`](../packages/client/web/src/index.ts) |

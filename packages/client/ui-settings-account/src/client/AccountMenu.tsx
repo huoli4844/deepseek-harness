@@ -1,7 +1,7 @@
 /** Sidebar account launcher and locally authoritative sign-out action. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  Toast, Menu, IconEllipsisOutlineMedium, IconSettingsOutlineRegular, IconUserOutlineRegular,
+  Toast, Menu, IconEllipsisOutlineMedium, IconPaperPlaneOutlineRegular, IconSettingsOutlineRegular, IconUserOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { AccountSectionInjected } from './AccountSection.tsx'
@@ -47,7 +47,7 @@ function readYuanShuLabel(): string | undefined {
 export function AccountMenu({
   subscribeSessionExpired, subscribeModelSignInRequired, wide, settingsShortcut, openSettings, openOnboarding, settingsOpen,
   useAccount, useTheme, signOut, hasRunningAccountTasks, refreshAccount,
-  showLogin, start, cancel, avatarFailed, t,
+  showContactUs, contactUs, showLogin, start, cancel, avatarFailed, t,
 }: AccountMenuProps) {
   // The launcher outlives the panel, so a false-to-true edge is one Settings entry:
   // re-renders, section switches and tab switches inside one open must not read again.
@@ -108,10 +108,11 @@ export function AccountMenu({
   const closeMenu = useCallback((): void => { setOpen(false) }, [])
   const selectMenuItem = useCallback((id: string): void => {
     if (id === 'settings') { setOpen(false); trigger.current?.focus(); openSettings() }
+    else if (id === 'contact') { setOpen(false); contactUs() }
     else if (id === 'signin') beginSignIn()
     else if (yuanShuLabel !== undefined) void signOutYuanShu()
     else void requestSignOut()
-  }, [beginSignIn, openSettings, requestSignOut, signOutYuanShu, yuanShuLabel])
+  }, [beginSignIn, contactUs, openSettings, requestSignOut, signOutYuanShu, yuanShuLabel])
   const dismissSignInNotice = useCallback((): void => { setSignInNotice(0) }, [])
   const dismissYuanShuSignOutFailed = useCallback((): void => { setYuanShuSignOutFailed(false) }, [])
   const dismissExpiryNotice = useCallback((): void => { setExpiryNotice(false) }, [])
@@ -137,6 +138,7 @@ export function AccountMenu({
       items={[
         { id: 'settings', label: t('settings'), icon: <IconSettingsOutlineRegular size={14} />,
           ...(settingsShortcut === undefined ? {} : { shortcut: settingsShortcut }) },
+        ...(showContactUs ? [{ id: 'contact', label: t('contactUs'), icon: <IconPaperPlaneOutlineRegular size={14} /> }] : []),
         ...(hasIdentity ? [{ id: 'signout', label: t('signOut'), icon: <LogoutIcon />, disabled: busy }]
           : [{ id: 'signin', label: t('signIn'), icon: <IconUserOutlineRegular size={14} /> }]),
       ]}
