@@ -178,12 +178,18 @@ export function createPluginProfile(projectDir: string): void {
   migrateRetiredWorkbench(projectDir)
   const manifest = readProfileManifest('dsh', projectDir)
   const bundles = manifest.dsh?.profile?.bundles ?? []
+  const missingWeb = WEB_PROFILE.bundles.filter(name => !bundles.includes(name))
   const missing = [DESKTOP_HOST_PACKAGE, ...YUANSHU_DESKTOP_BUNDLES].filter(name => !bundles.includes(name))
-  if (missing.length === 0) return
-  const hostIndex = bundles.findLastIndex(name => WEB_PROFILE.bundles.includes(name)) + 1
+  if (missingWeb.length === 0 && missing.length === 0) return
+  const webIndex = bundles.findIndex(name => WEB_PROFILE.bundles.includes(name) || name === DESKTOP_HOST_PACKAGE)
+  const insertionIndex = webIndex < 0 ? bundles.length : webIndex
+  const beforeWeb = bundles.slice(0, insertionIndex).filter(name => !WEB_PROFILE.bundles.includes(name))
+  const afterWeb = bundles.slice(insertionIndex).filter(name => !WEB_PROFILE.bundles.includes(name))
+  const withWeb = [...beforeWeb, ...WEB_PROFILE.bundles, ...afterWeb]
+  const hostIndex = withWeb.findLastIndex(name => WEB_PROFILE.bundles.includes(name)) + 1
   const additions = missing.includes(DESKTOP_HOST_PACKAGE) ? [DESKTOP_HOST_PACKAGE] : []
   writeProfileBundles(projectDir, manifest, [
-    ...bundles.slice(0, hostIndex), ...additions, ...bundles.slice(hostIndex),
+    ...withWeb.slice(0, hostIndex), ...additions, ...withWeb.slice(hostIndex),
     ...missing.filter(name => name !== DESKTOP_HOST_PACKAGE),
   ])
 }

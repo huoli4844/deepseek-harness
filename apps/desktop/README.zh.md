@@ -203,7 +203,7 @@ macOS 和 Linux 从图形界面启动的程序只继承会话管理器提供的�
 pnpm run dev:desktop
 ```
 
-未设置 `DSH_HOME` 时，开发模式使用正常的 Harness home `~/.dsh`，其中包括已安装应用的 `profiles/desktop` 插件 profile。非空的本地开发 home `apps/desktop/.desktop-dev/home` 会在 `~/.dsh` 不存在或为空时移入 `~/.dsh`；两者都有数据，或 `~/.dsh` 是符号链接时，不合并，启动继续使用本地 home。移到另一个卷时会先复制到 `~/.dsh` 旁边，因此 `~/.dsh` 只会以完整状态出现。Harness Dev 仍在使用默认的 `.desktop-dev` 浏览器数据或所选浏览器数据时，也不会移动。Electron 浏览器数据默认写入 `apps/desktop/.desktop-dev/electron-user-data`；`pnpm run clean` 会删除 `.desktop-build`，但保留 `.desktop-dev`。一次性 npm 项目位于 `apps/desktop/.desktop-build/development/project`。启动时会把每个缺失的 `.desktop-dev` 目录从 `.desktop-build/development` 移过来；若正在运行的 Harness Dev 仍在使用那里的浏览器数据，启动会停止而不迁移。与已安装应用同时运行并调试插件变更、原生恢复或数据格式变更时，请显式设置独立的 `DSH_HOME`。非空的 `DSH_HOME` 与其他模式一样解析（包括展开 `~`），且不移动任何数据；`DSH_DESKTOP_USER_DATA_DIR` 只会替换浏览器数据。Renderer DevTools 默认自动打开，Main、Renderer 和 dsh Host 调试端口依次为 9229、9222 和 9230。`DSH_DESKTOP_MAIN_INSPECT_PORT`、`DSH_DESKTOP_RENDERER_DEBUG_PORT` 与 `DSH_DESKTOP_HOST_INSPECT_PORT` 可以替换这些端口，`DSH_DESKTOP_OPEN_DEVTOOLS=0` 则保持 Renderer 调试窗口关闭。
+开发模式始终使用当前仓库下的 `apps/desktop/.desktop-dev/home` 作为 Harness home，并使用同一目录中的 Electron 浏览器数据；不同工作区各自保留配置。启动器忽略继承的 `DSH_HOME`，不会读取、迁移或写入 `~/.dsh`。旧的 `apps/desktop/.desktop-build/development/home` 和浏览器数据只会迁入当前仓库的 `.desktop-dev`；若正在运行的 Harness Dev 仍在使用旧浏览器数据，启动会停止而不迁移。`pnpm run clean` 会删除 `.desktop-build`，但保留 `.desktop-dev`。一次性 npm 项目位于 `apps/desktop/.desktop-build/development/project`，每次启动根据当前工作区重新生成。`DSH_DESKTOP_USER_DATA_DIR` 仍可单独替换浏览器数据目录。Renderer DevTools 默认自动打开，Main、Renderer 和 dsh Host 调试端口依次为 9229、9222 和 9230。`DSH_DESKTOP_MAIN_INSPECT_PORT`、`DSH_DESKTOP_RENDERER_DEBUG_PORT` 与 `DSH_DESKTOP_HOST_INSPECT_PORT` 可以替换这些端口，`DSH_DESKTOP_OPEN_DEVTOOLS=0` 则保持 Renderer 调试窗口关闭。
 
 显式构建完成后，`start:desktop` 会重新生成一次性项目，并跳过构建直接启动已有产物：
 
@@ -416,4 +416,4 @@ node apps/desktop/node_modules/pnpm/bin/pnpm.mjs --dir apps/desktop run test:upd
 
 上线前 CDN 与容量决策见[桌面更新提案](../../.agents/notes/proposed/feature/2026-09-08-desktop-update-policy-and-installation.zh.md#cdn-and-capacity-qualification)。
 
-元枢桌面安装包默认携带并启用工作台、资料库和技能市场包；打包时校验工作台技能正文与业务资源。已有桌面配置自动补齐缺失的元枢包条目。基础分支会从已保存的包加载列表和依赖中移除项目管理、工作记录、工程日历及采购、物资、质量、财务、人力中心，保留其他依赖与补丁。安装版默认进入元枢登录页，不要求先登录 DeepSeek；旧欢迎页仅供显式诊断开关使用。
+元枢桌面安装包默认携带并启用工作台、资料库和技能市场包；打包时校验工作台技能正文与业务资源。已有桌面配置自动补齐缺失的 Web 模板、Desktop Host 和元枢包条目。基础分支会从已保存的包加载列表和依赖中移除项目管理、工作记录、工程日历及采购、物资、质量、财务、人力中心，保留其他依赖与补丁。安装版默认进入元枢登录页，不要求先登录 DeepSeek；旧欢迎页仅供显式诊断开关使用。
