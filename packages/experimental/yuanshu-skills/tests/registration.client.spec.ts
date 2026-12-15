@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 航宇租户不加载通用技能市场；租户外仍注册技能入口。 */
+/** 航宇租户不加载通用元枢市场；租户外仍注册市场入口。 */
 import { Context } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
@@ -27,7 +27,7 @@ async function mount() {
   return { plugin, slots }
 }
 
-it('航宇智造租户跳过技能市场页面', async () => {
+it('航宇智造租户跳过元枢市场页面', async () => {
   localStorage.setItem('yuanshu-active-tenant', '12')
   localStorage.setItem('yuanshu-login-landing', '12:yuanshu-hangyu')
   const { plugin, slots } = await mount()
@@ -36,7 +36,7 @@ it('航宇智造租户跳过技能市场页面', async () => {
   await plugin.dispose()
 })
 
-it('其他租户正常显示技能市场页面', async () => {
+it('其他租户正常显示元枢市场页面', async () => {
   localStorage.setItem('yuanshu-active-tenant', '3')
   localStorage.setItem('yuanshu-login-landing', '3:conversation')
   const { plugin, slots } = await mount()
