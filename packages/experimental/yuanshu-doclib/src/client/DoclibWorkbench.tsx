@@ -2,7 +2,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { DoclibDocument, DoclibTab, DoclibT } from './model.ts'
+import type { DoclibDocument, DoclibTab, DoclibT, DocumentSortField } from './model.ts'
 import type { MutationOutcome } from './use-doclib.ts'
 import type { SessionsService, WorkspaceFilesRemote, WorkspacesService } from './workspace-source.ts'
 import { useKnowledgeTab } from './use-doclib.ts'
@@ -235,7 +235,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
   const deleteSelected = useCallback(() => {
     if (kb !== undefined) setDialog({ ids: [...kb.selected], names: [] })
   }, [kb])
-  const sortRemote = useCallback((field: Parameters<typeof toggleSort>[1] | undefined) => {
+  const sortRemote = useCallback((field: DocumentSortField | undefined) => {
     kb?.setSort(field === undefined ? undefined : toggleSort(kb.sort, field))
   }, [kb])
   const downloadDetail = useCallback(() => {

@@ -51,6 +51,7 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
  * blocks. A package moves on or off this list with its context behavior.
  */
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
+  'packages/client/audio-runtime': { kind: 'none', reason: 'Browser-side audio primitives; register nothing model-facing.' },
   'packages/yuanshu/yuanshu-login-server': { kind: 'none', reason: 'Browser sign-in routes and static assets add no model input.' },
   'packages/experimental/yuanshu-skills': { kind: 'none', reason: 'The browser-only skills market renders Host data and forwards explicit user actions without contributing model input.' },
   'packages/experimental/yuanshu-doclib': { kind: 'none', reason: 'The browser-only library panel renders Host data and performs explicit user file actions without contributing model input.' },
