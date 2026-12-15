@@ -120,18 +120,6 @@ it('顶栏展示所有岗位指标，切换当前岗位仍保留全局预览', a
   expect(within(metrics).getByText('人资经理 · 关键岗位缺口')).toBeDefined()
 })
 
-it('设置页显示本机已注册智能体及其加载状态', async () => {
-  await bench()
-  fireEvent.click(screen.getByRole('button', { name: '工作台设置' }))
-  fireEvent.click(screen.getByRole('tab', { name: '智能体' }))
-  expect(await screen.findByText('元枢助手')).toBeDefined()
-  expect(screen.getByText('待修复智能体')).toBeDefined()
-  expect(screen.getByText('不可用')).toBeDefined()
-  fireEvent.click(screen.getByText('元枢助手'))
-  expect(screen.getByText('在工作台完成业务任务')).toBeDefined()
-  expect(screen.getByText('yuanshu')).toBeDefined()
-})
-
 it('shows every business module in the project position view', async () => {
   await bench()
   const dialog = screen.getByRole('dialog', { name: '岗位工作台' })

@@ -81,12 +81,6 @@
   font-weight: 500;
   color: var(--dsw-alias-label-primary);
 }
-.businessSection {
-  padding: var(--dsw-space-4, 16px);
-  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-settings-card-fill);
-}
 .assistantSection {
   padding: var(--dsw-space-4, 16px);
   border: 0.5px solid var(--dsw-alias-settings-card-stroke);
@@ -127,203 +121,15 @@
   outline: 2px solid var(--dsw-alias-brand-primary);
   outline-offset: 2px;
 }
-/* 技能按来源分组：元枢平台技能与通用技能分开展示。 */
-.skillGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.skillGroupTitle {
-  margin: 0;
-  font-size: var(--settings-body);
-  font-weight: 500;
-  color: var(--dsw-alias-label-primary);
-}
-/* 技能名称在卡片内单行省略，完整描述通过 title 悬停查看。 */
-.skillName {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  word-break: normal;
-}
-.pager {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.pagerButton,
-.pagerActive {
-  min-width: 26px;
-  height: 24px;
-  padding: 0 8px;
-  border: 0.5px solid var(--dsw-alias-line-secondary);
-  border-radius: var(--dsw-radius-sm);
-  background: transparent;
-  color: var(--dsw-alias-label-secondary);
-  font: inherit;
-  font-size: var(--settings-note);
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .pagerButton:hover:not(:disabled) {
-    border-color: var(--dsw-alias-brand-primary);
-    color: var(--dsw-alias-brand-primary);
-  }
-}
-.pagerButton:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.pagerActive {
-  border-color: var(--dsw-alias-brand-primary);
-  background: var(--dsw-alias-fill-selected);
-  color: var(--dsw-alias-brand-primary);
-}
-.pagerStatus {
-  margin-inline-start: 4px;
-  font-size: var(--settings-note);
-  color: var(--dsw-alias-label-secondary);
-}
-.code {
-  font-family: var(--ds-font-family-code, monospace);
-  font-size: var(--settings-note);
-  color: var(--dsw-alias-label-primary);
-  word-break: break-all;
-}
-/* 插件卡片：两列紧凑网格，功能描述通过 title 悬停查看，避免列表过高撑满弹窗。 */
-.pluginGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--dsw-space-2, 8px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.pluginCard {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: var(--dsw-space-3, 12px);
-  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-settings-card-fill);
-  font-size: var(--settings-body);
-}
-/* 技能卡片内的上传按钮固定宽度，名称过长时只压缩名称。 */
-.pluginCard button {
-  flex: none;
-}
-@media (max-width: 560px) {
-  .pluginGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.pluginName {
-  flex: 1 1 auto;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.pluginVersion {
-  flex: none;
-  font-size: var(--settings-note);
-  color: var(--dsw-alias-label-secondary);
-  font-variant-numeric: tabular-nums;
-}
-.pluginOn,
-.pluginOff {
-  flex: none;
-  padding: 1px 7px;
-  border-radius: 999px;
-  corner-shape: round;
-  font-size: var(--settings-note);
-}
-.pluginOn {
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
-  color: var(--dsw-alias-state-success-primary);
-}
-.pluginOff {
-  background: color-mix(in srgb, var(--dsw-alias-label-secondary) 14%, transparent);
-  color: var(--dsw-alias-label-secondary);
-}
 .hint {
   margin: 0;
   font-size: var(--settings-body);
   color: var(--dsw-alias-label-secondary);
 }
-/* 技能包页签：标题与上传按钮同排，上传入口用隐藏 input 承载系统文件选择框。 */
-.sectionHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-.fileInput {
-  display: none;
-}
-.packageList {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.packageCard {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: var(--dsw-space-3, 12px);
-  border: 0.5px solid var(--dsw-alias-settings-card-stroke);
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-settings-card-fill);
-}
-.packageHead {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-.packageDesc {
-  margin: 0;
-  font-size: var(--settings-body);
-  line-height: 1.5;
-  color: var(--dsw-alias-label-secondary);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-.packageActions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
 .notice {
   margin: 0;
   font-size: var(--settings-body);
   color: var(--dsw-alias-brand-primary);
-}
-/* 失败提示用错误色，成功提示保持品牌色，便于区分。 */
-.noticeError {
-  margin: 0;
-  font-size: var(--settings-body);
-  color: var(--dsw-alias-state-error-primary);
-}
-/* 远端已存在同名技能包时的绿色「已同步」标记。 */
-.synced {
-  flex: none;
-  padding: 1px 7px;
-  border-radius: 999px;
-  corner-shape: round;
-  font-size: var(--settings-note);
-  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 14%, transparent);
-  color: var(--dsw-alias-state-success-primary);
 }
 
 .assistantCheck { font-size:var(--settings-body); font-weight:400; display:flex; align-items:center; gap:var(--dsw-space-2, 8px); margin-block-start:var(--dsw-space-2, 8px); }

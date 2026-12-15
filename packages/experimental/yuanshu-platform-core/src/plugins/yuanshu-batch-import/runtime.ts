@@ -30,7 +30,7 @@ export class BatchImports {
     if (isAnalysisAction(action)) { this.forms.browser(lease.session.id, lease.credential); return }
     const current = await this.lookup.dynamicOperation(action.operationId)
     if (!current || JSON.stringify(current) !== JSON.stringify(action)) throw new ImportError(412, 'changed')
-    if (await checkActionAccess(this.forms, lease, this.access, action.permission, false) !== 'permission_granted') throw new ImportError(403, 'access')
+    if (await checkActionAccess(this.forms, lease, this.access, action.permission) !== 'permission_granted') throw new ImportError(403, 'access')
     this.forms.browser(lease.session.id, lease.credential)
   }
   /** 已验证账号仅加载自己的任务；不扫描源文件或其他账号。 */
