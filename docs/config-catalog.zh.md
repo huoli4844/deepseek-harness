@@ -871,6 +871,8 @@ export interface Config extends ContactConfig {
 
 /** Questionnaire destination shared by Host and Client. */
 export interface ContactConfig {
+  /** Whether to show the external questionnaire in the account menu. */
+  showContactUs: boolean
   /** HTTPS questionnaire URL; override for a test form. */
   contactFormUrl: string
   /** Questionnaire source option; empty until Harness is supported by the form. */
@@ -6614,7 +6616,7 @@ export interface Config {
 ```ts config-catalog
 /** 资料库插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址。 */
+  /** 元枢后台 API 基地址，默认使用基础分支配置的远端服务。 */
   apiUrl: string
 }
 ```
