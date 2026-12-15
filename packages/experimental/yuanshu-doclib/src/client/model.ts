@@ -40,8 +40,8 @@ export interface DoclibDocumentPage {
   readonly total: number
 }
 
-/** 资料库页签：个人资料（本地工作区）/ 项目文件夹 / 公司制度文件。 */
-export type DoclibTab = 'personal' | 'drive-personal' | 'drive-public' | 'projects' | 'policies' | 'ontology' | 'work-methods'
+/** 资料库页签：网盘、知识库与本体数据。 */
+export type DoclibTab = 'drive-personal' | 'drive-public' | 'projects' | 'policies' | 'ontology'
 
 /** 排序方向。 */
 export type SortDirection = 'asc' | 'desc'

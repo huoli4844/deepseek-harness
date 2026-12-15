@@ -304,21 +304,11 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-yuanshu-avatar-proactive` | no | 元枢数字人主动待办提醒 |
 | `@deepseek-ai/dsh-yuanshu-avatar-voice` | no | 元枢数字人无弹窗语音对话 |
 | `@deepseek-ai/dsh-yuanshu-doclib` | yes | YuanShu document library panel browsing enterprise knowledge-base documents |
-| `@deepseek-ai/dsh-yuanshu-engineering-calendar` | no | 工程日历独立插件 |
 | `@deepseek-ai/dsh-yuanshu-feedback` | yes | 元枢全局问题反馈插件 |
-| `@deepseek-ai/dsh-yuanshu-finance-center` | no | 元枢财务中心独立插件 |
 | `@deepseek-ai/dsh-yuanshu-hangyu` | no | 运营监控中心：协作总览、经营分析与制造运营 |
-| `@deepseek-ai/dsh-yuanshu-hangyu-tasks` | no | 航宇智造租户独立待办插件 |
-| `@deepseek-ai/dsh-yuanshu-human-center` | no | 元枢人力中心独立插件 |
-| `@deepseek-ai/dsh-yuanshu-material-center` | no | 元枢物资中心独立插件 |
-| `@deepseek-ai/dsh-yuanshu-my-tasks` | no | 元枢待办事项独立插件 |
 | `@deepseek-ai/dsh-yuanshu-platform-core` | yes | 元枢基础服务：身份、设置、业务代理与 A2UI 通用能力 |
-| `@deepseek-ai/dsh-yuanshu-procurement-center` | no | 元枢采购中心独立业务插件 |
-| `@deepseek-ai/dsh-yuanshu-project-management` | no | 元枢项目管理独立插件 |
-| `@deepseek-ai/dsh-yuanshu-quality-center` | no | 元枢质量中心独立插件 |
 | `@deepseek-ai/dsh-yuanshu-session-panel` | no | 对话右侧运行面板：会话状态、智能体关系、任务与待处理输入 |
 | `@deepseek-ai/dsh-yuanshu-skills` | yes | YuanShu skills market panel browsing and installing enterprise skills |
-| `@deepseek-ai/dsh-yuanshu-work-records` | no | 工作记录独立插件 |
 
 ## extensions
 

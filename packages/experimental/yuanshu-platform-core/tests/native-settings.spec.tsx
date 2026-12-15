@@ -45,10 +45,11 @@ async function setup() {
   return { runtime, channel, handle }
 }
 
-it('十一类设置保留平级导航，旧外观不覆盖宿主主题，宿主切换时同步', async () => {
+it('十类设置保留平级导航，旧外观不覆盖宿主主题，宿主切换时同步', async () => {
   localStorage.setItem('yuanshu-workbench-appearance-v1', JSON.stringify({ theme: 'pine', textSize: 'large' }))
   const { runtime, channel, handle } = await setup()
-  expect(runtime.slots.entriesOfSlot('settings.section')).toHaveLength(11)
+  expect(runtime.slots.entriesOfSlot('settings.section')).toHaveLength(10)
+  expect(runtime.slots.entriesOfSlot('settings.section').some(entry => entry.options.id === 'yuanshu-personalPages')).toBe(false)
   runtime.renderSlot('settings.section', { close() {} }, { only: 'yuanshu-appearance' })
   await screen.findByText('工作台及业务插件统一使用 Harness 的默认外观，跟随系统设置中的主题与字体。')
   expect(screen.queryByRole('dialog')).toBeNull()

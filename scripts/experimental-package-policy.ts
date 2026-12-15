@@ -6,22 +6,12 @@
  * experimental name only through this map.
  */
 export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, string>> = {
-  'packages/experimental/yuanshu-engineering-calendar': '@deepseek-ai/dsh-yuanshu-engineering-calendar',
-  'packages/experimental/yuanshu-work-records': '@deepseek-ai/dsh-yuanshu-work-records',
-  'packages/experimental/yuanshu-procurement-center': '@deepseek-ai/dsh-yuanshu-procurement-center',
-  'packages/experimental/yuanshu-project-management': '@deepseek-ai/dsh-yuanshu-project-management',
-  'packages/experimental/yuanshu-material-center': '@deepseek-ai/dsh-yuanshu-material-center',
-  'packages/experimental/yuanshu-quality-center': '@deepseek-ai/dsh-yuanshu-quality-center',
-  'packages/experimental/yuanshu-finance-center': '@deepseek-ai/dsh-yuanshu-finance-center',
-  'packages/experimental/yuanshu-human-center': '@deepseek-ai/dsh-yuanshu-human-center',
   'packages/experimental/yuanshu-feedback': '@deepseek-ai/dsh-yuanshu-feedback',
   'packages/experimental/yuanshu-ai-assistant': '@deepseek-ai/dsh-yuanshu-ai-assistant',
   'packages/experimental/yuanshu-session-panel': '@deepseek-ai/dsh-yuanshu-session-panel',
   'packages/experimental/yuanshu-avatar-voice': '@deepseek-ai/dsh-yuanshu-avatar-voice',
   'packages/experimental/yuanshu-avatar-proactive': '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   'packages/experimental/yuanshu-avatar-3d': '@deepseek-ai/dsh-yuanshu-avatar-3d',
-  'packages/experimental/yuanshu-my-tasks': '@deepseek-ai/dsh-yuanshu-my-tasks',
-  'packages/experimental/yuanshu-hangyu-tasks': '@deepseek-ai/dsh-yuanshu-hangyu-tasks',
   'packages/experimental/exec-host-local': '@deepseek-ai/dsh-exec-host-local',
   'packages/experimental/exec-host-ssh-config': '@deepseek-ai/dsh-exec-host-ssh-config',
   'packages/experimental/exec-host': '@deepseek-ai/dsh-exec-host',

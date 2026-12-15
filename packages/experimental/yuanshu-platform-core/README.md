@@ -5,6 +5,8 @@ kind: "package-bundle"
 
 # 元枢基础服务
 
+English | [中文](README.zh.md)
+
 `@deepseek-ai/dsh-yuanshu-platform-core` 为独立业务插件提供身份权限、服务目录、A2UI 确认表单、原生设置、智能问答会话和技能加载。岗位工作台页面、侧栏入口与旧插件注册已经删除；本包不提供主内容页。
 
 ## 配置与兼容
@@ -15,9 +17,9 @@ kind: "package-bundle"
 
 ## 使用入口
 
-- 项目、业务中心、工作记录、工程日历和待办通过各自独立插件打开。
-- 智能问答由[独立插件](../yuanshu-ai-assistant/README.md)提供；问题反馈由[反馈插件](../yuanshu-feedback/README.md)提供。
-- 个人配置、业务设置和数据同步显示在 Harness 原生设置中。
+- 基础分支默认提供资料库、技能与通用交互插件。项目管理、工作记录、工程日历以及采购、物资、质量、财务、人力中心由对应业务分支维护。
+- 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供。
+- 个人配置、业务设置和数据同步显示在 Harness 原生设置中。设置分类已移除个人页管理。
 - 登录后普通租户进入原生对话；航宇租户保留航宇页面。基础服务不选择或替换主页面。
 
 ## 行为边界
@@ -29,10 +31,6 @@ kind: "package-bundle"
 ## New conversation home
 
 Only the Hangyu Zhizao tenant displays static scenario prompts on the standalone blank conversation home through the host's `conversation.hero.suggestions` slot. Selecting a prompt fills the draft; the user reviews and sends it. The source contract in `src/client/app/conversation-suggestions/` can later be backed by authorized todo or notification summaries without changing the host shell. Until an API is connected, the home shows prompts only and makes no claims about live business data. Other tenants do not register this slot.
-
-## 财务支出看板
-
-财务中心设独立“本月支出”标签，分列已付清申请归集金额与已批准待付余额，支持月度、自然半年度和全年；不显示月度项目成本及付款行动清单。工资仅作为应发核算参考单列，不与付款重复相加；社保公积金和差旅分类的缺失口径见[公司支出看板口径与接口缺项](docs/公司支出看板口径与接口缺项.md)。完整逐笔现金流需后台提供分次付款和业务来源关联。
 
 ## Model Experience
 

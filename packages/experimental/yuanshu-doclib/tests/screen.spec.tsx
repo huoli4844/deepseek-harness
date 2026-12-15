@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-/** 验证资料库面板：左分类栏、工作区目录浏览与知识库文档表格、详情与预览。 */
+/** 验证资料库面板：左分类栏、网盘与知识库文档表格、详情与预览。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import { DoclibWorkbench } from '../src/client/DoclibWorkbench.tsx'
-import { SESSION_ID, WORKSPACE_ROOT, remoteStub, rowOf, sessionsStub, t, urlText } from './support.client.ts'
+import { remoteStub, rowOf, sessionsStub, t, urlText } from './support.client.ts'
 
 afterEach(() => {
   cleanup()
@@ -25,7 +25,6 @@ it('个人网盘文件打开预览窗口并从个人空间按需读取内容', a
   })
   vi.stubGlobal('fetch', fetchMock)
   render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
-  fireEvent.click(screen.getByRole('button', { name: '个人网盘' }))
   const driveTable = await screen.findByRole('table')
   expect(within(driveTable).queryByRole('columnheader', { name: '操作' })).toBeNull()
   fireEvent.click(within(driveTable).getByRole('button', { name: '合同.txt' }))
@@ -33,41 +32,22 @@ it('个人网盘文件打开预览窗口并从个人空间按需读取内容', a
   expect(await screen.findByText('合同正文')).toBeDefined()
   expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining('/drive/entries/42/download?area=personal'), expect.anything())
 })
-it('个人资料页签以表格浏览工作区，点击文件夹进入下一层', async () => {
+it('资料中心默认打开个人网盘，移除个人资料入口且不读取本地目录', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 0, data: { path: [], entries: [], total: 0 } })))
   const remote = remoteStub()
   render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remote} />)
+  expect(within(screen.getByRole('navigation', { name: '资料库' })).getByRole('button', { name: '个人网盘' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('button', { name: '个人资料' })).toBeNull()
+  await screen.findByRole('table')
+  fireEvent.click(within(screen.getByRole('navigation', { name: '资料库' })).getByRole('button', { name: '公共网盘' }))
+  expect(within(screen.getByRole('navigation', { name: '资料库' })).getByRole('button', { name: '公共网盘' }).getAttribute('aria-current')).toBe('page')
+  expect(remote.workspaceFiles.list).not.toHaveBeenCalled()
 
-  expect(screen.getByRole('navigation', { name: '资料库' })).toBeDefined()
-  const tree = screen.getByRole('list', { name: '工作区' })
-  expect(within(tree).getByRole('button', { name: 'project' }).getAttribute('title')).toBe(WORKSPACE_ROOT)
-  expect(screen.queryByRole('combobox', { name: '工作区' })).toBeNull()
-  expect(await screen.findByText('README.md')).toBeDefined()
-  expect(within(tree).getByRole('button', { name: 'docs' })).toBeDefined()
-  expect(remote.workspaceFiles.list).toHaveBeenCalledWith(SESSION_ID, WORKSPACE_ROOT, expect.anything())
-
-  // 左右区域之间的分隔条支持键盘调整宽度，并持久化到本地。
   const splitter = screen.getByRole('separator', { name: '调整目录栏宽度' })
-  expect(splitter.getAttribute('aria-valuenow')).toBe('216')
   fireEvent.keyDown(splitter, { key: 'ArrowRight' })
   expect(splitter.getAttribute('aria-valuenow')).toBe('232')
   expect(localStorage.getItem('yuanshu-doclib-rail-width')).toBe('232')
-
-  // 鼠标拖动按水平位移调整宽度。
-  Object.assign(splitter, {
-    setPointerCapture: vi.fn(), hasPointerCapture: () => false, releasePointerCapture: vi.fn(),
-  })
-  fireEvent.pointerDown(splitter, { button: 0, clientX: 300, pointerId: 1 })
-  fireEvent.pointerMove(splitter, { clientX: 360, pointerId: 1 })
-  fireEvent.pointerUp(splitter, { clientX: 360, pointerId: 1 })
-  expect(splitter.getAttribute('aria-valuenow')).toBe('292')
-  expect(localStorage.getItem('yuanshu-doclib-rail-width')).toBe('292')
-
-  fireEvent.click(await within(tree).findByRole('button', { name: 'docs' }))
-  expect(await screen.findByText('方案.pdf')).toBeDefined()
-  expect(remote.workspaceFiles.list).toHaveBeenCalledWith(SESSION_ID, `${WORKSPACE_ROOT}/docs`, expect.anything())
-
-  fireEvent.click(within(tree).getByRole('button', { name: 'project' }))
-  expect(await screen.findByText('README.md')).toBeDefined()
 })
 
 it('项目文件夹页签按集合加载文档，支持搜索、类型筛选与详情预览', async () => {
@@ -211,67 +191,6 @@ it('存储设置弹窗读取 NAS 配置与健康状态并保存', async () => {
   expect(body.access_key).toBeUndefined()
 })
 
-it('本地文件双击用默认应用打开，右键可定位与复制路径', async () => {
-  const remote = remoteStub()
-  const writeText = vi.fn(async () => undefined)
-  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
-  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remote} />)
-  await screen.findByText('README.md')
-
-  fireEvent.doubleClick(rowOf('README.md'))
-  await waitFor(() => {
-    expect(remote.desktopFiles.open).toHaveBeenCalledWith(
-      { path: `${WORKSPACE_ROOT}/README.md` }, expect.anything())
-  })
-
-  fireEvent.contextMenu(rowOf('README.md'), { clientX: 12, clientY: 24 })
-  expect(screen.getByRole('menu')).toBeDefined()
-  fireEvent.click(screen.getByRole('menuitem', { name: '打开所在文件夹' }))
-  await waitFor(() => {
-    expect(remote.desktopFiles.open).toHaveBeenCalledWith(
-      { path: `${WORKSPACE_ROOT}/README.md`, action: 'reveal' }, expect.anything())
-  })
-
-  fireEvent.contextMenu(rowOf('README.md'), { clientX: 12, clientY: 24 })
-  fireEvent.click(screen.getByRole('menuitem', { name: '复制路径' }))
-  await waitFor(() => { expect(writeText).toHaveBeenCalledWith(`${WORKSPACE_ROOT}/README.md`) })
-})
-
-it('本地资料支持新建文件夹与查看属性，写操作走工作区路由', async () => {
-  const fetchMock = vi.fn<typeof fetch>(async (input) => {
-    const url = urlText(input)
-    if (url.includes('/workspace/stat')) {
-      return Response.json({ name: 'README.md', type: 'file', size: 1024, modifiedAt: '2026-11-25T00:00:00.000Z' })
-    }
-    return Response.json({ ok: true, changed: 1 })
-  })
-  vi.stubGlobal('fetch', fetchMock)
-  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
-  await screen.findByText('README.md')
-
-  fireEvent.click(screen.getByRole('button', { name: /新建文件夹/u }))
-  const dialog = await screen.findByRole('dialog', { name: '新建文件夹' })
-  fireEvent.change(screen.getByLabelText('名称'), { target: { value: '新目录' } })
-  fireEvent.click(screen.getByRole('button', { name: '创建' }))
-  await waitFor(() => {
-    const write = fetchMock.mock.calls.find(([input]) => urlText(input).includes('/workspace/mkdir'))
-    expect(write).toBeDefined()
-    const rawBody = write?.[1]?.body
-    const body = JSON.parse(typeof rawBody === 'string' ? rawBody : '{}') as Record<string, unknown>
-    expect(body).toMatchObject({ session: SESSION_ID, root: WORKSPACE_ROOT, directory: '', name: '新目录' })
-  })
-  await waitFor(() => { expect(screen.queryByRole('dialog', { name: '新建文件夹' })).toBeNull() })
-  expect(dialog).toBeDefined()
-
-  await screen.findByText('README.md')
-  fireEvent.contextMenu(rowOf('README.md'), { clientX: 12, clientY: 24 })
-  fireEvent.click(screen.getByRole('menuitem', { name: '属性' }))
-  const detail = await screen.findByRole('dialog', { name: '属性' })
-  expect(detail.textContent).toContain('1.0 KB')
-  expect(fetchMock.mock.calls.some(([input]) => urlText(input).includes('/workspace/stat?session=sess-1')))
-    .toBe(true)
-})
-
 it('远端文档右键下载走桌面另存对话框', async () => {
   localStorage.setItem('workbench-client-token', 'token')
   const fetchMock = vi.fn<typeof fetch>(async (input) => {
@@ -366,7 +285,7 @@ it('勾选多份文档后可批量下载到本地', async () => {
 it('流程树位于本体菜单下，点击左树会切换右侧流程', async () => {
   render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
   fireEvent.click(screen.getByRole('button', { name: '本体数据' }))
-  const rail = screen.getByRole('navigation').parentElement!
+  const rail = screen.getByRole('navigation', { name: '资料库' }).parentElement!
   const next = await screen.findByTitle('S3 采购过程')
   expect(rail.contains(next)).toBe(true)
   const open = screen.getByRole('button', { name: t('doclib.owl.open') })
@@ -385,6 +304,6 @@ it('流程树位于本体菜单下，点击左树会切换右侧流程', async (
   expect(document.querySelector('section header strong')?.textContent).toBe('S3 采购过程')
   fireEvent.click(screen.getByRole('button', { name: '类与关系' }))
   expect(rail.contains(screen.getByText(t('doclib.owl.classTree')))).toBe(true)
-  fireEvent.click(screen.getByRole('button', { name: '个人资料' }))
+  fireEvent.click(screen.getByRole('button', { name: '个人网盘' }))
   expect(screen.queryByText(t('doclib.owl.classTree'))).toBeNull()
 })

@@ -14,7 +14,7 @@
 
 适用于航宇演示环境中的经营管理人员、生产计划人员和车间管理人员，用于查看经营测算与订单执行。经营和制造页面只展示 `hangyu` 中已导入的两套演示数据，不代表其他租户或真实生产交易；协作总览为静态演示。
 
-运营监控中心仅对当前登录租户确认为“航宇智造”的用户注册；其他租户不显示该主面板及侧栏入口。航宇待办由独立插件 [`yuanshu-hangyu-tasks`](../yuanshu-hangyu-tasks/README.md) 提供，不与少仕待办共用数据源。
+运营监控中心仅对当前登录租户确认为“航宇智造”的用户注册；其他租户不显示该主面板及侧栏入口。航宇专属待办由对应业务分支维护。
 
 当前页面通过 DSH 同源只读代理调用 `GET /yuanshu-hangyu-data/cost/prototype-data` 和 `GET /yuanshu-hangyu-data/manufacturing/overview`。制造页在原流程表下方增加数据库订单档案卡片，通过 `GET /yuanshu-hangyu-data/manufacturing/orders` 完成订单号或产品搜索、服务端排序与分页；点击任一数据库订单号后通过 `GET /yuanshu-hangyu-data/manufacturing/orders/{code}`，在原样式抽屉中显示关联工单和工序。制造场景通过 `GET /yuanshu-hangyu-data/manufacturing/scenarios?domains=...` 一次读取页面使用的 15 个域，包括排程、复盘、物料、库位、工位、工艺、规则、知识、本体、事件和动作。宿主只转发登记域到本机 Python API。当前页面无数据写入动作；不得根据页面展示数字执行排产发布或财务记账。
 
