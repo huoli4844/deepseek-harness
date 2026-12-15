@@ -9,6 +9,7 @@ import { createPluginProfile } from '../src/project-manager.ts'
 import { YUANSHU_DESKTOP_BUNDLES, usesYuanshuDesktopLogin } from '../src/yuanshu-product.ts'
 import { assertYuanshuPackageAssets } from '../scripts/yuanshu-package-assets.ts'
 import { selectDesktopPackageClosure, type PackedDesktopPackage } from '../scripts/prepare-package-set.ts'
+import { ensureDevelopmentProfilePlugin } from '../scripts/development-profile-plugin.ts'
 
 it('安装版默认元枢登录，开发模式保留显式开关', () => {
   expect(usesYuanshuDesktopLogin(true, {})).toBe(true)
@@ -62,6 +63,11 @@ it('真实 Loader 组合包含工作台、资料库、技能市场及元枢登�
   const root = mkdtempSync(join(tmpdir(), 'yuanshu-composition-'))
   onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   createPluginProfile(root)
+  // 开发环境按启动器补齐工作区插件链接，安装包则由包闭包提供依赖。
+  for (const name of ['@deepseek-ai/dsh-desktop-host', ...YUANSHU_DESKTOP_BUNDLES]) {
+    const directory = name === '@deepseek-ai/dsh-desktop-host' ? 'apps/desktop-host' : `packages/experimental/${name.replace('@deepseek-ai/dsh-', '')}`
+    ensureDevelopmentProfilePlugin(root, name, fileURLToPath(new URL(`../../../${directory}`, import.meta.url)))
+  }
   const profile = loadProfileDirectory('dsh', root, fileURLToPath(new URL('../../cli/package.json', import.meta.url)))
   expect(profile.skippedBundles).toEqual([])
   const entries = composeEntries([...profile.layers.map(layer => layer.patches), profile.patches])

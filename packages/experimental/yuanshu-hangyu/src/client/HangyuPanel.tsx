@@ -1,17 +1,21 @@
 /** 航宇整窗容器：展示智慧脑，导航由内页管理，不读取业务数据。 */
 import { useEffect, useRef, useState } from 'react'
-import type { PropsRenderSlots, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconChevronLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './hangyu-panel.module.css'
+import { observeFrameTheme } from './frame-theme.ts'
 
 /** 航宇页嵌入宿主主内容区，返回操作交由宿主切回原生对话区。 */
-export function HangyuPanel({ onReturn, renderSlot, useDestination }: { readonly onReturn: () => void
-  readonly useDestination?: SnapshotSelectorHook<string | undefined> } & PropsRenderSlots<'yuanshu.hangyu.assistant'>) {
+export function HangyuPanel({ onReturn, useDestination }: { readonly onReturn: () => void
+  readonly useDestination?: SnapshotSelectorHook<string | undefined> }) {
   const destination = useDestination?.(value => value)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const pointerInTop = useRef(false)
   const [maximized, setMaximized] = useState(false)
+  useEffect(() => {
+    if (frameRef.current) return observeFrameTheme(frameRef.current)
+  }, [])
   const openBrainMenu = () => {
     pointerInTop.current = true
     frameRef.current?.contentWindow?.postMessage({ type: 'yuanshu-brain-menu', open: true }, '*')
@@ -22,8 +26,7 @@ export function HangyuPanel({ onReturn, renderSlot, useDestination }: { readonly
   useEffect(syncDestination, [destination])
   const syncBrainMenu = () => { if (pointerInTop.current) openBrainMenu(); syncDestination() }
 
-  /* 全屏由外壳执行：对包含问答面板与边缘感应条的整块容器全屏，
-     这样内页点「全屏」后仍能移入右边缘唤出智能问答。 */
+  /* 全屏由外壳执行，确保内页控制实际作用于监控内容容器。 */
   useEffect(() => {
     const maximizedRef = { current: false }
     const frame = (): HTMLIFrameElement | null => frameRef.current
@@ -97,7 +100,6 @@ export function HangyuPanel({ onReturn, renderSlot, useDestination }: { readonly
       </button>
       <iframe ref={frameRef} className={css.frame} src="/yuanshu-hangyu/brain/index.html" title="元枢智慧脑"
         onLoad={syncBrainMenu} allow="fullscreen" sandbox="allow-scripts allow-same-origin" />
-      {renderSlot('yuanshu.hangyu.assistant', {})}
     </div>
   </section>
 }

@@ -18,6 +18,7 @@ describe('createLayoutStore', () => {
         viewportWidth: 1920,
         narrowExpanded: false,
         rightbar: null,
+        rightbarFixedWidth: null,
         rightbarShown: false,
         rightbarTrack: false,
         rightbarFullscreen: false,
@@ -216,6 +217,21 @@ describe('main panel selection', () => {
 })
 
 describe('right panel', () => {
+  it('固定宽度不覆盖历史偏好，关闭和切换标签后恢复拖动', () => {
+    const instance = createLayoutStore({ sidebar: 280, rightbar: 850 }).create()
+    const target = createSnapshotStore<unknown>(null)
+    const stop = saveLayoutWidths(instance, target)
+    instance.actions.openRightbar(true, false, 710)
+    instance.actions.setRightbar(500)
+    expect(instance.getSnapshot().layoutInfo).toMatchObject({ rightbar: 850, rightbarFixedWidth: 710 })
+    expect(target.getSnapshot()).toBeNull()
+    instance.actions.closeRightbar()
+    expect(instance.getSnapshot().layoutInfo.rightbarFixedWidth).toBeNull()
+    instance.actions.openRightbar(true, false)
+    instance.actions.setRightbar(500)
+    expect(instance.getSnapshot().layoutInfo).toMatchObject({ rightbar: 500, rightbarFixedWidth: null })
+    stop()
+  })
   it('initializes at 720px only on first opening', () => {
     const { store, actions } = createLayoutStore().create()
     actions.setViewportWidth(2000)

@@ -24,5 +24,23 @@
       gantt:{kind:"gantt",title:plant.name+"未来七天生产排程",tasks:tasks.map(function(item){return {name:item.label,start:item.start,end:item.end,group:item.state,tone:item.risk?'warning':/计划|支援/.test(item.state)?'planned':'normal'};})},
       revenue:finance.charts.revenue};
   }
+  /** 仅比较相邻完整日，按用电量变化的绝对值定位需要核对产量的日期。 */
+  function energyReview(id){
+    var peers=data.factories.map(function(plant){
+      var ops=source.profiles[plant.id].ops,values=ops.equipment.energy;
+      return {plant:plant,values:values,production:ops.production,value:values.reduce(function(a,b){return a+b;},0)};
+    });
+    var largest=null,local=null;
+    peers.forEach(function(item){
+      var output=item.production.actual;
+      for(var i=1;i<item.values.length-1;i++){
+        var change={plant:item.plant,index:i,power:item.values[i]-item.values[i-1],output:output[i]-output[i-1]};
+        if(!largest||Math.abs(change.power)>Math.abs(largest.power))largest=change;
+        if(item.plant.id===id&&(!local||Math.abs(change.power)>Math.abs(local.power)))local=change;
+      }
+    });
+    return {peers:peers,largest:largest,local:local};
+  }
+  source.energyReview=energyReview;
   source.select=select;
 })();

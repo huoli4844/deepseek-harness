@@ -39,7 +39,7 @@ import type {
 } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type {} from '../contract/slots.ts'
 import type { DockIntents, DockMode, DockSurfaceProps, FloatRect, TabId, TabRecord, TabRenderer } from '@deepseek-ai/dsh-client-ui-dockkit/client'
-import { canSplit, dockPaneIds, DockLayout, findPaneContentTab } from '@deepseek-ai/dsh-client-ui-dockkit/client'
+import { canSplit, dockPaneIds, DockLayout, findPaneContentTab, getPane } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { HalvesFit, LayoutState, PaneId } from '@deepseek-ai/dsh-client-ui-dockkit/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { GUIDE_KIND, isContentTab, pageAddress } from '../contract/seed.ts'
@@ -68,6 +68,8 @@ export interface SidebarRightPresentation {
   readonly track: boolean
   /** Whether the panel fills the viewport, independently of its retained track. */
   readonly fullscreen: boolean
+  /** 当前可见停靠标签要求的固定宽度；空值恢复用户宽度。 */
+  readonly fixedWidth?: number | undefined
 }
 
 /** What this package needs from its host beyond the framework shares. */
@@ -405,8 +407,14 @@ export function RightbarSeat({
   const tabMenuOpen = useContextMenuTarget(target => target?.kind === 'tab' && target.value.sessionId === sessionId)
   const shortcuts = useShortcuts(entries => entries)
   const surface = useStore(state => state.bySession[sessionId])
+  const tabTypes = useTabTypes(types => types)
+  const fixedWidth = surface === undefined ? undefined : dockPaneIds(surface.layout)
+    .map(id => getPane(surface.layout, id).activeTabId)
+    .map(id => id === undefined ? undefined : surface.layout.tabs[id]?.kind)
+    .map(kind => tabTypes.find(type => type.kind === kind)?.fixedWidth)
+    .find(value => value !== undefined && Number.isFinite(value) && value > 0)
   const shown = active && surface !== undefined && surface.layout.expanded
-  const autoFullscreen = viewportWidth < 768
+  const autoFullscreen = viewportWidth < 768 || fixedWidth !== undefined && viewportWidth < fixedWidth + 400
   const fullscreen = autoFullscreen || surface?.layout.mode === 'fullscreen'
   const panelRef = useRef<HTMLDivElement | null>(null)
   // A reading never re-renders anything: the service applies it when it splits.
@@ -444,7 +452,7 @@ export function RightbarSeat({
           && animation.playState !== 'finished' && animation.playState !== 'idle')
         : []
       if (entering.length === 0) {
-        syncPresentation({ shown, track, fullscreen })
+        syncPresentation({ shown, track, fullscreen, fixedWidth })
         return
       }
       // Cancellation can replace the transition or remove it for reduced motion.
@@ -452,7 +460,7 @@ export function RightbarSeat({
     }
     reportWhenCovered()
     return () => { disposed = true }
-  }, [sessionId, shown, track, fullscreen, syncPresentation, active])
+  }, [sessionId, shown, track, fullscreen, fixedWidth, syncPresentation, active])
   // Leaving is part of that report: a seat that unmounts with its session must
   // hand the track back rather than leave one sized for a surface nobody draws.
   useLayoutEffect(() => active

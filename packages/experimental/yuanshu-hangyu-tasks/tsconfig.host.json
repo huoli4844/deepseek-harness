@@ -1,7 +1,7 @@
 {
   "extends": "../../../tsconfig.base.json",
   "compilerOptions": { "rootDir": "src", "outDir": "lib/types", "tsBuildInfoFile": "lib/host.tsbuildinfo" },
-  "include": ["src/index.ts", "src/model.ts", "src/store.ts", "src/routes.ts", "src/tools.ts"],
+  "include": ["src/index.ts", "src/model.ts", "src/store.ts", "src/routes.ts", "src/tools.ts", "src/demo-items.ts"],
   "references": [
     { "path": "../yuanshu-platform-core/tsconfig.host.json" },
     { "path": "../../../vendor/cordis" },

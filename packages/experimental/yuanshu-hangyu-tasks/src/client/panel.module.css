@@ -1,18 +1,18 @@
 /** 航宇待办面板，仅使用宿主主题和局部布局。 */
 .panel {
-  --line: var(--dsw-alias-border-l4);
-  --paper: var(--dsw-alias-bg-primary);
+  --line: var(--dsw-alias-border-l2);
+  --paper: var(--dsw-alias-bg-base);
   --ink: var(--dsw-alias-label-primary);
   --muted: var(--dsw-alias-label-secondary);
   --gap: var(--dsw-space-3, 12px);
   --pad: var(--dsw-space-4, 16px);
   --small: var(--dsw-space-2, 8px);
-  --accent: var(--dsw-static-amber-600);
+  --accent: var(--dsw-alias-label-secondary);
   display: flex; flex-direction: column; position: relative; container-type: inline-size;
   height: 100%; min-height: 0; min-width: 0; overflow: auto;
   color: var(--ink); font-size: 13px; line-height: 1.5; font-variant-numeric: tabular-nums;
 }
-.panel [data-tone='orange'] { --accent: color-mix(in srgb, var(--dsw-static-amber-600) 65%, var(--dsw-static-red-600)); }
+.panel [data-tone='orange'] { --accent: var(--dsw-alias-state-warn-primary); }
 .panel [data-tone='blue'] { --accent: var(--dsw-alias-state-info-primary); }
 .panel [data-tone='gold'] { --accent: var(--dsw-alias-state-warn-primary); }
 .panel [data-tone='purple'] { --accent: var(--dsw-alias-state-done-primary); }
@@ -41,15 +41,15 @@
 }
 .filters button { height: 30px; padding: 0; border-radius: var(--dsw-radius-panel, 24px); }
 .filters button[aria-pressed='true'], .editor button[type='submit'] {
-  background: color-mix(in srgb, var(--dsw-static-amber-600) 50%, var(--dsw-static-red-900)); color: var(--dsw-static-neutral-bluish-50);
+  background: var(--dsw-alias-fill-selected); color: var(--ink);
 }
 .cards, .recent { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: var(--gap); }
 .cards article, .recent button {
   display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; text-align: left;
-  column-gap: var(--small); background: color-mix(in srgb, var(--accent) 9%, var(--paper));
-  border-color: color-mix(in srgb, var(--accent) 23%, var(--paper));
+  column-gap: var(--small); background: var(--paper);
+  border-color: var(--line);
 }
-.cards article { color: color-mix(in srgb, var(--accent) 55%, var(--ink)); }
+.cards article { color: var(--ink); }
 .icon, .badge {
   color: color-mix(in srgb, var(--accent) 66%, var(--ink)); background: color-mix(in srgb, var(--accent) 14%, transparent);
   border-radius: var(--dsw-radius-md); padding: var(--dsw-space-1, 4px); flex: none;

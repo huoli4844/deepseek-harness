@@ -4,7 +4,17 @@
 
 This plugin appears beside the YuanShu Workbench in the DeepSeek Harness sidebar and opens the full-window YuanShu Brain. Moving the pointer to the top edge reveals its menu: **智能调度**, **全局经营总览**, **智能工厂**, and **智能体实态**. Selecting a view retracts the menu. The former **Business Analysis and Decisions** and **Manufacturing Operations** entries are hidden; their bundled assets and read-only services remain available for reuse. The bottom-right arrow returns to Harness.
 
+The [session panel](../yuanshu-session-panel/README.md) provides the industrial AI banner above the main conversation. Embedded chats omit the banner.
+
 ## Data
+
+运营监控中心与经营、产能、质量、设备、能源五个业务入口，通过 `src/client/frame-theme.ts` 将宿主解析后的主题颜色、字体和圆角同步到同源 iframe。主题切换及页面重载自动同步；`brain-host-theme.css` 统一中性表面与控件，不改变业务布局、数据口径或交互。独立打开的原型不启用宿主主题覆盖。
+
+The HangYu-only **安全与环保** sidebar entry separates security operations from environmental monitoring with two tabs. It retains local sample data for the camera wall, safety alarm queue, environmental points, and seven recent trend samples for demonstrations and layout review. The three bundled industrial videos are public stock footage and do not show HangYu facilities. Camera states, alarms, readings, and trends are simulated. See [video sources and license notes](demo/brain/assets/safety/SOURCES.md). The backend OpenAPI has no camera-stream, safety-alarm query, or environmental-reading endpoint. Its safety-event write and DAG environment-drill routes are not live monitoring sources.
+
+- **经营与交付** displays the Operations Monitoring Center's **全局经营总览**, reusing its page source and opening in **经营全局** mode. Production, quality, equipment, and energy views share the monitoring simulation document and retain the selected factory when switching between them. Leaving these views releases the document.
+- The delivery, capacity, quality, and equipment views add an **Intelligent Q&A** tab beside the right-rail attention tabs. Energy management and safety and environmental monitoring show the assistant in a fixed right rail. Every business page reuses the registered Harness conversation component and disables the global edge trigger while active.
+- Energy management compares daily electricity use across factories and shows planned and actual output. Select the largest absolute day-over-day change to inspect the corresponding factory. The partial final day counts toward totals and per-unit use but is excluded from daily averages and day-over-day changes.
 
 - Business Analysis preserves the original seven-page HTML prototype and its interactions. Its cost engine receives orders, products, customers, plants, process steps, and cost parameters from the local Python API backed by the `hangyu` PostgreSQL database.
 - Manufacturing Operations preserves its original HTML prototype and interactions. The page reads fifteen versioned simulation domains in one request; scheduling, resources, events, process drafts, ontology details, review, knowledge, and rules display stored snapshots. Actions that lack a write API are disabled.
@@ -19,7 +29,7 @@ Install and enable `@deepseek-ai/dsh-yuanshu-hangyu`, then select **运营监控
 ## Understand the implementation
 
 - The Host serves allowlisted prototype assets from `/yuanshu-hangyu/*` and uses a login-protected same-origin route to proxy the local read-only API.
-- The client opens the trusted bundled YuanShu Brain in an iframe with scripts and same-origin resources enabled, without an outer tab bar. Legacy business and manufacturing page resources retain their read-only data adapters.
+- The client opens the trusted bundled YuanShu Brain in an iframe with scripts and same-origin resources enabled, without an outer tab bar. Business frames remain hidden until their query-selected initial view is active, so the default view is not painted during startup. Legacy business and manufacturing page resources retain their read-only data adapters.
 - `demo/brain/`, `demo/cost/`, and `demo/manufacturing/` contain bundled prototype HTML and assets.
 
 ## Model Experience

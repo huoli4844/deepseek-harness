@@ -28,6 +28,14 @@ kind: "package-bundle"
 
 客户端公共能力见 [plugin-support.ts](src/client/plugin-support.ts)，宿主路由和后台能力见 [src/index.ts](src/index.ts)，随包技能见 [skills](skills/AGENTS.md)。停用基础服务会影响仍使用这些公共能力的业务插件。
 
+## 新对话首页
+
+航宇空白对话的开场建议由独立插件 `yuanshu-conversation-home` 提供，基础插件不再注册业务提问卡片。
+
+## 财务支出看板
+
+财务中心设独立“本月支出”标签，分列已付清申请归集金额与已批准待付余额，支持月度、自然半年度和全年；不显示月度项目成本及付款行动清单。工资仅作为应发核算参考单列，不与付款重复相加；社保公积金和差旅分类的缺失口径见[公司支出看板口径与接口缺项](docs/公司支出看板口径与接口缺项.md)。完整逐笔现金流需后台提供分次付款和业务来源关联。
+
 ## Model Experience
 
 ### Enterprise tools and skills

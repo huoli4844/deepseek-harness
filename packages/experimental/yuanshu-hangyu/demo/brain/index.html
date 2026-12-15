@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  if (["delivery", "capacity", "quality", "equipment", "energy", "safety"].includes(new URLSearchParams(location.search).get("business"))) {
+    document.documentElement.dataset.yuanshuBusinessPending = "true";
+  }
+</script>
 <title>元枢智慧脑 · 中枢协作总览</title>
 <link rel="stylesheet" href="brain-shell.css?v=20261209-full1">
 <link rel="stylesheet" href="brain-geo.css?v=20261211-callout9">
@@ -16,17 +21,18 @@
 <link rel="stylesheet" href="brain-analysis.css?v=20261209-stream1">
 <link rel="stylesheet" href="brain-analysis-overview.css?v=20261209-stream1">
 <link rel="stylesheet" href="brain-sync.css">
-<link rel="stylesheet" href="brain-attention.css?v=20261211-attentionrail4">
+<link rel="stylesheet" href="brain-attention.css?v=20261215-assistant-tab1">
 <link rel="stylesheet" href="brain-execution.css">
 <style>
   :root {
-    --bg: #040a14;
-    --cy: #35e0ff; --bl: #4f8dff; --gr: #3ce6a0; --am: #ffc94d; --pu: #b18cff;
+    --bg: #f4f8fd;
+    --cy: #087caa; --bl: #326ddd; --gr: #087c59; --am: #9b6205; --pu: #6852b8;
     --department-card-width: 218px;
     --mono: "SF Mono", "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { height: 100%; overflow: hidden; background: var(--bg); }
+  html[data-yuanshu-business-pending] body { visibility: hidden; }
   body {
     font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
     color: #dfeaf5; user-select: none; -webkit-user-select: none;
@@ -416,6 +422,9 @@
 <link rel="stylesheet" href="brain-neural-windows.css?v=20261211-clusterlayout6">
 <link rel="stylesheet" href="brain-neural-order.css?v=20261209-neural28">
 <link rel="stylesheet" href="brain-2026-theme.css?v=20261211-metricrow">
+<link rel="stylesheet" href="brain-workbench.css">
+<link rel="stylesheet" href="brain-safety.css?v=20261215-demo">
+<link rel="stylesheet" href="brain-host-theme.css">
 </head>
 <body class="hangyu-dispatch-theme">
 <button type="button" class="brain-max-btn" id="brain-max-btn" aria-pressed="false" aria-label="进入全屏" title="全屏">
@@ -497,6 +506,10 @@
       <p>将鼠标移入地图点位，或使用键盘聚焦查看基地实态。</p>
     </aside>
     <div class="factory-legend"><span><i></i>重点工厂</span><span><i></i>节点</span><span><i></i>协同链路</span></div>
+  </section>
+
+  <section class="brain-view safety-view" data-brain-panel="safety" aria-label="安全与环保">
+    <div data-safety-dashboard></div>
   </section>
 
   <section class="brain-view geo-view" data-brain-panel="geo" aria-label="航宇智造版图">
@@ -2269,14 +2282,18 @@
 <script src="brain-sync.js"></script>
 <script src="brain-attention-data.js"></script>
 <script src="brain-attention-model.js?v=20261211-factory-attention2"></script>
-<script src="brain-attention.js?v=20261211-factory-attention2"></script>
+<script src="brain-attention.js?v=20261215-assistant-fixed2"></script>
 <script src="brain-executive-centers.js?v=20261211-centers6"></script>
-<script src="brain-executive.js?v=20261211-centers6"></script>
+<script src="brain-executive.js?v=20261215-assistant-tab1"></script>
 <script src="brain-manufacturing-data.js?v=20261212-ops11"></script>
 <script src="brain-live.js?v=20261211-live1"></script>
 <script src="brain-manufacturing-model.js?v=20261212-ops11"></script>
 <script src="brain-manufacturing-pages.js?v=20261213-compact1"></script>
-<script src="brain-manufacturing.js?v=20261212-ops11"></script>
+<script src="brain-manufacturing.js?v=20261215-assistant-fixed2"></script>
+<script src="brain-safety-data.js?v=20261215-demo"></script>
+<script src="brain-safety-model.js?v=20261215-demo"></script>
+<script src="brain-safety-view.js?v=20261215-demo"></script>
+<script src="brain-safety.js?v=20261215-demo"></script>
 <script src="brain-execution.js"></script>
 <script src="brain-equipment-data.js"></script>
 <script src="brain-equipment-model.js"></script>
@@ -2294,7 +2311,7 @@
 <script src="brain-analysis-conversation.js?v=20261209-dialog1"></script>
 <script src="brain-analysis-view.js?v=20261209-brain1"></script>
 <script src="brain-analysis.js?v=20261209-brain3"></script>
-<script src="brain-shell.js?v=20261210-geo2"></script>
+<script src="brain-shell.js?v=20261214-domain-pages1"></script>
 <script src="brain-order-preview-data.js"></script>
 <script src="brain-order-preview-model.js?v=20261208-reference"></script>
 <script src="brain-order-preview-view.js?v=20261208-progress-click-2"></script>
@@ -2325,5 +2342,6 @@
 <script src="brain-neural-order.js?v=20261209-neural28"></script>
 <script src="brain-neural-analysis.js?v=20261209-neural28"></script>
 <script src="brain-neural.js?v=20261211-autolayout1"></script>
+<script>document.documentElement.removeAttribute("data-yuanshu-business-pending");</script>
 </body>
 </html>

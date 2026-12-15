@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
+import { demoTodoItems } from './demo-items.ts'
 import {
   isHangyuTodoItem, normalizeHangyuTodoDueAt, normalizeHangyuTodoNote, splitPriority, priorityPatch,
   normalizeHangyuTodoTitle, type HangyuTodoDraft, type HangyuTodoItem, type HangyuTodoPatch,
@@ -10,6 +11,7 @@ import {
 
 interface HangyuTodoFile {
   readonly version: number
+  readonly demoInitialized?: boolean
   readonly items: readonly HangyuTodoItem[]
 }
 
@@ -18,14 +20,22 @@ export class HangyuTodoStore {
   private queue: Promise<unknown> = Promise.resolve()
 
   /** 创建航宇专用待办存储。 */
-  constructor(private readonly file = defaultFile()) {}
+  constructor(private readonly file = defaultFile(), private readonly initializeDemo = false) {}
 
   /** 航宇清单按租户及员工分目录。 */
-  static forOwner(key: string) { return new HangyuTodoStore(join(dirname(defaultFile()), key, 'todos.json')) }
+  static forOwner(key: string) { return new HangyuTodoStore(join(dirname(defaultFile()), key, 'todos.json'), true) }
 
   /** 按创建时间读取所有航宇待办。 */
   async list(): Promise<HangyuTodoItem[]> {
-    return [...(await this.read()).items].sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+    return this.exclusive(async () => {
+      let file = await this.read()
+      if (this.initializeDemo && !file.demoInitialized) {
+        // 仅为空清单补充用户要求的模拟事项，标记随文件持久化，删除后不再补回。
+        file = { ...file, demoInitialized: true, items: file.items.length ? file.items : demoTodoItems() }
+        await this.write(file)
+      }
+      return [...file.items].sort((left, right) => left.createdAt.localeCompare(right.createdAt))
+    })
   }
 
   /** 新增待办；相同未完成标题和时间会复用现有条目。 */
@@ -42,7 +52,7 @@ export class HangyuTodoStore {
         id: randomUUID(), title, dueAt, note, priority, ...priorityPatch(draft.priority),
         done: false, remindedAt: null, createdAt: now, updatedAt: now,
       }
-      await this.write({ version: 1, items: [...file.items, item] })
+      await this.write({ ...file, items: [...file.items, item] })
       return item
     })
   }
@@ -66,7 +76,7 @@ export class HangyuTodoStore {
       }
       const items = [...file.items]
       items[index] = updated
-      await this.write({ version: 1, items })
+      await this.write({ ...file, items })
       return updated
     })
   }
@@ -77,7 +87,7 @@ export class HangyuTodoStore {
       const file = await this.read()
       const items = file.items.filter(item => item.id !== id)
       if (items.length === file.items.length) return false
-      await this.write({ version: 1, items })
+      await this.write({ ...file, items })
       return true
     })
   }
@@ -92,13 +102,16 @@ export class HangyuTodoStore {
     try {
       const parsed: unknown = JSON.parse(await readFile(this.file, 'utf8'))
       if (typeof parsed !== 'object' || parsed === null || !('items' in parsed) || !Array.isArray(parsed.items)) {
+        if (this.initializeDemo) throw new Error('本地待办文件格式异常，已保留原文件。')
         return { version: 1, items: [] }
       }
-      return { version: 1, items: parsed.items.filter(isHangyuTodoItem).map((item) => {
-        const clean = splitPriority(item.title)
-        return { ...item, ...clean, priority: item.priority === undefined ? clean.priority : item.priority }
-      }) }
-    } catch {
+      return { version: 1, demoInitialized: 'demoInitialized' in parsed && parsed.demoInitialized === true,
+        items: parsed.items.filter(isHangyuTodoItem).map((item) => {
+          const clean = splitPriority(item.title)
+          return { ...item, ...clean, priority: item.priority === undefined ? clean.priority : item.priority }
+        }) }
+    } catch (error) {
+      if (this.initializeDemo && !(typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT')) throw error
       return { version: 1, items: [] }
     }
   }

@@ -1,0 +1,67 @@
+/* 跟随对话列的可用宽度折行。 */
+.banner {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  container-type: inline-size;
+  gap: 4px 12px;
+  padding: 5px 14px;
+  border-bottom: 1px solid var(--dsw-alias-border-l3);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:global([data-conversation-variant='embedded']) .banner {
+  display: none;
+}
+
+.identity {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.identity strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.ontology {
+  color: var(--dsw-static-violet-600);
+  font: inherit;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 1px solid color-mix(in srgb, currentColor 17%, transparent);
+  border-radius: var(--dsw-radius-sm);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  white-space: nowrap;
+}
+
+.ontology:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
+.ontology:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+
+@container (min-width: 800px) {
+  .identity {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+}
+
+.ontology::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  border-radius: 50%;
+}

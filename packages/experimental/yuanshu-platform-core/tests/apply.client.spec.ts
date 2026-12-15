@@ -105,7 +105,8 @@ it.each([false, true])('基础服务租户过滤（航宇租户：%s）', async 
   expect(slots.entries('sidebar.brand.mark')).toHaveLength(1)
   expect(slots.entries('sidebar.brand.name')).toHaveLength(1)
   expect(slots.entries('conversation.hero.brand.mark')).toHaveLength(1)
-  expect(slots.entries('conversation.hero.suggestions')).toHaveLength(0)
+  expect(slots.entries('conversation.hero.suggestions').map(entry => entry.options.id))
+    .toEqual([])
   expect(slots.entries('settings.section')).toHaveLength(11)
   expect(slots.entries('settings.section').map(entry => entry.options.id)).toContain('yuanshu-personalConfig')
   if (hangyuTenant) {

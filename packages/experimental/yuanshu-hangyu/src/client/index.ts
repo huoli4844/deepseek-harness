@@ -13,12 +13,14 @@ import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-side
 import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createElement } from 'react'
+import { AssistantOverlay } from './AssistantOverlay.tsx'
 import { HangyuPanel } from './HangyuPanel.tsx'
 import { HangyuAssistant } from './HangyuAssistant.tsx'
 import { AssistantConversation } from './AssistantConversation.tsx'
 import { createAssistantActions } from './assistant-source.ts'
 import { AssistantWorkspaceDock } from './AssistantWorkspaceDock.tsx'
 import { ProcessDock } from './process-bridge.tsx'
+import { registerBusinessPanels } from './business-panel-registration.ts'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -45,6 +47,11 @@ function HangyuIcon(props: SidebarPanelIconOwnerProps) {
 /** 将航宇演示面板挂入 DSH 主区及侧栏。 */
 export function apply(ctx: Context): void {
   if (!isHangyuTenant()) return
+  ctx.effect(() => {
+    const root = document.documentElement
+    root.setAttribute('data-hangyu-workbench', '')
+    return () => { root.removeAttribute('data-hangyu-workbench') }
+  }, 'yuanshu-hangyu: workbench appearance')
   const id = 'yuanshu-hangyu' as MainPanelId
   const assistant = createAssistantActions(ctx)
   const destination = createSnapshotStore<string | undefined>(undefined)
@@ -73,6 +80,10 @@ export function apply(ctx: Context): void {
     yield ctx.slots.inject('yuanshu.hangyu.conversation', () => ctx.slots.register({
       name: 'yuanshu.hangyu.conversation',
     }, AssistantConversation))
+    yield ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+      name: 'shell.overlay', id: 'yuanshu-hangyu-assistant',
+      children: { 'yuanshu.hangyu.assistant': { kind: 'single', scope: 'global' } },
+    }, AssistantOverlay))
     yield ctx.slots.inject('yuanshu.hangyu.assistant', () => ctx.slots.register({
       name: 'yuanshu.hangyu.assistant',
       children: { 'yuanshu.hangyu.conversation': { kind: 'single', scope: 'session' } },
@@ -80,7 +91,6 @@ export function apply(ctx: Context): void {
     }, HangyuAssistant))
     yield ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: id, locale: 'yuanshu.hangyu',
-      children: { 'yuanshu.hangyu.assistant': { kind: 'single', scope: 'global' } },
       inject: () => ({ hooks: { destination }, onReturn: () => { ctx.layout.selectPanel(null) } }),
     }, HangyuPanel))
     const tenantId = localStorage.getItem('yuanshu-active-tenant')
@@ -90,4 +100,5 @@ export function apply(ctx: Context): void {
       name: 'sidebar.panellist', id, order: 16, locale: 'yuanshu.hangyu', label: () => '运营监控中心',
     }, HangyuIcon))
   })
+  registerBusinessPanels(ctx)
 }

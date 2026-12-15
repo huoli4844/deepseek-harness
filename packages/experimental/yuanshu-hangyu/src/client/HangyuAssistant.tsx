@@ -14,10 +14,16 @@ import { AssistantResizeHandles } from './AssistantResizeHandles.tsx'
 
 type Props = Pick<PropsRuntime<'yuanshu.hangyu.assistant'>, 'useWorkspaces'> & PropsRenderSlots<'yuanshu.hangyu.conversation'> & PropsRenderFactories & AssistantActions
 
-/** 右侧边缘移入打开，手动关闭后再次移入才能重新唤出。 */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+/** 默认通过右侧边缘唤出；嵌入模式由同源业务页签控制并贴合其内容区域。 */
 export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, SessionProvider, renderSlot, renderFactorySlot }: Props) {
   const workspaces = useWorkspaces(value => value)
   const [open, setOpen] = useState(false)
+  const [embedded, setEmbedded] = useState(false)
+  const [edgeSuppressed, setEdgeSuppressed] = useState(false)
   const [selected, setSelected] = useState('')
   const [reference, setReference] = useState<SessionReference>()
   const [loading, setLoading] = useState(false)
@@ -26,6 +32,7 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
     { width: window.innerWidth, height: window.innerHeight }))
   const request = useRef(0)
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
+  const activeEmbeddedSource = useRef<MessageEventSource | null>(null)
 
   useEffect(() => {
     const resize = () => { setPosition(previous => clampAssistant(previous, { width: window.innerWidth, height: window.innerHeight })) }
@@ -35,9 +42,51 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
 
   useEffect(() => {
     const receive = (event: MessageEvent<unknown>) => {
-      if (event.origin !== window.location.origin || event.source !== document.querySelector<HTMLIFrameElement>('iframe[title="元枢智慧脑"]')?.contentWindow) return
-      if (typeof event.data === 'object' && event.data !== null && 'type' in event.data
-        && (event.data.type === 'yuanshu-hangyu-open-chat' || event.data.type === 'yuanshu-hangyu-anomaly-start')) setOpen(true)
+      if (event.origin !== window.location.origin || !isRecord(event.data)) return
+      if (event.source === document.querySelector<HTMLIFrameElement>('iframe[title="元枢智慧脑"]')?.contentWindow
+        && (event.data.type === 'yuanshu-hangyu-open-chat' || event.data.type === 'yuanshu-hangyu-anomaly-start')) {
+        activeEmbeddedSource.current = null
+        setEmbedded(false)
+        setOpen(true)
+        return
+      }
+      const frame = Array.from(document.querySelectorAll<HTMLIFrameElement>('iframe[data-hangyu-business-page]'))
+        .find(candidate => candidate.contentWindow === event.source)
+      if (event.data.type !== 'yuanshu-hangyu-assistant-embed') return
+      if (event.data.action === 'mode') {
+        if (event.source !== window || typeof event.data.enabled !== 'boolean') return
+        setEdgeSuppressed(event.data.enabled)
+        if (event.data.enabled) {
+          activeEmbeddedSource.current = null
+          setEmbedded(false)
+          setOpen(false)
+        }
+        return
+      }
+      if (event.data.action === 'close') {
+        if (event.source === activeEmbeddedSource.current) {
+          activeEmbeddedSource.current = null
+          setEmbedded(false)
+          setOpen(false)
+        }
+        return
+      }
+      if (!frame) return
+      if (event.data.action !== 'open' || !isRecord(event.data.rect)) return
+      if (frame.clientWidth === 0 || frame.clientHeight === 0) return
+      const rect = event.data.rect
+      if (typeof rect.x !== 'number' || !Number.isFinite(rect.x) || typeof rect.y !== 'number' || !Number.isFinite(rect.y)
+        || typeof rect.width !== 'number' || !Number.isFinite(rect.width) || rect.width <= 0
+        || typeof rect.height !== 'number' || !Number.isFinite(rect.height) || rect.height <= 0) return
+      const frameRect = frame.getBoundingClientRect()
+      const scaleX = frameRect.width / frame.clientWidth, scaleY = frameRect.height / frame.clientHeight
+      const width = Math.min(rect.width * scaleX, Math.max(1, window.innerWidth - 16))
+      const height = Math.min(rect.height * scaleY, Math.max(1, window.innerHeight - 32))
+      setPosition({ x: Math.max(8, Math.min(frameRect.left + rect.x * scaleX, window.innerWidth - width - 8)),
+        y: Math.max(24, Math.min(frameRect.top + rect.y * scaleY, window.innerHeight - height - 8)), width, height })
+      activeEmbeddedSource.current = event.source
+      setEmbedded(true)
+      setOpen(true)
     }
     window.addEventListener('message', receive)
     return () => { window.removeEventListener('message', receive) }
@@ -74,7 +123,7 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
     createSession: async (id: WorkspaceId) => { await selectWorkspace(id, true) } }
 
   function beginDrag(event: PointerEvent<HTMLElement>) {
-    if (event.target instanceof Element && event.target.closest('button,select')) return
+    if (embedded || (event.target instanceof Element && event.target.closest('button,select'))) return
     drag.current = { id: event.pointerId, x: event.clientX - position.x, y: event.clientY - position.y }
     event.currentTarget.setPointerCapture(event.pointerId)
     event.preventDefault()
@@ -85,15 +134,15 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
       { width: window.innerWidth, height: window.innerHeight }))
   }
   return <>
-    <button type="button" className={css.edgeSensor} onPointerEnter={() => { setOpen(true) }} onClick={() => { setOpen(true) }}
+    {!embedded && !edgeSuppressed && <button type="button" className={css.edgeSensor} onPointerEnter={() => { setOpen(true) }} onClick={() => { setOpen(true) }}
       aria-label="打开航宇智能问答" aria-expanded={open} />
-    <aside hidden={!open} className={css.panel} role="dialog" aria-label="航宇智能问答" onKeyDown={(event) => {
+    }<aside hidden={!open} className={`${css.panel}${embedded ? ` ${css.embedded}` : ''}`} role="dialog" aria-label="航宇智能问答" onKeyDown={(event) => {
       if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); setOpen(false) }
     }}
     style={{ left: position.x, top: position.y, width: position.width, height: position.height }}>
       <header className={css.header} onPointerDown={beginDrag} onPointerMove={moveDrag}
         onPointerUp={() => { drag.current = null }} onPointerCancel={() => { drag.current = null }}
-        tabIndex={0} aria-label="拖动问答窗口" onKeyDown={(event) => {
+        tabIndex={embedded ? -1 : 0} aria-label={embedded ? undefined : '拖动问答窗口'} onKeyDown={(event) => {
           if (!event.key.startsWith('Arrow')) return
           event.preventDefault()
           setPosition(clampAssistant({ ...position, x: position.x + (event.key === 'ArrowRight' ? 16 : event.key === 'ArrowLeft' ? -16 : 0),

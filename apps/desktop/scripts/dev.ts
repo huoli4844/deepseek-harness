@@ -13,6 +13,7 @@ import { prepareDevelopmentProject } from './development-project.ts'
 import { prepareDevelopmentApp } from './development-app.ts'
 import { prepareDevelopmentState } from './development-state.ts'
 import { ensureDevelopmentProfilePlugin } from './development-profile-plugin.ts'
+import { startHangyuDevelopmentService } from './hangyu-development-service.ts'
 import { nativeBuildEnvironment } from './native-package-builds.mjs'
 import { preparePrimaryRuntime } from './prepare-primary-runtime.ts'
 
@@ -74,13 +75,14 @@ async function launchElectron(): Promise<void> {
     ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), name,
       join(REPOSITORY_ROOT, 'packages', 'experimental', name.slice('@deepseek-ai/dsh-'.length)))
   }
+  const primaryRuntime = process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR ?? developmentRuntimeDirectory()
   const environment: NodeJS.ProcessEnv = {
     ...process.env,
     DSH_HOME: home,
     // Web 登录与打包版行为对齐：登录交接 URL 与窗口同源，留在客户端内完成，
     // 否则 will-navigate 会把交接 URL 交给系统浏览器。可用 0 显式关闭。
     DSH_DESKTOP_WEB_LOGIN: process.env.DSH_DESKTOP_WEB_LOGIN ?? '1',
-    DSH_DESKTOP_PRIMARY_RUNTIME_DIR: process.env.DSH_DESKTOP_PRIMARY_RUNTIME_DIR ?? developmentRuntimeDirectory(),
+    DSH_DESKTOP_PRIMARY_RUNTIME_DIR: primaryRuntime,
     DSH_DESKTOP_HOST_INSPECT_PORT: String(hostPort),
     DSH_DESKTOP_OPEN_DEVTOOLS: process.env.DSH_DESKTOP_OPEN_DEVTOOLS ?? '1',
     ELECTRON_ENABLE_LOGGING: process.env.ELECTRON_ENABLE_LOGGING ?? '1',
@@ -90,6 +92,7 @@ async function launchElectron(): Promise<void> {
   console.log(`desktop development: inspectors main=${String(mainPort)}, renderer=${String(rendererPort)}, host=${String(hostPort)}`)
   if (process.platform === 'darwin') {
     const executable = prepareDevelopmentApp({ electron, appRoot: APP_ROOT, directory: DEVELOPMENT_ROOT, home, userData,
+      primaryRuntime, webLogin: environment.DSH_DESKTOP_WEB_LOGIN ?? '1',
       mainPort, rendererPort, hostPort, openDevtools: environment.DSH_DESKTOP_OPEN_DEVTOOLS! })
     await run(executable, [], APP_ROOT, environment)
     return
@@ -148,7 +151,12 @@ async function main(): Promise<void> {
   })
   // 开发启动复用未变更的运行时产物，避免每次重装重拷数百 MB；打包流程仍走完整装配。
   await preparePrimaryRuntime({ reuse: true })
-  await launchElectron()
+  const hangyuService = await startHangyuDevelopmentService(REPOSITORY_ROOT)
+  try {
+    await launchElectron()
+  } finally {
+    if (hangyuService) await hangyuService.stop()
+  }
 }
 
 await main().catch((error: unknown) => {

@@ -360,6 +360,20 @@ function element(container: HTMLElement, selector: string): HTMLElement {
 }
 
 describe('RightbarSeat presentation', () => {
+  it('固定宽度随可见标签生效，切换普通标签后解除限制', async () => {
+    const h = await mountSeat()
+    act(() => {
+      h.runtime.ctx.sidebarRightTabs.register({ id: 'fixed-panel', kind: 'fixed-panel', title: () => '固定面板', fixedWidth: 710 })
+      h.controller.openTab('fixed-panel')
+    })
+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false, 710)
+    h.view.update({ width: 0, viewportWidth: 1100, canShow: false })
+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(false, true, 710)
+    h.view.update({ width: 710, viewportWidth: 1360, canShow: true })
+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false, 710)
+    act(() => { h.controller.openTab('guide') })
+    expect(h.frame.openRightbar).toHaveBeenLastCalledWith(true, false)
+  })
   it('keeps a background retained body through standard-source registration and removal', async () => {
     const h = await mountSeat(1440, true, 0, false, true)
     const tab = h.open('retained.txt')

@@ -41,7 +41,7 @@ body.hangyu-dispatch-theme {
   --dsw-alias-state-warn-primary: var(--ceo-amber);
   --dsw-alias-state-error-primary: var(--dsw-hangyu-red);
   --dsw-alias-state-business-primary: var(--dsw-hangyu-blue);
-  color-scheme: dark;
+  color-scheme: light;
 }
 /* 浅色模式沿用同一组件结构，保留已有主题切换能力。 */
 .executive-view[data-theme="light"] {

@@ -8,6 +8,8 @@
 export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, string>> = {
   'packages/experimental/yuanshu-feedback': '@deepseek-ai/dsh-yuanshu-feedback',
   'packages/experimental/yuanshu-ai-assistant': '@deepseek-ai/dsh-yuanshu-ai-assistant',
+  'packages/experimental/yuanshu-session-panel': '@deepseek-ai/dsh-yuanshu-session-panel',
+  'packages/experimental/yuanshu-conversation-home': '@deepseek-ai/dsh-yuanshu-conversation-home',
   'packages/experimental/yuanshu-avatar-voice': '@deepseek-ai/dsh-yuanshu-avatar-voice',
   'packages/experimental/yuanshu-avatar-proactive': '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   'packages/experimental/yuanshu-avatar-3d': '@deepseek-ai/dsh-yuanshu-avatar-3d',

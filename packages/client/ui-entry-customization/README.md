@@ -7,6 +7,8 @@ kind: "package-reference"
 
 English | [中文](README.zh.md)
 
+航宇分支不注册左侧栏“更多”菜单，左侧现有业务入口全部直接显示；会话视图与右侧栏的菜单保留。
+
 Desktop product events use the optional [product analytics service](../product-analytics/README.md); ordinary Web interactions are excluded.
 
 ## Summary

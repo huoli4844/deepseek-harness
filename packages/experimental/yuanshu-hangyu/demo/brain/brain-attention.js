@@ -7,6 +7,28 @@
   /** 两个频道各有独立控制，内联方向图标不依赖外部加载。 */
   function header(channel,count){var label=channel==='business'?'经营关注':'与我相关';return '<header class="attention-heading"><h2>'+label+'<span class="attention-count" aria-label="'+label+'消息数量">'+count+'</span></h2><div>'+[-1,1].map(function(step){var name=step<0?'上一条':'下一条';return '<button type="button" data-attention-channel="'+channel+'" data-attention-step="'+step+'" aria-label="'+label+name+'" title="'+name+'"><svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="'+(step<0?'m12 5-5 5 5 5':'m8 5 5 5-5 5')+'"/></svg></button>';}).join('')+'</div></header>';}
   function animate(body,direction){body.classList.remove('attention-news-up','attention-news-down');void body.offsetWidth;body.classList.add(direction<0?'attention-news-down':'attention-news-up');body.scrollTop=0;}
+  function assistantMessage(state,action){
+    if(!state.assistantFrame)return;
+    var target=state.area.querySelector('[data-assistant-target]');
+    if(action!=='open'||!target){state.lastAssistantRect=null;window.parent.postMessage({type:'yuanshu-hangyu-assistant-embed',action:'close'},window.location.origin);return;}
+    var rect=target.getBoundingClientRect();
+    if(rect.width<=0||rect.height<=0){state.lastAssistantRect=null;window.parent.postMessage({type:'yuanshu-hangyu-assistant-embed',action:'close'},window.location.origin);return;}
+    var next={x:rect.left,y:rect.top,width:rect.width,height:rect.height},previous=state.lastAssistantRect;
+    if(previous&&previous.x===next.x&&previous.y===next.y&&previous.width===next.width&&previous.height===next.height)return;
+    state.lastAssistantRect=next;
+    window.parent.postMessage({type:'yuanshu-hangyu-assistant-embed',action:'open',rect:next},window.location.origin);
+  }
+  /** 将固定问答栏定位到业务页中的专用区域，并随页面尺寸变化更新位置。 */
+  window.HangyuAssistantMountFixed=function(panel){
+    var previous=sessions.get(panel);if(previous&&previous.dispose)previous.dispose();
+    var target=panel.querySelector('[data-assistant-target]');if(!target){sessions.delete(panel);return;}
+    var state={area:panel,assistantFrame:window.frameElement,lastAssistantRect:null};
+    var sync=function(){assistantMessage(state,'open');};
+    sync();window.addEventListener('resize',sync);window.addEventListener('scroll',sync,true);
+    if(typeof ResizeObserver==='function'){state.observer=new ResizeObserver(sync);state.observer.observe(target);}
+    state.dispose=function(){window.removeEventListener('resize',sync);window.removeEventListener('scroll',sync,true);if(state.observer)state.observer.disconnect();assistantMessage(state,'close');};
+    sessions.set(panel,state);
+  };
   /** 只替换指定频道正文，标题节点和按钮焦点保留。 */
   function paint(state,channel,direction,silent){
     state.positions[channel]+=direction;
@@ -31,10 +53,11 @@
   }
   /** 保留首次经营内容和手动任务详情，消息区装入固定标题下的独立滚动正文。 */
   window.HangyuAttentionMount=function(panel,view,ids,pinned){
+    var previous=sessions.get(panel);if(previous&&previous.dispose)previous.dispose();
     var area=panel.querySelector(view==='overview'?'.ceo-attention':'.fc-attention');if(!area){sessions.delete(panel);return;}
     var vm=window.HangyuAttentionSelect(view,ids,0);
     var rail=area.closest('.ceo-rail'),tabbed=!!rail&&area.dataset.attentionTabs==='true';
-    var state={area:area,view:view,ids:ids,positions:{business:-1,personal:-1},bodies:{},pinned:!!pinned};
+    var state={area:area,view:view,ids:ids,positions:{business:-1,personal:-1},bodies:{},pinned:!!pinned,assistantFrame:area.closest('.safety-view')?null:window.frameElement};
     ['business','personal'].forEach(function(channel){
       var section=area.querySelector(view==='overview'?(channel==='business'?'.ceo-decisions':'.ceo-personal'):(channel==='business'?'.fc-business':'.fc-current'));
       if(view==='overview')section.querySelector('.ceo-section-head').remove();
@@ -53,7 +76,8 @@
       var tabs=Array.prototype.slice.call(rail.querySelectorAll('[data-attention-tab]'));
       var show=function(channel){
         tabs.forEach(function(tab){tab.setAttribute('aria-selected',String(tab.dataset.attentionTab===channel));});
-        ['business','personal'].forEach(function(name){var pane=area.querySelector('[data-attention-pane="'+name+'"]');if(pane)pane.hidden=name!==channel;});
+        Array.prototype.forEach.call(area.querySelectorAll('[data-attention-pane]'),function(pane){pane.hidden=pane.dataset.attentionPane!==channel;});
+        assistantMessage(state,channel==='assistant'?'open':'close');
         rail.dispatchEvent(new CustomEvent('hangyu-attention-tab',{bubbles:true,detail:{channel:channel}}));
       };
       var active=rail.querySelector('[data-attention-tab][aria-selected="true"]');
@@ -68,12 +92,19 @@
       });
     }
     if(tabbed){paint(state,'business',0,true);paint(state,'personal',0,true);}
+    if(tabbed&&state.assistantFrame){
+      var sync=function(){var selected=rail.querySelector('[data-attention-tab="assistant"][aria-selected="true"]');if(selected)assistantMessage(state,'open');};
+      window.addEventListener('resize',sync);
+      window.addEventListener('scroll',sync,true);
+      if(typeof ResizeObserver==='function'){state.observer=new ResizeObserver(sync);state.observer.observe(area);}
+      state.dispose=function(){window.removeEventListener('resize',sync);window.removeEventListener('scroll',sync,true);if(state.observer)state.observer.disconnect();assistantMessage(state,'close');};
+    }
     area.addEventListener('click',function(event){var button=event.target.closest('[data-attention-step]');if(!button)return;var channel=button.dataset.attentionChannel;if(channel==='personal')state.pinned=false;paint(state,channel,Number(button.dataset.attentionStep));});
   };
   setInterval(function(){
     if(document.hidden||document.querySelector('dialog[open]'))return;
     sessions.forEach(function(state,panel){
-      if(!panel.isConnected){sessions.delete(panel);return;}
+      if(!panel.isConnected){if(state.dispose)state.dispose();sessions.delete(panel);return;}
       if(!panel.classList.contains('is-active'))return;
       if(state.area.dataset.attentionTabs==='true')return;
       ['business','personal'].forEach(function(channel){var section=state.bodies[channel].parentElement;

@@ -46,7 +46,7 @@
 .dataState { display: flex; flex: 1 1 auto; align-items: center; justify-content: center; gap: 12px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .dataState button { padding: 7px 12px; border: 1px solid var(--dsw-alias-border-l4); border-radius: 8px; background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); cursor: pointer; }
 
-/* 全屏：外壳整块进入全屏，右侧问答面板与边缘感应条仍在同一子树内可唤出。 */
+/* 全屏时由监控内容容器接管可视区域。 */
 .root:fullscreen,
 .root:-webkit-full-screen,
 .root.maximized {

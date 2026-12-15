@@ -6,7 +6,7 @@
 import { defineStore, type EngineStoreHandle, type ObservableSnapshot, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { MainPanelId } from './service.ts'
 import {
-  clampWidth, RIGHTBAR_DEFAULT_WIDTH, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN,
+  clampWidth, fixedRightbarNeedsDrawer, RIGHTBAR_DEFAULT_WIDTH, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN,
   SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT, SIDEBAR_MAX, SIDEBAR_MIN,
 } from './columns.ts'
 
@@ -36,6 +36,8 @@ type LayoutInfo = {
    * the frame and closing the panel preserve this preference.
    */
   rightbar: number | null
+  /** 标签临时要求的固定宽度，不覆盖持久化的用户宽度。 */
+  rightbarFixedWidth: number | null
   /**
    * Whether the right panel is drawn at all, in either presentation.
    *
@@ -67,7 +69,7 @@ type LayoutActions = {
   toggleSidebar: (draft: LayoutState) => void
   setViewportWidth: (draft: LayoutState, width: number) => void
   setRightbar: (draft: LayoutState, px: number) => void
-  openRightbar: (draft: LayoutState, track: boolean, fullscreen: boolean) => void
+  openRightbar: (draft: LayoutState, track: boolean, fullscreen: boolean, fixedWidth?: number) => void
   closeRightbar: (draft: LayoutState) => void
 }
 
@@ -116,6 +118,7 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
         viewportWidth: window.innerWidth,
         narrowExpanded: false,
         rightbar: widths.rightbar,
+        rightbarFixedWidth: null,
         rightbarShown: false,
         rightbarTrack: false,
         rightbarFullscreen: false,
@@ -125,7 +128,10 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
     actions: {
       selectPanel: (d, panelId: MainPanelId | null) => {
         d.panelInfo.activePanelId = panelId
-        if (d.layoutInfo.viewportWidth < SIDEBAR_DRAWER_BREAKPOINT) d.layoutInfo.narrowExpanded = false
+        if (d.layoutInfo.viewportWidth < SIDEBAR_DRAWER_BREAKPOINT || d.layoutInfo.rightbarShown
+          && fixedRightbarNeedsDrawer(d.layoutInfo.viewportWidth, d.layoutInfo.sidebar, d.layoutInfo.rightbarFixedWidth)) {
+          d.layoutInfo.narrowExpanded = false
+        }
       },
       retainMainPanels: (d, panelIds: readonly string[]) => {
         if (d.panelInfo.activePanelId !== null && !panelIds.includes(d.panelInfo.activePanelId)) {
@@ -140,7 +146,10 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
       // untouched, so re-widening restores the pre-squeeze layout.
       toggleSidebar: (d) => {
         d.layoutInfo.rightbarInstant = false
-        if (d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE) d.layoutInfo.narrowExpanded = !d.layoutInfo.narrowExpanded
+        if (d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE || d.layoutInfo.rightbarShown
+          && fixedRightbarNeedsDrawer(d.layoutInfo.viewportWidth, d.layoutInfo.sidebar, d.layoutInfo.rightbarFixedWidth)) {
+          d.layoutInfo.narrowExpanded = !d.layoutInfo.narrowExpanded
+        }
         else d.layoutInfo.sidebar = d.layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : 0
       },
       // Crossing the breakpoint in either direction drops the override: the
@@ -149,16 +158,21 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
         if (d.layoutInfo.viewportWidth === width) return
         d.layoutInfo.rightbarInstant = false
         if ((d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE) !== (width < SIDEBAR_AUTO_COLLAPSE)
-          || (d.layoutInfo.viewportWidth < SIDEBAR_DRAWER_BREAKPOINT) !== (width < SIDEBAR_DRAWER_BREAKPOINT)) {
+          || (d.layoutInfo.viewportWidth < SIDEBAR_DRAWER_BREAKPOINT) !== (width < SIDEBAR_DRAWER_BREAKPOINT)
+          || fixedRightbarNeedsDrawer(d.layoutInfo.viewportWidth, d.layoutInfo.sidebar, d.layoutInfo.rightbarFixedWidth)
+            !== fixedRightbarNeedsDrawer(width, d.layoutInfo.sidebar, d.layoutInfo.rightbarFixedWidth)) {
           d.layoutInfo.narrowExpanded = false
         }
         d.layoutInfo.viewportWidth = width
       },
       setRightbar: (d, px: number) => {
+        if (d.layoutInfo.rightbarFixedWidth !== null) return
         d.layoutInfo.rightbarInstant = false
         d.layoutInfo.rightbar = clampWidth(px, RIGHTBAR_MIN, Math.max(RIGHTBAR_MIN, d.layoutInfo.viewportWidth * RIGHTBAR_MAX_RATIO))
       },
-      openRightbar: (d, track: boolean, fullscreen: boolean) => {
+      openRightbar: (d, track: boolean, fullscreen: boolean, fixedWidth?: number) => {
+        d.layoutInfo.rightbarFixedWidth = fixedWidth !== undefined && Number.isFinite(fixedWidth) && fixedWidth > 0
+          ? Math.round(fixedWidth) : null
         if (!d.layoutInfo.rightbarShown || d.layoutInfo.rightbarTrack !== track || d.layoutInfo.rightbarFullscreen !== fullscreen) {
           d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen && !fullscreen
         }
@@ -171,6 +185,8 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
         d.layoutInfo.rightbarFullscreen = fullscreen
       },
       closeRightbar: (d) => {
+        if (d.layoutInfo.rightbarFixedWidth !== null) d.layoutInfo.narrowExpanded = false
+        d.layoutInfo.rightbarFixedWidth = null
         if (d.layoutInfo.rightbarShown) d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen
         d.layoutInfo.rightbarShown = false
         d.layoutInfo.rightbarTrack = false

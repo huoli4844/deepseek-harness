@@ -35,6 +35,14 @@
     }, delay);
   }
 
+  /** 将左侧业务入口映射到智慧脑内容视角。 */
+  function businessView(domain) {
+    if (domain === 'delivery') return 'overview';
+    if (domain === 'safety') return 'safety';
+    if (['capacity', 'quality', 'equipment', 'energy'].includes(domain)) return 'factory';
+    return 'factory';
+  }
+
   // 首次进入保证菜单可见；切换视角后由 closeMenu 收起，后续仍由顶部感应区唤出。
   body.classList.remove("brain-menu-dismissed");
 
@@ -46,6 +54,17 @@
 
   /** 切换智慧脑视角，并保持默认智能调度画布不被重建。 */
   function switchView(view) {
+    if (view === "safety") {
+      body.classList.add("brain-alt-view");
+      body.setAttribute("data-brain-view", view);
+      panels.forEach(function (panel) {
+        panel.classList.toggle("is-active", panel.getAttribute("data-brain-panel") === view);
+      });
+      window.dispatchEvent(new CustomEvent("brain-view-change", { detail: { view: view } }));
+      suppressOpenUntil = Date.now() + 620;
+      closeMenu(120);
+      return;
+    }
     if(window.HangyuOperatingUI){
       window.HangyuOperatingUI.navigate(view);
       window.dispatchEvent(new CustomEvent("brain-view-change", { detail: { view: view } }));
@@ -142,9 +161,14 @@
       if (tab) tab.click();
     }
   });
+  var business = new URLSearchParams(window.location.search).get('business');
   var initialView = window.location.hash.slice(1);
+  if (['delivery', 'capacity', 'quality', 'equipment', 'energy', 'safety'].includes(business)) {
+    body.dataset.brainBusiness = business;
+    initialView = businessView(business);
+  }
   if (initialView === 'agents') initialView = 'dispatch';
-  if (navButtons.some(function (button) { return button.getAttribute("data-brain-view") === initialView; })) switchView(initialView);
+  if (initialView === 'safety' || navButtons.some(function (button) { return button.getAttribute("data-brain-view") === initialView; })) switchView(initialView);
 
   /* ===== 右上角全屏按钮 =====
      全屏交给插件外壳执行：外层容器整块进入全屏，右侧智能问答与边缘感应条仍在同一棵子树里，

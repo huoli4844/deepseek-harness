@@ -3,7 +3,10 @@
   "use strict";
   var data=window.HangyuOperating,source=data.manufacturing,panel=document.querySelector('[data-brain-panel="factory"]');
   if(!source||!panel)return;
-  var factoryId="hefei",selection={kind:"task",id:"HF-01"},orderFilter="all",attentionPinned=false,factoryMode="operation";
+  var factoryId="hefei",selection={kind:"task",id:"HF-01"},orderFilter="all",attentionPinned=false;
+  var embeddedModes=new Map([['capacity','production'],['quality','quality'],['equipment','equipment'],['energy','energy']]);
+  var factoryMode=embeddedModes.get(new URLSearchParams(window.location.search).get('business'))||'operation';
+  var attentionTab='business';
   panel.className="brain-view executive-view factory-director";
   /** 场景文字只作文本展示。 */
   function esc(value){return String(value===undefined||value===null?'—':value).replace(/[&<>"']/g,function(char){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char];});}
@@ -116,16 +119,19 @@
   function pageContent(vm){var pages=window.HangyuFactoryPages;if(factoryMode==="risk")return riskPage(vm);return pages&&pages[factoryMode]?pages[factoryMode](vm,{esc:esc,num:num,head:head,chart:chart}):operationPage(vm);}
   /** 经营关注与与我相关沿用全局总览的右侧栏和页签，不再占底部高度。 */
   function attentionRail(vm){
-    return '<aside class="fc-rail ceo-rail"><div class="ceo-rail-tabs" role="tablist" aria-label="经营关注与与我相关">'+
-      '<button type="button" role="tab" data-attention-tab="business" aria-selected="true">经营关注 <b data-attention-count="business">0</b></button>'+
-      '<button type="button" role="tab" data-attention-tab="personal" aria-selected="false">与我相关 <b data-attention-count="personal">0</b></button>'+
+    if(factoryMode==='energy')return '<aside class="fc-rail fc-assistant-rail" aria-label="智能问答"><div class="attention-assistant-target" data-assistant-target></div></aside>';
+    return '<aside class="fc-rail ceo-rail"><div class="ceo-rail-tabs" role="tablist" aria-label="经营关注、与我相关和智能问答">'+
+      '<button type="button" role="tab" id="fc-attention-tab-business" aria-controls="fc-attention-business" data-attention-tab="business" aria-selected="'+(attentionTab==='business')+'">经营关注 <b data-attention-count="business">0</b></button>'+
+      '<button type="button" role="tab" id="fc-attention-tab-personal" aria-controls="fc-attention-personal" data-attention-tab="personal" aria-selected="'+(attentionTab==='personal')+'">与我相关 <b data-attention-count="personal">0</b></button>'+
+      '<button type="button" role="tab" id="fc-attention-tab-assistant" aria-controls="fc-attention-assistant" data-attention-tab="assistant" aria-selected="'+(attentionTab==='assistant')+'">智能问答</button>'+
       '</div><div class="fc-attention attention-host" data-attention-tabs="true">'+
-      '<section data-attention-pane="business">'+business(vm)+'</section>'+
-      '<section data-attention-pane="personal" hidden>'+detail(vm)+'</section>'+
+      '<section id="fc-attention-business" aria-labelledby="fc-attention-tab-business" data-attention-pane="business"'+(attentionTab==='business'?'':' hidden')+'>'+business(vm)+'</section>'+
+      '<section id="fc-attention-personal" aria-labelledby="fc-attention-tab-personal" data-attention-pane="personal"'+(attentionTab==='personal'?'':' hidden')+'>'+detail(vm)+'</section>'+
+      '<section id="fc-attention-assistant" aria-labelledby="fc-attention-tab-assistant" data-attention-pane="assistant"'+(attentionTab==='assistant'?'':' hidden')+'><div class="attention-assistant-target" data-assistant-target></div></section>'+
       '</div></aside>';
   }
   /** 只重绘当前工厂，年度与排程图由共享适配器负责释放重建。 */
-  function render(){var vm=source.select(factoryId);if(!vm)return;window.dispatchEvent(new CustomEvent('hangyu-factory-before-render'));panel.dataset.factoryId=factoryId;panel.innerHTML='<div class="fc-page">'+header(vm)+modeBar(vm)+'<div class="fc-layout"><div class="fc-content">'+pageContent(vm)+'</div>'+attentionRail(vm)+'</div>'+'<footer class="fc-footer"><span>开工、替代与改派均需复核</span><span>场景资源口径 / 北京时间</span></footer></div>';if(window.HangyuAttentionMount)window.HangyuAttentionMount(panel,'factory',[factoryId],attentionPinned);window.dispatchEvent(new CustomEvent('hangyu-factory-render'));}
+  function render(){var vm=source.select(factoryId);if(!vm)return;window.dispatchEvent(new CustomEvent('hangyu-factory-before-render'));panel.dataset.factoryId=factoryId;panel.innerHTML='<div class="fc-page">'+header(vm)+modeBar(vm)+'<div class="fc-layout"><div class="fc-content">'+pageContent(vm)+'</div>'+attentionRail(vm)+'</div>'+'<footer class="fc-footer"><span>开工、替代与改派均需复核</span><span>场景资源口径 / 北京时间</span></footer></div>';if(factoryMode==='energy'&&window.HangyuAssistantMountFixed)window.HangyuAssistantMountFixed(panel);else if(window.HangyuAttentionMount)window.HangyuAttentionMount(panel,'factory',[factoryId],attentionPinned);window.dispatchEvent(new CustomEvent('hangyu-factory-render'));}
   /** 工厂切换保留运营全貌，清空上一个工厂的选择。 */
   function openFactory(id){if(!source.profiles[id])return;factoryId=id;attentionPinned=false;selection={kind:'task',id:source.profiles[id].tasks[0].id};orderFilter='all';render();}
   panel.addEventListener('click',function(event){var button=event.target.closest('button');if(!button)return;
@@ -140,8 +146,14 @@
     if(button.dataset.fcEquipment)window.HangyuOperatingUI.navigate('equipment',{equipmentId:button.dataset.fcEquipment});
     if(button.dataset.fcPerson)window.HangyuOperatingUI.navigate('people',{personId:button.dataset.fcPerson});
   });
+  panel.addEventListener('hangyu-attention-tab',function(event){if(event.detail&&event.detail.channel)attentionTab=event.detail.channel;});
   window.addEventListener('hangyu-live-tick',function(){if(factoryMode!=='risk')return;refreshRisk(panel);var badge=panel.querySelector('[data-live-tick]');if(badge&&window.HangyuLive)badge.textContent=window.HangyuLive.tick;});
-  window.addEventListener('hangyu-operating-navigate',function(event){if(event.detail.view==='factory')openFactory(event.detail.context.factoryId||factoryId);});
+  window.addEventListener('hangyu-operating-navigate',function(event){
+    if(event.detail.view!=='factory')return;
+    var context=event.detail.context;
+    if(embeddedModes.has(context.business))factoryMode=embeddedModes.get(context.business);
+    openFactory(context.factoryId||factoryId);
+  });
   window.addEventListener('hangyu-factory-chart-select',function(event){var task=source.profiles[factoryId].tasks[event.detail.index];if(task){attentionPinned=true;selection={kind:'task',id:task.id};render();}});
   window.HangyuManufacturing={openFactory:openFactory};
   render();

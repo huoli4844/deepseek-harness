@@ -1,9 +1,8 @@
-/** Harness home and persistent Electron browser data for unpackaged Desktop launches. */
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readlinkSync, renameSync, rmdirSync, rmSync } from 'node:fs'
-import { basename, dirname, join, resolve } from 'node:path'
-import { defaultDshHome, DSH_HOME_ENV, resolveDshHome } from '@deepseek-ai/dsh-home-paths'
+/** 为当前桌面工作区选择独立的数据目录，不依赖共享 Harness 主目录。 */
+import { existsSync, mkdirSync, readlinkSync, renameSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 
-/** Development state locations selected for one launch. */
+/** 当前桌面工作区的数据目录。 */
 export interface DevelopmentState {
   readonly home: string
   readonly userData: string
@@ -18,13 +17,13 @@ function running(pid: number): boolean {
   }
 }
 
-/** Chromium links `SingletonLock` to `<host>-<pid>` while a browser process owns the profile on macOS and Linux. */
+/** macOS 和 Linux 上，浏览器运行时会把 SingletonLock 链接到 `<host>-<pid>`。 */
 function profileInUse(userData: string): boolean {
   let target: string
   try {
     target = readlinkSync(join(userData, 'SingletonLock'))
   } catch (error) {
-    // A missing lock or a non-link lock file means no live owner records itself this way.
+    // 缺少锁文件或锁文件不是链接时，无法通过此标记确认有运行中的浏览器。
     if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'EINVAL')) return false
     throw error
   }
@@ -32,69 +31,16 @@ function profileInUse(userData: string): boolean {
   return pid !== undefined && running(Number(pid))
 }
 
-function empty(path: string): boolean {
-  try {
-    return readdirSync(path).length === 0
-  } catch (error) {
-    // A missing directory holds nothing.
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return true
-    throw error
-  }
-}
-
 /**
- * Use the default Harness home unless only the local development home holds data.
- * A nonempty local home moves into a missing or empty default home; when both hold data, or the default home is a symbolic link,
- * nothing moves and the local home stays in use. A move across volumes copies into a sibling of the default home first, so the
- * default home appears only complete, and deletes the local home last.
- */
-function selectHome(local: string, home: string, userDataDirs: readonly string[]): string {
-  if (empty(local)) return home
-  const link = lstatSync(home, { throwIfNoEntry: false })?.isSymbolicLink() === true
-  if (link || !empty(home)) {
-    console.log(`desktop development: ${home} ${link ? 'is a symbolic link' : 'holds data'}; using ${local}`)
-    return local
-  }
-  if (userDataDirs.some(profileInUse)) throw new Error(`desktop development: a running Harness Dev still uses ${local}; quit it and retry`)
-  try {
-    if (existsSync(home)) rmdirSync(home)
-    mkdirSync(dirname(home), { recursive: true })
-    try {
-      renameSync(local, home)
-    } catch (error) {
-      if (!(error instanceof Error && 'code' in error && error.code === 'EXDEV')) throw error
-      const staging = mkdtempSync(join(dirname(home), `.${basename(home)}-move-`))
-      try {
-        cpSync(local, join(staging, 'home'), { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true, verbatimSymlinks: true })
-        renameSync(join(staging, 'home'), home)
-      } finally {
-        rmSync(staging, { recursive: true, force: true })
-      }
-      rmSync(local, { recursive: true })
-    }
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
-    throw new Error(`desktop development: cannot move ${local} to ${home}: ${reason}`, { cause: error })
-  }
-  console.log(`desktop development: moved ${local} to ${home}`)
-  return home
-}
-
-/**
- * Resolve development state. Browser data and the local development home live under `.desktop-dev`, which `pnpm run clean` keeps;
- * a missing one receives the state an earlier launcher left under `.desktop-build/development` unless a running Harness Dev still
- * owns that browser profile. Without `DSH_HOME`, the Harness home is the default home, into which a nonempty local home moves while
- * the default home is missing or empty; when both hold data, the local home stays in use.
- * A nonblank `DSH_HOME` resolves as in every other mode, and `DSH_HOME` and `DSH_DESKTOP_USER_DATA_DIR` move nothing.
- * @param appRoot - Desktop application directory.
- * @param environment - Launch environment with optional location overrides.
- * @param defaultHome - Harness home used without `DSH_HOME`.
- * @returns Harness home and Electron user-data directories.
+ * 解析当前仓库专属的桌面开发数据目录。旧目录只在同一仓库内迁入 `.desktop-dev`，不会与 `~/.dsh` 合并；
+ * 开发启动忽略继承的 `DSH_HOME`，避免不同工作区共用 Harness 配置。`DSH_DESKTOP_USER_DATA_DIR` 仍可单独指定浏览器数据目录。
+ * @param appRoot - Desktop 应用目录。
+ * @param environment - 启动环境及可选浏览器数据目录。
+ * @returns 当前仓库专属的 Harness home 和 Electron user-data 目录。
  */
 export function prepareDevelopmentState(
   appRoot: string,
   environment: NodeJS.ProcessEnv = process.env,
-  defaultHome: string = defaultDshHome(),
 ): DevelopmentState {
   const legacyRoot = join(appRoot, '.desktop-build', 'development')
   const select = (override: string | undefined, name: string): string => {
@@ -102,7 +48,7 @@ export function prepareDevelopmentState(
     const path = join(appRoot, '.desktop-dev', name)
     const legacy = join(legacyRoot, name)
     if (!existsSync(path) && existsSync(legacy)) {
-      // POSIX renames a directory that a running process still writes, which would split its state.
+      // POSIX 重命名正在写入的目录会拆分同一实例的数据。
       if (profileInUse(join(legacyRoot, 'electron-user-data'))) {
         throw new Error(`desktop development: a running Harness Dev still uses ${legacyRoot}; quit it and retry`)
       }
@@ -117,9 +63,7 @@ export function prepareDevelopmentState(
     }
     return path
   }
+  const home = select(undefined, 'home')
   const userData = select(environment.DSH_DESKTOP_USER_DATA_DIR, 'electron-user-data')
-  if (environment[DSH_HOME_ENV]?.trim()) return { home: resolveDshHome(undefined, environment), userData }
-  // A launch with its own browser data must not move the local home from under a running default Harness Dev.
-  const userDataDirs = [...new Set([join(appRoot, '.desktop-dev', 'electron-user-data'), userData])]
-  return { home: selectHome(select(undefined, 'home'), defaultHome, userDataDirs), userData }
+  return { home, userData }
 }

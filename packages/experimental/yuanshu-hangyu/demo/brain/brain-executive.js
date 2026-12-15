@@ -3,8 +3,9 @@
   "use strict";
   var source=window.HangyuOperating.executive,host=document.querySelector(".brain-alt-views"),selected="all";
   if(!source||!host)return;
-  var visibleIds=source.plants.map(function(plant){return plant.id;}),theme="dark",settingsOpen=false;
-  var mode="business",riskLevel="all",riskCell=null,railTab="business";
+  var visibleIds=source.plants.map(function(plant){return plant.id;}),theme="light",settingsOpen=false;
+  var mode="business";
+  var riskLevel="all",riskCell=null,railTab="business";
   var panel=document.createElement("section");
   panel.className="brain-view executive-view";
   panel.dataset.brainPanel="overview";
@@ -83,15 +84,17 @@
   function personal(vm,attrs){var item=vm.decisions[2]||vm.decisions[0];return '<section class="ceo-decisions ceo-personal" '+(attrs||'')+'>'+heading('我的关注','当前角色：CEO / 待跟进')+'<div class="ceo-decision-grid"><article class="ceo-decision"><div><span>方案复核</span><b>'+esc(item.status)+'</b></div><h3>'+esc(item.title)+'</h3><p class="ceo-next">'+esc(item.action)+'</p><footer>'+esc(item.owner)+'<time>'+esc(item.deadline)+'</time></footer></article></div></section>';}
   /** 右侧关注栏把经营关注与我的关注收进同一区域，用页签切换，主区让给指标与图表。 */
   function attentionRail(vm,active){
-    var personalActive=active==='personal';
+    var personalActive=active==='personal',assistantActive=active==='assistant';
     return '<aside class="ceo-rail" aria-label="经营关注与我的关注">'+
       '<div class="ceo-rail-tabs" role="tablist" aria-label="关注视图">'+
-        '<button type="button" role="tab" id="ceo-attention-tab-business" data-attention-tab="business" aria-selected="'+(!personalActive)+'" aria-controls="ceo-attention-business">经营关注<b data-attention-count="business">'+vm.decisions.length+'</b></button>'+
+        '<button type="button" role="tab" id="ceo-attention-tab-business" data-attention-tab="business" aria-selected="'+(!personalActive&&!assistantActive)+'" aria-controls="ceo-attention-business">经营关注<b data-attention-count="business">'+vm.decisions.length+'</b></button>'+
         '<button type="button" role="tab" id="ceo-attention-tab-personal" data-attention-tab="personal" aria-selected="'+personalActive+'" aria-controls="ceo-attention-personal">我的关注<b data-attention-count="personal">1</b></button>'+
+        '<button type="button" role="tab" id="ceo-attention-tab-assistant" data-attention-tab="assistant" aria-selected="'+assistantActive+'" aria-controls="ceo-attention-assistant">智能问答</button>'+
       '</div>'+
       '<div class="ceo-attention" data-attention-tabs="true">'+
         decisions(vm,'id="ceo-attention-business" role="tabpanel" aria-labelledby="ceo-attention-tab-business" data-attention-pane="business"')+
         personal(vm,'id="ceo-attention-personal" role="tabpanel" aria-labelledby="ceo-attention-tab-personal" data-attention-pane="personal" hidden')+
+        '<section id="ceo-attention-assistant" role="tabpanel" aria-labelledby="ceo-attention-tab-assistant" data-attention-pane="assistant" hidden><div class="attention-assistant-target" data-assistant-target></div></section>'+
       '</div>'+
     '</aside>';
   }
@@ -146,6 +149,13 @@
   panel.addEventListener('keydown',function(event){if(event.key==='Escape'&&settingsOpen){settingsOpen=false;panel.querySelector('.ceo-settings').hidden=true;panel.querySelector('.ceo-settings-button').setAttribute('aria-expanded','false');panel.querySelector('.ceo-settings-button').focus();}});
   window.addEventListener('hangyu-live-tick',function(){if(mode!=='project')return;var gantt=panel.querySelector('.ceo-gantt');if(gantt&&window.HangyuExecutiveCenters)window.HangyuExecutiveCenters.refreshGantt(gantt);var badge=panel.querySelector('[data-live-tick]');if(badge&&window.HangyuLive)badge.textContent=window.HangyuLive.tick;});
   document.addEventListener('click',function(event){if(settingsOpen&&!event.target.closest('.ceo-settings, [data-settings-toggle]')){settingsOpen=false;panel.querySelector('.ceo-settings').hidden=true;panel.querySelector('.ceo-settings-button').setAttribute('aria-expanded','false');}});
+  window.addEventListener('hangyu-operating-navigate',function(event){
+    var context=event.detail.context;
+    if(event.detail.view!=='overview'||!context||context.business!=='delivery')return;
+    mode='business';settingsOpen=false;
+    selected='all';
+    render();
+  });
   window.addEventListener('hangyu-executive-chart-select',function(event){var vm=source.select(selected,visibleIds),plant=vm&&vm.plants[event.detail.index];if(plant){selected=plant.id;settingsOpen=false;riskCell=null;render();}});
   render();
 })();

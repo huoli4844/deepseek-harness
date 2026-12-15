@@ -1,0 +1,131 @@
+/** 宿主外观适配：各视角沿用原布局，仅统一颜色、字体与控件外观；独立原型不受影响。 */
+html[data-harness-theme] :is(body, .brain-view, .op-order-overlay, .brain-sync-dialog) {
+  --dsw-hangyu-bg: var(--host-bg);
+  --dsw-hangyu-surface: var(--host-surface);
+  --dsw-hangyu-raised: var(--host-raised);
+  --dsw-hangyu-hover: var(--host-raised);
+  --dsw-hangyu-text: var(--host-text);
+  --dsw-hangyu-muted: var(--host-muted);
+  --dsw-hangyu-dim: var(--host-dim);
+  --dsw-hangyu-cyan: var(--host-blue);
+  --dsw-hangyu-blue: var(--host-blue);
+  --dsw-hangyu-green: var(--host-green);
+  --dsw-hangyu-amber: var(--host-amber);
+  --dsw-hangyu-red: var(--host-red);
+  --dsw-hangyu-pink: var(--host-violet);
+  --dsw-hangyu-violet: var(--host-violet);
+  --dsw-hangyu-line: var(--host-line);
+  --dsw-hangyu-line-strong: var(--host-line);
+  --dsw-hangyu-selected: var(--host-selected);
+  --dsw-hangyu-panel: var(--host-surface);
+  --dsw-hangyu-shadow: none;
+  --dsw-hangyu-glow: transparent;
+  --dsw-hangyu-radius: var(--host-control-radius);
+  --dsw-hangyu-font: var(--host-font);
+  --dsw-hangyu-mono: var(--host-font);
+  --af-bg: var(--host-bg);
+  --af-panel: var(--host-surface);
+  --af-ink: var(--host-text);
+  --af-muted: var(--host-muted);
+  --af-dim: var(--host-dim);
+  --af-line: var(--host-line);
+  --af-line-strong: var(--host-line);
+  --af-cyan: var(--host-blue);
+  --af-blue: var(--host-blue);
+  --af-green: var(--host-green);
+  --af-gold: var(--host-amber);
+  --af-red: var(--host-red);
+  --ceo-bg: var(--host-bg);
+  --ceo-surface: var(--host-surface);
+  --ceo-ink: var(--host-text);
+  --ceo-muted: var(--host-muted);
+  --ceo-line: var(--host-line);
+  --dsw-alias-bg-primary: var(--host-surface);
+  --dsw-alias-bg-secondary: var(--host-bg);
+  --dsw-alias-label-primary: var(--host-text);
+  --dsw-alias-label-secondary: var(--host-muted);
+  --dsw-alias-label-tertiary: var(--host-dim);
+  --dsw-alias-border-l4: var(--host-line);
+  --dsw-alias-fill-selected: var(--host-selected);
+  --brain-font: var(--host-font);
+  --brain-mono: var(--host-font);
+  --mono: var(--host-font);
+  --bg: var(--host-bg);
+  color-scheme: inherit;
+  font-family: var(--host-font);
+  font-size: var(--host-font-size);
+  color: var(--host-text);
+  background: var(--host-bg);
+}
+html[data-harness-theme] :is(button, input, select, textarea) { font-family: var(--host-font); }
+html[data-harness-theme] :is(.ceo-page, .fc-page, .ed-page, .ag-page, .ad-page) {
+  font-family: var(--host-font);
+  background: var(--host-bg);
+}
+html[data-harness-theme] :is(.ceo-brand, .fc-header h1, .ed-header h1, .ag-title h1, .ag-kicker,
+  .ag-brand, .ceo-section-head h2, .fc-section-head h2, .ed-section-head h2, .ag-owl-group-title) {
+  color: var(--host-text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  font-size: 13px;
+  letter-spacing: normal;
+  text-shadow: none;
+}
+html[data-harness-theme] :is(.ceo-chart-panel, .ceo-metric, .fc-panel, .fc-metrics > div,
+  .ed-panel, .ed-metrics > div, .ag-owl, .ag-owl-root, .ag-owl-item, .ag-biz-node, .ag-legend,
+  .ag-roster, .ag-brain-panel, .ag-brain-current, .ag-brain-thought, .ag-stream-panel,
+  .ag-dialog, .nn-window, .ad-workcard, .ceo-decision) {
+  background: var(--host-surface);
+  border-color: var(--host-line);
+  border-radius: var(--host-radius);
+  color: var(--host-text);
+  box-shadow: none;
+  text-shadow: none;
+}
+html[data-harness-theme] :is(.ag-stage, .ag-stage-blueprint) { background: var(--host-surface); }
+html[data-harness-theme] :is(.ag-owl-item, .ag-owl-root, .ag-biz-node) :is(b, strong) { color: var(--host-text); }
+html[data-harness-theme] :is(.ag-owl-item-main small, .ag-owl-root-text small, .ag-owl-group-head,
+  .ag-brain-head span, .ag-brain-current span, .ag-brain-stream-label) { color: var(--host-muted); }
+html[data-harness-theme] :is(.ag-brain-panel, .ag-stage, .fc-panel, .ceo-chart-panel)::before,
+html[data-harness-theme] .scanlines { background: none; box-shadow: none; }
+html[data-harness-theme] :is(.fc-panel, .ceo-chart-panel, .ceo-risk-card)::before {
+  border-color: transparent;
+}
+html[data-harness-theme] :is(.ag-controls button, .fc-plants button, .ceo-scope button, .ed-plants button,
+  .brain-max-btn, .brain-sync-button, .fc-mode-bar button, .ceo-mode-bar button) {
+  color: var(--host-text);
+  border-color: var(--host-line);
+  border-radius: var(--host-control-radius);
+  background: var(--host-surface);
+  box-shadow: none;
+  text-shadow: none;
+}
+html[data-harness-theme] :is(.ag-controls, .fc-plants, .ceo-scope, .ed-plants, .fc-mode-bar, .ceo-mode-bar)
+  button:is([aria-pressed="true"], .is-active, :hover) { background: var(--host-selected); }
+html[data-harness-theme] :is(.fc-metrics b, .ceo-metric strong, .ed-metrics b) {
+  color: var(--host-text);
+  font-family: var(--host-font);
+  text-shadow: none;
+}
+/* 关注页签使用宿主中性色，数量仅作辅助信息，不沿用原型的蓝底与深色徽标。 */
+html[data-harness-theme] .ceo-rail-tabs { background: var(--host-surface); }
+html[data-harness-theme] .ceo-rail-tabs button {
+  color: var(--host-muted);
+  background: transparent;
+  box-shadow: none;
+}
+html[data-harness-theme] .ceo-rail-tabs button:is(:hover, [aria-selected="true"]) {
+  color: var(--host-text);
+  background: var(--host-raised);
+  box-shadow: none;
+}
+html[data-harness-theme] .ceo-rail-tabs button[aria-selected="true"] { font-weight: 500; }
+html[data-harness-theme] .ceo-rail-tabs button:focus-visible {
+  outline: 1px solid var(--host-blue);
+  outline-offset: -2px;
+}
+html[data-harness-theme] .ceo-rail-tabs b {
+  color: var(--host-muted);
+  background: var(--host-bg);
+  font-family: var(--host-font);
+}

@@ -1,38 +1,23 @@
-/** Development launches choose the Harness home and keep browser data where repository cleaning does not remove it. */
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
-import { homedir, tmpdir } from 'node:os'
+/** 桌面开发状态始终留在当前仓库，并只迁移同一仓库中的旧目录。 */
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { prepareDevelopmentState } from '../scripts/development-state.ts'
 
-const filesystem = vi.hoisted(() => ({ crossDevice: false, failCopy: false }))
-vi.mock('node:fs', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('node:fs')>()
-  return {
-    ...actual,
-    renameSync: (...args: Parameters<typeof actual.renameSync>) => {
-      // A staged copy already sits on the default home's volume.
-      if (filesystem.crossDevice && !String(args[0]).includes('-move-')) {
-        throw Object.assign(new Error('cross-device link'), { code: 'EXDEV' })
-      }
-      actual.renameSync(...args)
-    },
-    cpSync: (...args: Parameters<typeof actual.cpSync>) => {
-      actual.cpSync(...args)
-      if (filesystem.failCopy) throw new Error('copy interrupted')
-    },
-  }
-})
-
-function fixture(): { root: string; home: string; local: string; userData: string } {
+function fixture(): { root: string; sharedHome: string; localHome: string; userData: string } {
   vi.spyOn(console, 'log').mockImplementation(() => {})
   const root = mkdtempSync(join(tmpdir(), 'dsh-development-state-'))
   onTestFinished(() => {
-    Object.assign(filesystem, { crossDevice: false, failCopy: false })
     vi.restoreAllMocks()
     rmSync(root, { recursive: true, force: true })
   })
-  return { root, home: join(root, 'dsh-home'), local: join(root, '.desktop-dev', 'home'), userData: join(root, '.desktop-dev', 'electron-user-data') }
+  return {
+    root,
+    sharedHome: join(root, 'shared-dsh-home'),
+    localHome: join(root, '.desktop-dev', 'home'),
+    userData: join(root, '.desktop-dev', 'electron-user-data'),
+  }
 }
 
 function write(path: string, text: string): void {
@@ -40,121 +25,66 @@ function write(path: string, text: string): void {
   writeFileSync(path, text)
 }
 
-it('uses the default home without local development state', () => {
-  const { root, home, userData } = fixture()
-  expect(prepareDevelopmentState(root, {}, home)).toEqual({ home, userData })
-  expect(existsSync(home)).toBe(false)
+it('没有本地数据时仍选择当前仓库目录', () => {
+  const { root, sharedHome, localHome, userData } = fixture()
+  write(join(sharedHome, 'settings.json'), 'shared')
+
+  expect(prepareDevelopmentState(root)).toEqual({ home: localHome, userData })
+  expect(readFileSync(join(sharedHome, 'settings.json'), 'utf8')).toBe('shared')
+  expect(existsSync(localHome)).toBe(false)
 })
 
-it('uses the default home when the local development home is empty', () => {
-  const { root, home, local } = fixture()
-  mkdirSync(local, { recursive: true })
-  write(join(home, 'settings.json'), 'home')
-  expect(prepareDevelopmentState(root, {}, home).home).toBe(home)
-  expect(existsSync(local)).toBe(true)
+it('已有本地数据时不迁入共享 Harness 主目录', () => {
+  const { root, sharedHome, localHome, userData } = fixture()
+  write(join(sharedHome, 'settings.json'), 'shared')
+  write(join(localHome, 'settings.json'), 'branch')
+
+  expect(prepareDevelopmentState(root)).toEqual({ home: localHome, userData })
+  expect(readFileSync(join(localHome, 'settings.json'), 'utf8')).toBe('branch')
+  expect(readFileSync(join(sharedHome, 'settings.json'), 'utf8')).toBe('shared')
 })
 
-it.each([['missing', false], ['empty', true]])('moves the local development home into a %s default home', (_name, create) => {
-  const { root, home, local } = fixture()
-  write(join(local, 'sessions', 'a.jsonl'), 'session')
-  if (create) mkdirSync(home)
-
-  expect(prepareDevelopmentState(root, {}, home).home).toBe(home)
-  expect(readFileSync(join(home, 'sessions', 'a.jsonl'), 'utf8')).toBe('session')
-  expect(existsSync(local)).toBe(false)
-})
-
-it('keeps using the local development home when both homes hold data', () => {
-  const { root, home, local } = fixture()
-  write(join(local, 'sessions', 'a.jsonl'), 'local session')
-  write(join(home, 'sessions', 'b.jsonl'), 'home session')
-
-  expect(prepareDevelopmentState(root, {}, home).home).toBe(local)
-  expect(readFileSync(join(local, 'sessions', 'a.jsonl'), 'utf8')).toBe('local session')
-  expect(existsSync(join(home, 'sessions', 'a.jsonl'))).toBe(false)
-})
-
-it('moves state from .desktop-build through the local development home', () => {
-  const { root, home, userData } = fixture()
+it('把旧开发目录迁入当前仓库的开发目录', () => {
+  const { root, localHome, userData } = fixture()
   const legacy = join(root, '.desktop-build', 'development')
-  write(join(legacy, 'home', 'session.jsonl'), 'session')
+  write(join(legacy, 'home', 'session.jsonl'), 'branch session')
   mkdirSync(join(legacy, 'electron-user-data'))
 
-  expect(prepareDevelopmentState(root, {}, home)).toEqual({ home, userData })
-  expect(readFileSync(join(home, 'session.jsonl'), 'utf8')).toBe('session')
+  expect(prepareDevelopmentState(root)).toEqual({ home: localHome, userData })
+  expect(readFileSync(join(localHome, 'session.jsonl'), 'utf8')).toBe('branch session')
   expect(existsSync(userData)).toBe(true)
   expect(existsSync(join(legacy, 'home'))).toBe(false)
 })
 
-it('uses explicit locations without moving any state', () => {
-  const { root, home, local } = fixture()
-  write(join(local, 'settings.json'), 'local')
-  mkdirSync(join(root, '.desktop-build', 'development', 'electron-user-data'), { recursive: true })
+it('忽略继承的 DSH_HOME，并保留独立的浏览器数据目录选项', () => {
+  const { root, sharedHome, localHome } = fixture()
+  write(join(localHome, 'settings.json'), 'branch')
+  write(join(sharedHome, 'settings.json'), 'shared')
+  const userData = join(root, 'custom-user-data')
 
-  expect(prepareDevelopmentState(root, { DSH_HOME: join(root, 'h'), DSH_DESKTOP_USER_DATA_DIR: join(root, 'u') }, home))
-    .toEqual({ home: join(root, 'h'), userData: join(root, 'u') })
-  expect(existsSync(join(local, 'settings.json'))).toBe(true)
-  expect(existsSync(home)).toBe(false)
-  expect(existsSync(join(root, '.desktop-build', 'development', 'electron-user-data'))).toBe(true)
+  expect(prepareDevelopmentState(root, { DSH_HOME: sharedHome, DSH_DESKTOP_USER_DATA_DIR: userData }))
+    .toEqual({ home: localHome, userData })
+  expect(readFileSync(join(sharedHome, 'settings.json'), 'utf8')).toBe('shared')
+  expect(readFileSync(join(localHome, 'settings.json'), 'utf8')).toBe('branch')
 })
 
-it.skipIf(process.platform === 'win32')('does not move state that a running Harness Dev still owns', () => {
-  const { root, home, local, userData } = fixture()
-  write(join(local, 'settings.json'), 'local')
-  mkdirSync(userData, { recursive: true })
-  symlinkSync(`host-${String(process.pid)}`, join(userData, 'SingletonLock'))
+it.skipIf(process.platform === 'win32')('旧浏览器目录仍被使用时不迁移旧开发状态', () => {
+  const { root, localHome, userData } = fixture()
+  const legacy = join(root, '.desktop-build', 'development')
+  write(join(legacy, 'home', 'settings.json'), 'branch')
+  mkdirSync(join(legacy, 'electron-user-data'), { recursive: true })
+  symlinkSync(`host-${String(process.pid)}`, join(legacy, 'electron-user-data', 'SingletonLock'))
 
-  expect(() => prepareDevelopmentState(root, {}, home)).toThrow('a running Harness Dev still uses')
-  expect(existsSync(join(local, 'settings.json'))).toBe(true)
-  expect(existsSync(home)).toBe(false)
+  expect(() => prepareDevelopmentState(root)).toThrow('a running Harness Dev still uses')
+  expect(readFileSync(join(legacy, 'home', 'settings.json'), 'utf8')).toBe('branch')
+  expect(existsSync(localHome)).toBe(false)
+  expect(existsSync(userData)).toBe(false)
 })
 
-it.each(['', '  '])('treats DSH_HOME %j as unset', (value) => {
-  const { root, home, local } = fixture()
-  write(join(local, 'settings.json'), 'local')
-  expect(prepareDevelopmentState(root, { DSH_HOME: value }, home).home).toBe(home)
-  expect(readFileSync(join(home, 'settings.json'), 'utf8')).toBe('local')
-})
+it('自定义浏览器目录不会改变当前仓库的 Harness home', () => {
+  const { root, localHome } = fixture()
+  const userData = join(root, 'custom-user-data')
 
-it('expands ~ in an explicit DSH_HOME', () => {
-  const { root, home } = fixture()
-  expect(prepareDevelopmentState(root, { DSH_HOME: '~/dsh-development-home' }, home).home)
-    .toBe(join(homedir(), 'dsh-development-home'))
-})
-
-it.skipIf(process.platform === 'win32')('keeps the local home when the default home is a symbolic link', () => {
-  const { root, home, local } = fixture()
-  write(join(local, 'settings.json'), 'local')
-  symlinkSync(join(root, 'unmounted'), home)
-
-  expect(prepareDevelopmentState(root, {}, home).home).toBe(local)
-  expect(lstatSync(home).isSymbolicLink()).toBe(true)
-  expect(existsSync(join(local, 'settings.json'))).toBe(true)
-})
-
-it('copies across volumes into a sibling before the default home appears', () => {
-  const { root, home, local } = fixture()
-  write(join(local, 'sessions', 'a.jsonl'), 'session')
-  Object.assign(filesystem, { crossDevice: true, failCopy: true })
-
-  expect(() => prepareDevelopmentState(root, {}, home)).toThrow('copy interrupted')
-  expect(existsSync(home)).toBe(false)
-  expect(readdirSync(root).filter(name => name.includes('-move-'))).toEqual([])
-  expect(readFileSync(join(local, 'sessions', 'a.jsonl'), 'utf8')).toBe('session')
-
-  filesystem.failCopy = false
-  expect(prepareDevelopmentState(root, {}, home).home).toBe(home)
-  expect(readFileSync(join(home, 'sessions', 'a.jsonl'), 'utf8')).toBe('session')
-  expect(existsSync(local)).toBe(false)
-})
-
-it.skipIf(process.platform === 'win32')('checks the default browser data even when another one is selected', () => {
-  const { root, home, local, userData } = fixture()
-  write(join(local, 'settings.json'), 'local')
-  mkdirSync(userData, { recursive: true })
-  symlinkSync(`host-${String(process.pid)}`, join(userData, 'SingletonLock'))
-
-  expect(() => prepareDevelopmentState(root, { DSH_DESKTOP_USER_DATA_DIR: join(root, 'u') }, home))
-    .toThrow('a running Harness Dev still uses')
-  expect(existsSync(join(local, 'settings.json'))).toBe(true)
+  expect(prepareDevelopmentState(root, { DSH_DESKTOP_USER_DATA_DIR: userData }))
+    .toEqual({ home: localHome, userData })
 })

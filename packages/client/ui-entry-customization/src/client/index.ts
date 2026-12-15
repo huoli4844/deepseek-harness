@@ -51,10 +51,6 @@ export function apply(ctx: Context): void {
       })
     },
   })
-  ctx.slots.inject('sidebar.panellist.actions', () => ctx.slots.register({
-    name: 'sidebar.panellist.actions', id: 'entry-customization', locale: 'entryCustomization',
-    inject: () => injected('sidebar'),
-  }, EntryMenuContent))
   ctx.slots.inject('conversation.session.header.views.actions', () => ctx.slots.register({
     name: 'conversation.session.header.views.actions', id: 'entry-customization', locale: 'entryCustomization',
     inject: () => injected('conversation'),

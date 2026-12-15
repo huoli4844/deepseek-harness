@@ -14,8 +14,7 @@
 #   避免 pnpm run 在启动时触发依赖解析。
 # - 脚本不含任何安装指令；依赖（tsx / tsdown / electron）缺失时直接报错，
 #   并提示手动安装。
-# - 端口固定 3080：元枢远端 CORS 白名单只放行 http://127.0.0.1:3080。
-#   web 模式与桌面端互斥（都占 3080），启动时会自动停掉 web 端。
+# - 启动桌面端前会停止正在运行的 web 端；桌面宿主启动后会公布实际分配的本地端口。
 # - 必须清除外层注入的 NODE_OPTIONS / ELECTRON_RUN_AS_NODE，并使用
 #   .local-tools/node-current（v24.22.3），否则 pnpm / electron 会挂起。
 # - DSH_DESKTOP_WEB_LOGIN=1：使用 web 端同款元枢登录页。
@@ -72,7 +71,9 @@ build_workbench() {
   mkdir -p "$(dirname "$BUILD_LOG")"
   # 老版本的语音契约会过滤本地识别标记，首次升级先同步宿主与客户端的声明。
   if ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.remote-client.js" 2>/dev/null ||
-     ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.host.js" 2>/dev/null; then
+     ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.host.js" 2>/dev/null ||
+     [ ! -f "$ROOT/packages/computer-use/cua/lib/typert.remote-client.js" ] ||
+     [ ! -f "$ROOT/packages/computer-use/cua/lib/typert.remote-client.d.ts" ]; then
     if ! "$TSX_BIN" "$ROOT/scripts/generate-typert.ts" >> "$BUILD_LOG" 2>&1; then
       tail -20 "$BUILD_LOG" >&2
       exit 1
@@ -84,6 +85,9 @@ build_workbench() {
     "$ROOT/packages/client/ui-directory-picker-browse/tsconfig.json" "$ROOT/packages/client/ui-directory-picker-native/tsconfig.json" \
     "$ROOT/packages/host/directory-picker-auto/tsconfig.json" "$ROOT/packages/client/ui-workspace/tsconfig.json" \
     "$ROOT/packages/client/ui-settings-models/tsconfig.json" "$ROOT/packages/client/ui-settings-subagent/tsconfig.json" \
+    "$ROOT/packages/client/ui-settings-account/tsconfig.json" "$ROOT/packages/client/ui-conversation/tsconfig.json" "$ROOT/packages/client/ui-plugin-manager/tsconfig.json" \
+    "$ROOT/packages/client/ui-layout/tsconfig.json" "$ROOT/packages/client/ui-sidebar-right/tsconfig.json" \
+    "$ROOT/packages/client/ui-entry-customization/tsconfig.json" \
     "$ROOT/packages/experimental/api-speech-to-text/tsconfig.json" "$ROOT/packages/experimental/client-ui-voice-input/tsconfig.json" \
     "$ROOT/packages/experimental/liveshare/tsconfig.json" >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
@@ -93,7 +97,9 @@ build_workbench() {
   for pkg in "$ROOT/packages/client/ui-slots" "$ROOT/packages/client/ui-sidebar" "$ROOT/packages/api/remotes" "$ROOT/packages/client/ui-model-selection" \
     "$ROOT/packages/client/ui-directory-picker-browse" "$ROOT/packages/client/ui-directory-picker-native" \
     "$ROOT/packages/host/directory-picker-auto" "$ROOT/packages/client/ui-workspace" \
-    "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" \
+    "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" "$ROOT/packages/client/ui-settings-account" "$ROOT/packages/client/ui-conversation" "$ROOT/packages/client/ui-plugin-manager" \
+    "$ROOT/packages/client/ui-layout" "$ROOT/packages/client/ui-sidebar-right" \
+    "$ROOT/packages/client/ui-entry-customization" \
     "$ROOT/packages/experimental/api-speech-to-text" "$ROOT/packages/experimental/client-ui-voice-input" "$ROOT/packages/experimental/liveshare"; do
     if ! ( cd "$pkg" && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       tail -20 "$BUILD_LOG" >&2
@@ -101,6 +107,7 @@ build_workbench() {
     fi
   done
   for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-hangyu" "$ROOT/packages/experimental/yuanshu-hangyu-tasks" "$CLIENT_PKG" \
+    "$ROOT/packages/experimental/yuanshu-conversation-home" "$ROOT/packages/experimental/yuanshu-session-panel" \
     "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"
     if ! ( cd "$pkg" && "$TSC_BIN" -b tsconfig.host.json tsconfig.client.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
@@ -136,15 +143,21 @@ kill_port_3080() {
   fi
 }
 
-# 等待 3080 监听；启动器退出时立即返回，不继续等到超时。
-wait_port_3080() {
+# 等待桌面启动器公布并监听本地登录地址；桌面宿主会选择可用端口。
+wait_desktop_ready() {
   local seconds="$1" launcher_pid="$2"
+  local url port
   for _ in $(seq 1 "$seconds"); do
     if ! kill -0 "$launcher_pid" 2>/dev/null; then
       return 2
     fi
-    if lsof -nP -iTCP:3080 -sTCP:LISTEN 2>/dev/null | grep -q LISTEN; then
-      return 0
+    url=$(sed -nE 's/^dsh web: (http:\/\/127\.0\.0\.1:[0-9]+\/login)$/\1/p' "$LOG_FILE" | tail -1)
+    if [ -n "$url" ]; then
+      port=${url#http://127.0.0.1:}
+      port=${port%/login}
+      if lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | grep -q LISTEN; then
+        return 0
+      fi
     fi
     sleep 1
   done
@@ -153,16 +166,19 @@ wait_port_3080() {
 
 # 打印产物时间、监听进程、端口与访问地址。
 print_runtime_summary() {
-  local listen pid
+  local listen pid url port
   echo "—— 运行结果 ——"
   if [ -f "$CLIENT_ARTIFACT" ]; then
     echo "工作台产物：$(stat -f '%Sm' -t '%F %T' "$CLIENT_ARTIFACT")  $CLIENT_ARTIFACT"
   fi
-  listen=$(lsof -nP -iTCP:3080 -sTCP:LISTEN 2>/dev/null | tail -1)
+  url=$(sed -nE 's/^dsh web: (http:\/\/127\.0\.0\.1:[0-9]+\/login)$/\1/p' "$LOG_FILE" | tail -1)
+  port=${url#http://127.0.0.1:}
+  port=${port%/login}
+  listen=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN 2>/dev/null | tail -1)
   pid=$(echo "$listen" | awk '{print $2}')
   echo "监听进程 pid：${pid:-未监听}"
   echo "监听端口：$(echo "$listen" | awk '{print $1" "$9}')"
-  echo "访问地址：http://127.0.0.1:3080/login"
+  echo "访问地址：${url:-未记录}"
   echo "日志：$LOG_FILE"
 }
 
@@ -222,7 +238,7 @@ start_app() {
     exit 1
   fi
   mkdir -p "$(dirname "$LOG_FILE")"
-  echo "启动桌面端（源码模式，web 登录 + 宿主端口 3080）……日志：$LOG_FILE"
+  echo "启动桌面端（源码模式，等待宿主分配本地端口）……日志：$LOG_FILE"
   cd "$ROOT"
   nohup env \
     -u ELECTRON_RUN_AS_NODE \
@@ -236,7 +252,7 @@ start_app() {
   local launcher_pid=$! started=$SECONDS
   echo "$launcher_pid" > "$PID_FILE"
 
-  wait_port_3080 40 "$launcher_pid"
+  wait_desktop_ready 40 "$launcher_pid"
   case $? in
     0)
       echo "✓ 桌面宿主已监听（启动阶段 $((SECONDS - started)) 秒）"

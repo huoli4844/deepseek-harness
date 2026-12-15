@@ -423,6 +423,11 @@
   cursor: default;
 }
 
+:global([data-hangyu-workbench]) .primary {
+  border-radius: var(--dsw-radius-md);
+  corner-shape: superellipse(1.5);
+}
+
 /* Sending: the message waits for the Host to accept it. The circle keeps its
    full fill rather than the disabled fade, and an arc turns where the arrow was. */
 .primary[data-sending]:disabled {

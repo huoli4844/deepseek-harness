@@ -49,6 +49,32 @@ it('四厂四个运行分页的指标、图表与洞察均可渲染', async () =
   }
 })
 
+it('能源管理按厂切换七日数据，末日只计入累计值，不计算当日变化', async () => {
+  const root = resolve('packages/experimental/yuanshu-hangyu/demo/brain')
+  for (const file of ['brain-operating-data.js', 'brain-executive-data.js', 'brain-executive-model.js',
+    'brain-manufacturing-data.js', 'brain-manufacturing-model.js', 'brain-manufacturing-pages.js']) {
+    window.eval(await readFile(resolve(root, file), 'utf8'))
+  }
+  installTestApi()
+  for (const [id, total, average] of [['hefei', '19,671', 2895.8], ['tianjin', '12,298', 1780.8],
+    ['nanchang', '13,151', 1943.5], ['luan', '21,130', 3038.8]] as const) {
+    const dom = new JSDOM(String(window.eval(
+      `window.HangyuFactoryPages.energy(window.HangyuOperating.manufacturing.select('${id}'), window.HangyuTestApi)`)))
+    const doc = dom.window.document
+    expect(doc.querySelector('.fc-metrics b')?.textContent).toBe(`${total}kWh`)
+    expect(doc.querySelector('[data-fc-peer][aria-pressed="true"]')?.getAttribute('data-fc-peer')).toBe(id)
+    expect(doc.querySelectorAll('tbody tr')).toHaveLength(7)
+    expect(doc.querySelector('tbody tr td:nth-child(3)')?.textContent).toBe('—')
+    const [compare, chart, output] = Array.from(doc.querySelectorAll('[data-chart-spec]'), node =>
+      parseChartSpec(JSON.parse(node.getAttribute('data-chart-spec') ?? '')))
+    expect(compare?.kind === 'line' && compare.data.series.length).toBe(4)
+    expect(output?.kind === 'line' && output.data.series.length).toBe(2)
+    expect(doc.querySelector('.fc-energy-focus button')?.textContent).toContain('六安 12-05 较前日用电 -2,386 kWh，产量 -168 件')
+    expect(chart?.kind === 'combo' && chart.data.series[1]?.values).toEqual(Array(7).fill(average))
+    dom.window.close()
+  }
+})
+
 it('模式栏口径随分页切换，运营总览沿用当班承诺口径', async () => {
   const root = resolve('packages/experimental/yuanshu-hangyu/demo/brain')
   for (const file of ['brain-operating-data.js', 'brain-executive-data.js', 'brain-executive-model.js',

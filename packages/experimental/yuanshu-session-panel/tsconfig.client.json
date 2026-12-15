@@ -1,0 +1,52 @@
+{
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "lib/types",
+    "resolveJsonModule": true
+  },
+  "include": [
+    "src/client",
+    "src/client/ontology/enterprise-graph.json",
+    "src/css-modules.d.ts"
+  ],
+  "references": [
+    { "path": "../../client/ui-conversation/tsconfig.client.json" },
+    {
+      "path": "../../../vendor/cordis"
+    },
+    {
+      "path": "../../client/ui-layout"
+    },
+    {
+      "path": "../../client/ui-primitives"
+    },
+    {
+      "path": "../../client/ui-slots"
+    },
+    {
+      "path": "../../client/ui-renderer"
+    },
+    {
+      "path": "../../client/ui-sidebar-right"
+    },
+    {
+      "path": "../../client/ui-session"
+    },
+    {
+      "path": "../../client/store"
+    },
+    {
+      "path": "../../api/session-controller/tsconfig.client.json"
+    },
+    {
+      "path": "../yuanshu-doclib/tsconfig.client.json"
+    },
+    {
+      "path": "../yuanshu-platform-core/tsconfig.client.json"
+    },
+    {
+      "path": "../../core/session"
+    }
+  ]
+}

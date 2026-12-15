@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clampWidth, computeColumns } from '../src/client/columns.ts'
+import { clampWidth, computeColumns, fixedRightbarNeedsDrawer } from '../src/client/columns.ts'
 
 describe('clampWidth', () => {
   it('clamps into the range and rounds', () => {
@@ -10,6 +10,13 @@ describe('clampWidth', () => {
 })
 
 describe('computeColumns', () => {
+  it('固定右栏保护对话区宽度，空间不足时释放停靠列', () => {
+    expect(computeColumns(1360, 0, 710, 0, false, true)).toEqual({ sidebar: 0, center: 650, rightbar: 710 })
+    expect(computeColumns(1920, 280, 0, 56, false, true).rightbar).toBe(0)
+    expect(computeColumns(800, 280, 710, 56, false, true)).toEqual({ sidebar: 280, center: 520, rightbar: 0 })
+    expect(fixedRightbarNeedsDrawer(1360, 280, 710)).toBe(true)
+    expect(fixedRightbarNeedsDrawer(1390, 280, 710)).toBe(false)
+  })
   it('gives each edge column its preference when the center has enough room', () => {
     expect(computeColumns(1920, 280, 864)).toEqual({ sidebar: 280, center: 776, rightbar: 864 })
   })

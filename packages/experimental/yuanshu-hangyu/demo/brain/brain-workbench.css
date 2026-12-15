@@ -1,0 +1,191 @@
+/** 白蓝表现层覆盖旧大屏的深色表面，保留原来的布局和交互。 */
+body.hangyu-dispatch-theme {
+  color-scheme: light;
+  background: var(--dsw-hangyu-bg);
+  color: var(--dsw-hangyu-text);
+}
+.brain-view:not([data-theme="dark"]) {
+  --af-bg: var(--dsw-hangyu-bg);
+  --af-panel: var(--dsw-hangyu-surface);
+  --af-line: var(--dsw-hangyu-line);
+  --af-line-strong: var(--dsw-hangyu-line-strong);
+  --af-ink: var(--dsw-hangyu-text);
+  --af-muted: var(--dsw-hangyu-muted);
+  --af-dim: var(--dsw-hangyu-dim);
+  --af-cyan: var(--dsw-hangyu-cyan);
+  --af-blue: var(--dsw-hangyu-blue);
+  --af-green: var(--dsw-hangyu-green);
+  --af-gold: var(--dsw-hangyu-amber);
+  --af-red: var(--dsw-hangyu-red);
+  --ceo-bg: var(--af-bg);
+  --ceo-surface: var(--af-panel);
+  --dsw-alias-bg-primary: var(--af-panel);
+  --dsw-alias-bg-secondary: var(--af-bg);
+  background: var(--af-bg);
+  color: var(--af-ink);
+}
+.brain-view[data-theme="dark"] { color-scheme: dark; }
+.brain-orbit-nav, .brain-max-btn,
+.brain-view:not([data-theme="dark"]) :is(.ag-stage, .ag-owl-root, .ag-owl-item, .ag-biz-node, .ag-legend,
+  .ceo-chart-panel, .fc-panel, .ed-panel, .ceo-metric, .fc-metrics > div, .ed-metrics > div,
+  .nn-window, .nn-agent-card, .geo-callout, .geo-live, .geo-inspector) {
+  background: var(--dsw-hangyu-surface);
+  border-color: var(--dsw-hangyu-line);
+  box-shadow: none;
+  color: var(--dsw-hangyu-text);
+}
+.brain-view:not([data-theme="dark"]) :is(.nn-stage, .nn-top, .ceo-page, .fc-page, .ed-page, .ad-page) {
+  background: var(--dsw-hangyu-bg);
+}
+.brain-view:not([data-theme="dark"]) :is(.geo-callout-head b, .geo-callout-metrics b, .geo-live-cell strong,
+  .geo-live-feed b, .geo-live header b, .ag-owl-root-text b, .ag-owl-item-main b, .ag-biz-node strong) {
+  color: var(--dsw-hangyu-text);
+  text-shadow: none;
+}
+.brain-view:not([data-theme="dark"]) .geo-surface {
+  fill: var(--dsw-hangyu-selected);
+  stroke: var(--dsw-hangyu-blue);
+  filter: none;
+}
+.brain-orbit-nav .brain-nav-item.is-active {
+  background: var(--dsw-hangyu-selected);
+  color: var(--dsw-hangyu-cyan);
+}
+
+.executive-view:not([data-theme="dark"]) :is(.ceo-metric strong, .fc-metrics b, .ed-metrics b,
+  .ceo-decision h3, .fc-current h3, .af26-chip:not(.is-warn, .is-bad, .is-good) > b) {
+  color: var(--af-ink);
+  text-shadow: none;
+}
+.executive-view:not([data-theme="dark"]) :is(.ceo-metric.is-warning strong, .fc-metrics .is-warning b) {
+  color: var(--af-gold);
+}
+.executive-view:not([data-theme="dark"]) :is(.ceo-decision, .fc-business, .fc-current, .af26-chip,
+  .fc-order, .fc-transfer, .ad-workcard, .ad-float-panel, .ad-inspector) {
+  background: var(--af-panel);
+  box-shadow: none;
+}
+.executive-view:not([data-theme="dark"]) .ceo-gantt-row.is-stage {
+  background: var(--dsw-hangyu-raised);
+}
+.executive-view:not([data-theme="dark"]) :is(.ceo-scope, .fc-plants, .ed-plants, .ed-filters) button[aria-pressed="true"],
+.executive-view:not([data-theme="dark"]) :is(.fc-order, .fc-transfer):hover {
+  background: var(--dsw-hangyu-selected);
+  color: var(--af-ink);
+  border-color: var(--af-line-strong);
+  box-shadow: none;
+}
+.executive-view:not([data-theme="dark"]) :is(.ceo-settings-button, .ceo-preview-button, .fc-equipment-button,
+  .ed-back-factory, .ad-header > button, .brain-sync-button, .ed-machine) {
+  background: var(--dsw-hangyu-raised);
+  color: var(--af-ink);
+}
+.executive-view:not([data-theme="dark"]) .ed-machine.running { color: var(--af-green); }
+.executive-view:not([data-theme="dark"]) .ed-machine.waiting { color: var(--af-gold); }
+.executive-view:not([data-theme="dark"]) .ed-machine.fault { color: var(--af-red); }
+.executive-view:not([data-theme="dark"]) .ed-machine.maintenance { color: var(--af-cyan); }
+.executive-view:not([data-theme="dark"]) :is(.ceo-section-head, .fc-section-head, .ed-section-head,
+  .ad-section-heading) h2::before {
+  background: var(--af-blue);
+  box-shadow: none;
+}
+
+/* 侧栏负责分页，原页只保留业务内容和工厂范围。 */
+body[data-brain-business] :is(.brain-orbit-nav, .brain-nav-sensor, .brain-max-btn,
+  .ceo-mode-bar, .fc-mode-bar, .ceo-brand, .fc-header h1, .fc-equipment-button, .brain-sync-button) {
+  display: none;
+}
+body[data-brain-business] .brain-view.is-active { inset: 0; animation: none; }
+body[data-brain-business] :is(.fc-page, .ceo-page) { padding: 16px; overflow: auto; }
+body[data-brain-business] :is(.fc-header, .ceo-header) { flex-wrap: wrap; }
+body[data-brain-business] :is(.fc-plants, .ceo-scope)::before {
+  content: '仿真快照';
+  align-self: center;
+  padding-inline: 6px;
+  font-size: 12px;
+  color: var(--ceo-muted);
+  white-space: nowrap;
+}
+body[data-brain-business] :is(.fc-content, .fc-ops-grid, .fc-panel, .ceo-project-body, .ceo-chart-panel) { min-width: 0; }
+body[data-brain-business="energy"] .fc-layout { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 14px; }
+body[data-brain-business="energy"] :is(.fc-status, .fc-footer) { display: none; }
+body[data-brain-business="energy"] .fc-rail { display: flex; min-width: 0; height: auto; min-height: 0; }
+body[data-brain-business="energy"] .fc-assistant-rail { overflow: hidden; }
+body[data-brain-business="energy"] .fc-assistant-rail [data-assistant-target] { width: 100%; height: 100%; min-height: 360px; }
+.fc-energy [data-af26="factory-strip"] { display: none; }
+.fc-energy, .fc-energy-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.fc-energy { font-size: 13px; font-variant-numeric: tabular-nums; }
+.fc-energy .fc-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.fc-energy .fc-metrics > div { padding: 14px 16px; border-radius: 9px; }
+.fc-energy .fc-metrics :is(span, small), .fc-energy .fc-section-head h2 { font-size: 13px; font-weight: 500; }
+.fc-energy .fc-metrics p, .fc-energy .fc-section-head > span { font-size: 12px; }
+.fc-energy .fc-metrics b { font-size: 25px; font-weight: 500; }
+.fc-energy .fc-metrics > div:first-child b { color: var(--af-blue); }
+.fc-energy .fc-panel { padding: 16px; border-radius: 9px; }
+.fc-energy .fc-panel::before { display: none; }
+.fc-energy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fc-energy-grid .fc-chart { min-height: clamp(205px, 24vh, 320px); }
+.fc-energy-focus { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; padding: 8px 14px; background: var(--dsw-hangyu-selected); border-radius: 8px; }
+.fc-energy-focus button { font: inherit; color: var(--af-blue); background: transparent; padding: 4px 0; border: 0; cursor: pointer; text-align: left; }
+.fc-energy-focus button:hover { text-decoration: underline; }
+.fc-energy-focus small { margin-inline-start: auto; font-size: 12px; color: var(--af-muted); }
+.fc-energy .fc-section-head > span { white-space: normal; }
+.fc-energy-peers { display: grid; grid-template-rows: 30px repeat(4, minmax(44px, 1fr)); flex: 1; }
+.fc-energy-peers > * {
+  display: grid;
+  grid-template-columns: 36px minmax(20px, 1fr) 84px 54px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 10px;
+  text-align: right;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+.fc-energy-peers > div { font-size: 12px; color: var(--af-muted); }
+.fc-energy-peers button { cursor: pointer; }
+.fc-energy-peers button:is(:hover, [aria-pressed="true"]) { background: var(--dsw-hangyu-selected); color: var(--af-blue); }
+.fc-energy-peers i, .fc-energy-peers b { display: block; height: 8px; background: var(--af-bg); border-radius: 4px; }
+.fc-energy-peers b { background: var(--af-cyan); }
+.fc-energy-peers [aria-pressed="true"] b { background: var(--af-blue); }
+.fc-energy-table { border-collapse: collapse; width: 100%; }
+.fc-energy-table :is(th, td) { padding: 9px 14px; text-align: right; font-weight: 400; }
+.fc-energy-table thead { background: var(--dsw-hangyu-raised); color: var(--af-muted); }
+.fc-energy-table small { font-size: 12px; }
+.fc-energy-table tbody tr + tr { border-top: 1px solid var(--af-line); }
+.fc-energy-table tbody tr:hover { background: var(--dsw-hangyu-selected); }
+.fc-energy-table th:first-child, .fc-energy-peers span:first-child { text-align: left; }
+@media (max-width: 860px) {
+  .fc-energy-grid { grid-template-columns: minmax(0, 1fr); }
+  .fc-energy .fc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-brain-business="energy"] .fc-layout { grid-template-columns: minmax(0, 1fr); }
+  body[data-brain-business="energy"] .fc-assistant-rail { min-height: 480px; }
+}
+@media (max-width: 600px) {
+  body[data-brain-business="energy"] .fc-page { padding: 8px; }
+  .fc-energy .fc-metrics > div, .fc-energy .fc-panel { padding: 10px; }
+  .fc-energy .fc-metrics b { font-size: 20px; }
+  .fc-energy .fc-section-head { flex-wrap: wrap; height: auto; gap: 6px; }
+  .fc-energy-table :is(th, td) { padding: 9px 2px; }
+  .fc-energy-table small { display: block; }
+}
+@media (max-width: 600px) {
+  body[data-brain-business] :is(.fc-plants, .ceo-scope) { display: flex; flex-wrap: wrap; min-width: 0; }
+  body[data-brain-business] :is(.fc-metrics, .ceo-metrics) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-brain-business] .ceo-gantt { overflow-x: auto; }
+  body[data-brain-business] :is(.ceo-gantt-axis, .ceo-gantt-body) { min-width: 420px; }
+  body[data-brain-business] .fc-ops-insight-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  body[data-brain-business] .fc-ops-insight-row :is(b, p, em) { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* 嵌入式制造页在工作台宽度下仍保留右侧关注与问答栏。 */
+@media (min-width: 760px) and (max-width: 1200px) {
+  body[data-brain-business]:not([data-brain-business="energy"]) .fc-layout {
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr) minmax(248px, 30%);
+  }
+  body[data-brain-business]:not([data-brain-business="energy"]) .fc-rail { height: auto; }
+}
+

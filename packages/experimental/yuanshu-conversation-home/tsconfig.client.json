@@ -1,0 +1,14 @@
+{
+  "extends": "../../../tsconfig.base.client.json",
+  "compilerOptions": {"rootDir":"src","outDir":"lib/types"},
+  "include": ["src/client", "src/css-modules.d.ts"],
+  "references": [
+    {"path":"../../../vendor/cordis"},
+    {"path":"../../core/session"},
+    {"path":"../../client/ui-slots"},
+    {"path":"../../client/ui-renderer"},
+    {"path":"../../client/ui-conversation/tsconfig.client.json"},
+    {"path":"../../api/session-controller/tsconfig.client.json"},
+    {"path":"../yuanshu-platform-core/tsconfig.client.json"}
+  ]
+}

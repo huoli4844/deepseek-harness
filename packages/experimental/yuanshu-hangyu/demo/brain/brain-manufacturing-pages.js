@@ -71,7 +71,6 @@
     ];
     var chartStatus=api.chart("equipment-status",{kind:"donut",title:"设备状态分布",unit:"台",items:statusItems(machines)});
     var chartDown=api.chart("equipment-downtime",{kind:"bar",compact:true,title:"停机原因（当班小时）",stacked:false,data:{labels:downtime.map(function(item){return item.name;}),series:[{name:"停机时长",values:downtime.map(function(item){return item.hours;})}]}});
-    var chartEnergy=api.chart("equipment-energy",{kind:"line",compact:true,title:vm.plant.name+"近七日能耗",data:{labels:days,series:[{name:"综合能耗",values:energy}]}});
     var machineRows=machines.map(function(item){return [api.esc(item.name),api.esc("计划 "+item.plannedHours+" 小时 / 运行 "+item.hours+" 小时 / 产出 "+item.output+" 件"),api.esc(item.status),blocked(item.status)];});
     var top=blockedMachines[0];
     var notes=[
@@ -82,9 +81,72 @@
     return page(api,headers,[
       panel(api,"设备状态","运行 / 等待 / 故障",chartStatus),
       panel(api,"停机原因","当班小时",chartDown),
-      panel(api,"能耗趋势","近七日 / kWh",chartEnergy),
+      energyTrend(vm,api),
       panel(api,"设备清单","计划 / 运行 / 产出",list(machineRows))
     ],notes);
+  }
+
+  /** 设备页保留单厂能耗曲线。 */
+  function energyTrend(vm,api){
+    var values=vm.ops.equipment.energy;
+    var chart=api.chart('equipment-energy',{kind:'line',compact:true,title:vm.plant.name+'近七日能耗',
+      data:{labels:days,series:[{name:'综合能耗',values:values}]}});
+    return panel(api,'能耗趋势','近七日 / kWh',chart);
+  }
+
+  /** 各厂按同一统计区间比较，横条以最高用电量为基准。 */
+  function energyPeers(vm,api,peers,total){
+    var rows=peers.map(function(item){
+      var plant=item.plant;
+      return '<button type="button" data-fc-peer="'+api.esc(plant.id)+'" aria-pressed="'+(plant.id===vm.plant.id)+'">'+
+        '<span>'+api.esc(plant.name)+'</span><i><b style="width:'+pct(item.value,peers[0].value)+'%"></b></i>'+
+        '<span>'+api.num(item.value)+'</span><span>'+(total?fixed(pct(item.value,total))+'%':'—')+'</span></button>';
+    }).join('');
+    return panel(api,'各厂用电占比','合计 '+api.num(total)+' kWh',
+      '<div class="fc-energy-peers"><div><span>工厂</span><span></span><span>用电量 (kWh)</span><span>占比</span></div>'+rows+'</div>');
+  }
+
+  /** 快照末日只统计至截点，日均值和日变化仅比较完整日期。 */
+  function energy(vm,api){
+    var values=vm.ops.equipment.energy,actual=vm.ops.production.actual;
+    var review=source.energyReview(vm.plant.id);
+    var peers=review.peers.slice().sort(function(a,b){return b.value-a.value;});
+    var total=sum(peers.map(function(item){return item.value;})),usage=sum(values),output=sum(actual);
+    var last=days.length-1,time=source.asOf.slice(11),average=sum(values.slice(0,last))/last;
+    var peak=Math.max.apply(null,values.slice(0,last)),peakIndex=values.indexOf(peak);
+    var summary=metrics(api,[
+      ['累计用电量',api.num(usage),'kWh',days[0]+' 至 '+days[last]+' '+time],
+      ['日均用电量',api.num(average),'kWh',days[0]+' 至 '+days[last-1]],
+      ['平均单件用电',output?fixed(usage/output,2):'—','kWh/件','累计产量 '+api.num(output)+' 件'],
+      ['本厂用电占比',total?fixed(pct(usage,total)):'—','%','四厂合计 '+api.num(total)+' kWh']
+    ]);
+    var labels=days.map(function(day,index){return index===last?day+'*':day;});
+    var trend=api.chart('energy-daily',{kind:'combo',compact:true,title:vm.plant.name+'每日用电量',unit:'kWh',
+      lineSeries:['完整日均值'],data:{labels:labels,series:[
+        {name:'用电量',values:values},{name:'完整日均值',values:days.map(function(){return Number(fixed(average));})}
+      ]}});
+    var compare=api.chart('energy-plants',{kind:'line',compact:true,title:'四厂每日用电量',unit:'kWh',
+      data:{labels:labels,series:review.peers.map(function(item){return {name:item.plant.name,values:item.values};})}});
+    var production=api.chart('energy-output',{kind:'line',compact:true,title:vm.plant.name+'产量与计划',unit:'件',
+      data:{labels:labels,series:[{name:'实际产量',values:actual},{name:'计划产量',values:vm.ops.production.plan}]}});
+    function movement(change){
+      function signed(value){return (value>0?'+':'')+api.num(value);}
+      return api.esc(change.plant.name)+' '+days[change.index]+' 较前日用电 '+signed(change.power)+' kWh，产量 '+signed(change.output)+' 件';
+    }
+    var focus='<div class="fc-energy-focus"><span>四厂最大日变动</span><button type="button" data-fc-peer="'+api.esc(review.largest.plant.id)+'">'+
+      movement(review.largest)+' ›</button><small>* '+days[last]+' 截至 '+time+'，仅比较完整日</small></div>';
+    var rows=days.map(function(day,index){
+      var previous=values[index-1],change=previous&&index!==last?pct(values[index]-previous,previous):null;
+      var delta=change===null?'—':(change>0?'+':'')+fixed(change)+'%';
+      return '<tr><th scope="row">'+api.esc(day)+(index===last?'*':'')+'</th><td>'+api.num(values[index])+'</td><td>'+delta+'</td><td>'+
+        api.num(actual[index])+'</td><td>'+(actual[index]?fixed(values[index]/actual[index],2):'—')+'</td></tr>';
+    }).reverse().join('');
+    var table='<table class="fc-energy-table"><thead><tr><th>日期</th><th>用电量 <small>kWh</small></th><th>较前日</th><th>产量 <small>件</small></th><th>单件用电 <small>kWh/件</small></th></tr></thead><tbody>'+rows+'</tbody></table>';
+    return '<div class="fc-energy">'+summary+focus+'<div class="fc-energy-grid">'+
+      panel(api,'四厂用电曲线','每日用电量 · kWh',compare)+energyPeers(vm,api,peers,total)+
+      panel(api,vm.plant.name+'用电趋势',days[peakIndex]+' 最高 '+api.num(peak)+' kWh',trend)+
+      panel(api,vm.plant.name+'产量与计划','每日产量 · 件',production)+'</div>'+
+      panel(api,'每日用电明细','本厂最大日变动 · '+movement(review.local),table)+'</div>';
   }
 
   /** 质量追溯：合格率趋势、缺陷分布、批次放行与质量成本。 */
@@ -157,5 +219,5 @@
     return "";
   }
 
-  window.HangyuFactoryPages={production:production,equipment:equipment,quality:quality,material:material,note:note};
+  window.HangyuFactoryPages={production:production,equipment:equipment,energy:energy,quality:quality,material:material,note:note};
 })();

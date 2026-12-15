@@ -148,6 +148,32 @@ function drag(handle: Element, fromX: number, toX: number): void {
   pointer(handle, 'pointerup', toX)
 }
 
+it('固定面板保持指定宽度且不显示拖动条，切换后恢复用户宽度', () => {
+  const { frame, instance, rightOwner, sidebarOwner } = mountFrame()
+  act(() => {
+    instance.actions.setRightbar(900)
+    instance.actions.openRightbar(true, false, 710)
+  })
+  expect(frame.style.gridTemplateColumns).toBe('280px minmax(400px, 1fr) 710px')
+  expect(rightOwner().width).toBe(710)
+  expect(frame.querySelector('[data-side="rightbar"]')).toBeNull()
+  resize(1360)
+  expect(sidebarOwner().collapsed).toBe(true)
+  expect(sidebarOwner().drawer).toBe(true)
+  expect(frame.style.gridTemplateColumns).toBe('0px minmax(400px, 1fr) 710px')
+  act(() => { instance.actions.toggleSidebar() })
+  expect(sidebarOwner().collapsed).toBe(false)
+  expect(frame.style.gridTemplateColumns).toBe('0px minmax(400px, 1fr) 710px')
+  act(() => { instance.actions.toggleSidebar() })
+  expect(rightOwner().width).toBe(710)
+  act(() => { instance.actions.setRightbar(600) })
+  expect(rightOwner().width).toBe(710)
+  resize(1920)
+  act(() => { instance.actions.openRightbar(true, false) })
+  expect(rightOwner().width).toBe(900)
+  expect(frame.querySelector('[data-side="rightbar"]')).not.toBeNull()
+})
+
 beforeEach(() => {
   originalTitle = document.title
   frameWidth = 1920

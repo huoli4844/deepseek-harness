@@ -5,6 +5,8 @@ kind: "package-reference"
 
 # @deepseek-ai/dsh-client-ui-entry-customization
 
+航宇分支不注册左侧栏“更多”菜单，左侧现有业务入口全部直接显示；会话视图与右侧栏的菜单保留。
+
 [English](README.md) | 中文
 
 桌面端产品事件使用可选的[产品埋点服务](../product-analytics/README.zh.md)，不包含普通 Web 交互。
