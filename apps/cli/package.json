@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh",
   "description": "dsh CLI: profile launch, plugin management, and configuration inspection",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "publishConfig": {
     "access": "public"
   },
@@ -114,7 +114,6 @@
     "@deepseek-ai/dsh-experimental-liveshare": "workspace:*",
     "@deepseek-ai/dsh-experimental-session-search": "workspace:*",
     "@deepseek-ai/dsh-experimental-tool-worktree": "workspace:*",
-    "@deepseek-ai/dsh-cua-bundle": "workspace:*",
     "@deepseek-ai/dsh-cua-mcp": "workspace:*",
     "@deepseek-ai/dsh-timeline": "workspace:*",
     "@deepseek-ai/dsh-experimental-plugin-market-bundle": "workspace:*",
@@ -123,13 +122,7 @@
     "@deepseek-ai/dsh-office-frame-forwarding-bundle": "workspace:*",
     "@deepseek-ai/dsh-client-ui-voice-conversation": "workspace:*",
     "@deepseek-ai/dsh-session-auto-resume": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-work-records": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-engineering-calendar": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-project-management": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-material-center": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-quality-center": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-finance-center": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-human-center": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-hangyu": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-hangyu-tasks": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-ai-assistant": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-avatar-voice": "workspace:*",
@@ -139,7 +132,6 @@
     "@deepseek-ai/dsh-client-ui-exec-host": "workspace:*"
   },
   "devDependencies": {
-    "@deepseek-ai/dsh-yuanshu-hangyu": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-doclib": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-skills": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*",

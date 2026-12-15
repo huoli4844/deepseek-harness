@@ -1,11 +1,11 @@
 /** 资料库容器：左侧分类栏 + 右侧内容区的状态编排、右键菜单与文件动作。 */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import type { FileDragActions } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { DoclibDocument, DoclibTab, DoclibT } from './model.ts'
+import type { DoclibDocument, DoclibTab, DoclibT, DocumentSortField } from './model.ts'
 import type { MutationOutcome } from './use-doclib.ts'
 import type { SessionsService, WorkspaceFilesRemote, WorkspacesService } from './workspace-source.ts'
-import { useKnowledgeTab, useWorkspaceBrowser } from './use-doclib.ts'
+import { useKnowledgeTab } from './use-doclib.ts'
 import { useStorageSettings } from './use-storage.ts'
 import { createDoclibHandlers, failureKey } from './doclib-handlers.ts'
 import { downloadDocument, downloadWorkspaceEntry } from './file-actions.ts'
@@ -13,7 +13,7 @@ import { fetchDocumentDetail, fetchPreviewBlob } from './source.ts'
 import { attachFilesToConversation, type AttachOutcome } from './attach-to-conversation.ts'
 import type { DraggableFile } from './use-file-row-drag.ts'
 import { previewExtension, previewMode } from './preview-viewmodel.ts'
-import { localMenuItems, remoteMenuItems, type LocalMenuAction, type RemoteMenuAction } from './doclib-menus.ts'
+import { remoteMenuItems, type RemoteMenuAction } from './doclib-menus.ts'
 import { mimeKind, toggleSort, type DoclibMimeKind } from './viewmodel.ts'
 import { DoclibRail } from './components/DoclibRail.tsx'
 import { DoclibTopBar } from './components/DoclibToolbar.tsx'
@@ -22,10 +22,7 @@ import { DocumentDetailDialog } from './components/DocumentDetailDialog.tsx'
 import { PreviewDialogMount, type PreviewTarget } from './components/PreviewDialogMount.tsx'
 import { FileContextMenu, type ContextMenuItem, type ContextMenuState } from './components/FileContextMenu.tsx'
 import { StorageSettingsDialog } from './components/StorageSettingsDialog.tsx'
-import { WorkspaceTable, type WorkspaceMenuTarget } from './components/WorkspaceTable.tsx'
-import { DoclibDialogs, type DoclibDialog } from './components/DoclibDialogs.tsx'
-import { EntryDetailDialog } from './components/EntryDetailDialog.tsx'
-import { WorkMethodsScreen } from './work-methods/WorkMethodsScreen.tsx'
+import { ConfirmDialog } from './components/ConfirmDialog.tsx'
 import { OntologyWorkbench } from './ontology/index.ts'
 import { DrivePanel } from './drive/DrivePanel.tsx'
 import { downloadDrive, type DriveArea, type DriveEntry } from './drive/source.ts'
@@ -73,25 +70,15 @@ export interface DoclibPanelProps {
 }
 
 /**
- * 资料库主面板：个人资料跟随 DSH 当前工作区，项目文件夹与公司制度文件浏览元枢知识库。
+ * 资料库主面板：浏览个人与公共网盘、知识库文档和本体数据。
  * @param props - 文案坐席、宿主会话/Remote 服务与桌面文件动作。
  */
 export function DoclibWorkbench(props: DoclibPanelProps) {
-  const { t, sessions, remote, fileActions, workspaces, fileDrag } = props
-  const [tab, setTab] = useState<DoclibTab>(() => sessionStorage.getItem('yuanshu-doclib-open') === 'work-methods' ? 'work-methods' : 'personal')
-  useEffect(() => {
-    const open = () => {
-      if (sessionStorage.getItem('yuanshu-doclib-open') !== 'work-methods') return
-      sessionStorage.removeItem('yuanshu-doclib-open')
-      setTab('work-methods')
-    }
-    open()
-    window.addEventListener('yuanshu-doclib-open', open)
-    return () => { window.removeEventListener('yuanshu-doclib-open', open) }
-  }, [])
+  const { t, fileActions, fileDrag } = props
+  const [tab, setTab] = useState<DoclibTab>('drive-personal')
   const [treeHost, setTreeHost] = useState<HTMLDivElement | null>(null)
   const [storageOpen, setStorageOpen] = useState(false)
-  const [dialog, setDialog] = useState<DoclibDialog | undefined>(undefined)
+  const [dialog, setDialog] = useState<{ readonly ids: readonly string[]; readonly names: readonly string[] } | undefined>(undefined)
   const [menu, setMenu] = useState<ContextMenuState | undefined>(undefined)
   const [notice, setNotice] = useState<string | undefined>(undefined)
   // 预览弹窗打开时只保存请求与动作；字节在挂载点内加载，关闭即卸载并释放本地地址。
@@ -104,11 +91,9 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
   const railDrag = useRef<{ startX: number; startWidth: number } | undefined>(undefined)
   const shellRef = useRef<HTMLDivElement>(null)
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const localInput = useRef<HTMLInputElement>(null)
   const remoteInput = useRef<HTMLInputElement>(null)
   const projects = useKnowledgeTab(tab === 'projects')
   const policies = useKnowledgeTab(tab === 'policies')
-  const browser = useWorkspaceBrowser(sessions, remote, workspaces)
   const outputSync = useDriveSyncStatus()
   const kb = tab === 'projects' ? projects : tab === 'policies' ? policies : undefined
   const collectionName = kb?.currentCollection?.name ?? ''
@@ -116,7 +101,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
   const driveArea = tab === 'drive-personal' ? 'personal' : tab === 'drive-public' ? 'public' : undefined
   const subtitle = driveArea !== undefined ? t(`doclib.tab.${tab}`)
     + (driveArea === 'personal' ? ` · ${t(`doclib.drive.sync.${outputSync}`)}` : '') : kb === undefined
-    ? `${t('doclib.currentWorkspace')} · ${browser.root ?? '—'}`
+    ? ''
     : `${scope || '—'} · ${t('doclib.total', { total: kb.total ?? 0 })}`
   // 类型统计基于当前页已加载文档，避免为统计额外拉取全量数据。
   const kindCounts = useMemo(() => {
@@ -128,11 +113,11 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
     return [...counts.entries()].sort((left, right) => right[1] - left[1])
   }, [kb?.documents])
 
-  const flash = (text: string) => {
+  const flash = useCallback((text: string) => {
     setNotice(text)
     if (noticeTimer.current !== undefined) clearTimeout(noticeTimer.current)
     noticeTimer.current = setTimeout(() => { setNotice(undefined) }, 2_400)
-  }
+  }, [])
   const applyRailWidth = (next: number) => {
     const available = shellRef.current?.clientWidth ?? 0
     const max = available > CONTENT_MIN_WIDTH
@@ -149,11 +134,11 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
       // 存储不可用不影响本次拖拽结果。
     }
   }
-  const openAt = (event: React.MouseEvent, items: readonly ContextMenuItem[]) => {
+  const openAt = useCallback((event: React.MouseEvent, items: readonly ContextMenuItem[]) => {
     setMenu({ x: event.clientX, y: event.clientY, items })
-  }
+  }, [])
   // 知识库列表不带 file_id，预览字节前先取详情拿到文件 ID；详情入口复用原字段详情弹窗。
-  const openRemotePreview = (document: DoclibDocument) => {
+  const openRemotePreview = useCallback((document: DoclibDocument) => {
     const name = document.title || document.originalName || document.id
     const fileName = document.originalName || document.title || document.id
     setPreview({
@@ -178,24 +163,8 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
         return detail.fileId === '' ? undefined : detail.fileId
       },
     })
-  }
-  // 本地文件没有 MIME，按扩展名判定渲染方式；字节走现有工作区下载路由。
-  const loadLocalBytes = async (relative: string): Promise<Blob> => {
-    const blob = await browser.blob(relative)
-    if (blob === undefined) throw new Error('missing workspace file bytes')
-    return blob
-  }
-  const openLocalPreview = (relative: string) => {
-    const name = relative.slice(relative.lastIndexOf('/') + 1)
-    const size = browser.entries.find(entry =>
-      (browser.path === '' ? entry.name : `${browser.path}/${entry.name}`) === relative)?.size
-    setPreview({
-      request: { name, mimeType: '', mode: previewMode(name, ''), size, load: () => loadLocalBytes(relative) },
-      download: () => downloadWorkspaceEntry(fileActions, name, () => loadLocalBytes(relative)),
-      details: () => { browser.showDetail(relative) },
-    })
-  }
-  const openDrivePreview = (item: DriveEntry, area: DriveArea) => {
+  }, [fileActions, kb])
+  const openDrivePreview = useCallback((item: DriveEntry, area: DriveArea) => {
     setPreview({
       request: {
         name: item.name,
@@ -208,38 +177,28 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
       download: () => downloadWorkspaceEntry(fileActions, item.name,
         signal => downloadDrive(area, item.id, signal)),
     })
-  }
-  const fileHandlers = createDoclibHandlers({ t, browser, kb, remote, fileActions, flash })
+  }, [fileActions])
+  const fileHandlers = useMemo(() => createDoclibHandlers({ t, kb, fileActions, flash }), [t, kb, fileActions, flash])
   // 列表响应常缺 file_id：取字节前先补详情。
-  const loadRemoteBytes = async (document: DoclibDocument, signal: AbortSignal): Promise<Blob> => {
+  const loadRemoteBytes = useCallback(async (document: DoclibDocument, signal: AbortSignal): Promise<Blob> => {
     const detail = document.fileId === '' ? await fetchDocumentDetail(document.id, signal) : document
     if (detail.fileId === '') throw new Error('missing preview file id')
     return fetchPreviewBlob(detail.fileId, signal)
-  }
+  }, [])
   // 拖到右侧对话输入框：字节在按下时预取，dragstart 交给宿主文件拖拽服务。
-  const remoteDragFile = (document: DoclibDocument): DraggableFile | undefined => {
+  const remoteDragFile = useCallback((document: DoclibDocument): DraggableFile | undefined => {
     if (fileDrag === undefined) return undefined
     return {
       name: document.originalName || document.title || document.id,
       mimeType: document.mimeType,
       load: signal => loadRemoteBytes(document, signal),
     }
-  }
-  const localDragFile = (relative: string, name: string): DraggableFile | undefined => {
-    if (fileDrag === undefined) return undefined
-    return {
-      name,
-      mimeType: '',
-      size: browser.entries.find(entry =>
-        (browser.path === '' ? entry.name : `${browser.path}/${entry.name}`) === relative)?.size,
-      load: () => loadLocalBytes(relative),
-    }
-  }
-  const flashAttach = (outcome: AttachOutcome) => {
+  }, [fileDrag, loadRemoteBytes])
+  const flashAttach = useCallback((outcome: AttachOutcome) => {
     flash(t(outcome === 'attached' ? 'doclib.menu.attached' : 'doclib.menu.attachFailed'))
-  }
+  }, [flash, t])
   // 右键「添加至对话」：取到字节后交给对话输入框，与拖拽共用同一附件链路。
-  const attachRemote = (document: DoclibDocument) => {
+  const attachRemote = useCallback((document: DoclibDocument) => {
     void (async () => {
       try {
         const blob = await loadRemoteBytes(document, new AbortController().signal)
@@ -249,70 +208,74 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
         flash(t('doclib.menu.attachFailed'))
       }
     })()
-  }
-  const attachLocal = (relative: string, name: string) => {
-    void (async () => {
-      try {
-        const blob = await loadLocalBytes(relative)
-        flashAttach(attachFilesToConversation([new File([blob], name, { type: blob.type })]))
-      } catch {
-        flash(t('doclib.menu.attachFailed'))
-      }
-    })()
-  }
-  const finish = (outcome: MutationOutcome, success: string) => {
+  }, [loadRemoteBytes, flashAttach, flash, t])
+  const finish = useCallback((outcome: MutationOutcome, success: string) => {
     flash(outcome === 'ok' ? success : t(failureKey(outcome)))
     return outcome === 'ok'
-  }
-  // 删除确认只在选中项包含文件夹时提示会连带删除内容。
-  const hasDirectory = (items: readonly string[]) => items.some(relative => browser.entries.some(entry =>
-    entry.type === 'directory' && (browser.path === '' ? entry.name : `${browser.path}/${entry.name}`) === relative))
-
-  const localMenu = (target: WorkspaceMenuTarget) => {
-    const items = browser.selected.size > 1 && browser.selected.has(target.relative)
-      ? [...browser.selected]
-      : [target.relative]
-    const menuHandlers: Partial<Record<LocalMenuAction, () => void>> = {
-      open: () => { fileHandlers.openLocal(target.relative, 'open') },
-      openFolder: () => { browser.navigate(target.relative) },
-      attach: () => { attachLocal(target.relative, target.name) },
-      reveal: () => { fileHandlers.openLocal(target.relative, 'reveal') },
-      download: () => { fileHandlers.downloadLocal([target.relative]) },
-      rename: () => { setDialog({ kind: 'rename', name: target.name, relative: target.relative }) },
-      move: () => { setDialog({ kind: 'move', items }) },
-      copy: () => { setDialog({ kind: 'copy', items }) },
-      delete: () => { setDialog({ kind: 'deleteLocal', items, hasDirectory: hasDirectory(items) }) },
-      properties: () => { browser.showDetail(target.relative) },
-      copyName: () => { fileHandlers.copy(target.name) },
-      copyPath: () => { fileHandlers.copy(fileHandlers.absoluteOf(target.relative)) },
-      batchDownload: () => { fileHandlers.downloadLocal(items) },
-      batchMove: () => { setDialog({ kind: 'move', items }) },
-      batchCopy: () => { setDialog({ kind: 'copy', items }) },
-      batchDelete: () => { setDialog({ kind: 'deleteLocal', items, hasDirectory: hasDirectory(items) }) },
+  }, [flash, t])
+  const selectCollection = useCallback((id: string) => { kb?.selectCollection(id) }, [kb])
+  const selectDirectory = useCallback((path: string) => { kb?.setDirectory(path) }, [kb])
+  const toggleDirectory = useCallback((path: string) => {
+    setCollapsedDirectories((previous) => {
+      const next = new Set(previous)
+      if (next.has(path)) next.delete(path)
+      else next.add(path)
+      return next
+    })
+  }, [])
+  const openStorage = useCallback(() => { setStorageOpen(true) }, [])
+  const closeStorage = useCallback(() => { setStorageOpen(false) }, [])
+  const closePreview = useCallback(() => { setPreview(undefined) }, [])
+  const closeMenu = useCallback(() => { setMenu(undefined) }, [])
+  const closeDialog = useCallback(() => { setDialog(undefined) }, [])
+  const uploadRemote = useCallback(() => { remoteInput.current?.click() }, [])
+  const downloadSelected = useCallback(() => {
+    if (kb !== undefined) fileHandlers.downloadRemoteMany(kb.selectedDocuments)
+  }, [kb, fileHandlers])
+  const deleteSelected = useCallback(() => {
+    if (kb !== undefined) setDialog({ ids: [...kb.selected], names: [] })
+  }, [kb])
+  const sortRemote = useCallback((field: DocumentSortField | undefined) => {
+    kb?.setSort(field === undefined ? undefined : toggleSort(kb.sort, field))
+  }, [kb])
+  const downloadDetail = useCallback(() => {
+    if (kb?.detail !== undefined) fileHandlers.downloadRemote(kb.detail)
+  }, [kb, fileHandlers])
+  const confirmDelete = useCallback(async () => {
+    if (kb === undefined || dialog === undefined) return false
+    return finish(await kb.remove(dialog.ids), t('doclib.files.deleted'))
+  }, [kb, dialog, finish, t])
+  const openRemoteMenu = useCallback((event: React.MouseEvent, document: DoclibDocument) => {
+    if (kb === undefined) return
+    const handlers: Partial<Record<RemoteMenuAction, () => void>> = {
+      attach: () => { attachRemote(document) },
+      download: () => { fileHandlers.downloadRemote(document) },
+      preview: () => { openRemotePreview(document) },
+      properties: () => { kb.openDetail(document.id) },
+      delete: () => {
+        setDialog({
+          ids: [document.id],
+          names: [document.title || document.originalName],
+        })
+      },
+      copyName: () => { fileHandlers.copy(document.title || document.originalName) },
+      copyDirectory: () => { fileHandlers.copy(document.directoryPath) },
     }
-    return menuHandlers
-  }
-
+    openAt(event, remoteMenuItems(t, handlers))
+  }, [kb, attachRemote, fileHandlers, openRemotePreview, openAt, t])
   return <div className={css.shell} ref={shellRef}
     style={{ '--doclib-rail-width': `${railWidth}px` } as React.CSSProperties}>
-    <DoclibRail active={tab} treeRef={setTreeHost} t={t} browser={browser}
+    <DoclibRail active={tab} treeRef={setTreeHost} t={t}
       collections={kb?.collections ?? []} collectionId={kb?.collectionId ?? ''}
       collectionsLoading={kb !== undefined && kb.collections.length === 0 && kb.loading}
       collectionsError={kb?.error === 'failed' && kb.collections.length === 0}
       directories={kb?.directories ?? []} directory={kb?.directory ?? ''}
       collapsedDirectories={collapsedDirectories}
       indexLoading={kb?.indexLoading ?? false}
-      onSelectTab={setTab} onSelectCollection={(id) => { kb?.selectCollection(id) }}
-      onSelectDirectory={(path) => { kb?.setDirectory(path) }}
-      onToggleDirectory={(path) => {
-        setCollapsedDirectories((previous) => {
-          const next = new Set(previous)
-          if (next.has(path)) next.delete(path)
-          else next.add(path)
-          return next
-        })
-      }}
-      onOpenStorage={() => { setStorageOpen(true) }} />
+      onSelectTab={setTab} onSelectCollection={selectCollection}
+      onSelectDirectory={selectDirectory}
+      onToggleDirectory={toggleDirectory}
+      onOpenStorage={openStorage} />
     <div className={css.railSplitter} role="separator" aria-orientation="vertical"
       aria-label={t('doclib.rail.resize')} aria-valuenow={railWidth}
       aria-valuemin={RAIL_MIN_WIDTH} aria-valuemax={RAIL_MAX_WIDTH}
@@ -351,118 +314,66 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
         persistRailWidth()
       }} />
     <section className={css.main}>
-      {tab === 'work-methods' ? <WorkMethodsScreen /> : tab === 'ontology' ? <OntologyWorkbench t={t} treeHost={treeHost} /> :
+      {tab === 'ontology' ? <OntologyWorkbench t={t} treeHost={treeHost} /> :
         <header className={css.mainHead}>
           <h1 className={css.mainTitle}>{t(`doclib.tab.${tab}`)}</h1>
           <p className={css.mainSubtitle} title={subtitle}>{subtitle}</p>
         </header>}
       {driveArea !== undefined ? <DrivePanel key={driveArea} area={driveArea} t={t} treeHost={treeHost} fileActions={fileActions}
-        onPreview={openDrivePreview} /> : tab !== 'ontology' && tab !== 'work-methods' && (kb === undefined
-        ? <WorkspaceTable browser={browser} t={t} fileDrag={fileDrag} dragFile={localDragFile}
-          actions={{
-            newFolder: () => { setDialog({ kind: 'newFolder' }) },
-            upload: () => { localInput.current?.click() },
-            deleteSelected: () => {
-              const items = [...browser.selected]
-              setDialog({ kind: 'deleteLocal', items, hasDirectory: hasDirectory(items) })
-            },
-            moveSelected: () => { setDialog({ kind: 'move', items: [...browser.selected] }) },
-            copySelected: () => { setDialog({ kind: 'copy', items: [...browser.selected] }) },
-            downloadSelected: () => { fileHandlers.downloadLocal([...browser.selected]) },
-          }}
-          onOpenFile={(relative) => { fileHandlers.openLocal(relative) }}
-          onPreviewFile={openLocalPreview}
-          onMenu={(event, target) => {
-            openAt(event, localMenuItems({
-              directory: target.directory,
-              selectionCount: browser.selected.size,
-              t,
-              handlers: localMenu(target),
-            }))
-          }} />
-        : <>
-          <div className={css.stats} aria-label={t('doclib.stat.label')}>
-            <div className={css.statCard}>
-              <span className={css.statLabel}>{t('doclib.stat.total')}</span>
-              <strong className={css.statValue}>{kb.total ?? 0}</strong>
-            </div>
-            {kindCounts.map(([kind, count]) => (
-              <div key={kind} className={css.statCard}>
-                <span className={css.statLabel}>{t(`doclib.stat.kind.${kind}`)}</span>
-                <strong className={css.statValue}>{count}</strong>
-              </div>
-            ))}
-            <span className={css.statHint}>{t('doclib.stat.hint')}</span>
+        onPreview={openDrivePreview} /> : kb !== undefined && <>
+        <div className={css.stats} aria-label={t('doclib.stat.label')}>
+          <div className={css.statCard}>
+            <span className={css.statLabel}>{t('doclib.stat.total')}</span>
+            <strong className={css.statValue}>{kb.total ?? 0}</strong>
           </div>
-          <DoclibTopBar draft={kb.draft} typeFilter={kb.typeFilter}
-            shown={kb.visibleDocuments.length} pageTotal={kb.documents.length} t={t}
-            sort={kb.sort} selectedCount={kb.selected.size} busy={kb.busy}
-            onInput={kb.inputDraft} onSubmit={kb.submitSearch} onClear={kb.clearSearch}
-            onTypeFilter={kb.setTypeFilter}
-            onSort={(field) => {
-              kb.setSort(field === undefined ? undefined : toggleSort(kb.sort, field))
-            }}
-            onToggleDirection={kb.toggleSortDirection}
-            onUpload={() => { remoteInput.current?.click() }}
-            onRefresh={kb.retry}
-            onDownloadSelected={() => { fileHandlers.downloadRemoteMany(kb.selectedDocuments) }}
-            onDeleteSelected={() => { setDialog({ kind: 'deleteRemote', ids: [...kb.selected], names: [] }) }}
-            onClearSelection={kb.clearSelection} />
-          <DocumentTable documents={kb.visibleDocuments} page={kb.page} pageCount={kb.pageCount}
-            total={kb.total} loading={kb.loading} error={kb.error} t={t}
-            selected={kb.selected} sort={kb.sort}
-            fileDrag={fileDrag} dragFile={remoteDragFile}
-            onPage={kb.goToPage} onOpen={openRemotePreview}
-            onToggle={kb.toggleSelected} onToggleAll={kb.toggleAll}
-            onSort={(field) => { kb.setSort(toggleSort(kb.sort, field)) }}
-            onMenu={(event, document) => {
-              const handlers: Partial<Record<RemoteMenuAction, () => void>> = {
-                attach: () => { attachRemote(document) },
-                download: () => { fileHandlers.downloadRemote(document) },
-                preview: () => { openRemotePreview(document) },
-                properties: () => { kb.openDetail(document.id) },
-                delete: () => {
-                  setDialog({
-                    kind: 'deleteRemote',
-                    ids: [document.id],
-                    names: [document.title || document.originalName],
-                  })
-                },
-                copyName: () => { fileHandlers.copy(document.title || document.originalName) },
-                copyDirectory: () => { fileHandlers.copy(document.directoryPath) },
-              }
-              openAt(event, remoteMenuItems(t, handlers))
-            }}
-            onRetry={kb.retry} />
-        </>)}
+          {kindCounts.map(([kind, count]) => (
+            <div key={kind} className={css.statCard}>
+              <span className={css.statLabel}>{t(`doclib.stat.kind.${kind}`)}</span>
+              <strong className={css.statValue}>{count}</strong>
+            </div>
+          ))}
+          <span className={css.statHint}>{t('doclib.stat.hint')}</span>
+        </div>
+        <DoclibTopBar draft={kb.draft} typeFilter={kb.typeFilter}
+          shown={kb.visibleDocuments.length} pageTotal={kb.documents.length} t={t}
+          sort={kb.sort} selectedCount={kb.selected.size} busy={kb.busy}
+          onInput={kb.inputDraft} onSubmit={kb.submitSearch} onClear={kb.clearSearch}
+          onTypeFilter={kb.setTypeFilter}
+          onSort={sortRemote}
+          onToggleDirection={kb.toggleSortDirection}
+          onUpload={uploadRemote}
+          onRefresh={kb.retry}
+          onDownloadSelected={downloadSelected}
+          onDeleteSelected={deleteSelected}
+          onClearSelection={kb.clearSelection} />
+        <DocumentTable documents={kb.visibleDocuments} page={kb.page} pageCount={kb.pageCount}
+          total={kb.total} loading={kb.loading} error={kb.error} t={t}
+          selected={kb.selected} sort={kb.sort}
+          fileDrag={fileDrag} dragFile={remoteDragFile}
+          onPage={kb.goToPage} onOpen={openRemotePreview}
+          onToggle={kb.toggleSelected} onToggleAll={kb.toggleAll}
+          onSort={sortRemote}
+          onMenu={openRemoteMenu}
+          onRetry={kb.retry} />
+      </>}
       {preview !== undefined && <PreviewDialogMount target={preview} t={t} flash={flash}
-        onClose={() => { setPreview(undefined) }} />}
+        onClose={closePreview} />}
       {kb?.detail !== undefined && <DocumentDetailDialog document={kb.detail}
         previewPending={kb.previewPending} previewError={kb.previewError} t={t}
         onPreview={kb.preview}
-        onDownload={() => { if (kb.detail !== undefined) fileHandlers.downloadRemote(kb.detail) }}
+        onDownload={downloadDetail}
         onClose={kb.closeDetail} />}
-      {browser.detail !== undefined && <EntryDetailDialog detail={browser.detail} root={browser.root}
-        t={t} onDownload={() => { if (browser.detail !== undefined) fileHandlers.downloadLocal([browser.detail.relative]) }}
-        onClose={browser.closeDetail} />}
     </section>
-    <input ref={localInput} type="file" multiple hidden aria-hidden="true"
-      onChange={(event) => { fileHandlers.uploadLocal(event.target.files); event.target.value = '' }} />
     <input ref={remoteInput} type="file" multiple hidden aria-hidden="true"
       onChange={(event) => { fileHandlers.uploadRemote(event.target.files); event.target.value = '' }} />
-    {dialog !== undefined && <DoclibDialogs dialog={dialog} t={t}
-      onClose={() => { setDialog(undefined) }}
-      onNewFolder={async name => finish(await browser.createFolder(name), t('doclib.files.done'))}
-      onRename={async (source, name) => finish(await browser.rename(source, name), t('doclib.files.done'))}
-      onMove={async (items, target) => finish(await browser.move(items, target), t('doclib.files.done'))}
-      onCopy={async (items, target) => finish(await browser.copy(items, target), t('doclib.files.done'))}
-      onDeleteLocal={async items => finish(await browser.remove(items), t('doclib.files.deleted'))}
-      onDeleteRemote={async (ids) => {
-        if (kb === undefined) return false
-        return finish(await kb.remove(ids), t('doclib.files.deleted'))
-      }} />}
-    {menu !== undefined && <FileContextMenu menu={menu} onClose={() => { setMenu(undefined) }} />}
+    {dialog !== undefined && <ConfirmDialog title={t('doclib.files.confirmDeleteTitle')}
+      message={t('doclib.files.confirmDeleteBody', { count: dialog.ids.length })}
+      {...(dialog.names.length === 0 ? {} : { detail: dialog.names.join('、') })}
+      confirmLabel={t('doclib.files.confirmDelete')} t={t}
+      onClose={closeDialog}
+      onConfirm={confirmDelete} />}
+    {menu !== undefined && <FileContextMenu menu={menu} onClose={closeMenu} />}
     {notice !== undefined && <div className={css.toast} role="status">{notice}</div>}
-    {storageOpen && <StorageDialogMount t={t} onClose={() => { setStorageOpen(false) }} />}
+    {storageOpen && <StorageDialogMount t={t} onClose={closeStorage} />}
   </div>
 }

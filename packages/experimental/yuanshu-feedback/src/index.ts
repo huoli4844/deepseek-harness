@@ -7,7 +7,10 @@ import { registerFeedbackRoutes } from './feedback/routes.ts'
 /** 独立插件名称。 */
 export const name = 'yuanshu-feedback'
 /** 反馈后台配置，不接收浏览器提供的服务地址。 */
-export interface Config { readonly apiUrl: string }
+export interface Config {
+  /** 反馈后台的基础地址。 */
+  readonly apiUrl: string
+}
 /** 默认使用已发布的云服务。 */
 export const Config: z<Config> = z.object({ apiUrl: z.string().default('https://8-148-158-251.sslip.io') })
 /** 等待 Harness 同源服务就绪。 */

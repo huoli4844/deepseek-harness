@@ -162,27 +162,3 @@ it('Office 文档经宿主转 PDF 后在弹窗内联展示', async () => {
   expect(frame.getAttribute('src')).toBe('blob:office-pdf')
   expect(fetchMock.mock.calls.some(([input]) => urlText(input).includes('/office/pdf?ext=docx'))).toBe(true)
 })
-
-it('本地 PDF 点击后在弹窗内联展示，关闭时释放本地地址', async () => {
-  const fetchMock = vi.fn<typeof fetch>(async (input) => {
-    if (urlText(input).includes('/workspace/download')) {
-      return new Response(new Uint8Array([1, 2, 3]), { headers: { 'content-type': 'application/pdf' } })
-    }
-    return Response.json({ ok: true })
-  })
-  vi.stubGlobal('fetch', fetchMock)
-  vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:local-pdf')
-  const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined)
-  render(<DoclibWorkbench t={t} sessions={sessionsStub()} remote={remoteStub()} />)
-  await screen.findByText('README.md')
-
-  fireEvent.click(screen.getByRole('button', { name: 'docs' }))
-  fireEvent.click(await screen.findByRole('button', { name: '方案.pdf' }))
-  const dialog = await screen.findByRole('dialog', { name: '文件预览' })
-  expect(await screen.findByTitle('PDF 预览')).toBeDefined()
-  // 本地工作区文件没有系统级窗口，不提供独立窗口入口。
-  expect(within(dialog).queryByRole('button', { name: '独立窗口' })).toBeNull()
-
-  fireEvent.click(within(dialog).getAllByRole('button', { name: '关闭' })[0])
-  await waitFor(() => { expect(revoke).toHaveBeenCalledWith('blob:local-pdf') })
-})

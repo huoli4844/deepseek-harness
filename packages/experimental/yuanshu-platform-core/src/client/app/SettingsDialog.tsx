@@ -6,7 +6,6 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SkillPackageEntry } from './skill-store-api.ts'
 import { AgentSettingsPanel, type AgentSettingsSource, type InstalledAgentEntry } from './AgentSettingsPanel.tsx'
 import { PlatformAgentSettingsPanel } from './PlatformAgentSettingsPanel.tsx'
-import { PersonalPageSettingsPanel } from '../modules/personal-pages/index.ts'
 import { AssistantPanelSettings } from './AssistantPanelSettings.tsx'
 import type { useAssistantPreferences } from './assistant-preferences.ts'
 import { WindowModeSettings } from './WindowModeSettings.tsx'
@@ -89,8 +88,8 @@ type CreatePermissionMode = 'enforce' | 'bypass'
 const PERMISSION_MODES: readonly CreatePermissionMode[] = ['bypass', 'enforce']
 const PLUGINS_PER_PAGE = 8
 /** 原生设置分类与兼容页签的稳定标识。 */
-export type SettingsTab = 'appearance' | 'mode' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalPages' | 'personalConfig'
-const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'mode', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalPages', 'personalConfig']
+export type SettingsTab = 'appearance' | 'mode' | 'business' | 'plugins' | 'agents' | 'skills' | 'skillPackages' | 'platformAgents' | 'personalConfig'
+const TAB_ORDER: readonly SettingsTab[] = ['appearance', 'mode', 'business', 'plugins', 'agents', 'skills', 'skillPackages', 'platformAgents', 'personalConfig']
 
 /**
  * 分页条：上一页、下一页、最多 10 个页码，并按每 10 页一组切换。
@@ -619,7 +618,6 @@ export function SettingsDialog({
             {notice === undefined ? null : <p className={noticeError ? css.noticeError : css.notice}>{notice}</p>}
           </section>
         ) : null}
-        {tab === 'personalPages' ? <PersonalPageSettingsPanel t={t} /> : null}
       </div>
     </div>
   )

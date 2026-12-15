@@ -18,7 +18,6 @@ const sections: readonly { readonly tab: SettingsTab; readonly label: string }[]
   { tab: 'skills', label: '元枢本机技能' },
   { tab: 'skillPackages', label: '元枢平台技能包' },
   { tab: 'platformAgents', label: '元枢平台智能体' },
-  { tab: 'personalPages', label: '个人页管理' },
   { tab: 'personalConfig', label: '个人配置' },
 ]
 

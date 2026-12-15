@@ -5,13 +5,11 @@ import { completeBusinessRows } from '../src/client/shared/business-collection.t
 import { createMaterialCenterSource } from '../src/client/modules/material-center/source.ts'
 import { createQualitySource } from '../src/client/modules/quality-center/source.ts'
 import { createFinanceSource } from '../src/client/modules/finance-center/source.ts'
-import { createDashboardSource } from '../../yuanshu-procurement-center/src/client/modules/procurement-center/dashboard-source.ts'
 import { boundedRead } from '../src/client/shared/bounded-read.ts'
 
 import type { MaterialSnapshot } from '../src/client/modules/material-center/model.ts'
 import type { QualitySnapshot } from '../src/client/modules/quality-center/model.ts'
 import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
-import type { ProcurementDashboardData } from '../../yuanshu-procurement-center/src/client/modules/procurement-center/dashboard-model.ts'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -65,19 +63,6 @@ it('财务单据不等待逐项目预算成本，未完成的项目不是零预�
   expect(publish.mock.lastCall?.[0]).toMatchObject({ contracts: { state: 'ready' }, projects: { state: 'loading' } })
   gate.resolve([])
   expect((await work).projects.state).toBe('ready')
-})
-it('采购详情等待时供应商等分区已经发布，完成后再补全详情', async () => {
-  const gate = deferred<undefined>()
-  const publish = vi.fn<(data: ProcurementDashboardData) => void>()
-  const work = createDashboardSource(async (resource) => {
-    if (resource === 'purchase-orders/{id}') { await gate.promise; return { id: 1, items: [] } }
-    return { items: resource === 'purchase-orders' ? [{ id: 1 }] : [], total: resource === 'purchase-orders' ? 1 : 0 }
-  })(new AbortController().signal, publish)
-  await vi.waitFor(() => { expect(publish).toHaveBeenCalledTimes(5) })
-  expect(publish.mock.lastCall?.[0].suppliers?.state).toBe('ready')
-  expect(publish.mock.lastCall?.[0].details).toBeUndefined()
-  gate.resolve(undefined); await work
-  expect(publish.mock.lastCall?.[0].details?.state).toBe('ready')
 })
 it('切页取消后慢来源不能再次发布到旧页面', async () => {
   const gate = deferred<undefined>(), controller = new AbortController(), publish = vi.fn()

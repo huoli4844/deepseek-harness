@@ -3,38 +3,50 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-doclib/README.md
 /:
-  en: ab009c090a8aae46
-  zh: 02c30c068faf5908
+  en: 9f6a1e8c501643c9
+  zh: 7a4dcd4d73937090
 /document-library-yuanshu-doclib:
   en: 3b7cf57288c5f80a
   zh: fb79c78daaf2e9ec
 /document-library-yuanshu-doclib/summary:
-  en: 950902ed6c3dfb9b
-  zh: e329cdc7dd8da2eb
+  en: 6d5d4d71c7fda551
+  zh: 4f9de996d7c4ecb7
 /document-library-yuanshu-doclib/target-roles:
-  en: c11d3573def5e661
-  zh: 1db7c971fb000bad
+  en: e19c10a4e59e4f38
+  zh: 9f08c5bd766c8d9c
 /document-library-yuanshu-doclib/material-categories-and-data-scope:
-  en: eab4db95ab7a1b12
-  zh: 711570e6a5000a57
+  en: 3709e9fd9d00d77f
+  zh: 2718bd60990ec5ac
 /document-library-yuanshu-doclib/http-methods-and-paths-host-proxy:
   en: 3bdf71b7a37def63
   zh: ccbfe7c710b4a21d
 /document-library-yuanshu-doclib/file-actions:
   en: fd0d3de4df9aa412
   zh: 434b38386c1413f1
-/document-library-yuanshu-doclib/file-actions/personal-files-local-workspace:
-  en: 2cc34df4fe1c3232
-  zh: 6a56ea9e29fc48a0
 /document-library-yuanshu-doclib/file-actions/project-folders-company-policy-documents-remote-documents:
   en: 75bc3e9fa15d014d
   zh: d67b0073f4bca17a
+/document-library-yuanshu-doclib/file-actions/personal-and-shared-drive:
+  en: b17ffb65707603b1
+  zh: 284e524ecb4677d4
 /document-library-yuanshu-doclib/boundaries:
-  en: 97b6db24f8eff1b3
-  zh: b420d1339cabe0cf
+  en: 90abf936ce307fd2
+  zh: c62f2f9e7fd40daf
 /document-library-yuanshu-doclib/model-experience:
   en: 08d25ab9cbdd7567
   zh: b02da4a08d747afa
 /document-library-yuanshu-doclib/model-experience/kv-cache-effect:
   en: 4f0eadf94828e66e
   zh: 173d6d7020e6aae1
+/document-library-yuanshu-doclib/model-experience/section:
+  en: fdad579142aed1d8
+  zh: fdad579142aed1d8
+/document-library-yuanshu-doclib/section:
+  en: 2b9502a20db391f4
+  zh: 2b9502a20db391f4
+/document-library-yuanshu-doclib/independent-plugin-operation:
+  en: 441b2b0f20ab6a4b
+  zh: 7e7426d1e32a341a
+/document-library-yuanshu-doclib/independent-plugin-operation/section:
+  en: 2991e5130f7e820d
+  zh: 2991e5130f7e820d
