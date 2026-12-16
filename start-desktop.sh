@@ -108,7 +108,8 @@ build_workbench() {
   done
   for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-hangyu" "$ROOT/packages/experimental/yuanshu-hangyu-tasks" "$CLIENT_PKG" \
     "$ROOT/packages/experimental/yuanshu-conversation-home" "$ROOT/packages/experimental/yuanshu-session-panel" \
-    "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-voice-runtime" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback"; do
+    "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-voice-runtime" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback" \
+    "$ROOT/packages/experimental/yuanshu-skills"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"
     if ! ( cd "$pkg" && "$TSC_BIN" -b tsconfig.host.json tsconfig.client.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       echo "错误：${pkg##*/} 编译失败，最后 20 行日志：" >&2

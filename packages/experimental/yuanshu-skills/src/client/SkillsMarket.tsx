@@ -227,7 +227,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const countOf = (target: MarketSection): number => (visibleBySection[target] ?? []).length
 
   return <div className={css.shell}>
-    <header className={css.head}>
+    <header className={css.head} data-window-drag>
       <div>
         <h1 className={css.title}>{t('skills.title')}</h1>
         <p className={css.subtitle}>{t('skills.subtitle')}</p>
