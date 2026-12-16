@@ -53,7 +53,7 @@ kind: "package-bundle"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- 组合包默认提供两个索引源（`https://cdn.dsh.so/market/index.json` 与 `https://dshopen.org/index.json`），发现页会列出它们，直到用户修改或移除；两个索引均由本仓库之外维护。
+- 组合包默认提供三个索引源（`https://cdn.dsh.so/market/index.json`、`https://dshopen.org/index.json` 与 `https://fastly.jsdelivr.net/npm/dsh-plugin-catalog/index.json`），发现页会列出它们，直到用户修改或移除；三个索引均由本仓库之外维护。
 
 -----
 
