@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /** 市场数据层：技能/智能体归一化、本机安装比对、本机页签合并与插件清单映射。 */
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { agentsFromPayload, fetchMarketCards, rowsFromPayload, uploadLocalAgent, uploadLocalSkill } from '../src/client/skills-store.ts'
-import type { MarketDependencies } from '../src/client/skills-store.ts'
+import { agentsFromPayload, fetchMarketCards, rowsFromPayload, searchMarketCards, uploadLocalAgent, uploadLocalSkill } from '../src/client/skills-store.ts'
+import type { MarketCard, MarketDependencies } from '../src/client/skills-store.ts'
 
 afterEach(() => {
   localStorage.clear()
@@ -145,6 +145,18 @@ describe('fetchMarketCards', () => {
       expect.objectContaining({ kind: 'plugin', id: 'inspector', installed: true, enabled: false }),
     ])
   })
+})
+
+it('市场卡片搜索覆盖名称、描述与标签，空查询保持原列表', () => {
+  const cards: readonly MarketCard[] = [
+    { kind: 'plugin', id: 'dsh-context', name: '上下文 (dsh-context)', version: '0.95.3', status: '', description: '上下文洞察插件', updatedAt: '', tags: [], installed: true, local: false, enabled: true, raw: null },
+    { kind: 'skill', id: 'weekly', name: '周报助手', version: '1.0.0', status: '', description: '生成周报', updatedAt: '', tags: ['办公'], installed: false, local: false, enabled: undefined, raw: null },
+  ]
+  expect(searchMarketCards(cards, '')).toBe(cards)
+  expect(searchMarketCards(cards, '   ')).toBe(cards)
+  expect(searchMarketCards(cards, 'context').map(card => card.id)).toEqual(['dsh-context'])
+  expect(searchMarketCards(cards, '办公').map(card => card.id)).toEqual(['weekly'])
+  expect(searchMarketCards(cards, '周报').map(card => card.id)).toEqual(['weekly'])
 })
 
 describe('uploadLocal', () => {

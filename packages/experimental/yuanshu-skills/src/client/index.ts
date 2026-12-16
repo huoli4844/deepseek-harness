@@ -37,22 +37,20 @@ function SkillsIcon(props: SidebarPanelIconOwnerProps) {
  */
 function pluginsLoader(ctx: Context): () => Promise<readonly PluginEntry[]> {
   return async () => {
-    // 每次调用时再取 remote：remotes 插件可能在本插件之后才挂载，注册期捕获会拿到 undefined。
-    const remote = ctx.get('remote') as {
-      pluginManager?: {
-        listBundles?: (options: Record<string, never>) => Promise<{
-          ok: boolean
-          value?: readonly {
-            name: string
-            version?: string
-            enabled?: boolean
-            installed?: boolean
-            description?: string
-          }[]
-        }>
-      }
+    // 每次调用时再取 remote.pluginManager：remotes 插件可能在本插件之后才挂载，注册期捕获会拿到 undefined；
+    // 按完整服务名读取，避免经由 remote 代理访问未 inject 的嵌套命名空间时被 Cordis 拒绝。
+    const manager = ctx.get('remote.pluginManager') as {
+      listBundles?: (options: Record<string, never>) => Promise<{
+        ok: boolean
+        value?: readonly {
+          name: string
+          version?: string
+          enabled?: boolean
+          installed?: boolean
+          description?: string
+        }[]
+      }>
     } | undefined
-    const manager = remote?.pluginManager
     if (manager?.listBundles === undefined) return []
     // 远程端点声明了 options 参数槽，必须显式传空对象；空参会报参数数量错误。
     const result = await manager.listBundles({})

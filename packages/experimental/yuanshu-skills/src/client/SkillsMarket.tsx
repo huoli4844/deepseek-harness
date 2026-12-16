@@ -1,13 +1,13 @@
 /** 元枢市场主面板：分类页签卡片网格、本机安装标注、安装来源与导入包。 */
-import { createElement, useCallback, useEffect, useRef, useState } from 'react'
+import { createElement, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent, ReactNode } from 'react'
 import { Button, IconAgentsOutlineRegular, IconCordisPluginOutlineRegular, IconDownloadOutlineRegular,
-  IconLayersOutlineRegular, IconUploadOutlineRegular, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+  IconLayersOutlineRegular, IconSearchOutlineRegular, IconUploadOutlineRegular, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   downloadAgentPackage, downloadPackage, fetchMarketCards, importPackage, installFromSource, requestErrorKind,
-  saveBlob, uploadLocalAgent, uploadLocalSkill, type MarketCard, type MarketDependencies, type MarketItemKind,
-  type MarketSection, type PluginsLoader,
+  saveBlob, searchMarketCards, uploadLocalAgent, uploadLocalSkill, type MarketCard, type MarketDependencies,
+  type MarketItemKind, type MarketSection, type PluginsLoader, type SkillsErrorKind,
 } from './skills-store.ts'
 import css from './skills.module.css'
 
@@ -84,9 +84,10 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
 export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const { t, loadPlugins, loadAgentPresets } = props
   const [section, setSection] = useState<MarketSection>('skills')
-  const [cards, setCards] = useState<readonly MarketCard[]>([])
+  const [cardsBySection, setCardsBySection] = useState<Partial<Record<MarketSection, readonly MarketCard[]>>>({})
+  const [errorsBySection, setErrorsBySection] = useState<Partial<Record<MarketSection, SkillsErrorKind>>>({})
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<'login' | 'failed' | undefined>(undefined)
+  const [query, setQuery] = useState('')
   const [notice, setNotice] = useState<string | undefined>(undefined)
   const [dialog, setDialog] = useState<'install' | 'import' | undefined>(undefined)
   const [detail, setDetail] = useState<MarketCard | undefined>(undefined)
@@ -103,25 +104,34 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
     noticeTimer.current = setTimeout(() => { setNotice(undefined) }, 2_600)
   }, [])
 
-  const load = useCallback(async (target: MarketSection) => {
+  const loadAll = useCallback(async () => {
     const current = ++generation.current
     setLoading(true)
-    setError(undefined)
-    try {
-      const rows = await fetchMarketCards(target, { loadPlugins, loadAgentPresets },
-        AbortSignal.timeout(REQUEST_TIMEOUT_MS))
-      if (generation.current === current) setCards(rows)
-    } catch (cause) {
-      if (generation.current === current) setError(requestErrorKind(cause))
-    } finally {
-      if (generation.current === current) setLoading(false)
+    const results = await Promise.all(SECTIONS.map(async (target) => {
+      try {
+        const rows = await fetchMarketCards(target, { loadPlugins, loadAgentPresets },
+          AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+        return [target, { cards: rows }] as const
+      } catch (cause) {
+        return [target, { error: requestErrorKind(cause) }] as const
+      }
+    }))
+    if (generation.current !== current) return
+    const nextCards: Partial<Record<MarketSection, readonly MarketCard[]>> = {}
+    const nextErrors: Partial<Record<MarketSection, SkillsErrorKind>> = {}
+    for (const [target, result] of results) {
+      if ('cards' in result) nextCards[target] = result.cards
+      else nextErrors[target] = result.error
     }
+    setCardsBySection(previous => ({ ...previous, ...nextCards }))
+    setErrorsBySection(nextErrors)
+    setLoading(false)
   }, [loadPlugins, loadAgentPresets])
 
   useEffect(() => {
-    void load(section)
+    void loadAll()
     return () => { generation.current += 1 }
-  }, [section, load])
+  }, [loadAll])
   useEffect(() => () => {
     if (noticeTimer.current !== undefined) clearTimeout(noticeTimer.current)
   }, [])
@@ -132,13 +142,13 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
       await operation()
       setDialog(undefined)
       flash(success)
-      await load(section)
+      await loadAll()
     } catch (cause) {
       flash(t(requestErrorKind(cause) === 'login' ? 'skills.login' : 'skills.failed'))
     } finally {
       setBusy(false)
     }
-  }, [flash, load, section, t])
+  }, [flash, loadAll, t])
 
   const download = useCallback(async (card: MarketCard) => {
     try {
@@ -161,11 +171,11 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         await uploadLocalSkill(card.id, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
       }
       flash(t('skills.uploadDone'))
-      await load(section)
+      await loadAll()
     } catch (cause) {
       flash(t(requestErrorKind(cause) === 'login' ? 'skills.login' : 'skills.failed'))
     }
-  }, [flash, load, section, t])
+  }, [flash, loadAll, t])
 
   const submitInstall = useCallback(() => {
     const address = source.trim()
@@ -178,7 +188,8 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
     void run(() => importPackage(file, AbortSignal.timeout(REQUEST_TIMEOUT_MS)), t('skills.importDone'))
   }, [run, t])
 
-  const refresh = useCallback(() => { void load(section) }, [load, section])
+  const refresh = useCallback(() => { void loadAll() }, [loadAll])
+  const changeQuery = useCallback((event: ChangeEvent<HTMLInputElement>) => { setQuery(event.target.value) }, [])
   const openInstall = useCallback(() => {
     setSource(''); setRef(''); setDialog('install')
   }, [])
@@ -203,6 +214,17 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const downloadDetail = useCallback(() => {
     if (detail !== undefined) void download(detail)
   }, [detail, download])
+  const trimmedQuery = query.trim()
+  const visibleBySection = useMemo(() => {
+    const next: Partial<Record<MarketSection, readonly MarketCard[]>> = {}
+    for (const target of SECTIONS) {
+      next[target] = searchMarketCards(cardsBySection[target] ?? [], trimmedQuery)
+    }
+    return next
+  }, [cardsBySection, trimmedQuery])
+  const cards = visibleBySection[section] ?? []
+  const error = errorsBySection[section]
+  const countOf = (target: MarketSection): number => (visibleBySection[target] ?? []).length
 
   return <div className={css.shell}>
     <header className={css.head}>
@@ -211,6 +233,9 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         <p className={css.subtitle}>{t('skills.subtitle')}</p>
       </div>
       <div className={css.actions}>
+        <Input className={css.search as string} type="search" icon={<IconSearchOutlineRegular size={14} />}
+          value={query} onChange={changeQuery} aria-label={t('skills.search.label')}
+          placeholder={t('skills.search.placeholder')} />
         <Button onClick={refresh} disabled={loading}>{t('skills.refresh')}</Button>
         {section === 'skills' && <>
           <Button onClick={openInstall}>{t('skills.install')}</Button>
@@ -225,6 +250,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         aria-current={item === section ? 'page' : undefined}
         onClick={selectSection}>
         {t(`skills.tab.${item}`)}
+        <span className={css.tabCount}>{countOf(item)}</span>
       </button>)}
       <span className={css.count}>{t('skills.count', { count: cards.length })}</span>
     </nav>
@@ -235,7 +261,9 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         {t(error === 'login' ? 'skills.login' : 'skills.failed')}
         <button type="button" className={css.link} onClick={refresh}>{t('skills.retry')}</button>
       </p>}
-      {!loading && error === undefined && cards.length === 0 && <p className={css.state}>{t('skills.empty')}</p>}
+      {!loading && error === undefined && cards.length === 0 && <p className={css.state}>
+        {trimmedQuery === '' ? t('skills.empty') : t('skills.searchEmpty')}
+      </p>}
       {!loading && error === undefined && cards.length > 0 && <div className={css.grid}>
         {cards.map(card => <MarketCardView key={`${card.kind}:${card.id}`} card={card} t={t}
           onOpen={openDetail} onUpload={upload} onDownload={download} />)}
