@@ -31,7 +31,7 @@ export async function runCli(options: RunCliOptions = {}): Promise<void> {
   const launchBundles = import.meta.main && import.meta.filename.endsWith('.ts')
     && (invocation.mode === 'profile' || invocation.mode === 'dump-config' || invocation.mode === 'dump-config-schema')
     && invocation.profile === 'web'
-    ? ['@deepseek-ai/dsh-yuanshu-platform-core', '@deepseek-ai/dsh-yuanshu-doclib', '@deepseek-ai/dsh-yuanshu-skills', '@deepseek-ai/dsh-yuanshu-feedback', '@deepseek-ai/dsh-yuanshu-ai-assistant', '@deepseek-ai/dsh-yuanshu-voice-runtime', '@deepseek-ai/dsh-yuanshu-tenant-runtime', '@deepseek-ai/dsh-yuanshu-avatar-voice', '@deepseek-ai/dsh-yuanshu-avatar-proactive', '@deepseek-ai/dsh-yuanshu-avatar-3d']
+    ? ['@deepseek-ai/dsh-yuanshu-platform-core', '@deepseek-ai/dsh-yuanshu-doclib', '@deepseek-ai/dsh-yuanshu-skills', '@deepseek-ai/dsh-yuanshu-feedback', '@deepseek-ai/dsh-yuanshu-ai-assistant', '@deepseek-ai/dsh-yuanshu-voice-runtime', '@deepseek-ai/dsh-yuanshu-tenant-runtime', '@deepseek-ai/dsh-yuanshu-avatar-voice', '@deepseek-ai/dsh-yuanshu-avatar-proactive', '@deepseek-ai/dsh-yuanshu-avatar-3d', '@deepseek-ai/dsh-experimental-plugin-market-bundle']
     : undefined
 
   switch (invocation.mode) {
