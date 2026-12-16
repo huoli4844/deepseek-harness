@@ -11,6 +11,7 @@
     "packages/experimental/yuanshu-doclib/src/client/business-flow/model.ts",
     "packages/experimental/yuanshu-doclib/src/client/business-flow/viewmodel.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/agent-network.ts",
+    "packages/experimental/yuanshu-doclib/src/client/charts/flow-icons.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/model.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/ontology-graph.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/neural-geometry.ts",

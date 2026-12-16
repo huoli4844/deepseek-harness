@@ -2,7 +2,7 @@
 /** 对话节点提示条验证：忽略历史消息、命中新文本后显示确认条并在确认时请求切换视图。 */
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { OntologyMentionDock } from '../src/client/ontology-flow/OntologyMentionDock.tsx'
+import { OntologyMentionDock, type OntologyMentionDockProps } from '../src/client/ontology-flow/OntologyMentionDock.tsx'
 
 interface FakeMessage { readonly key: string; readonly seq: number; readonly text: string }
 interface FakeChat { readonly order: readonly string[]; readonly nodes: { readonly values: () => readonly unknown[] } }
@@ -21,7 +21,7 @@ function chatOf(messages: readonly FakeMessage[]): FakeChat {
   }
 }
 
-function dockProps(chat: FakeChat, blank: boolean, requestViewOpen: (view: string, focus: unknown) => boolean) {
+function dockProps(chat: FakeChat, blank: boolean, requestViewOpen: (view: string, focus: unknown) => boolean): OntologyMentionDockProps {
   return {
     useConversation: (selector: (snapshot: { views: { get: (key: string) => unknown } }) => unknown) =>
       selector({ views: { get: () => chat } }),
