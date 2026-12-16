@@ -5,6 +5,7 @@ import { ontologyGraphOptions } from './ontology-graph.ts'
 import { agentNetworkOptions } from './agent-network.ts'
 import { waveformOptions } from './waveform.ts'
 import { costStripOptions, capacityWeeksOptions } from './planning.ts'
+import { flowIconRich, flowIconToken } from './flow-icons.ts'
 
 const FLOW_CARD = 'path://M14 0 H286 Q300 0 300 14 V74 Q300 88 286 88 H14 Q0 88 0 74 V14 Q0 0 14 0 Z'
 
@@ -21,15 +22,6 @@ export interface FlowColors {
 const DEFAULT_FLOW_COLORS: FlowColors = {
   surface: '#ffffff', ink: '#1e2c43', muted: '#64758d',
   border: '#d9e0e9', line: '#8d9baa', iconFill: '#edf3ff',
-}
-
-function flowIcon(name: string | undefined): string {
-  const icons: Readonly<Record<string, string>> = {
-    'file-add': '＋', 'file-copy': '▤', flowchart: '◇', database: '▥',
-    warehouse: '⇩', location: '⌖', send: '➤', check: '✓',
-    'check-circle': '✓', document: '▤', box: '⬡', user: '♙',
-  }
-  return icons[name ?? ''] ?? '▤'
 }
 
 function flowText(value: string, max = 80): string {
@@ -143,6 +135,7 @@ export function chartOptions(spec: ChartSpec, palette: readonly string[], theme?
   if (spec.kind === 'business-flow') {
     const flow = { ...DEFAULT_FLOW_COLORS, ...theme }
     const scale = Math.min(1, spec.zoom)
+    const accent = palette[0] ?? flow.ink
     return {
       animation: false,
       tooltip: { trigger: 'item', confine: true, formatter: (params: { dataType?: string; dataIndex?: number }) => {
@@ -155,32 +148,40 @@ export function chartOptions(spec: ChartSpec, palette: readonly string[], theme?
         nodeScaleRatio: 0,
         edgeSymbol: ['none', 'arrow'], edgeSymbolSize: [0, 8],
         lineStyle: { color: flow.line, width: 1.5, opacity: 1, curveness: 0.03 },
-        emphasis: { focus: 'adjacency', itemStyle: { borderColor: palette[0], borderWidth: 2.5 } },
+        emphasis: { focus: 'adjacency', itemStyle: { borderColor: accent, borderWidth: 2.5 } },
         label: { show: true, position: 'inside', align: 'left', offset: [-103 * scale, 0], width: 206 * scale,
-          formatter: (item: { data: { title: string; caption?: string; icon?: string } }) =>
-            `{icon|${flowIcon(item.data.icon)}}{space| }{title|${flowText(item.data.title, 9)}}\n`
-          + `{indent| }{caption|${flowText(item.data.caption ?? '', 12)}}`,
+          formatter: (item: { data: { title: string; caption?: string; icon?: string } }) => {
+            const caption = flowText(item.data.caption ?? '', 12)
+            const line = caption.startsWith('• ')
+              ? `{indent| }{bullet|•}{gap| }{caption|${caption.slice(2)}}`
+              : `{indent| }{caption|${caption}}`
+            return `{${flowIconToken(item.data.icon)}|}{space| }{title|${flowText(item.data.title, 9)}}\n${line}`
+          },
           rich: {
-            icon: { width: 34 * scale, height: 34 * scale, align: 'center', verticalAlign: 'middle',
-              backgroundColor: flow.iconFill, borderRadius: 7 * scale, color: palette[0], fontSize: 17 * scale },
-            space: { width: 9 * scale }, indent: { width: 68 * scale },
+            ...flowIconRich(scale, accent, flow.iconFill),
+            space: { width: 9 * scale }, indent: { width: 68 * scale }, gap: { width: 3 * scale },
             title: { fontSize: 13 * scale, fontWeight: 'bold',
               color: flow.ink, lineHeight: 19 * scale },
             caption: { fontSize: 11 * scale, color: flow.muted, lineHeight: 16 * scale },
+            bullet: { fontSize: 11 * scale, color: accent, lineHeight: 16 * scale },
           } },
         edgeLabel: { show: false, position: 'middle', formatter: (item: { data: { title?: string; showLabel?: boolean } }) =>
           item.data.showLabel ? flowText(item.data.title ?? '') : '',
-        fontSize: 11 * scale, opacity: 1, fontWeight: 'bold', color: flow.ink, backgroundColor: flow.surface,
-        borderColor: flow.border, borderWidth: 1, padding: [3 * scale, 6 * scale], borderRadius: 5 * scale },
+        fontSize: 11 * scale, fontWeight: 'bold', color: flow.ink, backgroundColor: flow.surface,
+        borderColor: flow.border, borderWidth: 1, padding: [3 * scale, 6 * scale], borderRadius: 5 * scale,
+        width: 120 * scale, overflow: 'break', lineHeight: 15 * scale },
         data: spec.nodes.map(node => ({ id: node.key, name: node.key, title: node.label,
           caption: node.caption, icon: node.icon, x: node.x, y: node.y,
           symbol: FLOW_CARD, symbolSize: [220 * scale / spec.zoom, 68 * scale / spec.zoom],
-          itemStyle: { color: flow.surface, borderColor: node.selected ? palette[0] : flow.border,
+          itemStyle: { color: flow.surface, borderColor: node.selected ? accent : flow.border,
             borderWidth: node.selected ? 2 : 1, shadowBlur: 10, shadowColor: 'rgba(29,46,76,.10)',
             shadowOffsetY: 3 } })),
         links: spec.edges.map(edge => ({ id: edge.key, source: edge.source, target: edge.target,
-          title: edge.label, showLabel: edge.showLabel, label: { show: edge.showLabel,
-            color: flow.ink, backgroundColor: flow.surface, borderColor: flow.border, opacity: 1 } })) }],
+          title: edge.label, showLabel: edge.showLabel,
+          lineStyle: { color: edge.highlight ? accent : flow.line, width: edge.highlight ? 1.8 : 1.5,
+            curveness: 0.03 },
+          label: { show: edge.showLabel, color: edge.highlight ? accent : flow.ink,
+            backgroundColor: flow.surface, borderColor: edge.highlight ? accent : flow.border, opacity: 1 } })) }],
     }
   }
   if (spec.kind === 'cost-strip') return costStripOptions(spec, palette, theme)

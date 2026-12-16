@@ -6,7 +6,7 @@ import { ReferenceFrame } from '../src/client/ReferenceFrame.tsx'
 import { ConversationBanner } from '../src/client/ConversationBanner.tsx'
 import model from '../../yuanshu-doclib/src/client/ontology/default-model.json'
 import { loadEnterpriseGraph } from '../src/client/ontology/source.ts'
-import { categories, defaultSeed, graphSpec, simulateActivation } from '../src/client/ontology/viewmodel.ts'
+import { activateFlowNodes, categories, defaultSeed, graphSpec, simulateActivation } from '../src/client/ontology/viewmodel.ts'
 
 vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', async () => {
   const { default: ontology } = await import('../../yuanshu-doclib/src/client/ontology/default-model.json')
@@ -18,7 +18,10 @@ vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', async () => {
   }
 })
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 it('主对话保留输入框，按正式流程索引显示数量并独立打开无激活的图谱', async () => {
   const frame = (message: string) => <ConversationBanner>
@@ -55,10 +58,87 @@ it('制造过程和直接业务邻居高亮，类别与名称筛选只保留可�
   const filtered = graphSpec(graph, active, new Set(['process']), '  C3 制造过程 ', true, 2)
   expect(filtered.nodes).toEqual([expect.objectContaining({ id: seed, active: true })])
   expect(filtered.edges).toEqual([])
-  expect(filtered).toMatchObject({ showLabels: true, zoom: 2 })
+  expect(filtered).toMatchObject({ showLabels: true, zoom: 2, mode: '3d', autoRotate: true })
 })
 
-it('从隔离面板打开真实企业投影，显示模拟状态，支持搜索无结果和关闭', async () => {
+it('对话文本命中企业本体节点时在三维图谱中高亮并显示对话命中', async () => {
+  const graph = await loadEnterpriseGraph()
+  const label = graph.nodes[defaultSeed(graph)]?.label ?? 'C3 制造过程'
+  render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}}
+    turnMessages={[{ key: 'm1', seq: 1, role: 'user', turnStart: true, text: `请查看 ${label} 相关记录` }]} />)
+  const frame = document.querySelector('iframe')
+  act(() => {
+    window.dispatchEvent(new MessageEvent('message', { source: frame?.contentWindow ?? null,
+      data: { type: 'yuanshu-panel-navigate', target: 'ontology' } }))
+  })
+  expect(await screen.findByRole('dialog', { name: '实时本体 · 企业图谱' })).toBeTruthy()
+  expect(await screen.findByText('对话命中')).toBeTruthy()
+  const chart = await screen.findByRole('img', { name: '企业本体图谱' })
+  expect(chart.getAttribute('data-active')).toBe('true')
+})
+
+it('把对话激活的流程节点并入企业图谱并保持高亮与连线', async () => {
+  const graph = await loadEnterpriseGraph()
+  const activated = activateFlowNodes(graph, ['入库单', 'C3 制造过程', '入库单'])
+  expect(activated.labels).toEqual(['入库单', 'C3 制造过程'])
+  expect(activated.graph.nodes).toHaveLength(graph.nodes.length + 1)
+  const labels = Array.from(activated.ids).map(id => activated.graph.nodes[id]?.label)
+  expect(labels).toContain('入库单')
+  expect(labels).toContain('C3 制造过程')
+  expect(activateFlowNodes(graph, []).graph).toBe(graph)
+  const connected = activateFlowNodes(graph, ['入库单', '到货登记'], {
+    nodes: ['入库单', '库存台账', '到货登记'],
+    edges: [
+      { source: '入库单', target: '库存台账' },
+      { source: '库存台账', target: '到货登记' },
+    ],
+  })
+  expect(connected.labels).toEqual(['入库单', '到货登记'])
+  expect(connected.graph.nodes).toHaveLength(graph.nodes.length + 3)
+  expect(connected.graph.edges).toHaveLength(graph.edges.length + 2)
+  const added = connected.graph.edges.slice(graph.edges.length)
+  expect(added.map(edge => [connected.graph.nodes[edge.source]?.label, connected.graph.nodes[edge.target]?.label]))
+    .toEqual([['入库单', '库存台账'], ['库存台账', '到货登记']])
+})
+
+it('打开实时本体图谱时显示上一轮对话激活的本体流程节点与连线', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => ({
+    ok: true, status: 200,
+    json: async () => ({
+      flows: [{
+        title: '采购业务链路 - 主流程',
+        nodes: [
+          { id: '0', name: '采购订单', x: 0, y: 0 },
+          { id: '1', name: '付款申请', x: 1, y: 0 },
+        ],
+        relations: [{ source: '0', target: '1', displayName: '生成付款申请' }],
+      }],
+    }),
+  })))
+  const openFlow = vi.fn()
+  render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}}
+    onOpenOntologyFlow={openFlow}
+    turnMessages={[{ key: 'm1', seq: 1, role: 'user', turnStart: true, text: '采购订单怎么生成付款申请' }]} />)
+  const frame = document.querySelector('iframe')
+  act(() => {
+    window.dispatchEvent(new MessageEvent('message', { source: frame?.contentWindow ?? null,
+      data: { type: 'yuanshu-panel-navigate', target: 'ontology' } }))
+  })
+  expect(await screen.findByRole('dialog', { name: '实时本体 · 企业图谱' })).toBeTruthy()
+  expect(await screen.findByText('对话命中')).toBeTruthy()
+  expect(screen.getByText('采购订单、付款申请')).toBeTruthy()
+  expect(screen.getByText(/968 个节点/)).toBeTruthy()
+  expect(screen.getByText(/3358 条关系/)).toBeTruthy()
+  const chart = await screen.findByRole('img', { name: '企业本体图谱' })
+  expect(chart.getAttribute('data-active')).toBe('true')
+  act(() => {
+    window.dispatchEvent(new MessageEvent('message', { source: frame?.contentWindow ?? null,
+      data: { type: 'yuanshu-panel-sop-open', flowTitle: '采购业务链路 - 主流程', nodeName: '采购订单' } }))
+  })
+  expect(openFlow).toHaveBeenCalledWith('采购业务链路 - 主流程', '采购订单')
+})
+
+it('从隔离面板打开真实企业投影，不展示模拟激活，支持搜索无结果和关闭', async () => {
   render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}} />)
   const frame = document.querySelector('iframe')
   act(() => {
@@ -67,7 +147,7 @@ it('从隔离面板打开真实企业投影，显示模拟状态，支持搜索�
   })
   expect(await screen.findByRole('dialog', { name: '实时本体 · 企业图谱' })).toBeTruthy()
   expect(await screen.findByText('制造企业运营系统本体模型包 v1.1.17')).toBeTruthy()
-  expect(screen.getByText('模拟激活')).toBeTruthy()
+  expect(screen.queryByText('模拟激活')).toBeNull()
   expect(screen.getByRole('img', { name: '企业本体图谱' })).toBeTruthy()
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: '无匹配节点' } })
   expect(screen.getByRole('status').textContent).toBe('没有符合条件的节点')

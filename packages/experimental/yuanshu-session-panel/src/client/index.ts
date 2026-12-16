@@ -9,27 +9,59 @@ import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Container } from './Container.tsx'
 import { ConversationBanner } from './ConversationBanner.tsx'
+import { OntologyMentionDock } from './ontology-flow/OntologyMentionDock.tsx'
+import { OntologyFlowView } from './ontology-flow/OntologyFlowView.tsx'
+import {
+  ONTOLOGY_FLOW_VIEW_ID, ONTOLOGY_NODE_FOCUS_KIND, registerOntologyFlowFocus, type OntologyNodeFocus,
+} from './ontology-flow/focus.ts'
+import type { MentionMessage } from './ontology-flow/mentions.ts'
+import { TurnMessageStore } from './ontology-flow/turn-message-store.ts'
 import { panelSources } from './source.ts'
 
 const id = '@deepseek-ai/dsh-yuanshu-session-panel'
 const kind = 'yuanshu-session-panel'
 
 /** 面板只依赖已装配的会话、布局与侧栏服务。 */
-export const inject = ['slots', 'sessions', 'sidebarRightTabs', 'sidebarRight', 'layout']
+export const inject = ['slots', 'sessions', 'sidebarRightTabs', 'sidebarRight', 'layout', 'uiConversation']
 
 /** 注册单实例右栏页，并在宽屏对话视图默认展示运行面板。 */
 export function apply(ctx: Context): void {
   if (!isHangyuTenant()) return
+  registerOntologyFlowFocus(ctx)
+  const turnMessages = new TurnMessageStore()
   ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({
     name: 'conversation.hero.frame', id: 'hangyu-conversation-banner',
+    inject: () => ({ hooks: { turnMessages: turnMessages.source } }),
   }, ConversationBanner))
+  ctx.slots.inject('conversation.view', () => ctx.slots.register({
+    name: 'conversation.view', id: 'ontology-flow', order: 35, label: () => '本体决策流程',
+  }, OntologyFlowView))
+  ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
+    name: 'conversation.input.dock', id: 'ontology-mention', order: 20,
+    inject: (sessionId) => {
+      ctx.uiConversation.binding(sessionId).activate('chat')
+      return {
+        requestViewOpen: (view: string, focus: OntologyNodeFocus) =>
+          ctx.uiConversation.requestViewOpen(sessionId, view, focus),
+        publishTurnMessages: (messages: readonly MentionMessage[]) => { turnMessages.publish(sessionId, messages) },
+        clearTurnMessages: () => { turnMessages.clear(sessionId) },
+      }
+    },
+  }, OntologyMentionDock))
   ctx.effect(() => ctx.sidebarRightTabs.register({
     id, kind, title: () => '运行面板', fixedWidth: 355,
     guide: [{ id: 'open', order: 15, title: () => '运行面板', description: () => '查看会话运行状态、智能体协作和任务进度' }],
   }), 'yuanshu-session-panel: tab')
   ctx.slots.inject('sidebar.right.pane.tab', () => ctx.slots.register({
     name: 'sidebar.right.pane.tab', key: id,
-    inject: sessionId => ({ hooks: { ...panelSources(ctx.sessions, sessionId) } }),
+    inject: sessionId => ({
+      hooks: { ...panelSources(ctx.sessions, sessionId) },
+      openOntologyFlow: (flowTitle: string, nodeName: string) => {
+        ctx.uiConversation.requestViewOpen(sessionId, ONTOLOGY_FLOW_VIEW_ID, {
+          kind: ONTOLOGY_NODE_FOCUS_KIND, flowTitle, nodeId: '', nodeName,
+        })
+      },
+    }),
   }, Container))
   ctx.effect(() => {
     let previousSession: SessionId | undefined

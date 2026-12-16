@@ -1,7 +1,9 @@
 /** 面板容器：通过插槽注入的独立订阅构建视图模型，会话数据不做业务计算；流程索引开关状态在此持有。 */
 import { useCallback, useEffect, useState } from 'react'
 import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { ConversationSnapshot } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { useChatTurnMessages } from './ontology-flow/use-chat-turn-messages.ts'
 import { readFlowFilesToggle, writeFlowFilesToggle } from './flow-source.ts'
 import { Panel } from './Panel.tsx'
 import { panelViewModel } from './viewmodel.ts'
@@ -13,11 +15,16 @@ export interface PanelProps {
   readonly useTodos: SnapshotSelectorHook<unknown>
   readonly useModel: SnapshotSelectorHook<unknown>
   readonly usePressure: SnapshotSelectorHook<unknown>
+  readonly useConversation?: SnapshotSelectorHook<ConversationSnapshot> | undefined
+  readonly openOntologyFlow?: ((flowTitle: string, nodeName: string) => void) | undefined
 }
 
 /** 跟随插槽所属会话更新面板，订阅由宿主随视图卸载释放。 */
-export function Container({ useSession, useCatalog, useTodos, useModel, usePressure }: PanelProps) {
+export function Container({
+  useSession, useCatalog, useTodos, useModel, usePressure, useConversation, openOntologyFlow,
+}: PanelProps) {
   const session = useSession(value => value)
+  const turnMessages = useChatTurnMessages(useConversation)
   const catalog = useCatalog(value => value)
   const todos = useTodos(value => value)
   const model = useModel(value => value)
@@ -39,5 +46,6 @@ export function Container({ useSession, useCatalog, useTodos, useModel, usePress
     })
   }, [flowFiles])
   return <Panel value={panelViewModel(session, catalog, todos, model, context)}
-    flowFilesEnabled={flowFiles} onFlowFilesChange={changeFlowFiles} />
+    turnMessages={turnMessages} flowFilesEnabled={flowFiles} onFlowFilesChange={changeFlowFiles}
+    onOpenOntologyFlow={openOntologyFlow} />
 }

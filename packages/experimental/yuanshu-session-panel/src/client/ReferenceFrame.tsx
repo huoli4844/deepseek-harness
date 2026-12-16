@@ -1,21 +1,27 @@
 /** 隔离右栏容器：持有 iframe 生命周期，仅同步宿主外观，不授予同源权限。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useActivity } from './activity/use-activity.ts'
-import { observePanelActivity } from './reference/activity.ts'
+import { observePanelActivity, observePanelSopOpen } from './reference/activity.ts'
 import { observePanelFlowToggle, pushPanelFlowState } from './reference/flow.ts'
 import { referenceDocument } from './reference/document.ts'
 import { observePanelTheme } from './reference/theme.ts'
 import { observePanelNavigation } from './reference/navigation.ts'
 import { OntologyDialog } from './ontology/index.ts'
+import type { MentionMessage } from './ontology-flow/mentions.ts'
 import css from './panel.module.css'
 
-/** 挂载保留原型内容的右栏，同步外观与本体检索开关，并转发打开/关闭选择。 */
-export function ReferenceFrame({ running = false, flowFilesEnabled, onFlowFilesChange }: {
+const EMPTY_MESSAGES: readonly MentionMessage[] = []
+const NO_ACTIVE_NODES: ReadonlySet<number> = new Set()
+
+/** 挂载保留原型内容的右栏，同步实际本体触发与隔离面板外观，并转发打开/关闭选择。 */
+export function ReferenceFrame({ running = false, turnMessages, flowFilesEnabled, onFlowFilesChange, onOpenOntologyFlow }: {
   readonly running?: boolean
+  readonly turnMessages?: readonly MentionMessage[] | undefined
   readonly flowFilesEnabled: boolean
   readonly onFlowFilesChange: (enabled: boolean) => void
+  readonly onOpenOntologyFlow?: ((flowTitle: string, nodeName: string) => void) | undefined
 }) {
-  const activity = useActivity(running)
+  const activity = useActivity(running, turnMessages ?? EMPTY_MESSAGES)
   const frame = useRef<HTMLIFrameElement>(null)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => { setOpen(false) }, [])
@@ -25,6 +31,8 @@ export function ReferenceFrame({ running = false, flowFilesEnabled, onFlowFilesC
     const stopNavigation = observePanelNavigation(frame.current, () => { setOpen(true) })
     return () => { stopTheme(); stopNavigation() }
   }, [])
+  useEffect(() => frame.current && onOpenOntologyFlow
+    ? observePanelSopOpen(frame.current, onOpenOntologyFlow) : undefined, [onOpenOntologyFlow])
   useEffect(() => frame.current ? observePanelActivity(frame.current, activity, flowFilesEnabled) : undefined,
     [activity, flowFilesEnabled])
   useEffect(() => frame.current ? observePanelFlowToggle(frame.current, onFlowFilesChange) : undefined,
@@ -34,6 +42,7 @@ export function ReferenceFrame({ running = false, flowFilesEnabled, onFlowFilesC
   return <>
     <iframe ref={frame} className={css.reference} title="元枢工业 AI 大脑运行面板（原型仿真数据）"
       sandbox="allow-scripts" srcDoc={referenceDocument} />
-    {open && <OntologyDialog onClose={close} activeNodes={activity.activeNodes} />}
+    {open && <OntologyDialog onClose={close} activeNodes={activity.activeNodes ?? NO_ACTIVE_NODES}
+      activeNames={activity.entities} flowGraph={activity.flowGraph} messages={turnMessages} />}
   </>
 }

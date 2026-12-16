@@ -9,3 +9,9 @@ export interface EnterpriseGraph {
   readonly nodes: readonly { readonly label: string; readonly category: Category; readonly x: number; readonly y: number }[]
   readonly edges: readonly { readonly source: number; readonly target: number; readonly label: string }[]
 }
+
+/** 被触发的本体决策流程子图：节点名称与按名称连接的关系。 */
+export interface FlowSubgraph {
+  readonly nodes: readonly string[]
+  readonly edges: readonly { readonly source: string; readonly target: string }[]
+}

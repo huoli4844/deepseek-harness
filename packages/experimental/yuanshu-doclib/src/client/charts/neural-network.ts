@@ -28,8 +28,8 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
 } {
   let spec = initial, yaw = 0, pitch = -0.12, zoom = 1, panX = 0, panY = 0, selected = 0
   let dirty = true, frame = 0, last = 0, packetAt = performance.now(), packetKey = ''
-  /** 中心大脑球与标题默认隐藏，保留投影中心和点击命中区域。 */
-  const showCenter: boolean = false
+  /** 显示中心大脑球与“元枢-AI 领域智慧大脑”标题。 */
+  const showCenter: boolean = true
   let nebula: ReturnType<typeof bindNebula> | undefined
   let drag: { x: number; y: number; index: number; moved: boolean; shift: boolean } | undefined
   const pinned = new Map<string, { x: number; y: number; z: number }>()

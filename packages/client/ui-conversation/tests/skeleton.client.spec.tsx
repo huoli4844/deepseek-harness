@@ -280,6 +280,8 @@ function mount(
           useConversationViews={useConversationViews}
           useInspectCall={selector => selector(undefined)}
           useInspectRequest={selector => selector(undefined)}
+          useViewOpenRequest={selector => selector(null)}
+          clearViewOpenRequest={() => {}}
           useChat={useChat}
           useTrajectory={useTrajectory}
           useSessions={props.useSessions}

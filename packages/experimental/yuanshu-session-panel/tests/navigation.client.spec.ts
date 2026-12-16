@@ -39,21 +39,26 @@ it('当前面板可以打开图谱和两个业务页面，拒绝其他来源并�
   expect(open).toHaveBeenCalledTimes(1)
 })
 
-it('实时本体标题和旋转画布均可点击或按键打开，拖动后不会误开', () => {
+it('实时本体标题、旋转画布与流程数量均可点击或按键打开，拖动后不会误开', () => {
   const page = document.implementation.createHTMLDocument()
-  page.body.innerHTML = '<div class="block"><span class="bh">实时本体</span><canvas id="onto3d"></canvas></div>'
+  page.body.innerHTML = '<div class="block"><span class="bh">实时本体</span><canvas id="onto3d"></canvas>'
+    + '<span id="ontoFlowCount">16 流程</span><span id="ontoFlowLeg">根过程 → 16 流程</span></div>'
   const parent = { postMessage: vi.fn() }
   const wasDragged = vi.fn(() => false)
   runInNewContext(panelNavigationScript, { document: page, parent, NEB: { wasDragged } })
   const canvas = page.querySelector('canvas')
   const header = page.querySelector('.bh')
+  const flowCount = page.querySelector('#ontoFlowCount')
+  const flowLeg = page.querySelector('#ontoFlowLeg')
   header?.dispatchEvent(new MouseEvent('click'))
   canvas?.dispatchEvent(new MouseEvent('click', { detail: 1 }))
   header?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
   canvas?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
-  expect(parent.postMessage).toHaveBeenCalledTimes(4)
+  flowCount?.dispatchEvent(new MouseEvent('click'))
+  flowLeg?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
+  expect(parent.postMessage).toHaveBeenCalledTimes(6)
   expect(parent.postMessage).toHaveBeenLastCalledWith({ type: 'yuanshu-panel-navigate', target: 'ontology' }, '*')
   wasDragged.mockReturnValue(true)
   canvas?.dispatchEvent(new MouseEvent('click', { detail: 1 }))
-  expect(parent.postMessage).toHaveBeenCalledTimes(4)
+  expect(parent.postMessage).toHaveBeenCalledTimes(6)
 })

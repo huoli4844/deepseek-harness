@@ -19,6 +19,14 @@
   display: none;
 }
 
+/* 隐藏上下文视图第三方插件自带的插件信息、推介卡片与标语，仅保留上下文统计内容。 */
+:global([data-plugin='dsh-context'] .lc-head > .lc-col:has(.lc-pi-grid)),
+:global([data-plugin='dsh-context'] .lc-head > .lc-col:has(.lc-recom)),
+:global([data-plugin='dsh-context'] .lc-recom),
+:global([data-plugin='dsh-context'] .lc-stats-slogan) {
+  display: none;
+}
+
 .identity {
   display: grid;
   gap: 0;

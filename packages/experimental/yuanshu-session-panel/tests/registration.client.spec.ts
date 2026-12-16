@@ -18,6 +18,7 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
 }))
 vi.mock('../src/client/Container.tsx', () => ({ Container: () => null }))
 vi.mock('../src/client/ConversationBanner.tsx', () => ({ ConversationBanner: () => null }))
+vi.mock('../src/client/ontology-flow/OntologyFlowView.tsx', () => ({ OntologyFlowView: () => null }))
 import { apply, inject } from '../src/client/index.ts'
 import { sessionId, childId } from './fixture.client.ts'
 let directory: string | undefined
@@ -45,6 +46,8 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
       inject: { hooks: { tabInfo: () => () => { throw new Error('注册测试不渲染标签正文') } } } },
     'sidebar.panellist': { kind: 'list', scope: 'root' },
     'conversation.hero.frame': { kind: 'hoc', scope: 'root' },
+    'conversation.view': { kind: 'list', scope: 'session' },
+    'conversation.input.dock': { kind: 'list', scope: 'session' },
   } }, ({ renderSlot }) => { void renderSlot; return null })
   const registry = new SidebarRightTabRegistry(ctx)
   ctx.provide('sidebarRightTabs', registry)
@@ -54,6 +57,13 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   ctx.provide('sessions', {} as never)
   ctx.provide('sidebarRight', { mounted, tabsIn: () => [], openTabIn } as never)
   ctx.provide('layout', { panelInfo } as never)
+  const registerView = vi.fn(() => () => {})
+  const activate = vi.fn()
+  ctx.provide('uiConversation', {
+    views: { register: registerView },
+    binding: () => ({ activate }),
+    requestViewOpen: vi.fn(() => true),
+  } as never)
   await ctx.plugin(Loader)
   ctx.loader.builtins.include = Include
   ctx.loader.internal = { version: 'v2', async import() { return { name: 'yuanshu-session-panel', inject, apply } } } as never
@@ -62,6 +72,11 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   expect(slots.entries('sidebar.panellist')).toHaveLength(0)
   expect(slots.entries('sidebar.right.pane.tab')).toHaveLength(1)
   expect(slots.entries('conversation.hero.frame')).toHaveLength(1)
+  expect(slots.entries('conversation.view')).toHaveLength(1)
+  expect(slots.entries('conversation.view')[0]?.options.id).toBe('ontology-flow')
+  expect(slots.entries('conversation.view')[0]?.options.order).toBe(35)
+  expect(slots.entries('conversation.input.dock')).toHaveLength(1)
+  expect(registerView).toHaveBeenCalledTimes(1)
   expect(registry.entries()[0]?.fixedWidth).toBe(355)
   mounted.set(sessionId)
   expect(openTabIn).toHaveBeenCalledWith(sessionId, 'yuanshu-session-panel')
@@ -83,6 +98,8 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   await entry.fiber.dispose()
   expect(slots.entries('sidebar.right.pane.tab')).toHaveLength(0)
   expect(slots.entries('conversation.hero.frame')).toHaveLength(0)
+  expect(slots.entries('conversation.view')).toHaveLength(0)
+  expect(slots.entries('conversation.input.dock')).toHaveLength(0)
   expect(registry.entries()).toHaveLength(0)
   mounted.set(undefined)
   mounted.set(sessionId)

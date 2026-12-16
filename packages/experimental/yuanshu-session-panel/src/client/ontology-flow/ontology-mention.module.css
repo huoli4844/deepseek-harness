@@ -1,0 +1,68 @@
+/** 对话输入栏上方的本体节点跳转确认条：使用宿主设计令牌，保持单行紧凑布局。 */
+.root {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% - var(--dsh-composer-side-clearance) * 2);
+  max-width: var(--dsh-composer-card-max-width);
+  min-width: 0;
+  margin: 0 auto;
+  padding: 7px 10px;
+  overflow: hidden;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.text {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+}
+
+.node {
+  color: var(--dsw-alias-label-primary);
+  font-weight: 600;
+}
+
+.flow {
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.open, .dismiss {
+  flex: none;
+  min-height: 26px;
+  padding: 3px 9px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: 6px;
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease;
+}
+
+.open {
+  border-color: var(--dsw-alias-state-info-primary);
+  color: var(--dsw-alias-state-info-primary);
+}
+
+.open:hover { background: var(--dsw-alias-fill-selected); }
+.dismiss:hover { background: var(--dsw-alias-fill-hover); }
+.open:focus-visible, .dismiss:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-info-primary);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open, .dismiss { transition: none; }
+}

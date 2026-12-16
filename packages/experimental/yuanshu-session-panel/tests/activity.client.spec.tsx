@@ -1,32 +1,79 @@
 // @vitest-environment jsdom
-/** 验证模拟阶段、计时生命周期和隔离面板渲染，不调用业务接口。 */
+/** 验证实际本体流程触发、模拟智能体阶段、计时生命周期和隔离面板渲染，不调用业务接口。 */
 import { runInNewContext } from 'node:vm'
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { activityTiming, activityViewModel } from '../src/client/activity/viewmodel.ts'
 import { useActivity } from '../src/client/activity/use-activity.ts'
 import { loadEnterpriseGraph } from '../src/client/ontology/source.ts'
-import { activityScript, observePanelActivity } from '../src/client/reference/activity.ts'
+import { defaultSeed } from '../src/client/ontology/viewmodel.ts'
+import { parseOntologyFlows } from '../src/client/ontology-flow/source.ts'
+import type { MentionMessage } from '../src/client/ontology-flow/mentions.ts'
+import { activityScript, observePanelActivity, observePanelSopOpen } from '../src/client/reference/activity.ts'
+
+const flows = parseOntologyFlows({
+  flows: [{
+    title: '采购业务链路 - 主流程',
+    nodes: [
+      { id: '0', name: '请购管理', x: 0, y: 0 },
+      { id: '1', name: '采购订单', x: 1, y: 0 },
+      { id: '2', name: '付款申请', x: 2, y: 0 },
+    ],
+    relations: [{ source: '1', target: '2', displayName: '生成付款申请' }],
+  }],
+})
+const messages: readonly MentionMessage[] = [
+  { key: 'm1', seq: 1, role: 'user', turnStart: true, text: '采购订单怎么生成付款申请' },
+]
 
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.unstubAllGlobals()
 })
 
-it('演示阶段增加活动节点与智能体计数，最终展示 CASE-025 的复核路径', async () => {
+it('本体激活数量与流程信息来自实际触发的决策流程，智能体调用沿用阶段模拟', async () => {
   const graph = await loadEnterpriseGraph()
-  const start = activityViewModel(0, true, graph)
-  const end = activityViewModel(3, false, graph)
+  const start = activityViewModel(0, true, graph, flows, messages)
+  const end = activityViewModel(3, false, graph, flows, messages)
   expect(start.phase).toBe('running')
-  expect(start.activeNodes?.size).toBeGreaterThan(0)
-  expect(end.activeNodes?.size).toBeGreaterThan(start.activeNodes?.size ?? 0)
-  expect(end.metrics).toEqual([`本体激活 ${end.activeNodes?.size} 个`, '智能体调用 5 个'])
-  expect(end.path).toEqual(['CASE-025', 'HT-03 候选改派', '待生产与质量负责人复核'])
-  expect(activityViewModel(0, true, undefined).metrics[0]).toBe('本体激活 — 个')
+  expect(start.metrics).toEqual(['本体激活 2 个', '智能体调用 1 个'])
+  expect(end.phase).toBe('settled')
+  expect(end.metrics).toEqual(['本体激活 2 个', '智能体调用 5 个'])
+  expect(end.entities).toEqual(['采购订单', '付款申请'])
+  expect(end.paths).toEqual([['采购业务链路 - 主流程', '采购订单', '付款申请']])
+  expect(end.flowGraph.nodes).toEqual(['请购管理', '采购订单', '付款申请'])
+  expect(end.flowGraph.edges).toEqual([{ source: '采购订单', target: '付款申请' }])
+  expect(end.flowCount).toBe(1)
+  expect(activityViewModel(0, true, graph).metrics[0]).toBe('本体激活 — 个')
+  expect(activityViewModel(0, true, graph, flows, []).metrics[0]).toBe('本体激活 0 个')
+  const restored = activityViewModel(undefined, false, graph, flows, messages)
+  expect(restored.phase).toBe('settled')
+  expect(restored.metrics).toEqual(['本体激活 2 个', '智能体调用 5 个'])
+  expect(restored.entities).toEqual(['采购订单', '付款申请'])
+  expect(restored.paths).toEqual([['采购业务链路 - 主流程', '采购订单', '付款申请']])
+  expect(restored.flowGraph.edges).toEqual([{ source: '采购订单', target: '付款申请' }])
+  expect(activityViewModel(undefined, false, graph, flows, []).phase).toBe('idle')
+  const duplicate = parseOntologyFlows({
+    flows: [
+      { title: '采购业务链路 - 主流程', nodes: [{ id: '0', name: '采购订单', x: 0, y: 0 }], relations: [] },
+      { title: '财务业务链路 - 主流程', nodes: [{ id: '0', name: '采购订单', x: 0, y: 0 }], relations: [] },
+    ],
+  })
+  const deduped = activityViewModel(0, true, undefined, duplicate, messages)
+  expect(deduped.entities).toEqual(['采购订单'])
+  expect(deduped.metrics[0]).toBe('本体激活 1 个')
+  expect(deduped.paths).toHaveLength(2)
+  const label = graph.nodes[defaultSeed(graph)]?.label ?? 'C3 制造过程'
+  const graphHit = activityViewModel(0, true, graph, flows, [
+    { key: 'm2', seq: 2, role: 'user', text: `查看 ${label} 相关记录` },
+  ])
+  expect(graphHit.activeNodes?.size).toBeGreaterThan(0)
 })
 
 it('跟随会话运行、结束时停在当前阶段，下一轮重播', () => {
   vi.useFakeTimers()
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ flows: [] }) })))
   function Consumer({ running }: { readonly running: boolean }) {
     const activity = useActivity(running)
     return <p>{activity.phase} {activity.metrics[1]}</p>
@@ -44,33 +91,72 @@ it('跟随会话运行、结束时停在当前阶段，下一轮重播', () => {
   expect(view.container.textContent).toContain('running 智能体调用 1 个')
 })
 
-it('隔离面板从等待状态更新为计数、流程标签和路径，并点亮旋转图', () => {
+it('隔离面板更新流程数量、激活数量、命中节点和触发路径，并清除模拟高亮', () => {
   const preview = document.implementation.createHTMLDocument()
-  preview.body.innerHTML = '<div id="ontoCount"></div><div><div id="ontoHits"></div><div id="entList"></div><div id="pathList"></div></div>'
-  const parent = {}
+  preview.body.innerHTML = '<div id="ontoCount"></div><div id="ontoFlowCount">— 流程</div>'
+    + '<div id="ontoFlowLeg">根过程 → — 流程</div><div><div id="ontoHits"></div>'
+    + '<div id="entList"></div><div id="pathList"></div></div>'
+  const parent = { postMessage: vi.fn() }
   const highlight = vi.fn()
   const events = new EventTarget()
   runInNewContext(activityScript, { document: preview, parent, window: events, NEB: { highlight } })
-  const send = (index: number | undefined, source: object) => {
+  const send = (data: object, source: object) => {
     const event = new Event('message')
-    Object.assign(event, { source, data: { type: 'yuanshu-panel-activity', ...activityViewModel(index, true, undefined) } })
+    Object.assign(event, { source, data: { type: 'yuanshu-panel-activity', ...data } })
     events.dispatchEvent(event)
   }
-  send(undefined, parent)
+  send(activityViewModel(undefined, false, undefined), parent)
   expect(preview.body.textContent).toContain('等待检索')
-  send(3, {})
+  expect(preview.body.textContent).toContain('— 流程')
+  send({ ...activityViewModel(3, true, undefined, flows, messages), flowCount: 16 }, {})
   expect(preview.body.textContent).toContain('等待检索')
-  send(3, parent)
-  expect(preview.body.textContent).toContain('模拟演示中')
+  send({ ...activityViewModel(3, true, undefined, flows, messages), flowCount: 16 }, parent)
+  expect(preview.body.textContent).toContain('运行中')
+  expect(preview.body.textContent).toContain('16 流程')
+  expect(preview.body.textContent).toContain('根过程 → 16 流程')
+  expect(preview.body.textContent).toContain('本体激活 2 个')
   expect(preview.body.textContent).toContain('智能体调用 5 个')
-  expect(preview.body.textContent).toContain('S8 不合格')
-  expect(preview.body.textContent).toContain('SOP · CASE-025 → HT-03 候选改派 → 待生产与质量负责人复核')
-  expect(highlight).toHaveBeenLastCalledWith(['S5', 'C3', 'S8', 'C4'])
+  expect(preview.body.textContent).toContain('采购订单')
+  expect(preview.body.textContent).toContain('付款申请')
+  expect(preview.body.textContent).toContain('SOP · 采购业务链路 - 主流程 → 采购订单 → 付款申请')
+  const entityOptions = Array.from(preview.querySelector('.ent-select')?.querySelectorAll('option') ?? [])
+    .map(option => option.textContent)
+  expect(entityOptions).toEqual(['已激活本体节点（2 个）', '采购订单', '付款申请'])
+  const pathOptions = Array.from(preview.querySelector('.path-select')?.querySelectorAll('option') ?? [])
+    .map(option => option.textContent)
+  expect(pathOptions).toEqual(['已触发 SOP 流程（1 条）', 'SOP · 采购业务链路 - 主流程 → 采购订单 → 付款申请'])
+  const pathSelect = preview.querySelector('.path-select') as HTMLSelectElement
+  pathSelect.value = '0'
+  pathSelect.dispatchEvent(new Event('change'))
+  expect(parent.postMessage).toHaveBeenLastCalledWith({
+    type: 'yuanshu-panel-sop-open', flowTitle: '采购业务链路 - 主流程', nodeName: '采购订单',
+  }, '*')
+  expect(highlight).toHaveBeenLastCalledWith([])
 })
 
-it('本体检索关闭时不下发本体激活数量，智能体调用与流程仍保留', async () => {
-  const graph = await loadEnterpriseGraph()
-  const activity = activityViewModel(3, false, graph)
+it('接收隔离面板的 SOP 选择并校验来源与字段', () => {
+  const frame = document.createElement('iframe')
+  document.body.append(frame)
+  const open = vi.fn()
+  const release = observePanelSopOpen(frame, open)
+  try {
+    const send = (data: unknown, source = frame.contentWindow) => {
+      window.dispatchEvent(new MessageEvent('message', { source, data }))
+    }
+    send({ type: 'yuanshu-panel-sop-open', flowTitle: '采购业务链路 - 主流程', nodeName: '采购订单' }, window)
+    send({ type: 'yuanshu-panel-sop-open', flowTitle: '', nodeName: '采购订单' })
+    send({ type: 'yuanshu-panel-sop-open', flowTitle: '采购业务链路 - 主流程', nodeName: 1 })
+    expect(open).not.toHaveBeenCalled()
+    send({ type: 'yuanshu-panel-sop-open', flowTitle: '采购业务链路 - 主流程', nodeName: '采购订单' })
+    expect(open).toHaveBeenCalledWith('采购业务链路 - 主流程', '采购订单')
+  } finally {
+    release()
+    frame.remove()
+  }
+})
+
+it('本体检索关闭时不下发本体激活数量，智能体调用与流程仍保留', () => {
+  const activity = activityViewModel(3, false, undefined, flows, messages)
   const frame = document.createElement('iframe')
   document.body.append(frame)
   const pushed: Array<{ readonly type?: unknown; readonly metrics?: readonly string[] }> = []
@@ -78,7 +164,8 @@ it('本体检索关闭时不下发本体激活数量，智能体调用与流程�
   Object.defineProperty(frame, 'contentWindow', { value: { postMessage }, configurable: true })
   try {
     const releaseOn = observePanelActivity(frame, activity, true)
-    expect(pushed.at(-1)?.metrics).toContain(`本体激活 ${activity.activeNodes?.size} 个`)
+    expect(pushed.at(-1)?.metrics).toContain('本体激活 2 个')
+    expect(pushed.at(-1)).toMatchObject({ entities: ['采购订单', '付款申请'], flowCount: 1 })
     releaseOn()
     const releaseOff = observePanelActivity(frame, activity, false)
     expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({

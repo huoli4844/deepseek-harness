@@ -19,6 +19,9 @@ ontologyCanvas?.setAttribute('aria-label',ontologyLabel);
 bindPanelAction(ontologyCanvas,ontologyLabel,openOntology,function(event){
  return event.detail===0 || !NEB.wasDragged();
 });
+[document.getElementById('ontoFlowCount'),document.getElementById('ontoFlowLeg')].forEach(function(element){
+ bindPanelAction(element,ontologyLabel,openOntology);
+});
 document.querySelectorAll('.block .bh').forEach(function(header,index){
  if(index===0) { header.style.cursor='pointer';bindPanelAction(header,ontologyLabel,openOntology);return; }
  const target=['overview','risk'][index-1];

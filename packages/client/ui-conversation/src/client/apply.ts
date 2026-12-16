@@ -431,6 +431,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
         const disposeDefinitions = uiConversation.views.subscribe(listener)
         return () => { disposeViews(); disposeDefinitions() }
       }
+      const viewOpenRequest = uiConversation.viewOpenRequest(sessionId)
       return {
         hooks: {
           conversationViews,
@@ -442,9 +443,11 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
             getSnapshot: () => inspectionTarget('request') === undefined ? undefined : inspectRequest,
             subscribe: subscribeInspection,
           },
+          viewOpenRequest,
         },
         bindDraftPersistence: write => inputHub.shell(sessionId).bindDraftPersistence(write),
         openView,
+        clearViewOpenRequest: (request) => { uiConversation.clearViewOpenRequest(sessionId, request) },
       }
     },
   }, ConversationSession)

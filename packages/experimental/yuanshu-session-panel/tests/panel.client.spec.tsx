@@ -14,10 +14,11 @@ it('完整保留原型经营内容、三维本体及拖动动画', () => {
   const frame = screen.getByTitle('元枢工业 AI 大脑运行面板（原型仿真数据）')
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
   expect(frame.getAttribute('srcdoc')).toBe(referenceDocument)
-  for (const content of ['onto3d', 'v1.1.17', 'OWL-S 1.1', '16 流程', '年度收入', '9.82',
+  for (const content of ['onto3d', 'v1.1.17', 'OWL-S 1.1', 'ontoFlowCount', 'ontoFlowLeg', '年度收入', '9.82',
     '综合毛利', '交付达成', '逾期应收', 'HY-025', 'HY-021', 'pointermove', 'requestAnimationFrame']) {
     expect(referenceDocument).toContain(content)
   }
+  expect(referenceDocument).not.toContain('>16 流程<')
   // 关键指标区块保留四张 KPI 卡片与实时刷新，仅移除底部调用统计状态条
   expect(referenceDocument).not.toContain('k-foot')
   expect(referenceDocument).not.toContain('kOnto')

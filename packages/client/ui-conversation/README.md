@@ -126,7 +126,7 @@ The Session Header owns its trailing More button and renders the shared `context
 
 View selection is deterministic: a registered persisted selection wins, otherwise registered `chat` wins, otherwise no View renders. It never chooses the first registered View. Views listed in the plugin's `hiddenViews` Config field are omitted from the tab ring and its folded entries even while developer tools are enabled. Shell phase combines Session lifecycle with the active-target set; no target-specific snapshot is read by the shell.
 
-The shell reads the persisted View preference before rendering when a Session first binds or a cached Session becomes current, activates the registered preferred View or Chat fallback, and activates later tab or focus selections before committing them to the store. A blank Session still omits the `conversation.view` slot; no unselected target is activated.
+The shell reads the persisted View preference before rendering when a Session first binds or a cached Session becomes current, activates the registered preferred View or Chat fallback, and activates later tab or focus selections before committing them to the store. A blank Session still omits the `conversation.view` slot; no unselected target is activated. Plugins may queue an external one-shot focus with `uiConversation.requestViewOpen`; the Session body delivers it through the same validated View-opening path and acknowledges it.
 
 Until the user drags a width, the main transcript is 64% of the Conversation body wide, from 680px up to 880px; an embedded transcript is the body width less 32px, up to 880px. Beside the main transcript, the composer card is 32px wider than the transcript.
 
