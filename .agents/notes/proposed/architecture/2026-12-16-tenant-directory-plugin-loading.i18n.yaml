@@ -6,29 +6,29 @@
   en: 06eb1b42140317af
   zh: d9126af9e797e8e9
 /agent-note-tenant-directories-mounted-after-login/problem:
-  en: 742f1620ad0bd53b
-  zh: 23a3ac7c6651aa03
+  en: 77b1dfb053a08a84
+  zh: 86fcf026cb7793a2
 /agent-note-tenant-directories-mounted-after-login/proposal:
-  en: fe142eb8e3df191f
-  zh: c95284a41c3c335c
+  en: dee61624c204c818
+  zh: c2930ed9fe866655
 /agent-note-tenant-directories-mounted-after-login/proposal/tenant-directory-layout:
-  en: 4d9fa29539d75c9a
-  zh: 8b6d7811d7131045
+  en: b9a3050f0d1d9197
+  zh: 9a9668a45566202b
 /agent-note-tenant-directories-mounted-after-login/proposal/tenant-json:
-  en: f23d18b6d6020c4a
-  zh: 2d46be302620d139
+  en: e9f327880b5382ab
+  zh: 9b98677238163223
 /agent-note-tenant-directories-mounted-after-login/proposal/login-time-mounting:
-  en: c853599fab9dbb8a
-  zh: bda77198b9551fc6
+  en: 6acc4f6a946e333e
+  zh: a9d92af53a846d2d
 /agent-note-tenant-directories-mounted-after-login/proposal/migration:
-  en: 0ebca167f6a8dfc4
-  zh: 2e6e2b7932225269
+  en: 4d5a0ca607e9c18a
+  zh: efb811f6c781b150
 /agent-note-tenant-directories-mounted-after-login/alternatives-considered:
-  en: 11e75ce7d434c14f
-  zh: 8bf110ae1d35ecd1
+  en: 39a374380059b926
+  zh: 40cd365fc80b7ed7
 /agent-note-tenant-directories-mounted-after-login/acceptance-criteria:
-  en: e8dcb48c7cfbf22a
-  zh: 42336b64ef9950ca
+  en: 83462105fdff7234
+  zh: daffad38db4508c2
 /agent-note-tenant-directories-mounted-after-login/risks:
-  en: fa107c37ec54050e
-  zh: 55c57c43a2657edc
+  en: 790bc07874ba7623
+  zh: 7a9dab978921b33b
