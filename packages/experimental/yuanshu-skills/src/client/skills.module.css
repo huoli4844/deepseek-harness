@@ -1,11 +1,19 @@
-/* 技能市场面板：与工作台同一套明暗主题变量。 */
+/* 元枢市场面板：与工作台同一套明暗主题变量。 */
 .shell {
+  --work-line: var(--dsw-alias-border-l4);
+  --work-muted: var(--dsw-alias-label-secondary);
+  --work-accent: var(--dsw-alias-bg-brand-strong);
+  --work-soft: var(--dsw-alias-fill-hover);
+  --work-text: var(--dsw-alias-label-primary);
+  --work-surface: var(--dsw-alias-bg-layer-1);
+  --work-success: var(--dsw-alias-state-success-primary);
   display: flex;
   flex-direction: column;
   gap: 14px;
   height: 100%;
   min-height: 0;
-  padding: 24px clamp(18px, 3cqw, 36px) 28px;
+  /* 顶部内边距归标题行所有：标题行从窗口顶边开始，整条顶部空白都属于窗口拖拽区。 */
+  padding: 0 clamp(18px, 3cqw, 36px) 28px;
   overflow: hidden;
 }
 
@@ -15,6 +23,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding-top: 24px;
+}
+
+/* macOS 隐藏标题栏：标题行补齐顶部安全区，顶部整条空白都可拖拽窗口、双击最大化。 */
+:global(html[data-platform='darwin']) .head {
+  padding-top: max(24px, var(--dsh-frame-top-clearance, 0px));
 }
 
 .title {
@@ -32,32 +46,61 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.search {
+  width: 220px;
+  max-width: 100%;
 }
 
 .tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
-  border-bottom: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
-  padding-bottom: 8px;
+  gap: 20px;
+  border-bottom: 0.5px solid var(--work-line);
+  padding-bottom: 0;
 }
 
 .tab,
 .tabActive {
-  border: 0;
-  background: transparent;
-  border-radius: 6px;
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -0.5px;
+  padding: 6px 0 8px;
   font-size: 13px;
+  color: var(--work-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
   cursor: pointer;
-  color: var(--work-muted, var(--dsw-alias-label-secondary));
+}
+
+.tab:hover {
+  color: var(--work-text);
 }
 
 .tabActive {
-  background: var(--work-soft, var(--dsw-alias-fill-selected));
-  color: var(--work-text, var(--dsw-alias-label-primary));
+  color: var(--work-accent);
+  border-bottom-color: var(--work-accent);
   font-weight: 600;
+}
+
+.tabCount {
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--work-muted);
+  background: var(--work-soft);
+}
+
+.tabActive .tabCount {
+  color: var(--work-accent);
+  background: var(--dsw-alias-bg-brand-subtlest);
 }
 
 .count {
@@ -87,48 +130,170 @@
   font-size: 13px;
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
 }
 
-.table th,
-.table td {
-  text-align: left;
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
-  vertical-align: top;
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--work-surface);
+  border: 0.5px solid var(--work-line);
+  border-radius: var(--dsw-radius-lg, 12px);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.table th {
-  color: var(--work-muted, var(--dsw-alias-label-secondary));
-  font-weight: 500;
-  font-size: 12px;
-  white-space: nowrap;
+.card:hover {
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 6%);
 }
 
-.narrow {
-  white-space: nowrap;
-  width: 1%;
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-.nameButton {
-  border: 0;
-  background: transparent;
+/* 左侧图标与名称整体是打开详情的按钮。 */
+.cardMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.cardMain:focus-visible {
+  outline: 2px solid var(--work-accent, var(--dsw-alias-state-info-primary));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.iconBtn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  background: transparent;
+  border: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  color: var(--work-accent, var(--dsw-alias-state-info-primary));
+  border-color: var(--work-accent, var(--dsw-alias-state-info-primary));
+}
+
+.iconBtn:focus-visible {
+  outline: 2px solid var(--work-accent, var(--dsw-alias-state-info-primary));
+  outline-offset: 2px;
+}
+
+/* 类型角标：沿用工作台品牌色与状态色令牌，浅底线性图标。 */
+.tile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--dsw-radius-md, 10px);
+}
+
+.tile.skill {
+  color: var(--dsw-alias-bg-brand-strong);
+  background: var(--dsw-alias-bg-brand-subtlest);
+}
+
+.tile.agent {
+  color: var(--dsw-alias-state-done-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 12%, transparent);
+}
+
+.tile.plugin {
+  color: var(--dsw-alias-state-success-primary);
+  background: var(--dsw-alias-bg-success-subtlest);
+}
+
+.nameWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cardName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--work-text, var(--dsw-alias-label-primary));
   font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
+  font-size: 14px;
+}
+
+.badge {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  background: var(--work-soft, var(--dsw-alias-fill-hover));
+}
+
+.badgeInstalled {
+  color: var(--work-success, var(--dsw-alias-state-success-primary));
 }
 
 .description {
-  margin: 4px 0 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-size: 12px;
-  max-width: 620px;
+  line-height: 1.5;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  background: var(--work-soft, var(--dsw-alias-fill-hover));
+}
+
+.foot {
+  margin-top: auto;
+  min-height: 1em;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  font-size: 12px;
 }
 
 .field {

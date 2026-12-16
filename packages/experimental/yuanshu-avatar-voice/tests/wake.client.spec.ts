@@ -139,7 +139,7 @@ it('唤醒前不创建会话，唤醒后仅发送问题，静默自动回到待�
   expect(voice.getSnapshot()).toContain('待唤醒')
   await say('你好元枢')
   await say('今天有哪些待办')
-  expect(ask.mock.calls).toEqual([['今天有哪些待办', expect.any(AbortSignal)]])
+  expect(ask.mock.calls).toEqual([['今天有哪些待办', expect.any(AbortSignal), expect.any(Function)]])
   await vi.advanceTimersByTimeAsync(60900)
   expect(voice.getSnapshot()).toContain('待唤醒')
   expect(stop).not.toHaveBeenCalled()

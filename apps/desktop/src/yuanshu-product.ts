@@ -14,11 +14,18 @@ export const YUANSHU_DESKTOP_BUNDLES = [
   '@deepseek-ai/dsh-yuanshu-my-tasks',
   '@deepseek-ai/dsh-yuanshu-feedback',
   '@deepseek-ai/dsh-yuanshu-ai-assistant',
+  '@deepseek-ai/dsh-yuanshu-voice-runtime',
   '@deepseek-ai/dsh-yuanshu-avatar-voice',
   '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   '@deepseek-ai/dsh-yuanshu-avatar-3d',
   '@deepseek-ai/dsh-yuanshu-platform-core',
+  '@deepseek-ai/dsh-yuanshu-tenant-runtime',
   '@deepseek-ai/dsh-yuanshu-skills',
+] as const
+
+/** 与元枢业务包一起默认启用的其他官方可选包：插件页的「发现」页签（自定义插件索引）。 */
+export const YUANSHU_DESKTOP_EXTRA_BUNDLES = [
+  '@deepseek-ai/dsh-experimental-plugin-market-bundle',
 ] as const
 
 /** 安装版默认使用元枢登录；显式环境开关仅用于开发和旧入口回归诊断。 */

@@ -105,8 +105,8 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
         const workflow = summary.path === projectDeletePath && summary.method === 'DELETE'
           && summary.render === 'confirm' && summary.action === 'delete'
           ? { batch_review: '权限通过后，按当前租户、登录人及请求日期通过已授权只读查询取得全部匹配项目编码。将编码列表作为 record_ids、changes 为空对象，调用 business_open_record_change。多个项目共用一次人工确认，宿主逐项提交。' } : {}
-        return { ...summary, ...workflow, permission_state: await checkActionAccess(forms, lease, access, permission,
-          false) }
+        return { ...summary, ...workflow,
+          permission_state: await checkActionAccess(forms, lease, access, permission) }
       }))
       return JSON.stringify({ ...result, operations })
     },
@@ -153,7 +153,7 @@ export function registerEquipmentIntake(ctx: Context, forms: BusinessForms, skil
       const operation = await lookup.operation(args.operation_id)
       if (!operation) return JSON.stringify({ state: 'not_found_or_catalog_unavailable' })
       const analysis = enterpriseRead(operation.path, operation.method)
-      const permission = analysis ? 'authenticated_tenant_read' : await checkActionAccess(forms, lease, access, operation.permission, false)
+      const permission = analysis ? 'authenticated_tenant_read' : await checkActionAccess(forms, lease, access, operation.permission)
       const create = await lookup.dynamicOperation(args.operation_id)
       const fields = await lookup.operationFields(args.operation_id)
       return JSON.stringify({ ...operation, permission_state: permission, fields: fields ?? [],

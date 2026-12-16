@@ -16,6 +16,7 @@ it('injects configured contact options and removes the listener on disposal', as
   const table: IndexInjection[] = []
   ctx.emit('webserver/index-inject', table, PAGE_PEER)
   expect(table).toEqual([{ kind: 'global', name: CONTACT_CONFIG_GLOBAL, value: {
+    showContactUs: config.showContactUs,
     contactFormUrl: config.contactFormUrl, contactSource: config.contactSource,
   } }])
   await ctx.fiber.dispose()

@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for 2026-12-15-yuanshu-doclib-remote-default.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/implemented/architecture/2026-12-15-yuanshu-doclib-remote-default.md
+/agent-note-yuanshu-document-library-remote-default:
+  en: f00eb1bc71e57fc2
+  zh: f00eb1bc71e57fc2
+/agent-note-yuanshu-document-library-remote-default/problem:
+  en: 85339b02250991bb
+  zh: 6d484d2e778d3ef0
+/agent-note-yuanshu-document-library-remote-default/decision:
+  en: a9224528daa9fe3a
+  zh: 1bc1ccad27ce0532
+/agent-note-yuanshu-document-library-remote-default/alternatives-considered:
+  en: 6773991c582e405a
+  zh: 1a2ec6985a1accff
+/agent-note-yuanshu-document-library-remote-default/consequences:
+  en: 1cc8c76014caa14f
+  zh: a596be72223d2d4e

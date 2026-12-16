@@ -63,7 +63,8 @@ export function answerAfter(entries: readonly SessionEventLikeEntry[], after: nu
 }
 
 /** 在提交前订阅，快速回复与异步回执可以任意先后到达。 */
-export async function ask(reference: SessionReference, text: string, signal: AbortSignal, preview?: (partial: string) => void): Promise<string> {
+export async function ask(reference: SessionReference, text: string, signal: AbortSignal,
+  preview?: (partial: string) => void): Promise<string> {
   signal.throwIfAborted()
   const { session, eventSource } = reference.binding
   if (session.getSnapshot().running) throw new Error('会话忙碌')

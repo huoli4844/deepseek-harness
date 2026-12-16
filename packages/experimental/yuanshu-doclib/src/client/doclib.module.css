@@ -3,20 +3,31 @@
   --work-line: var(--dsw-alias-border-l4);
   --work-muted: var(--dsw-alias-label-secondary);
   --work-accent: var(--dsw-alias-brand-primary);
-  display: flex;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
   min-height: 0;
   box-sizing: border-box;
-  gap: var(--dsw-space-3, 12px);
-  padding: var(--dsw-space-3, 12px);
+  column-gap: var(--dsw-space-3, 12px);
+  padding: 0 var(--dsw-space-3, 12px) var(--dsw-space-3, 12px);
   background: var(--dsw-alias-bg-base);
   color: var(--dsw-alias-label-primary);
   font-size: 13px;
   /* 资料库面板绘制在 bg-layer-2 抬升面上，滚动条跟随 l2 抬升配色。 */
   --dsh-scrollbar-thumb: var(--dsw-alias-scrollbar-bg-l2);
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
+}
+/* 顶部窗口拖拽带：非桌面端占 12px 顶部留白，macOS 桌面端覆盖顶部安全区。 */
+.windowDrag {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  height: var(--dsw-space-3, 12px);
+}
+:global(html[data-platform='darwin']) .windowDrag {
+  height: var(--dsh-frame-top-clearance, 0px);
 }
 /* 知识库统计条：总文件与当前页类型分布。 */
 .stats {
@@ -58,6 +69,8 @@
 }
 /* ---------- 左侧分类栏 ---------- */
 .rail {
+  grid-column: 1;
+  grid-row: 2;
   display: flex;
   flex: 0 0 var(--doclib-rail-width, 216px);
   flex-direction: column;
@@ -76,6 +89,8 @@
 }
 /* 左右区域之间的拖动分隔条：鼠标悬停或键盘聚焦时高亮。 */
 .railSplitter {
+  grid-column: 2;
+  grid-row: 2;
   position: relative;
   flex: 0 0 8px;
   align-self: stretch;
@@ -312,6 +327,8 @@
 }
 /* ---------- 右侧内容区 ---------- */
 .main {
+  grid-column: 3;
+  grid-row: 2;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;

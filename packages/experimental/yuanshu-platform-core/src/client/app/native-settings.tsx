@@ -10,14 +10,7 @@ import { useWorkbenchPreferences } from './settings/use-workbench-preferences.ts
 const closeSection = () => {}
 
 const sections: readonly { readonly tab: SettingsTab; readonly label: string }[] = [
-  { tab: 'appearance', label: '元枢界面外观' },
   { tab: 'mode', label: '工作模式' },
-  { tab: 'business', label: '业务设置' },
-  { tab: 'plugins', label: '元枢插件' },
-  { tab: 'agents', label: '元枢本机智能体' },
-  { tab: 'skills', label: '元枢本机技能' },
-  { tab: 'skillPackages', label: '元枢平台技能包' },
-  { tab: 'platformAgents', label: '元枢平台智能体' },
   { tab: 'personalConfig', label: '个人配置' },
 ]
 
@@ -55,12 +48,9 @@ function NativeSettingsSection({ runtime, tab, t }: {
   readonly t: SettingsDialogProps['t']
 }) {
   const value = useSyncExternalStore(runtime.preferences.subscribe, runtime.preferences.getSnapshot)
-  const sessionId = useSyncExternalStore(runtime.session.subscribe, runtime.session.getSnapshot)
   if (!value) return <p role="status">正在加载个人设置…</p>
-  const { theme, textSize, resolvedTheme, assistant, menuPermissions, personalConfig } = value
+  const { assistant, personalConfig } = value
   return <SettingsDialog section={tab} open onClose={closeSection} t={t}
-    theme={theme} textSize={textSize} resolvedTheme={resolvedTheme} onTheme={personalConfig.theme}
-    onTextSize={personalConfig.textSize} assistant={{ ...assistant, update: personalConfig.assistant }}
-    menuPermissions={menuPermissions} personalConfig={personalConfig}
-    source={personalConfig.settings} sessionId={sessionId} />
+    assistant={{ ...assistant, update: personalConfig.assistant }}
+    personalConfig={personalConfig} />
 }

@@ -17,7 +17,7 @@ Quit DeepSeek Harness, then uninstall it using your platform's procedure:
 
 This step is optional. If you want to clean up local data, select the script for your platform below, then paste and run it in Terminal on macOS or PowerShell on Windows.
 
-The scripts permanently delete the current user's default Harness home and the Desktop data paths listed below, including sessions, credentials, settings, plugins, caches, and shared CLI state. If you configured `DSH_HOME`, inspect that directory separately before deleting it; the scripts still delete the default `~/.dsh`. Isolated development and test data directories are outside this cleanup scope.
+The scripts permanently delete the current user's default Harness home and the Desktop data paths listed below, including sessions, credentials, settings, plugins, caches, and shared CLI state. If you configured `DSH_HOME`, inspect that directory separately before deleting it; the scripts still delete the default `~/.yuanshu`. Isolated development and test data directories are outside this cleanup scope.
 
 On Windows, the uninstaller normally removes the two application-data directories listed in the script but retains the Harness home. The script also handles those directories if uninstallation left files behind or retained app data.
 
@@ -26,26 +26,26 @@ On Windows, the uninstaller normally removes the two application-data directorie
 ```sh [macOS]
 sh -c '
 rm -rf -- \
-  "$HOME/.dsh" \
-  "$HOME/Library/Application Support/@deepseek-ai/dsh-desktop" \
-  "$HOME/Library/Logs/DeepSeek Harness" \
-  "$HOME/Library/Preferences/com.deepseek.dsh.plist" \
-  "$HOME/Library/Preferences/ByHost"/com.deepseek.dsh.ShipIt.*.plist \
-  "$HOME/Library/Caches/com.deepseek.dsh" \
-  "$HOME/Library/Caches/com.deepseek.dsh.ShipIt" \
-  "$HOME/Library/HTTPStorages/com.deepseek.dsh" \
-  "$HOME/Library/Caches/@deepseek-aidsh-desktop-updater" \
-  "$(getconf DARWIN_USER_CACHE_DIR)/com.deepseek.dsh" \
-  "$(getconf DARWIN_USER_CACHE_DIR)/com.deepseek.dsh.helper"
+  "$HOME/.yuanshu" \
+  "$HOME/Library/Application Support/@yuanshu/dsh-desktop" \
+  "$HOME/Library/Logs/元枢 · AI 智慧领域大脑" \
+  "$HOME/Library/Preferences/com.yuanshu.workbench.plist" \
+  "$HOME/Library/Preferences/ByHost"/com.yuanshu.workbench.ShipIt.*.plist \
+  "$HOME/Library/Caches/com.yuanshu.workbench" \
+  "$HOME/Library/Caches/com.yuanshu.workbench.ShipIt" \
+  "$HOME/Library/HTTPStorages/com.yuanshu.workbench" \
+  "$HOME/Library/Caches/@yuanshudsh-desktop-updater" \
+  "$(getconf DARWIN_USER_CACHE_DIR)/com.yuanshu.workbench" \
+  "$(getconf DARWIN_USER_CACHE_DIR)/com.yuanshu.workbench.helper"
 '
 ```
 
 ```powershell [Windows]
 $ErrorActionPreference = 'Stop'
 @(
-    (Join-Path $env:USERPROFILE '.dsh'),
-    (Join-Path $env:APPDATA '@deepseek-ai\dsh-desktop'),
-    (Join-Path $env:LOCALAPPDATA '@deepseek-aidsh-desktop-updater')
+    (Join-Path $env:USERPROFILE '.yuanshu'),
+    (Join-Path $env:APPDATA '@yuanshu\dsh-desktop'),
+    (Join-Path $env:LOCALAPPDATA '@yuanshudsh-desktop-updater')
 ) | ForEach-Object {
     if (Test-Path -LiteralPath $_) {
         Remove-Item -LiteralPath $_ -Recurse -Force

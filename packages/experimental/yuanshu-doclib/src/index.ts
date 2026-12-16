@@ -16,13 +16,13 @@ export const name = 'yuanshu-doclib'
 
 /** 资料库插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址。 */
+  /** 元枢后台 API 基地址，默认使用基础分支配置的远端服务。 */
   apiUrl: string
 }
 
 /** 配置校验与默认值。 */
 export const Config: z<Config> = z.object({
-  apiUrl: z.string().default('http://localhost:8081'),
+  apiUrl: z.string().default('https://8-148-158-251.sslip.io'),
 })
 
 /** 上游查询与写请求超时（毫秒）。 */

@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write tenants/README.md
+/tenant-plugin-directories:
+  en: b1d4992064d5b9d1
+  zh: f42eae0692b1a341
+/tenant-plugin-directories/directory-convention:
+  en: 338f49a1dbd30745
+  zh: 1f874a3ebb0bac92
+/tenant-plugin-directories/example:
+  en: a346df6ca910b4a7
+  zh: f129c82cfdd486b5
+/tenant-plugin-directories/local-development:
+  en: fadae5d3f1fde86e
+  zh: 4c0a69d0c02636dd

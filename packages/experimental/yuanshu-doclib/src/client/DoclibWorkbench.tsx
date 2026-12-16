@@ -265,6 +265,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
   }, [kb, attachRemote, fileHandlers, openRemotePreview, openAt, t])
   return <div className={css.shell} ref={shellRef}
     style={{ '--doclib-rail-width': `${railWidth}px` } as React.CSSProperties}>
+    <div className={css.windowDrag} data-window-drag aria-hidden="true" />
     <DoclibRail active={tab} treeRef={setTreeHost} t={t}
       collections={kb?.collections ?? []} collectionId={kb?.collectionId ?? ''}
       collectionsLoading={kb !== undefined && kb.collections.length === 0 && kb.loading}

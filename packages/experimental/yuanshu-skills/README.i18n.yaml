@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-skills/README.md
 /:
-  en: a8a511071f0de88e
-  zh: 46fe3e9c16a447d1
+  en: 0198d602a0faaf11
+  zh: 630de1cdf2824cd6
 /deepseek-ai-dsh-yuanshu-skills:
   en: 1e317bd35aa7e90f
   zh: 1df43efdda261e0f
 /deepseek-ai-dsh-yuanshu-skills/summary:
-  en: 6fc27b44b331c4f2
-  zh: 71c6ed4972dfeabe
+  en: 58cb546e50d87bf1
+  zh: 0129f34ebc0a885e
 /deepseek-ai-dsh-yuanshu-skills/table-of-contents:
   en: 3460b3e585e0c020
   zh: 534791af20aa1773
 /deepseek-ai-dsh-yuanshu-skills/use-this-package:
-  en: f5510f1059d004f4
-  zh: 357f6031bd37cfbf
+  en: 16151fde45448cd3
+  zh: 2629b807aac6f604
 /deepseek-ai-dsh-yuanshu-skills/understand-the-implementation:
-  en: db49dacb99c14510
-  zh: 06ba1515ffc184f6
+  en: 5b2230c150ef4fb1
+  zh: 8ee304dc64ee0d43
 /deepseek-ai-dsh-yuanshu-skills/model-experience:
   en: 08d25ab9cbdd7567
   zh: c455ee23c1d17dc5
@@ -27,5 +27,5 @@
   en: 4f0eadf94828e66e
   zh: 173d6d7020e6aae1
 /deepseek-ai-dsh-yuanshu-skills/known-limitations-and-deferred-work:
-  en: 3fd2118d65a7df77
-  zh: 4efd7092b11070e5
+  en: f9c04eb1dd95cec6
+  zh: c72bc09b173f2392

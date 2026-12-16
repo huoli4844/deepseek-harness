@@ -1,38 +1,43 @@
-/** 验证播报端的音量来源、取消和语音服务异常。 */
+/** 验证播报端的音量来源、取消和系统语音异常。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { createAvatarSpeaker } from '../src/client/speaker.ts'
+import { SpeechFailure } from '../src/client/failure.ts'
+import { createSpeaker } from '../src/client/speaker.ts'
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-it('系统语音报错会提示用户，上一句的结束事件不会结束下一句', async () => {
+it('系统语音报错会上报失败，上一句的结束事件不会结束下一句', async () => {
   vi.stubGlobal('window', {})
   vi.stubGlobal('SpeechSynthesisUtterance', class { lang = '' })
   const speak = vi.fn<(utterance: SpeechSynthesisUtterance) => void>()
   vi.stubGlobal('speechSynthesis', { speak, cancel: vi.fn(), getVoices: () => [] })
-  const speaker = createAvatarSpeaker()
-  const first = speaker.speak('开头')
+  const speaker = createSpeaker()
+  const voice = { id: 'female-pro' }
+  const first = speaker.speak('开头', { voice })
   speaker.cancel()
   await first
-  const next = speaker.speak('下一句')
+  const next = speaker.speak('下一句', { voice })
   speak.mock.calls[0]?.[0].onend?.call(speak.mock.calls[0][0], {} as SpeechSynthesisEvent)
   speak.mock.calls[1]?.[0].onerror?.call(speak.mock.calls[1][0], {} as SpeechSynthesisErrorEvent)
-  await expect(next).rejects.toThrow('请检查系统中文语音')
+  await expect(next).rejects.toBeInstanceOf(SpeechFailure)
 })
 
-it('系统回退播报随内置形象切换普通话音色', async () => {
+it('系统回退播报按传入音色切换普通话音色', async () => {
   vi.stubGlobal('window', {})
   vi.stubGlobal('SpeechSynthesisUtterance', class { lang = '' })
   const names = ['Tingting', 'Eddy', 'Reed', 'Flo']
   const heard: string[] = []
-  vi.stubGlobal('speechSynthesis', { cancel: vi.fn(), getVoices: () => names.map(name => ({ name, lang: 'zh-CN', localService: true })),
+  vi.stubGlobal('speechSynthesis', {
+    cancel: vi.fn(),
+    getVoices: () => names.map(name => ({ name, lang: 'zh-CN', localService: true })),
     speak(utterance: SpeechSynthesisUtterance) {
       heard.push(utterance.voice?.name ?? '')
       utterance.onend?.({} as SpeechSynthesisEvent)
-    } })
-  const speaker = createAvatarSpeaker()
-  for (const id of ['female-pro', 'male-cartoon', 'male-realistic', 'female-classic']) {
-    speaker.setAvatar(id)
-    await speaker.speak('你好')
+    },
+  })
+  const speaker = createSpeaker()
+  const profile = (name: RegExp, index: number) => ({ id: name.source, profile: { name, index, rate: 1, pitch: 1 } })
+  for (const voice of [profile(/Tingting/iu, 0), profile(/Eddy/iu, 1), profile(/Reed/iu, 2), profile(/Flo/iu, 3)]) {
+    await speaker.speak('你好', { voice })
   }
   expect(heard).toEqual(names)
 })
@@ -49,8 +54,8 @@ it('音量取自播放缓冲区，打断后立即停止播放并关闭音频环�
     createBufferSource() { return { start: vi.fn(), stop, connect: (node: unknown) => node } }
     createAnalyser() { return { connect: vi.fn(), getFloatTimeDomainData: (samples: Float32Array) => { samples.fill(0.25) } } }
   })
-  const speaker = createAvatarSpeaker()
-  const playing = speaker.speak('会议开始。', volume, '下一句。')
+  const speaker = createSpeaker()
+  const playing = speaker.speak('会议开始。', { voice: { id: 'female-pro' }, volume, next: '下一句。' })
   await vi.waitFor(() => { expect(volume).toHaveBeenCalledWith(0.25) })
   expect(native).toHaveBeenLastCalledWith('下一句。', 'female-pro')
   speaker.cancel()
@@ -58,8 +63,7 @@ it('音量取自播放缓冲区，打断后立即停止播放并关闭音频环�
   expect(stop).toHaveBeenCalledOnce()
   expect(close).toHaveBeenCalledOnce()
   expect(native).toHaveBeenLastCalledWith(null)
-  speaker.setAvatar('male-realistic')
-  const restart = speaker.speak('下一句。')
+  const restart = speaker.speak('下一句。', { voice: { id: 'male-realistic' } })
   expect(native).toHaveBeenLastCalledWith('下一句。', 'male-realistic')
   expect(native).toHaveBeenCalledTimes(4)
   speaker.cancel()

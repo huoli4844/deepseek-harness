@@ -246,7 +246,7 @@ export type SidebarRootInjected = {
   /** Select the global panel addressed by a sidebar row. */
   selectPanel: (id: MainPanelId) => void
   /**
-   * Show or unpin one panel launcher; Plugins is ignored.
+   * Show or unpin one panel launcher.
    * @param id - Panel id.
    * @param pinned - Whether the launcher shows in the sidebar.
    */
@@ -259,6 +259,8 @@ export type SidebarRootInjected = {
     shortcuts: ObservableSnapshot<readonly ShortcutCatalogEntry[]>
     /** Ids of unpinned panel launchers held in memory until plugin reload. */
     entryPins: ObservableSnapshot<readonly string[]>
+    /** Whether the "More" launcher is hidden from the sidebar. */
+    moreHidden: ObservableSnapshot<boolean>
     /** Whether `sidebar.panellist.actions` has registrations. */
     entryActions: ObservableSnapshot<boolean>
   }

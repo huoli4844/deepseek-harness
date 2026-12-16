@@ -7,7 +7,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { DESKTOP_HOST_PROTOCOL_VERSION } from '../src/host-protocol.ts'
 import type { DesktopRelease } from '../src/release.ts'
-import { YUANSHU_DESKTOP_BUNDLES } from '../src/yuanshu-product.ts'
+import { YUANSHU_DESKTOP_BUNDLES, YUANSHU_DESKTOP_EXTRA_BUNDLES } from '../src/yuanshu-product.ts'
 import { developmentRuntimeDirectory, resolveDesktopBuildTarget } from './desktop-build-paths.mjs'
 import { prepareDevelopmentProject } from './development-project.ts'
 import { prepareDevelopmentApp } from './development-app.ts'
@@ -29,6 +29,16 @@ function packageVersion(path: string, subject: string): string {
   const manifest = JSON.parse(readFileSync(path, 'utf8')) as PackageManifest
   if (typeof manifest.version !== 'string') throw new Error(`desktop development: ${subject} has no version`)
   return manifest.version
+}
+
+/** 默认组合包在工作区中的源码目录；实验包的 npm 名称带 experimental- 前缀时回退到去掉前缀的目录。 */
+function bundleSourceDirectory(name: string): string {
+  const slug = name.slice('@deepseek-ai/dsh-'.length)
+  const direct = join(REPOSITORY_ROOT, 'packages', 'experimental', slug)
+  if (existsSync(join(direct, 'package.json'))) return direct
+  const unprefixed = join(REPOSITORY_ROOT, 'packages', 'experimental', slug.replace(/^experimental-/u, ''))
+  if (existsSync(join(unprefixed, 'package.json'))) return unprefixed
+  throw new Error(`desktop development: bundle ${name} has no workspace directory`)
 }
 
 function debugPort(name: string, fallback: number): number {
@@ -70,9 +80,8 @@ async function launchElectron(): Promise<void> {
   const { home, userData } = prepareDevelopmentState(APP_ROOT)
   ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), '@deepseek-ai/dsh-yuanshu-login-server',
     join(REPOSITORY_ROOT, 'packages', 'yuanshu', 'yuanshu-login-server'))
-  for (const name of YUANSHU_DESKTOP_BUNDLES) {
-    ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), name,
-      join(REPOSITORY_ROOT, 'packages', 'experimental', name.slice('@deepseek-ai/dsh-'.length)))
+  for (const name of [...YUANSHU_DESKTOP_BUNDLES, ...YUANSHU_DESKTOP_EXTRA_BUNDLES]) {
+    ensureDevelopmentProfilePlugin(join(home, 'profiles', 'desktop'), name, bundleSourceDirectory(name))
   }
   const environment: NodeJS.ProcessEnv = {
     ...process.env,

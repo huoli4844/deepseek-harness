@@ -810,6 +810,8 @@
       "@deepseek-ai/dsh-yuanshu-project-management": ["./packages/experimental/yuanshu-project-management/src"],
       "@deepseek-ai/dsh-yuanshu-quality-center": ["./packages/experimental/yuanshu-quality-center/src"],
       "@deepseek-ai/dsh-yuanshu-skills": ["./packages/experimental/yuanshu-skills/src"],
+      "@deepseek-ai/dsh-yuanshu-tenant-runtime": ["./packages/experimental/yuanshu-tenant-runtime/src"],
+      "@deepseek-ai/dsh-yuanshu-voice-runtime": ["./packages/experimental/yuanshu-voice-runtime/src"],
       "@deepseek-ai/dsh-yuanshu-work-records": ["./packages/experimental/yuanshu-work-records/src"]
       // END generated package aliases
     }

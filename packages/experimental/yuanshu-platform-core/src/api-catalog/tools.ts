@@ -50,7 +50,7 @@ export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: s
           required_params: entry.params.filter(param => param.required).map(param => param.name) })) }
       const permissions = await Promise.all(entries.map(async entry => ({ path: entry.path,
         permission_state: enterpriseRead(entry.path) ? 'authenticated_tenant_read' : await checkActionAccess(forms, lease, access,
-          catalog.find(item => item.path === entry.path)?.permission, false) })))
+          catalog.find(item => item.path === entry.path)?.permission) })))
       const size = Math.min(20, Math.max(1, args.limit ?? 8)), offset = Math.max(0, args.offset ?? 0)
       return JSON.stringify({ ...payload, source: 'live-openapi', offset,
         next_offset: entries.length === size ? offset + size : null, permissions })
@@ -79,7 +79,7 @@ export function registerApiQueryTools(ctx: Context, forms: BusinessForms, api: s
       if (entry === undefined) throw new Error('该路径不在只读查询目录中，请先调用 yuanshu_api_search 找到准确路径')
       const lease = forms.require(agent.id)
       if (lease.session !== agent.session) throw new Error('需要已绑定企业账号的工作台会话')
-      if (!enterpriseRead(entry.path) && await checkActionAccess(forms, lease, access, entry.permission, false) !== 'permission_granted') {
+      if (!enterpriseRead(entry.path) && await checkActionAccess(forms, lease, access, entry.permission) !== 'permission_granted') {
         throw new Error('当前读取动作权限被拒绝或无法核实，未执行查询')
       }
       const limit = Math.min(Math.max(args.limit ?? DEFAULT_QUERY_LIMIT, 1), MAX_QUERY_LIMIT)

@@ -39,10 +39,10 @@ describe('installer preparation preserves application dependencies', () => {
       writeFileSync(join(appDir, 'AppRun'), launcher)
       writeFileSync(join(appDir, 'unshare'), `#!/bin/sh\nexit ${status}\n`, { mode: 0o755 })
       writeFileSync(join(appDir, 'deepseek-harness'), '#!/bin/sh\nprintf "%s\\n" "$@"\n', { mode: 0o755 })
-      const output = execFileSync('bash', [join(appDir, 'AppRun'), 'dsh://open'], {
+      const output = execFileSync('bash', [join(appDir, 'AppRun'), 'yuanshu://open'], {
         env: { ...process.env, APPDIR: appDir, APPIMAGE_EXIT_AFTER_INSTALL: '' }, encoding: 'utf8',
       })
-      expect(output.trim().split('\n')).toEqual(status === 0 ? ['dsh://open'] : ['--no-sandbox', 'dsh://open'])
+      expect(output.trim().split('\n')).toEqual(status === 0 ? ['yuanshu://open'] : ['--no-sandbox', 'yuanshu://open'])
     } finally {
       rmSync(appDir, { recursive: true, force: true })
     }

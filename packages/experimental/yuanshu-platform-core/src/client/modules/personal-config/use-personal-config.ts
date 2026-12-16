@@ -1,5 +1,5 @@
 /** 个人配置容器：登录恢复、监听个人页和外观修改、编排自动同步，不直接访问云端 API 或安装文件。 */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { WorkbenchSettingsSource, WorkbenchTheme, WorkbenchTextSize } from '../../app/SettingsDialog.tsx'
 import type { AssistantPreferences } from '../../app/assistant-preferences.ts'
 import { assistantAccountKey, createCredentialGuard } from '../business-forms/index.ts'
@@ -31,16 +31,17 @@ export function usePersonalConfig(input: Inputs) {
     if (!config.current) { early.current = { ...early.current, ...change }; return }
     engine.current?.update({ ...config.current, ...change })
   }
-  const refreshPackages = async (replace: boolean) => {
+  const refreshPackages = async () => {
     const source = current.current.source
     if (!source || !config.current) return
     const active = engine.current
     const [skills, agents] = await Promise.all([current.current.sessionId ? source.loadSkills(current.current.sessionId) : undefined,
       source.loadAgents()])
     if (!snapshot() || active !== engine.current) return
-    patch({ ...(skills && (replace || !config.current.skills.length)
+    // 首次同步写入本机清单；已有清单时保留云端记录，避免覆盖其他设备的已安装项。
+    patch({ ...(skills && !config.current.skills.length
       ? { skills: skills.map(({ name, modelInvocable }) => ({ name, modelInvocable })) } : {}),
-    ...(replace || !config.current.agents.length ? { agents: agents.map(({ id, name, isDefault }) => ({ id, name, isDefault })) } : {}) })
+    ...(!config.current.agents.length ? { agents: agents.map(({ id, name, isDefault }) => ({ id, name, isDefault })) } : {}) })
   }
   useEffect(() => {
     const lifetime = new AbortController()
@@ -84,7 +85,7 @@ export function usePersonalConfig(input: Inputs) {
       current.current.onAssistant(merged.assistant)
       early.current = {}; applying = false
       runtime.update(merged)
-      await refreshPackages(false).catch(() => undefined)
+      await refreshPackages().catch(() => undefined)
       await runtime.flush()
     })().catch((error: unknown) => {
       if (!lifetime.signal.aborted) setStatus({ phase: 'error', message: error instanceof Error ? error.message : '个人配置加载失败' })
@@ -103,24 +104,8 @@ export function usePersonalConfig(input: Inputs) {
       window.removeEventListener('online', online); window.removeEventListener('storage', identityChanged)
     }
   }, [reload])
-  useEffect(() => { void refreshPackages(false).catch(() => undefined) }, [input.sessionId])
-  const settings = useMemo(() => {
-    const source = input.source
-    if (!source) return undefined
-    const notify = async <T>(run: () => Promise<T>): Promise<T> => {
-      const result = await run()
-      await refreshPackages(true).catch(() => { setStatus({ phase: 'error', message: '包清单更新失败，请重试同步个人配置' }) })
-      return result
-    }
-    const download = source.downloadRemoteAgent, uninstall = source.uninstallLocalAgent
-    return { ...source,
-      installSkillPackage: (id: string) => notify(() => source.installSkillPackage(id)),
-      uninstallLocalSkill: (name: string) => notify(() => source.uninstallLocalSkill(name)),
-      ...(download ? { downloadRemoteAgent: (code: string, version: string) => notify(() => download(code, version)) } : {}),
-      ...(uninstall ? { uninstallLocalAgent: (code: string) => notify(() => uninstall(code)) } : {}),
-    }
-  }, [input.source])
-  return { value, status, settings,
+  useEffect(() => { void refreshPackages().catch(() => undefined) }, [input.sessionId])
+  return { value, status,
     retry: () => {
       if (config.current) void engine.current?.flush()
       else setReload(count => count + 1)

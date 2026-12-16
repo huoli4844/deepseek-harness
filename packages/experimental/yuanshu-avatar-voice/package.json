@@ -29,7 +29,8 @@
         "@deepseek-ai/dsh-api-remotes",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-api-session-controller",
-        "@deepseek-ai/dsh-yuanshu-platform-core"
+        "@deepseek-ai/dsh-yuanshu-platform-core",
+        "@deepseek-ai/dsh-yuanshu-voice-runtime"
       ]
     }
   },
@@ -49,7 +50,8 @@
     "@deepseek-ai/dsh-client-audio-runtime": "workspace:*",
     "@deepseek-ai/dsh-llm": "workspace:*",
     "@deepseek-ai/dsh-session": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*"
+    "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-voice-runtime": "workspace:*"
   },
   "files": [
     "lib/index.js",

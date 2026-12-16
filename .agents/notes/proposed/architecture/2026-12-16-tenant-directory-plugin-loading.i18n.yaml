@@ -1,0 +1,34 @@
+# Bilingual-pair consistency record for 2026-12-16-tenant-directory-plugin-loading.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write .agents/notes/proposed/architecture/2026-12-16-tenant-directory-plugin-loading.md
+/agent-note-tenant-directories-mounted-after-login:
+  en: 06eb1b42140317af
+  zh: d9126af9e797e8e9
+/agent-note-tenant-directories-mounted-after-login/problem:
+  en: 77b1dfb053a08a84
+  zh: 86fcf026cb7793a2
+/agent-note-tenant-directories-mounted-after-login/proposal:
+  en: dee61624c204c818
+  zh: c2930ed9fe866655
+/agent-note-tenant-directories-mounted-after-login/proposal/tenant-directory-layout:
+  en: b9a3050f0d1d9197
+  zh: 9a9668a45566202b
+/agent-note-tenant-directories-mounted-after-login/proposal/tenant-json:
+  en: e9f327880b5382ab
+  zh: 9b98677238163223
+/agent-note-tenant-directories-mounted-after-login/proposal/login-time-mounting:
+  en: 6acc4f6a946e333e
+  zh: a9d92af53a846d2d
+/agent-note-tenant-directories-mounted-after-login/proposal/migration:
+  en: 4d5a0ca607e9c18a
+  zh: efb811f6c781b150
+/agent-note-tenant-directories-mounted-after-login/alternatives-considered:
+  en: 39a374380059b926
+  zh: 40cd365fc80b7ed7
+/agent-note-tenant-directories-mounted-after-login/acceptance-criteria:
+  en: 83462105fdff7234
+  zh: daffad38db4508c2
+/agent-note-tenant-directories-mounted-after-login/risks:
+  en: 790bc07874ba7623
+  zh: 7a9dab978921b33b

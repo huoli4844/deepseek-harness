@@ -15,7 +15,6 @@
     "src/employee-access*.ts",
     "src/contract-*.ts",
     "src/ceo-finance.ts",
-    "src/create-permission-mode.ts",
     "src/holiday-calendar.ts",
     "src/header-metrics.ts",
     "src/identity-proxy.ts",

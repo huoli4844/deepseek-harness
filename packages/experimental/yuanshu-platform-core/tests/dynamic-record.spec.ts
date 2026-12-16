@@ -11,9 +11,6 @@ import { createSwaggerLookup } from '../src/plugins/yuanshu-equipment-intake/swa
 import { BusinessForms } from '../src/plugins/yuanshu-business-forms/index.ts'
 import { WorkRecords } from '../src/plugins/yuanshu-work-records/index.ts'
 
-// 权限校验用例固定为正式模式，避免本机设置页的联调开关影响测试结果。
-vi.mock('../src/create-permission-mode.ts', () => ({ readCreatePermissionMode: async () => 'enforce' }))
-
 const api = 'https://cloud.test'
 const path = '/api/v1/apps/shaoshi/inspection-entries'
 const permission = 'inspection.entries.create'

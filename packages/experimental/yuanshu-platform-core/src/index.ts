@@ -24,7 +24,6 @@ import { loadAllBriefingMetrics } from './header-metrics.ts'
 import { loadCeoFinance } from './ceo-finance.ts'
 import { loadOperatingHistory } from './operating-history.ts'
 import { loadOperatingOverview } from './operating-overview.ts'
-import { parseCreatePermissionMode, readCreatePermissionMode, writeCreatePermissionMode } from './create-permission-mode.ts'
 import type { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { registerIntegrationStatus } from './integration-status.ts'
 import { registerIntegrationCatalog } from './integration-catalog.ts'
@@ -807,44 +806,6 @@ export function apply(ctx: Context, config: Config): void {
         }
       },
     }), 'yuanshu: oem configs')
-    // 新建表单权限校验开关：GET 读取当前模式，POST 写入；状态持久在宿主本地磁盘，client 与 server 两个 bundle 经同一文件共享。
-    scope.effect(() => scope.webServer.register({
-      kind: 'exact',
-      path: '/yuanshu-workbench/create-permission-mode',
-      auth: 'required',
-      async handler(req, res) {
-        const send = (status: number, payload?: object): void => {
-          res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' })
-          res.end(payload === undefined ? undefined : JSON.stringify(payload))
-        }
-        if (req.method === 'GET') {
-          send(200, { mode: await readCreatePermissionMode() })
-          return
-        }
-        if (req.method !== 'POST') {
-          send(405)
-          return
-        }
-        const payload = await requestBody(req)
-        if (payload === undefined) {
-          send(413)
-          return
-        }
-        let body: unknown
-        try {
-          body = JSON.parse(payload.toString('utf8') || '{}')
-        } catch {
-          body = undefined
-        }
-        const mode = parseCreatePermissionMode((body as Record<string, unknown> | undefined)?.mode)
-        if (mode === undefined) {
-          send(400, { error: 'mode 必须是 enforce 或 bypass' })
-          return
-        }
-        await writeCreatePermissionMode(mode)
-        send(200, { mode })
-      },
-    }), 'yuanshu: create permission mode')
     scope.effect(() => scope.webServer.register({
       kind: 'exact',
       path: '/yuanshu-workbench/oem-configs/icon',

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, it, onTestFinished } from 'vitest'
 import { composeEntries, loadProfileDirectory } from '@deepseek-ai/dsh-app-boot'
 import { createPluginProfile } from '../src/project-manager.ts'
-import { YUANSHU_DESKTOP_BUNDLES, usesYuanshuDesktopLogin } from '../src/yuanshu-product.ts'
+import { YUANSHU_DESKTOP_BUNDLES, YUANSHU_DESKTOP_EXTRA_BUNDLES, usesYuanshuDesktopLogin } from '../src/yuanshu-product.ts'
 import { assertYuanshuPackageAssets } from '../scripts/yuanshu-package-assets.ts'
 import { selectDesktopPackageClosure, type PackedDesktopPackage } from '../scripts/prepare-package-set.ts'
 
@@ -51,7 +51,8 @@ it('首次安装加载元枢业务包，旧配置补齐且不覆盖其他设置'
   createPluginProfile(root)
   const migrated: unknown = JSON.parse(readFileSync(path, 'utf8'))
   expect(migrated).toMatchObject({ dependencies: { custom: '1.0.0' }, dsh: { profile: {
-    bundles: ['@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'custom-bundle', ...YUANSHU_DESKTOP_BUNDLES],
+    bundles: ['@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'custom-bundle',
+      ...YUANSHU_DESKTOP_BUNDLES, ...YUANSHU_DESKTOP_EXTRA_BUNDLES],
   } } })
   const before = readFileSync(path, 'utf8')
   createPluginProfile(root)

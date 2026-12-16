@@ -5,24 +5,30 @@ import * as Zod from 'zod'
 import { PLATFORM_MODULES, STATIC_MODULE_MANIFEST_EXPORT } from '../src/platform.ts'
 
 const STORE = '@deepseek-ai/dsh-client-store'
-/** What the mocked client-store exports as its `staticLinked` manifest; a source import carries none. */
+const RUNTIME = '@deepseek-ai/dsh-client-audio-runtime'
+/** What the mocked libraries export as their `staticLinked` manifest; a source import carries none. */
 const store = vi.hoisted((): { manifest: unknown } => ({ manifest: undefined }))
+const runtime = vi.hoisted((): { manifest: unknown } => ({ manifest: undefined }))
 
 vi.mock('@deepseek-ai/dsh-client-store', () => ({ get [STATIC_MODULE_MANIFEST_EXPORT]() { return store.manifest } }))
+vi.mock('@deepseek-ai/dsh-client-audio-runtime', () => ({ get [STATIC_MODULE_MANIFEST_EXPORT]() { return runtime.manifest } }))
 
 afterEach(() => { vi.resetModules() })
 
-async function seed(manifest: unknown): Promise<readonly DshClientModuleManifest[]> {
-  store.manifest = manifest
+async function seed(storeManifest: unknown, runtimeManifest: unknown = { id: RUNTIME, factory: () => ({}) }):
+Promise<readonly DshClientModuleManifest[]> {
+  store.manifest = storeManifest
+  runtime.manifest = runtimeManifest
   const { getStaticModules } = await import('../src/seed.ts')
   return getStaticModules()
 }
 
 describe('Web shell seed', () => {
-  it('registers Cordis, Zod, and the client-store manifest, and no id of the React row', async () => {
-    const manifest: DshClientModuleManifest = { id: STORE, factory: () => ({}) }
-    const seeded = await seed(manifest)
-    expect(seeded.map(module => module.id)).toEqual(['@deepseek-ai/cordis', 'zod', STORE])
+  it('registers Cordis, Zod, the audio-runtime and client-store manifests, and no id of the React row', async () => {
+    const storeManifest: DshClientModuleManifest = { id: STORE, factory: () => ({}) }
+    const runtimeManifest: DshClientModuleManifest = { id: RUNTIME, factory: () => ({}) }
+    const seeded = await seed(storeManifest, runtimeManifest)
+    expect(seeded.map(module => module.id)).toEqual(['@deepseek-ai/cordis', 'zod', RUNTIME, STORE])
     const require: ClientBundleRequire = Object.assign(
       (specifier: string): unknown => { throw new Error(`a shell seed requires no module, got ${specifier}`) },
       {
@@ -32,7 +38,8 @@ describe('Web shell seed', () => {
     )
     expect(seeded[0]?.factory(require)).toBe(Cordis)
     expect(seeded[1]?.factory(require)).toBe(Zod)
-    expect(seeded[2]).toBe(manifest)
+    expect(seeded[2]).toBe(runtimeManifest)
+    expect(seeded[3]).toBe(storeManifest)
     // The other platform modules arrive from Client rows; a seeded `provides` would be rejected at registration.
     const rows = PLATFORM_MODULES.filter(id => !seeded.some(module => module.id === id))
     expect(rows).toEqual(expect.arrayContaining(['react', 'react/jsx-runtime', 'react-dom', 'react-dom/client', '@tanstack/react-virtual']))
@@ -42,5 +49,11 @@ describe('Web shell seed', () => {
   it('rejects a client-store that was not built with staticLinked', async () => {
     await expect(seed(undefined)).rejects.toThrow(`web boot: ${STORE} must be built with staticLinked before shell assembly`)
     await expect(seed({ id: 'another', factory: () => ({}) })).rejects.toThrow('must be built with staticLinked')
+  })
+
+  it('rejects an audio-runtime that was not built with staticLinked', async () => {
+    const storeManifest: DshClientModuleManifest = { id: STORE, factory: () => ({}) }
+    await expect(seed(storeManifest, { id: 'another', factory: () => ({}) }))
+      .rejects.toThrow(`web boot: ${RUNTIME} must be built with staticLinked before shell assembly`)
   })
 })

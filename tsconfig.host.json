@@ -521,6 +521,8 @@
     { "path": "./packages/experimental/yuanshu-feedback/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-ai-assistant/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-avatar-voice/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-voice-runtime/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-tenant-runtime" },
     { "path": "./packages/experimental/yuanshu-avatar-proactive/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-avatar-3d/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-doclib/tsconfig.host.json" },

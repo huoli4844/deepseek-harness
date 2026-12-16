@@ -115,7 +115,7 @@ claude mcp add-json dsh_cua "{\"type\":\"stdio\",\"command\":\"cmd\",\"args\":[\
 
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
-| `DSH_HOME` | macOS 为 `~/.dsh`，Windows 为 `%USERPROFILE%\.dsh` | DSH 的数据目录，存放配置、会话日志和截图。 |
+| `DSH_HOME` | macOS 为 `~/.yuanshu`，Windows 为 `%USERPROFILE%\.yuanshu` | DSH 的数据目录，存放配置、会话日志和截图。 |
 | `DSH_CUA_CONSENT` | `elicit` | 设为 `elicit` 时，客户端会询问用户是否允许访问应用。设为 `allow` 时，DSH 自动批准本次连接中的所有应用和鼠标键盘访问请求。 |
 | `DSH_CUA_WORKSPACE` | `$DSH_HOME/cua-mcp/workspace` | 程序的工作目录，必须指定绝对路径。 |
 | `DSH_PERMISSION_MODE` | `workspace-write` | 控制程序的文件访问范围：`workspace-write` 只允许写入工作目录，`read-only` 禁止写入文件，`danger-full-access` 不限制文件访问。 |

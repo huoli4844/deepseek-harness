@@ -41,6 +41,7 @@ import { startTodoReminders } from './modules/todos/todos-reminder.ts'
 import { assistantAccountKey, bindAssistantSession, BusinessFormError, ConversationBusinessForms, createCredentialGuard } from './modules/business-forms/index.ts'
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
 import { installTokenRefreshFetch } from './token-refresh.ts'
+import { syncTenantRuntime } from './tenant-runtime-sync.ts'
 import { watchConversation } from './conversation-sync-source.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -98,6 +99,14 @@ export function apply(ctx: Context): void {
   }, 'yuanshu: initialize enterprise login')
   // 云端 JWT 60 分钟过期：装上 401 静默刷新后，元枢业务请求在令牌轮换后自动重放一次。
   ctx.effect(() => installTokenRefreshFetch(), 'yuanshu: token refresh fetch')
+  // 登录后按当前租户挂载对应插件目录；未登录或切换账号时回到基础插件。
+  ctx.effect(() => {
+    syncTenantRuntime()
+    if (typeof window === 'undefined') return () => {}
+    const onStorage = () => { syncTenantRuntime() }
+    window.addEventListener('storage', onStorage)
+    return () => { window.removeEventListener('storage', onStorage) }
+  }, 'yuanshu: tenant runtime sync')
   ctx.effect(() => ctx.locale.register('yuanshu.workbench', { en, zh }), 'yuanshu: locale')
   const t = ctx.locale.bind('yuanshu.workbench')
   const settingsRuntime = registerWorkbenchSettings(ctx, settingsSource)
