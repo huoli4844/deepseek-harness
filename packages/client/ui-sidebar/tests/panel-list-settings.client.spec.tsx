@@ -13,18 +13,28 @@ afterEach(cleanup)
 
 const panel = (id: string, order: number, label = id): SidebarPanelMetadata => ({ id: id as MainPanelId, order, label })
 
-/** 构造注入的设置行 props：三个快照源 + 写回动作 spy。 */
-function makeProps(panels: readonly SidebarPanelMetadata[], unpinned: readonly string[] = [], order: readonly string[] = []) {
+/** 构造注入的设置行 props：快照源 + 写回动作 spy。 */
+function makeProps(
+  panels: readonly SidebarPanelMetadata[],
+  unpinned: readonly string[] = [],
+  order: readonly string[] = [],
+  options: { readonly moreHidden?: boolean; readonly entryActions?: boolean } = {},
+) {
   const panelsStore = createSnapshotStore(panels)
   const unpinnedStore = createSnapshotStore(unpinned)
   const orderStore = createSnapshotStore(order)
+  const moreHiddenStore = createSnapshotStore(options.moreHidden ?? false)
+  const entryActionsStore = createSnapshotStore(options.entryActions ?? false)
   return {
     props: {
       usePanels: bindSnapshotSelector(panelsStore),
       useOrder: bindSnapshotSelector(orderStore),
       useUnpinned: bindSnapshotSelector(unpinnedStore),
+      useMoreHidden: bindSnapshotSelector(moreHiddenStore),
+      useEntryActions: bindSnapshotSelector(entryActionsStore),
       setOrder: vi.fn(),
       setPinned: vi.fn(),
+      setMoreHidden: vi.fn(),
       t: makeTranslate(en),
     } as Parameters<typeof PanelListSettingsRow>[0],
     stores: { panelsStore, unpinnedStore, orderStore },
@@ -39,12 +49,11 @@ function fireDrag(type: string, element: Element): void {
 }
 
 describe('左侧插件列表设置行', () => {
-  it('按用户排序渲染面板行，固定面板不出现', () => {
+  it('按用户排序渲染全部面板行，包含插件管理面板', () => {
     const { props } = makeProps([panel('plugins', 0), panel('a', 1), panel('b', 2)], [], ['b', 'a'])
     render(<PanelListSettingsRow {...props} />)
     const labels = screen.getAllByRole('listitem').map(row => row.textContent)
-    expect(labels).toEqual(['b', 'a'])
-    expect(labels.join(' ')).not.toContain('plugins')
+    expect(labels).toEqual(['b', 'a', 'plugins'])
     expect(screen.getByText(en['panels.settings.title'])).toBeTruthy()
   })
 
@@ -66,6 +75,23 @@ describe('左侧插件列表设置行', () => {
     render(<PanelListSettingsRow {...props} />)
     fireEvent.click(screen.getByRole('switch', { name: en['panels.settings.toggle'].replace('{name}', 'a') }))
     expect(props.setPinned).toHaveBeenCalledWith('a', false)
+  })
+
+  it('更多菜单有动作时显示开关行，并写回隐藏偏好', () => {
+    const { props } = makeProps([panel('a', 1)], [], [], { moreHidden: true, entryActions: true })
+    render(<PanelListSettingsRow {...props} />)
+    const rows = screen.getAllByRole('listitem')
+    expect(rows).toHaveLength(2)
+    expect(rows[1]!.textContent).toContain(en['panels.more'])
+    expect(rows[1]!.hasAttribute('data-hidden')).toBe(true)
+    fireEvent.click(screen.getByRole('switch', { name: en['panels.settings.toggle'].replace('{name}', en['panels.more']) }))
+    expect(props.setMoreHidden).toHaveBeenCalledWith(false)
+  })
+
+  it('没有更多菜单动作时不显示更多行', () => {
+    const { props } = makeProps([panel('a', 1)], [], [], { entryActions: false })
+    render(<PanelListSettingsRow {...props} />)
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('拖拽到目标行后写回用户排序', () => {

@@ -1,9 +1,6 @@
-/** 侧栏面板启动器的显示偏好：取消固定（隐藏入口）与用户排序，持久化到浏览器本地存储。 */
+/** 侧栏面板启动器的显示偏好：取消固定（隐藏入口）、用户排序与「更多」菜单显隐，持久化到浏览器本地存储。 */
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import { loadPanelDisplay, savePanelDisplay } from './panel-display.ts'
-
-/** 启动器始终显示、不进入显示偏好控制的面板。 */
-export const FIXED_PANEL_ID = 'plugins'
 
 /** Unpinned panel ids and their only mutation. */
 export interface PanelPins {
@@ -11,6 +8,8 @@ export interface PanelPins {
   readonly unpinned: ObservableSnapshot<readonly string[]>
   /** 用户排序的面板 id；未列出的面板保持注册顺序。 */
   readonly order: ObservableSnapshot<readonly string[]>
+  /** 是否隐藏「更多」菜单启动器。 */
+  readonly moreHidden: ObservableSnapshot<boolean>
   /**
    * 订阅任意偏好变化，供面板列表在排序变化后重新投影。
    * @param listener - 每次偏好变化后调用。
@@ -18,7 +17,7 @@ export interface PanelPins {
    */
   readonly subscribe: (listener: () => void) => () => void
   /**
-   * Pin or unpin one panel launcher; the fixed panel is ignored.
+   * Pin or unpin one panel launcher.
    * @param id - Panel id.
    * @param pinned - Whether the launcher is manually pinned.
    */
@@ -28,6 +27,11 @@ export interface PanelPins {
    * @param ids - 按用户期望顺序排列的面板 id。
    */
   readonly setOrder: (ids: readonly string[]) => void
+  /**
+   * 显示或隐藏「更多」菜单启动器。
+   * @param hidden - 是否隐藏。
+   */
+  readonly setMoreHidden: (hidden: boolean) => void
 }
 
 /** 两个 id 列表是否逐项相同（引用不同但内容不变时不重发布）。 */
@@ -41,26 +45,33 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
  */
 export function createPanelPins(): PanelPins {
   const initial = loadPanelDisplay()
-  const store = createSnapshotStore<{ unpinned: readonly string[]; order: readonly string[] }>({
-    unpinned: initial.unpinned, order: initial.order,
+  const store = createSnapshotStore<{ unpinned: readonly string[]; order: readonly string[]; moreHidden: boolean }>({
+    unpinned: initial.unpinned, order: initial.order, moreHidden: initial.moreHidden,
   })
   return {
     unpinned: { getSnapshot: () => store.getSnapshot().unpinned, subscribe: listener => store.subscribe(listener) },
     order: { getSnapshot: () => store.getSnapshot().order, subscribe: listener => store.subscribe(listener) },
+    moreHidden: { getSnapshot: () => store.getSnapshot().moreHidden, subscribe: listener => store.subscribe(listener) },
     subscribe: listener => store.subscribe(listener),
     setPinned: (id, pinned) => {
       const current = store.getSnapshot()
-      if (id === FIXED_PANEL_ID || pinned !== current.unpinned.includes(id)) return
+      if (pinned !== current.unpinned.includes(id)) return
       const unpinned = pinned ? current.unpinned.filter(entry => entry !== id) : [...current.unpinned, id]
       store.set({ ...current, unpinned })
-      savePanelDisplay({ unpinned, order: current.order })
+      savePanelDisplay({ unpinned, order: current.order, moreHidden: current.moreHidden })
     },
     setOrder: (ids) => {
       const current = store.getSnapshot()
       const order = [...ids]
       if (sameIds(current.order, order)) return
       store.set({ ...current, order })
-      savePanelDisplay({ unpinned: current.unpinned, order })
+      savePanelDisplay({ unpinned: current.unpinned, order, moreHidden: current.moreHidden })
+    },
+    setMoreHidden: (hidden) => {
+      const current = store.getSnapshot()
+      if (current.moreHidden === hidden) return
+      store.set({ ...current, moreHidden: hidden })
+      savePanelDisplay({ unpinned: current.unpinned, order: current.order, moreHidden: hidden })
     },
   }
 }

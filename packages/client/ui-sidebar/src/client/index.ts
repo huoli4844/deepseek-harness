@@ -90,7 +90,7 @@ export function apply(ctx: ClientContext): void {
     selectPanel: (id) => { ctx.layout.selectPanel(id) },
     setPinned: panelPins.setPinned,
     trackEntryClick: (attributes) => { ctx.get('productAnalytics')?.track('sidebar_menu_click', attributes) },
-    hooks: { panels, shortcuts: ctx.shortcuts.catalog, entryPins: panelPins.unpinned, entryActions },
+    hooks: { panels, shortcuts: ctx.shortcuts.catalog, entryPins: panelPins.unpinned, moreHidden: panelPins.moreHidden, entryActions },
   })
   ctx.slots.inject('sidebar', function* () {
     yield ctx.slots.registerFactory({
@@ -121,9 +121,10 @@ export function apply(ctx: ClientContext): void {
   ctx.slots.inject('settings.general.group.display.item', () => ctx.slots.register({
     name: 'settings.general.group.display.item', id: 'sidebar-panels', order: 14, locale: NS,
     inject: (): PanelListSettingsInjected => ({
-      hooks: { panels, order: panelPins.order, unpinned: panelPins.unpinned },
+      hooks: { panels, order: panelPins.order, unpinned: panelPins.unpinned, moreHidden: panelPins.moreHidden, entryActions },
       setOrder: panelPins.setOrder,
       setPinned: panelPins.setPinned,
+      setMoreHidden: panelPins.setMoreHidden,
     }),
   }, PanelListSettingsRow))
   // macOS desktop hides the collapsed sidebar entirely, so the open/New

@@ -409,7 +409,10 @@ describe('sidebar launcher pins', () => {
     expect(more.getAttribute('aria-expanded')).toBe('true')
     const menu = within(view.getByRole('menu'))
     expect(menu.getAllByRole('menuitem').map(row => row.textContent))
-      .toEqual(['Open Beta panel', 'Unpin Beta panel', 'Open Alpha panel', 'Unpin Alpha panel', 'Dismiss'])
+      .toEqual([
+        'Open Plugins', 'Unpin Plugins', 'Open Beta panel', 'Unpin Beta panel',
+        'Open Alpha panel', 'Unpin Alpha panel', 'Dismiss',
+      ])
 
     fireEvent.click(menu.getByRole('menuitem', { name: 'Unpin Alpha panel' }))
     expect(localStorage.getItem(PINS_KEY)).toBeNull()

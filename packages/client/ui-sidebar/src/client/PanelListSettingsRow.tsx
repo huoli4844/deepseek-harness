@@ -10,7 +10,6 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { SidebarPanelMetadata } from './contract/slots.ts'
 import { sortPanelsByUserOrder } from './panel-display.ts'
-import { FIXED_PANEL_ID } from './panel-pins.ts'
 import css from './PanelListSettingsRow.module.css'
 
 /** 拖拽插入点相对目标行的位置。 */
@@ -25,6 +24,10 @@ export interface PanelListSettingsInjected {
     order: ObservableSnapshot<readonly string[]>
     /** 隐藏（取消固定）的面板 id。 */
     unpinned: ObservableSnapshot<readonly string[]>
+    /** 是否隐藏「更多」菜单启动器。 */
+    moreHidden: ObservableSnapshot<boolean>
+    /** `sidebar.panellist.actions` 是否有注册项；没有时侧栏不显示「更多」。 */
+    entryActions: ObservableSnapshot<boolean>
   }
   /**
    * 写回用户排序。
@@ -37,6 +40,11 @@ export interface PanelListSettingsInjected {
    * @param pinned - 是否显示在侧栏。
    */
   setPinned: (id: string, pinned: boolean) => void
+  /**
+   * 显示或隐藏「更多」菜单启动器。
+   * @param hidden - 是否隐藏。
+   */
+  setMoreHidden: (hidden: boolean) => void
 }
 
 /** 指针在行内的上下半区决定插入点。 */
@@ -111,19 +119,20 @@ function PanelPreferenceRow({ panel, pinned, drag, setPinned, t }: {
  * @param props - 面板数据源、写回动作与本地化文案。
  * @returns General 设置行。
  */
-export function PanelListSettingsRow({ usePanels, useOrder, useUnpinned, setOrder, setPinned, t }:
-  PropsRuntime<'settings.general.group.display.item'> & PropsLocale<'sidebar'> & InjectFace<PanelListSettingsInjected>): ReactNode {
+export function PanelListSettingsRow({
+  usePanels, useOrder, useUnpinned, useMoreHidden, useEntryActions, setOrder, setPinned, setMoreHidden, t,
+}: PropsRuntime<'settings.general.group.display.item'> & PropsLocale<'sidebar'> & InjectFace<PanelListSettingsInjected>): ReactNode {
   const panels = usePanels(value => value)
   const order = useOrder(value => value)
   const unpinned = useUnpinned(value => value)
+  const moreHidden = useMoreHidden(value => value)
+  const hasEntryActions = useEntryActions(value => value)
   const preview = useRowDragPreview(css['panelDragPreview'] as string)
   const [dragging, setDragging] = useState<string>()
   const [target, setTarget] = useState<{ readonly id: string; readonly half: RowHalf }>()
   const resetDrag = useCallback((): void => { setDragging(undefined); setTarget(undefined) }, [])
-  // 「插件」管理面板始终显示，不参与排序与开关。
-  const rows = sortPanelsByUserOrder(
-    panels.filter(({ id }) => id !== FIXED_PANEL_ID), order,
-  )
+  const changeMore = useCallback((next: boolean): void => { setMoreHidden(!next) }, [setMoreHidden])
+  const rows = sortPanelsByUserOrder(panels, order)
   const canDrop = dragging !== undefined
   const dropAt = (overId: string, half: RowHalf): void => {
     if (dragging === undefined || dragging === overId) { resetDrag(); return }
@@ -158,7 +167,7 @@ export function PanelListSettingsRow({ usePanels, useOrder, useUnpinned, setOrde
         <div className={css.title}>{t('panels.settings.title')}</div>
         <div className={css.description}>{t('panels.settings.description')}</div>
       </div>
-      {rows.length > 0 && (
+      {(rows.length > 0 || hasEntryActions) && (
         <ul className={css.list}>
           {rows.map(panel => (
             <PanelPreferenceRow
@@ -170,6 +179,13 @@ export function PanelListSettingsRow({ usePanels, useOrder, useUnpinned, setOrde
               t={t}
             />
           ))}
+          {hasEntryActions && (
+            <li className={css.panelRow} data-hidden={moreHidden || undefined}>
+              <span className={css.grip} aria-hidden="true" />
+              <span className={css.label}>{t('panels.more')}</span>
+              <Switch checked={!moreHidden} label={t('panels.settings.toggle', { name: t('panels.more') })} onChange={changeMore} />
+            </li>
+          )}
         </ul>
       )}
     </div>
