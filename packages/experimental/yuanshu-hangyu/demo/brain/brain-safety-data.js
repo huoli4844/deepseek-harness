@@ -3,7 +3,6 @@
   "use strict";
 
   window.HangyuSafetyData = {
-    asOf: "演示时间 14:32",
     safeDays: 328,
     cameras: [
       { id: "CAM-01", name: "装配车间全景", location: "合肥一厂 · 装配区", state: "在线", video: "assets/safety/camera-wide.mp4", sourceId: "38806070" },
@@ -35,9 +34,16 @@
       { id: "HD-02", desc: "地面油污未及时清理", area: "装配区", level: "一般", owner: "刘洋", due: "12-11", state: "已闭环" }
     ],
     patrol: {
-      planned: 10,
-      done: 8,
-      missed: [{ route: "夜班东侧通道巡检", time: "02:00" }],
+      planned: 6,
+      done: 5,
+      routes: [
+        { name: "装配区早间巡检", time: "08:00", state: "已完成" },
+        { name: "设备区运行点检", time: "10:00", state: "已完成" },
+        { name: "危化品暂存间检查", time: "11:30", state: "已完成" },
+        { name: "包装车间 B 区巡检", time: "13:00", state: "已完成" },
+        { name: "污水总排口巡查", time: "13:40", state: "已完成" },
+        { name: "夜班东侧通道巡检", time: "02:00", state: "漏检" }
+      ],
       peopleOnSite: 246,
       contractors: 12,
       specialOpsOnDuty: 16,

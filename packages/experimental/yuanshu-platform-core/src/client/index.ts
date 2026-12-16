@@ -91,7 +91,8 @@ export const inject = [
 export function apply(ctx: Context): void {
   const hangyuTenant = isHangyuTenant()
   const settingsSource = createSettingsSource(ctx)
-  if (!hangyuTenant) registerSharedWorkspaceControl(ctx)
+  // 航宇租户的智能问答浮窗同样依赖该工厂渲染工作区选择器，必须对所有租户注册。
+  registerSharedWorkspaceControl(ctx)
   ctx.effect(() => {
     const lifetime = new AbortController()
     void initializeEnterpriseLogin(lifetime.signal)

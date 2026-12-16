@@ -2,4 +2,4 @@
     - id: yuanshu-skills
       name: '@deepseek-ai/dsh-yuanshu-skills'
       config:
-        apiUrl: http://localhost:8081
+        apiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"

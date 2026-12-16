@@ -171,8 +171,8 @@
   if (initialView === 'safety' || navButtons.some(function (button) { return button.getAttribute("data-brain-view") === initialView; })) switchView(initialView);
 
   /* ===== 右上角全屏按钮 =====
-     全屏交给插件外壳执行：外层容器整块进入全屏，右侧智能问答与边缘感应条仍在同一棵子树里，
-     移入右边缘照样能唤出问答；独立预览（没有父窗口）时退化为本页全屏。 */
+     全屏交给插件外壳执行：外层容器整块进入全屏，页面内嵌的智能问答仍在同一棵子树里；
+     独立预览（没有父窗口）时退化为本页全屏。 */
   var maxButton = document.getElementById("brain-max-btn");
   var embedded = window.parent !== window;
   var fullOn = false;

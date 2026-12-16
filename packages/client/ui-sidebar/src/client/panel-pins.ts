@@ -1,6 +1,6 @@
 /** 侧栏面板启动器的显示偏好：取消固定（隐藏入口）、用户排序与「更多」菜单显隐，持久化到浏览器本地存储。 */
 import { createSnapshotStore, type ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
-import { loadPanelDisplay, savePanelDisplay } from './panel-display.ts'
+import { loadPanelDisplay, PANEL_DISPLAY_EVENT, PANEL_DISPLAY_KEY, savePanelDisplay } from './panel-display.ts'
 
 /** Unpinned panel ids and their only mutation. */
 export interface PanelPins {
@@ -32,6 +32,8 @@ export interface PanelPins {
    * @param hidden - 是否隐藏。
    */
   readonly setMoreHidden: (hidden: boolean) => void
+  /** 移除外部变更监听。 */
+  readonly dispose: () => void
 }
 
 /** 两个 id 列表是否逐项相同（引用不同但内容不变时不重发布）。 */
@@ -48,6 +50,20 @@ export function createPanelPins(): PanelPins {
   const store = createSnapshotStore<{ unpinned: readonly string[]; order: readonly string[]; moreHidden: boolean }>({
     unpinned: initial.unpinned, order: initial.order, moreHidden: initial.moreHidden,
   })
+  // 其他模块（如个人配置同步）写入本地存储后，通过窗口事件或跨标签页 storage 事件刷新当前快照。
+  const reload = (): void => {
+    const next = loadPanelDisplay()
+    const current = store.getSnapshot()
+    if (sameIds(current.unpinned, next.unpinned) && sameIds(current.order, next.order) && current.moreHidden === next.moreHidden) return
+    store.set({ unpinned: next.unpinned, order: next.order, moreHidden: next.moreHidden })
+  }
+  const onStorage = (event: StorageEvent): void => {
+    if (event.key === null || event.key === PANEL_DISPLAY_KEY) reload()
+  }
+  if (typeof window !== 'undefined') {
+    window.addEventListener(PANEL_DISPLAY_EVENT, reload)
+    window.addEventListener('storage', onStorage)
+  }
   return {
     unpinned: { getSnapshot: () => store.getSnapshot().unpinned, subscribe: listener => store.subscribe(listener) },
     order: { getSnapshot: () => store.getSnapshot().order, subscribe: listener => store.subscribe(listener) },
@@ -72,6 +88,11 @@ export function createPanelPins(): PanelPins {
       if (current.moreHidden === hidden) return
       store.set({ ...current, moreHidden: hidden })
       savePanelDisplay({ unpinned: current.unpinned, order: current.order, moreHidden: hidden })
+    },
+    dispose: () => {
+      if (typeof window === 'undefined') return
+      window.removeEventListener(PANEL_DISPLAY_EVENT, reload)
+      window.removeEventListener('storage', onStorage)
     },
   }
 }

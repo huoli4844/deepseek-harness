@@ -4,10 +4,9 @@ export interface Suggestion {
   readonly label: string
   readonly prompt: string
 }
-/** 一组建议及其展示方式。 */
+/** 一组建议及其展示方式；title 缺省时该组不渲染标题。 */
 export interface SuggestionGroup {
   readonly id: 'common' | 'reminders' | 'team'
-  readonly title: string
-  readonly note: string
+  readonly title?: string
   readonly items: readonly Suggestion[]
 }

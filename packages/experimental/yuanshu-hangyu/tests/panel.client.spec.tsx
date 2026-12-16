@@ -16,7 +16,7 @@ it('非航宇租户不注册运营监控中心', () => {
 })
 
 it('只展示智慧脑，移除外层旧入口且不读取业务数据', () => {
-  render(<HangyuPanel onReturn={() => {}} renderSlot={() => null} />)
+  render(<HangyuPanel onReturn={() => {}} />)
   expect(screen.getByRole('region', { name: '运营监控中心' })).toBeTruthy()
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getAllByRole('button')).toHaveLength(1)
@@ -33,14 +33,14 @@ it('只展示智慧脑，移除外层旧入口且不读取业务数据', () => {
 
 it('返回按钮通知宿主退出整窗插件页', () => {
   const onReturn = vi.fn()
-  render(<HangyuPanel onReturn={onReturn} renderSlot={() => null} />)
+  render(<HangyuPanel onReturn={onReturn} />)
   fireEvent.click(screen.getByRole('button', { name: '返回 DeepSeek Harness' }))
   expect(onReturn).toHaveBeenCalledOnce()
 })
 
 it('目标导航在内页加载完成后发送，风控定位使用固定目标', () => {
   const useDestination = <Selected,>(select: (value: string | undefined) => Selected): Selected => select('risk:1')
-  render(<HangyuPanel onReturn={() => {}} renderSlot={() => null} useDestination={useDestination} />)
+  render(<HangyuPanel onReturn={() => {}} useDestination={useDestination} />)
   const frame = screen.getByTitle<HTMLIFrameElement>('元枢智慧脑')
   if (!frame.contentWindow) throw new Error('内页未加载')
   const send = vi.spyOn(frame.contentWindow, 'postMessage')

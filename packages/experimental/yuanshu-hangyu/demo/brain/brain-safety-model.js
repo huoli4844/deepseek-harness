@@ -10,15 +10,15 @@
     var hazardsClosed = data.hazards.filter(function (item) { return item.state === "已闭环"; }).length;
     var hazardsOverdue = data.hazards.filter(function (item) { return item.state === "已超期"; }).length;
     var hazardRate = Math.round(hazardsClosed / data.hazards.length * 100) + "%";
+    var missedRoutes = data.patrol.routes.filter(function (item) { return item.state === "漏检"; });
     return {
-      asOf: data.asOf,
       safeDays: data.safeDays,
       cameras: data.cameras,
       alarms: data.alarms,
       alarmTrend: data.alarmTrend,
       hazards: data.hazards,
       hazardsOverdue: hazardsOverdue,
-      patrol: data.patrol,
+      patrol: Object.assign({}, data.patrol, { missed: missedRoutes }),
       energy: data.energy,
       waste: data.waste,
       dischargeRate: data.dischargeRate,
@@ -36,7 +36,7 @@
         { name: "连续安全生产", value: data.safeDays + " 天", statusText: "样例累计" },
         { name: "今日安全报警", value: String(data.alarms.length), statusText: "待处置 " + pending.length + " 项" },
         { name: "隐患整改率", value: hazardRate, statusText: "本月 " + data.hazards.length + " 项 · 超期 " + hazardsOverdue + " 项" },
-        { name: "巡检完成", value: data.patrol.done + " / " + data.patrol.planned, statusText: "漏检 " + data.patrol.missed.length + " 项" }
+        { name: "巡检完成", value: data.patrol.done + " / " + data.patrol.planned, statusText: "漏检 " + missedRoutes.length + " 项" }
       ],
       safetyMetrics: [
         { label: "今日报警", value: String(data.alarms.length), statusText: "模拟统计" },

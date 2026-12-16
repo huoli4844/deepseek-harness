@@ -7,6 +7,9 @@ import type { SidebarPanelMetadata } from './contract/slots.ts'
 /** 浏览器本地存储键；v1 结构为 `{ unpinned, order }` 两个字符串数组。 */
 export const PANEL_DISPLAY_KEY = 'dsh.sidebar.panel-display.v1'
 
+/** 同窗口内广播侧栏显示偏好变化，供个人配置同步等外部模块监听；跨标签页由 storage 事件通知。 */
+export const PANEL_DISPLAY_EVENT = 'dsh:sidebar-panel-display-changed'
+
 /** 用户对侧栏面板启动器的显示偏好。 */
 export interface PanelDisplay {
   /** 从侧栏隐藏（取消固定）的面板 id；未注册的面板 id 保留。 */
@@ -54,6 +57,7 @@ export function savePanelDisplay(display: PanelDisplay): void {
     localStorage.setItem(PANEL_DISPLAY_KEY, JSON.stringify({
       unpinned: [...display.unpinned], order: [...display.order], moreHidden: display.moreHidden,
     }))
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event(PANEL_DISPLAY_EVENT))
   } catch { /* 隐私模式或配额拒绝写入：放弃持久化，内存偏好继续生效 */ }
 }
 

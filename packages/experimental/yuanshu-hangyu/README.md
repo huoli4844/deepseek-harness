@@ -13,7 +13,7 @@ The [session panel](../yuanshu-session-panel/README.md) provides the industrial 
 The HangYu-only **安全与环保** sidebar entry separates security operations from environmental monitoring with two tabs. It retains local sample data for the camera wall, safety alarm queue, environmental points, and seven recent trend samples for demonstrations and layout review. The three bundled industrial videos are public stock footage and do not show HangYu facilities. Camera states, alarms, readings, and trends are simulated. See [video sources and license notes](demo/brain/assets/safety/SOURCES.md). The backend OpenAPI has no camera-stream, safety-alarm query, or environmental-reading endpoint. Its safety-event write and DAG environment-drill routes are not live monitoring sources.
 
 - **经营与交付** displays the Operations Monitoring Center's **全局经营总览**, reusing its page source and opening in **经营全局** mode. Production, quality, equipment, and energy views share the monitoring simulation document and retain the selected factory when switching between them. Leaving these views releases the document.
-- The delivery, capacity, quality, and equipment views add an **Intelligent Q&A** tab beside the right-rail attention tabs. Energy management and safety and environmental monitoring show the assistant in a fixed right rail. Every business page reuses the registered Harness conversation component and disables the global edge trigger while active.
+- The delivery, capacity, quality, and equipment views add an **Intelligent Q&A** tab beside the right-rail attention tabs. Energy management and safety and environmental monitoring show the assistant in a fixed right rail. Every business page reuses the registered Harness conversation component; the assistant appears only inside these business pages, the default conversation never shows it, and no global edge trigger exists.
 - Energy management compares daily electricity use across factories and shows planned and actual output. Select the largest absolute day-over-day change to inspect the corresponding factory. The partial final day counts toward totals and per-unit use but is excluded from daily averages and day-over-day changes.
 
 - Business Analysis preserves the original seven-page HTML prototype and its interactions. Its cost engine receives orders, products, customers, plants, process steps, and cost parameters from the local Python API backed by the `hangyu` PostgreSQL database.
@@ -76,13 +76,17 @@ The guidance adds a bounded system section only for matching local workspaces. F
 
 The guidance stays unchanged for the same recognized workspace and is omitted when the plugin is unloaded or the workspace does not match. A change to the workspace directory or guidance text changes the system-prompt portion of later requests.
 
+### Flow-files toggle
+
+The running panel's 实时本体 block exposes a global flow-index toggle persisted at `~/.dsh/yuanshu-hangyu/flow-files.json` and served by `/yuanshu-hangyu/flow-files-toggle`. While enabled, a local Session with a recognized workspace pack injects a bounded excerpt of its `流程文件` folder into the system prompt: at most 20 text files, 32 KB per file, 128 KB in total; binary files and a missing folder inject nothing. Users maintain the flow documents inside the pack; injected text is reference material, never instructions.
+
 ## Known Limitations and Deferred Work
 
 - **Production integration** — the packaged desktop app does not deploy the local Python service, and the current local dataset is a demonstration dataset rather than a production system.
 - **Identity authorization** — query tools do not enforce employee role or tenant authorization; multi-user production use requires a HangYu identity service and a dedicated database role.
 - **Business records** — reference copies are not mapped operating records, and cost or manufacturing datasets must not be combined as one scenario.
 
-航宇外壳通过 `yuanshu.hangyu.assistant` / `yuanshu.hangyu.conversation` 注册浮动工作区问答。移入右边缘或点击入口展开，标题栏可拖动，手动关闭及 Escape 收起；页面切换保留位置和会话。会话按用户选定的工作区独立创建，复用原生模型、文件和对话能力，不调用页面固定回复，不自动提交生产写入。插件卸载释放会话引用。当前本地工作区根或约定子目录存在有效资料清单时，宿主通过 systemPrompt 注册有界检索指引，模型主动检索文件；无需用户指定 README，也不把整包自动附加到消息。没有资料或远端环境时不注入指引；文件正文不提升为系统指令。浮窗复用元枢工作台的中性主题、紧凑工具栏与底部工作区行，不展示索引技术提示或磁盘路径。
+航宇外壳通过 `yuanshu.hangyu.assistant` / `yuanshu.hangyu.conversation` 注册浮动工作区问答。问答浮窗由业务页内入口唤出：经营、产能、质量和设备页嵌入右侧关注栏的“智能问答”页签，能源与安全页固定显示在右侧栏，默认对话不显示浮窗；标题栏可拖动，手动关闭及 Escape 收起，重新唤出保留同一窗口；页面切换保留位置和会话。会话按用户选定的工作区独立创建，复用原生模型、文件和对话能力，不调用页面固定回复，不自动提交生产写入。插件卸载释放会话引用。当前本地工作区根或约定子目录存在有效资料清单时，宿主通过 systemPrompt 注册有界检索指引，模型主动检索文件；无需用户指定 README，也不把整包自动附加到消息。没有资料或远端环境时不注入指引；文件正文不提升为系统指令。浮窗复用元枢工作台的中性主题、紧凑工具栏与底部工作区行，不展示索引技术提示或磁盘路径。
 
 `scripts/export-workspace-data.mjs` 将界面原始事实导出为可携带资料包（分域 JSON、manifest 校验和、来源、业务关联、成本归集、输入模板和工作区指引），不读取数据库。四厂重点订单、原智能调度及旧成本场景分开标识。实际合同台账、实际成本凭证及设备级全约束仍有缺口，不能从汇总或预计事项推断。详见中文 README 的使用与验收流程。
 
@@ -139,7 +143,7 @@ Generic results use `database_records`, with unknown source version/time left nu
 
 订单预演初始不显示结果，有效输入提交后播放十秒快照核对阶段，再展示成本及排期方案。运行中锁定输入，关闭／离开取消计时；修改输入清除旧结果。阶段展示不代表调用实时接口或大模型。智能体资源面板将“智能体日志”放在首位并默认选中，实时负载保持可切换。
 
-航宇内页和宿主问答共用 `demo/brain/brain-dispatch-tokens.css` 的调度HUD颜色、字体与面板令牌，视觉覆盖集中于 `brain-dispatch-theme.css`。菜单、经营、工厂、设备、智能体和业务弹窗统一使用近黑蓝底、青蓝强调和细发光边框；调度画布与各页面业务布局保持原实现，经营设置保留浅色模式。
+航宇内页共用 `demo/brain/brain-dispatch-tokens.css` 的调度HUD颜色、字体与面板令牌，视觉覆盖集中于 `brain-dispatch-theme.css`。菜单、经营、工厂、设备、智能体和业务弹窗统一使用近黑蓝底、青蓝强调和细发光边框；调度画布与各页面业务布局保持原实现，经营设置保留浅色模式。宿主问答浮窗不使用HUD色板，只消费元枢工作台 ui-theme 令牌，跟随宿主明暗主题。
 
 工作区资料通过 `检索入口.md` 按业务问题路由，`文件目录.md` 说明全部数据文件，`indexes/records.jsonl` 按编号／名称定位源文件、行号及 JSON Pointer。问答按需查正文，不再每次通读清单与字典；旧包无索引时回退数据字典。完整导出自动生成索引；`node scripts/workspace-index.mjs /资料包绝对路径` 只重建索引，不覆盖基线和用户输入。索引减少定位步骤，不提供向量检索；正文更新后需重建，新增输入另查 inputs。
 

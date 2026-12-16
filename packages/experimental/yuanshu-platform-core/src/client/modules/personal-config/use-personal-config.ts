@@ -7,6 +7,9 @@ import { personalPagesChanged, readPersonalPages, writePages } from '../personal
 import { configurationSource } from './source.ts'
 import { ConfigurationSync } from './sync.ts'
 import type { ConfigurationStatus, PersonalConfiguration } from './model.ts'
+import {
+  readSidebarDisplay, sidebarDisplayEqual, SIDEBAR_DISPLAY_EVENT, SIDEBAR_DISPLAY_KEY, writeSidebarDisplay,
+} from './sidebar-preferences.ts'
 interface Inputs {
   readonly theme: WorkbenchTheme
   readonly textSize: WorkbenchTextSize
@@ -47,7 +50,7 @@ export function usePersonalConfig(input: Inputs) {
     const lifetime = new AbortController()
     const sameAccount = createCredentialGuard()
     let applying = false, account: string | undefined
-    const edits = { pages: false }
+    const edits = { pages: false, sidebar: false }
     let runtime: ConfigurationSync | undefined
     config.current = undefined
     setValue(undefined); setStatus({ phase: 'loading' })
@@ -58,7 +61,17 @@ export function usePersonalConfig(input: Inputs) {
         if (!lifetime.signal.aborted && config.current) runtime?.update({ ...config.current, personalPages: pages })
       }).catch(() => { if (!lifetime.signal.aborted) setStatus({ phase: 'error', message: '个人页读取失败，尚未同步云端' }) })
     }
+    const sidebarChanged = () => {
+      if (applying) return
+      edits.sidebar = true
+      patch({ sidebar: readSidebarDisplay() })
+    }
+    const sidebarStorageChanged = (event: StorageEvent) => {
+      if (event.key === null || event.key === SIDEBAR_DISPLAY_KEY) sidebarChanged()
+    }
     personalPagesChanged.addEventListener('change', changed)
+    window.addEventListener(SIDEBAR_DISPLAY_EVENT, sidebarChanged)
+    window.addEventListener('storage', sidebarStorageChanged)
     void (async () => {
       account = await assistantAccountKey(lifetime.signal)
       const source = configurationSource(account, lifetime.signal)
@@ -71,16 +84,20 @@ export function usePersonalConfig(input: Inputs) {
       engine.current = runtime
       const local: PersonalConfiguration = { schemaVersion: 1,
         appearance: { theme: current.current.theme, textSize: current.current.textSize },
-        assistant: current.current.assistant, personalPages: localPages, skills: [], agents: [] }
+        assistant: current.current.assistant, sidebar: readSidebarDisplay(), personalPages: localPages, skills: [], agents: [] }
       const restored = await runtime.start(local)
-      const merged = { ...restored, ...early.current,
+      const mergedBase = { ...restored, ...early.current,
         ...(edits.pages ? { personalPages: await readPersonalPages(account) } : {}) }
+      const localSidebar = readSidebarDisplay()
+      const mergedSidebar = edits.sidebar ? localSidebar : mergedBase.sidebar ?? localSidebar
+      const merged: PersonalConfiguration = { ...mergedBase, sidebar: mergedSidebar }
       lifetime.signal.throwIfAborted()
       if (!source.same()) throw new Error('登录身份已变化')
       applying = true
       await writePages(account, merged.personalPages)
       lifetime.signal.throwIfAborted()
       if (!source.same()) throw new Error('登录身份已变化')
+      if (!sidebarDisplayEqual(readSidebarDisplay(), mergedSidebar)) writeSidebarDisplay(mergedSidebar)
       current.current.onTheme(merged.appearance.theme); current.current.onTextSize(merged.appearance.textSize)
       current.current.onAssistant(merged.assistant)
       early.current = {}; applying = false
@@ -101,6 +118,8 @@ export function usePersonalConfig(input: Inputs) {
     return () => {
       lifetime.abort(); runtime?.stop(); engine.current = undefined
       personalPagesChanged.removeEventListener('change', changed)
+      window.removeEventListener(SIDEBAR_DISPLAY_EVENT, sidebarChanged)
+      window.removeEventListener('storage', sidebarStorageChanged)
       window.removeEventListener('online', online); window.removeEventListener('storage', identityChanged)
     }
   }, [reload])

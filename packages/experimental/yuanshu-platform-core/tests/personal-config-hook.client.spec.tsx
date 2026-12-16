@@ -3,6 +3,7 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { usePersonalConfig } from '../src/client/modules/personal-config/use-personal-config.ts'
+import type { PersonalConfiguration } from '../src/client/modules/personal-config/model.ts'
 const mock = vi.hoisted(() => ({ load: vi.fn(), save: vi.fn(), readPages: vi.fn(), writePages: vi.fn(), changed: new EventTarget() }))
 vi.mock('../src/client/modules/business-forms/index.ts', () => ({ assistantAccountKey: async () => '2:1', createCredentialGuard: () => () => true }))
 vi.mock('../src/client/modules/personal-pages/index.ts', () => ({ personalPagesChanged: mock.changed,
@@ -10,9 +11,9 @@ vi.mock('../src/client/modules/personal-pages/index.ts', () => ({ personalPagesC
 vi.mock('../src/client/modules/personal-config/source.ts', () => ({ configurationSource: () => ({
   same: () => true, load: mock.load, save: mock.save, pending: () => undefined, cache: vi.fn(),
 }) }))
-const config = { schemaVersion: 1, appearance: { theme: 'dark', textSize: 'small' },
+const config: PersonalConfiguration = { schemaVersion: 1, appearance: { theme: 'dark', textSize: 'small' },
   assistant: { placement: 'floating', openOnEdge: false, closeOnKnowledge: true, hideOnLeave: false },
-  personalPages: [], skills: [], agents: [] }
+  sidebar: { unpinned: [], order: [], moreHidden: false }, personalPages: [], skills: [], agents: [] }
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 it('登录后应用云端主题字体，用户修改和个人页变化保存至同一配置', async () => {
   mock.load.mockResolvedValue({ id: '7', config }); mock.save.mockResolvedValue('7')
@@ -34,4 +35,38 @@ it('登录后应用云端主题字体，用户修改和个人页变化保存至�
   await waitFor(() => { expect(result.current.value?.personalPages).toEqual([page]) })
   act(() => { result.current.retry() })
   await waitFor(() => { expect(mock.save).toHaveBeenLastCalledWith('7', expect.objectContaining({ personalPages: [page] })) })
+})
+
+it('云端侧栏偏好恢复到本机，本机偏好变化同步保存到个人配置', async () => {
+  localStorage.clear()
+  const sidebar = { unpinned: ['plugins'], order: ['tasks', 'notes'], moreHidden: true }
+  mock.load.mockResolvedValue({ id: '7', config: { ...config, sidebar } })
+  mock.save.mockResolvedValue('7')
+  mock.readPages.mockResolvedValue([]); mock.writePages.mockResolvedValue([])
+  const { result } = renderHook(() => usePersonalConfig({ theme: 'light', textSize: 'normal',
+    assistant: config.assistant, onTheme: vi.fn(), onTextSize: vi.fn(), onAssistant: vi.fn() }))
+  await waitFor(() => { expect(result.current.value?.sidebar).toEqual(sidebar) })
+  expect(JSON.parse(localStorage.getItem('dsh.sidebar.panel-display.v1') ?? 'null')).toEqual(sidebar)
+  expect(mock.save).not.toHaveBeenCalled()
+
+  const next = { unpinned: ['plugins', 'doclib'], order: [], moreHidden: false }
+  localStorage.setItem('dsh.sidebar.panel-display.v1', JSON.stringify(next))
+  act(() => { window.dispatchEvent(new Event('dsh:sidebar-panel-display-changed')) })
+  await waitFor(() => { expect(result.current.value?.sidebar).toEqual(next) })
+  act(() => { result.current.retry() })
+  await waitFor(() => { expect(mock.save).toHaveBeenLastCalledWith('7', expect.objectContaining({ sidebar: next })) })
+})
+
+it('旧版云端配置缺少侧栏偏好时沿用本机偏好并上传', async () => {
+  localStorage.clear()
+  localStorage.setItem('dsh.sidebar.panel-display.v1', JSON.stringify({ unpinned: ['plugins'], order: [], moreHidden: false }))
+  const { sidebar: _omit, ...legacy } = config
+  mock.load.mockResolvedValue({ id: '7', config: legacy })
+  mock.save.mockResolvedValue('7')
+  mock.readPages.mockResolvedValue([]); mock.writePages.mockResolvedValue([])
+  renderHook(() => usePersonalConfig({ theme: 'light', textSize: 'normal',
+    assistant: config.assistant, onTheme: vi.fn(), onTextSize: vi.fn(), onAssistant: vi.fn() }))
+  await waitFor(() => { expect(mock.save).toHaveBeenCalledWith('7', expect.objectContaining({
+    sidebar: { unpinned: ['plugins'], order: [], moreHidden: false },
+  })) })
 })

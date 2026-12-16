@@ -26,7 +26,7 @@ it('通过发布补丁装配建议，填入当前会话且不自动发送，卸�
     const slots = ctx.get('slots')!
     slots.register({ name: 'root', children: {
       'conversation.hero.suggestions': { kind: 'list', scope: 'session' },
-    } }, () => null)
+    } } as never, () => null)
     const focus = vi.fn()
     const submit = vi.fn()
     const initialize = vi.fn(() => 'applied')

@@ -15,8 +15,7 @@ it('三组内容均可见，点击只回传对应问题并说明当前非实时�
   const groups = readSuggestions()
   render(<Suggestions groups={groups} onSelect={onSelect} />)
   for (const group of groups) {
-    expect(screen.getByRole('heading', { name: group.title })).toBeDefined()
-    expect(screen.getByText(group.note)).toBeDefined()
+    if (group.title) expect(screen.getByRole('heading', { name: group.title })).toBeDefined()
     for (const item of group.items) {
       fireEvent.click(screen.getByText(group.id === 'team' ? item.label : item.prompt))
       expect(onSelect).toHaveBeenLastCalledWith(item.prompt)

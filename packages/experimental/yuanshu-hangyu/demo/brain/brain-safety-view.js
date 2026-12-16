@@ -32,7 +32,6 @@
     var majorCount = viewModel.alarms.filter(function (item) { return item.level === "较大"; }).length;
     var generalCount = viewModel.alarms.filter(function (item) { return item.level === "一般"; }).length;
     return '<div class="safety-dashboard"><div class="safety-main-column">' +
-      '<header class="safety-header"><div><span class="safety-eyebrow">航宇智造 · 安全环保运行中心</span><h1>安全与环保</h1><p>厂区安全事件、隐患整改与环境监测的演示看板</p></div><span class="safety-demo-badge"><i></i>演示模式 · ' + escape(viewModel.asOf) + '</span></header>' +
       '<div class="safety-tabs" role="tablist" aria-label="安全与环保监控视图">' +
         '<button type="button" role="tab" id="safety-tab-security" aria-selected="true" aria-controls="safety-pane-security" data-safety-tab="security">安全运行</button>' +
         '<button type="button" role="tab" id="safety-tab-environment" aria-selected="false" aria-controls="safety-pane-environment" data-safety-tab="environment">环境监测</button>' +
@@ -41,16 +40,16 @@
       '<section class="safety-summary" aria-label="安全运行概况">' + summary + '</section>' +
       '<section class="safety-section"><header class="safety-section-head"><div><span>安全运行</span><h2>厂区视频与报警</h2></div><p>素材循环播放 · 告警为模拟记录</p></header>' +
         '<div class="safety-control-grid"><article class="safety-panel safety-video"><div class="safety-panel-title"><div><h3>视频监控墙</h3><p>视频素材用于演示监控布局，不对应航宇现场摄像头</p></div><span class="safety-status">' + viewModel.onlineCameraCount + ' 路素材 · ' + viewModel.maintenanceCameraCount + ' 路维护</span></div><div class="safety-camera-grid">' + cameras + '</div><p class="safety-video-note">画面来源：Pexels 公共素材。所有通道编号、位置与状态为界面演示信息。</p></article>' +
-        '<aside class="safety-panel safety-alarm-rail"><div class="safety-panel-title"><div><h3>告警队列</h3><p>本地样例事件 · 非现场报警</p></div><span class="safety-status is-alert">' + viewModel.pendingAlarmCount + ' 项待处置</span></div><div class="safety-alarm-metrics">' + alarmMetrics + '</div><div class="safety-alarm-levels"><span><i class="is-major"></i>较大 ' + majorCount + '</span><span><i></i>一般 ' + generalCount + '</span></div><ol class="safety-alarm-list">' + alarms + '</ol><div class="safety-kind-list"><h4>报警类型分布</h4>' + kinds + '</div></aside></div>' +
+        '<aside class="safety-panel safety-alarm-rail"><div class="safety-panel-title"><div><h3>告警队列</h3><p>本地样例事件 · 非现场报警</p></div><span class="safety-status is-alert">' + viewModel.pendingAlarmCount + ' 项待处置</span></div><div class="safety-alarm-metrics">' + alarmMetrics + '</div><div class="safety-alarm-levels"><span><i class="is-major"></i>较大 ' + majorCount + '</span><span><i></i>一般 ' + generalCount + '</span></div><ol class="safety-alarm-list">' + alarms + '</ol></aside></div>' +
       '</section>' +
       '<section class="safety-section"><header class="safety-section-head"><div><span>管理闭环</span><h2>隐患整改与巡检</h2></div><p>整改与巡检记录为演示样例</p></header>' +
         '<div class="safety-manage-grid">' +
         '<article class="safety-panel"><div class="safety-panel-title"><div><h3>隐患整改闭环</h3><p>发现 → 整改 → 复查的全流程跟踪</p></div>' + (viewModel.hazardsOverdue > 0 ? '<span class="safety-status is-alert">' + viewModel.hazardsOverdue + ' 项超期</span>' : '<span class="safety-status">无超期</span>') + '</div><ul class="safety-hazard-list">' + hazards + '</ul></article>' +
-        '<article class="safety-panel"><div class="safety-panel-title"><div><h3>今日巡检与人员</h3><p>在场与持证数据为演示口径</p></div><span class="safety-status">样例统计</span></div><div class="safety-patrol-grid">' + patrolPanel(viewModel.patrol) + '</div>' + missedPatrol(viewModel.patrol) + '</article>' +
+        '<article class="safety-panel"><div class="safety-panel-title"><div><h3>今日巡检与人员</h3><p>在场与持证数据为演示口径</p></div><span class="safety-status">样例统计</span></div><div class="safety-patrol-grid">' + patrolPanel(viewModel.patrol) + '</div>' + missedPatrol(viewModel.patrol) + routeList(viewModel.patrol.routes) + '</article>' +
         '</div>' +
       '</section>' +
-      '<section class="safety-section"><header class="safety-section-head"><div><span>趋势</span><h2>近 7 日安全报警</h2></div><p>每日报警条数为模拟统计</p></header>' +
-        '<article class="safety-panel">' + alarmTrendChart(viewModel.alarmTrend) + '</article>' +
+      '<section class="safety-section"><header class="safety-section-head"><div><span>趋势</span><h2>报警趋势与类型分布</h2></div><p>每日报警条数为模拟统计</p></header>' +
+        '<div class="safety-trend-row"><article class="safety-panel">' + alarmTrendChart(viewModel.alarmTrend) + '</article><article class="safety-panel safety-kind-list"><h4>报警类型分布</h4>' + kinds + '</article></div>' +
       '</section>' +
       '</section>' +
       '<section class="safety-tab-panel" id="safety-pane-environment" role="tabpanel" aria-labelledby="safety-tab-environment" data-safety-pane="environment" hidden>' +
@@ -105,8 +104,16 @@
   function missedPatrol(patrol) {
     if (!patrol.missed.length) return '<p class="safety-video-note">今日巡检全部完成，无漏检记录。</p>';
     return '<p class="safety-video-note is-warn">漏检提示：' + patrol.missed.map(function (item) {
-      return escape(item.route) + "（" + escape(item.time) + "）";
+      return escape(item.name) + "（" + escape(item.time) + "）";
     }).join("、") + '，请安排补检。</p>';
+  }
+
+  /** 渲染巡检路线明细，逐条展示完成时间与状态。 */
+  function routeList(routes) {
+    return '<div class="safety-route-list"><h4>巡检路线明细</h4>' + routes.map(function (route) {
+      var missed = route.state === "漏检";
+      return '<div class="safety-route-row"><span>' + escape(route.name) + '</span><time>' + escape(route.time) + '</time><b class="' + (missed ? "is-missed" : "is-done") + '">' + escape(route.state) + '</b></div>';
+    }).join("") + '</div>';
   }
 
   /** 将近 7 日报警条数绘制为内联 SVG 柱状图。 */

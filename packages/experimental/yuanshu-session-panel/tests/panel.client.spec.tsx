@@ -10,7 +10,7 @@ vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({ ChartView: () => null
 
 afterEach(cleanup)
 it('完整保留原型经营内容、三维本体及拖动动画', () => {
-  render(<Panel value={panelViewModel(session, catalog, [], null, null)} />)
+  render(<Panel value={panelViewModel(session, catalog, [], null, null)} flowFilesEnabled={false} onFlowFilesToggle={() => {}} />)
   const frame = screen.getByTitle('元枢工业 AI 大脑运行面板（原型仿真数据）')
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
   expect(frame.getAttribute('srcdoc')).toBe(referenceDocument)
@@ -18,6 +18,9 @@ it('完整保留原型经营内容、三维本体及拖动动画', () => {
     '综合毛利', '交付达成', '逾期应收', 'HY-025', 'HY-021', 'pointermove', 'requestAnimationFrame']) {
     expect(referenceDocument).toContain(content)
   }
+  // 关键指标区块保留四张 KPI 卡片与实时刷新，仅移除底部调用统计状态条
+  expect(referenceDocument).not.toContain('k-foot')
+  expect(referenceDocument).not.toContain('kOnto')
 })
 it('隔离原型不加载远程字体，不包含主聊天脚本和后台写操作', () => {
   expect(referenceDocument).toContain("default-src 'none'")

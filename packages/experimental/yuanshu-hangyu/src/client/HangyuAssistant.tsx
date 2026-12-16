@@ -18,12 +18,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
-/** 默认通过右侧边缘唤出；嵌入模式由同源业务页签控制并贴合其内容区域。 */
+/** 仅由同源业务页签唤出：经营、产能、质量和设备页嵌入页签区域，能源与安全页固定在右侧；默认对话不显示，也不提供边缘唤出。 */
 export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, SessionProvider, renderSlot, renderFactorySlot }: Props) {
   const workspaces = useWorkspaces(value => value)
   const [open, setOpen] = useState(false)
   const [embedded, setEmbedded] = useState(false)
-  const [edgeSuppressed, setEdgeSuppressed] = useState(false)
   const [selected, setSelected] = useState('')
   const [reference, setReference] = useState<SessionReference>()
   const [loading, setLoading] = useState(false)
@@ -55,12 +54,10 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
       if (event.data.type !== 'yuanshu-hangyu-assistant-embed') return
       if (event.data.action === 'mode') {
         if (event.source !== window || typeof event.data.enabled !== 'boolean') return
-        setEdgeSuppressed(event.data.enabled)
-        if (event.data.enabled) {
-          activeEmbeddedSource.current = null
-          setEmbedded(false)
-          setOpen(false)
-        }
+        // 业务页签挂载或卸载时都收起面板：问答只出现在业务页签内部，离开后默认对话不残留浮窗。
+        activeEmbeddedSource.current = null
+        setEmbedded(false)
+        setOpen(false)
         return
       }
       if (event.data.action === 'close') {
@@ -134,9 +131,7 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
       { width: window.innerWidth, height: window.innerHeight }))
   }
   return <>
-    {!embedded && !edgeSuppressed && <button type="button" className={css.edgeSensor} onPointerEnter={() => { setOpen(true) }} onClick={() => { setOpen(true) }}
-      aria-label="打开航宇智能问答" aria-expanded={open} />
-    }<aside hidden={!open} className={`${css.panel}${embedded ? ` ${css.embedded}` : ''}`} role="dialog" aria-label="航宇智能问答" onKeyDown={(event) => {
+    <aside hidden={!open} className={`${css.panel}${embedded ? ` ${css.embedded}` : ''}`} role="dialog" aria-label="航宇智能问答" onKeyDown={(event) => {
       if (event.key === 'Escape' && !event.defaultPrevented) { event.stopPropagation(); setOpen(false) }
     }}
     style={{ left: position.x, top: position.y, width: position.width, height: position.height }}>

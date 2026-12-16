@@ -16,8 +16,8 @@ body{font-family:var(--sans);font-size:var(--panel-font-size,13px);background:va
 .rk-d b{color:var(--blue)}.rk-g.h{background:var(--red-soft);color:var(--red)}
 .rk-g.m{background:var(--amber-soft);color:var(--amber)}
 .kpi .bar{background:var(--line)}.kpi .v.flash{color:var(--blue)}
-.onto-meta span,.onto-leg,.ent,.bh .badge,.kpi .lb,.kpi .sub,.rk-d,.rk-g,.rk-btn,.k-foot{font-size:11px}
-.onto-meta span,.ent,.path,.mrow .ms,.tool .ty,.kpi .v,.k-foot,.sig time,.bh .badge{font-family:var(--sans)}
+.onto-meta span,.onto-leg,.ent,.bh .badge,.kpi .lb,.kpi .sub,.rk-d,.rk-g,.rk-btn{font-size:11px}
+.onto-meta span,.ent,.path,.mrow .ms,.tool .ty,.kpi .v,.sig time,.bh .badge{font-family:var(--sans)}
 .kpi .v{font-size:13px}.onto-meta{gap:4px}.onto-live{min-height:40px}
 .bh .ic.v,.bh .ic.b{background:var(--blue-soft);color:var(--blue)}
 .bh .ic.t{background:var(--teal-soft);color:var(--teal)}

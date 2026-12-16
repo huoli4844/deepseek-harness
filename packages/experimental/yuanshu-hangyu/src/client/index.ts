@@ -93,9 +93,6 @@ export function apply(ctx: Context): void {
       name: 'main', key: id, locale: 'yuanshu.hangyu',
       inject: () => ({ hooks: { destination }, onReturn: () => { ctx.layout.selectPanel(null) } }),
     }, HangyuPanel))
-    const tenantId = localStorage.getItem('yuanshu-active-tenant')
-    if (tenantId && /^[1-9]\d*$/u.test(tenantId)
-      && localStorage.getItem('yuanshu-login-landing') === `${tenantId}:yuanshu-hangyu`) ctx.layout.selectPanel(id)
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist', id, order: 16, locale: 'yuanshu.hangyu', label: () => '运营监控中心',
     }, HangyuIcon))

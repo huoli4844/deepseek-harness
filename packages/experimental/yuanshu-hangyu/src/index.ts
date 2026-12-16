@@ -9,6 +9,7 @@ import { registerCostProxy } from './cost-proxy.ts'
 import { registerHangyuQueryTools } from './query/tools.ts'
 import { registerHangyuProcessTool } from './process-tool.ts'
 import { registerWorkspaceGuidance } from './workspace-guidance.ts'
+import { FlowFilesToggle, registerFlowFilesRoutes, registerFlowFilesSection } from './flow-files.ts'
 
 /** 插件在 DSH 中的注册名称。 */
 export const name = 'yuanshu-hangyu'
@@ -198,6 +199,11 @@ export function apply(ctx: Context): void {
     }))
   })
   registerWorkspaceGuidance(ctx)
+  const flowFiles = new FlowFilesToggle()
+  // 开关状态异步加载，加载完成前按关闭处理；首次切换后即持久化。
+  void flowFiles.load()
+  registerFlowFilesRoutes(ctx, flowFiles)
+  registerFlowFilesSection(ctx, flowFiles)
   ctx.inject(['webServer'], (scope) => {
     scope.effect(() => scope.webServer.register({
       kind: 'prefix', path: '/yuanshu-hangyu', auth: 'anonymous',

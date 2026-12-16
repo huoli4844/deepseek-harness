@@ -1,6 +1,8 @@
-/** 面板容器：通过插槽注入的独立订阅构建视图模型，不承担业务计算和网络访问。 */
+/** 面板容器：通过插槽注入的独立订阅构建视图模型，会话数据不做业务计算；流程索引开关状态在此持有。 */
+import { useCallback, useEffect, useState } from 'react'
 import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
+import { readFlowFilesToggle, writeFlowFilesToggle } from './flow-source.ts'
 import { Panel } from './Panel.tsx'
 import { panelViewModel } from './viewmodel.ts'
 
@@ -20,5 +22,22 @@ export function Container({ useSession, useCatalog, useTodos, useModel, usePress
   const todos = useTodos(value => value)
   const model = useModel(value => value)
   const context = usePressure(value => value)
-  return <Panel value={panelViewModel(session, catalog, todos, model, context)} />
+  const [flowFiles, setFlowFiles] = useState(false)
+  useEffect(() => {
+    let mounted = true
+    void readFlowFilesToggle().then((value) => {
+      if (mounted && value !== undefined) setFlowFiles(value)
+    })
+    return () => { mounted = false }
+  }, [])
+  const toggleFlowFiles = useCallback(() => {
+    const next = !flowFiles
+    setFlowFiles(next)
+    void writeFlowFilesToggle(next).then((value) => {
+      // 宿主未确认时回退到切换前，界面不误报已开启；确认后以宿主状态为准。
+      setFlowFiles(value ?? !next)
+    })
+  }, [flowFiles])
+  return <Panel value={panelViewModel(session, catalog, todos, model, context)}
+    flowFilesEnabled={flowFiles} onFlowFilesToggle={toggleFlowFiles} />
 }

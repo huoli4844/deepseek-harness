@@ -16,7 +16,7 @@ const kind = 'yuanshu-session-panel'
 /** 面板只依赖已装配的会话、布局与侧栏服务。 */
 export const inject = ['slots', 'sessions', 'sidebarRightTabs', 'sidebarRight', 'layout']
 
-/** 注册单实例右栏页，并在宽屏新会话首次展示时默认打开。 */
+/** 注册单实例右栏页，并在宽屏对话视图默认展示运行面板。 */
 export function apply(ctx: Context): void {
   if (!isHangyuTenant()) return
   ctx.slots.inject('conversation.hero.frame', () => ctx.slots.register({
@@ -31,13 +31,12 @@ export function apply(ctx: Context): void {
     inject: sessionId => ({ hooks: { ...panelSources(ctx.sessions, sessionId) } }),
   }, Container))
   ctx.effect(() => {
-    const visited = new Set<string>()
     const reveal = () => {
       const sessionId = ctx.sidebarRight.mounted.getSnapshot()
-      if (!sessionId || visited.has(sessionId) || ctx.layout.panelInfo.getSnapshot().activePanelId !== null) return
+      if (!sessionId || ctx.layout.panelInfo.getSnapshot().activePanelId !== null) return
       if (!window.matchMedia('(min-width: 1100px)').matches) return
-      visited.add(sessionId)
-      if (ctx.sidebarRight.tabsIn(sessionId).some(tab => tab.kind !== 'guide')) return
+      // 用户主动打开过其他右栏内容时不抢占；运行面板自身或引导页不算其他内容。
+      if (ctx.sidebarRight.tabsIn(sessionId).some(tab => tab.kind !== 'guide' && tab.kind !== kind)) return
       ctx.sidebarRight.openTabIn(sessionId, kind)
     }
     const stopSession = ctx.sidebarRight.mounted.subscribe(reveal)

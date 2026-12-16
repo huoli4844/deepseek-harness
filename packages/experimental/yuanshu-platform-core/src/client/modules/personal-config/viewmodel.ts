@@ -6,6 +6,11 @@ const schema = z.object({
   schemaVersion: z.literal(1),
   appearance: z.object({ theme: z.enum(['dark', 'light', 'system', 'pine', 'sand', 'plum']), textSize: z.enum(['small', 'normal', 'large']) }),
   assistant: z.object({ placement: z.enum(['embedded', 'floating']), closeOnKnowledge: z.boolean(), hideOnLeave: z.boolean(), openOnEdge: z.boolean() }),
+  sidebar: z.object({
+    unpinned: z.array(z.string().max(200)).max(500),
+    order: z.array(z.string().max(200)).max(500),
+    moreHidden: z.boolean(),
+  }).optional(),
   personalPages: z.array(z.unknown()).max(100),
   skills: z.array(z.object({ name: z.string().min(1).max(200), modelInvocable: z.boolean() })).max(2000),
   agents: z.array(z.object({ id: z.string().min(1).max(200), name: z.string().max(200).optional(), isDefault: z.boolean() })).max(1000),

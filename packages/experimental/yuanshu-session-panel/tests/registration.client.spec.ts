@@ -30,7 +30,7 @@ afterEach(async () => {
   directory = undefined
   vi.unstubAllGlobals()
 })
-it('只注册原生右栏、宽屏首次会话打开一次，卸载移除页签和监听', async () => {
+it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载移除页签和监听', async () => {
   tenant.isHangyu = true
   directory = await mkdtemp(join(tmpdir(), 'yuanshu-session-panel-'))
   await writeFile(join(directory, 'cordis.yml'), "- name: '@deepseek-ai/dsh-yuanshu-session-panel'\n")
@@ -67,9 +67,9 @@ it('只注册原生右栏、宽屏首次会话打开一次，卸载移除页签�
   expect(openTabIn).toHaveBeenCalledWith(sessionId, 'yuanshu-session-panel')
   mounted.set(undefined)
   mounted.set(sessionId)
-  expect(openTabIn).toHaveBeenCalledTimes(1)
-  mounted.set(childId)
   expect(openTabIn).toHaveBeenCalledTimes(2)
+  mounted.set(childId)
+  expect(openTabIn).toHaveBeenCalledTimes(3)
   const entry = [...ctx.loader.entries()].find(row => row.options.name === '@deepseek-ai/dsh-yuanshu-session-panel')
   if (!entry?.fiber) throw new Error('运行面板未装配')
   await entry.fiber.dispose()
@@ -78,7 +78,7 @@ it('只注册原生右栏、宽屏首次会话打开一次，卸载移除页签�
   expect(registry.entries()).toHaveLength(0)
   mounted.set(undefined)
   mounted.set(sessionId)
-  expect(openTabIn).toHaveBeenCalledTimes(2)
+  expect(openTabIn).toHaveBeenCalledTimes(3)
 })
 
 it('非航宇租户不注册运行面板', () => {
