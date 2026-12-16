@@ -53,7 +53,7 @@ Switching the bundle on or off adds or removes one tool schema in Creator sessio
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- There is no official index; Discover lists only the index sources the user adds.
+- The bundle ships two default index sources (`https://cdn.dsh.so/market/index.json` and `https://dshopen.org/index.json`) that Discover lists until the user edits or removes them; both indexes are maintained outside this repository.
 
 -----
 

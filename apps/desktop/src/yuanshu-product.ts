@@ -14,6 +14,11 @@ export const YUANSHU_DESKTOP_BUNDLES = [
   '@deepseek-ai/dsh-yuanshu-skills',
 ] as const
 
+/** 与元枢业务包一起默认启用的其他官方可选包：插件页的「发现」页签（自定义插件索引）。 */
+export const YUANSHU_DESKTOP_EXTRA_BUNDLES = [
+  '@deepseek-ai/dsh-experimental-plugin-market-bundle',
+] as const
+
 /** 安装版默认使用元枢登录；显式环境开关仅用于开发和旧入口回归诊断。 */
 export function usesYuanshuDesktopLogin(packaged: boolean, environment: NodeJS.ProcessEnv): boolean {
   const override = environment.DSH_DESKTOP_WEB_LOGIN
