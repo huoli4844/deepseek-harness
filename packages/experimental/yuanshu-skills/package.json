@@ -56,6 +56,7 @@
     "@deepseek-ai/dsh-client-ui-sidebar": "workspace:*",
     "@deepseek-ai/dsh-client-ui-slots": "workspace:*",
     "@deepseek-ai/dsh-host-webserver": "workspace:*",
+    "@deepseek-ai/dsh-util-text-search": "workspace:*",
     "react": "^19.3.1",
     "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*"
   },

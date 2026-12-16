@@ -1,5 +1,12 @@
 /* 元枢市场面板：与工作台同一套明暗主题变量。 */
 .shell {
+  --work-line: var(--dsw-alias-border-l4);
+  --work-muted: var(--dsw-alias-label-secondary);
+  --work-accent: var(--dsw-alias-bg-brand-strong);
+  --work-soft: var(--dsw-alias-fill-hover);
+  --work-text: var(--dsw-alias-label-primary);
+  --work-surface: var(--dsw-alias-bg-layer-1);
+  --work-success: var(--dsw-alias-state-success-primary);
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -32,32 +39,61 @@
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+}
+
+.search {
+  width: 220px;
+  max-width: 100%;
 }
 
 .tabs {
   display: flex;
   align-items: center;
-  gap: 6px;
-  border-bottom: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
-  padding-bottom: 8px;
+  gap: 20px;
+  border-bottom: 0.5px solid var(--work-line);
+  padding-bottom: 0;
 }
 
 .tab,
 .tabActive {
-  border: 0;
-  background: transparent;
-  border-radius: 6px;
-  padding: 6px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -0.5px;
+  padding: 6px 0 8px;
   font-size: 13px;
+  color: var(--work-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
   cursor: pointer;
-  color: var(--work-muted, var(--dsw-alias-label-secondary));
+}
+
+.tab:hover {
+  color: var(--work-text);
 }
 
 .tabActive {
-  background: var(--work-soft, var(--dsw-alias-fill-selected));
-  color: var(--work-text, var(--dsw-alias-label-primary));
+  color: var(--work-accent);
+  border-bottom-color: var(--work-accent);
   font-weight: 600;
+}
+
+.tabCount {
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--work-muted);
+  background: var(--work-soft);
+}
+
+.tabActive .tabCount {
+  color: var(--work-accent);
+  background: var(--dsw-alias-bg-brand-subtlest);
 }
 
 .count {
@@ -100,14 +136,15 @@
   gap: 10px;
   min-width: 0;
   padding: 16px;
-  background: var(--work-surface, transparent);
-  border: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
-  border-radius: 12px;
-  transition: box-shadow 120ms ease;
+  background: var(--work-surface);
+  border: 0.5px solid var(--work-line);
+  border-radius: var(--dsw-radius-lg, 12px);
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .card:hover {
-  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
+  border-color: var(--dsw-alias-border-selected);
+  box-shadow: 0 2px 10px rgb(0 0 0 / 6%);
 }
 
 .cardTop {
@@ -164,7 +201,7 @@
   outline-offset: 2px;
 }
 
-/* 类型角标：技能蓝、智能体紫、插件青，白色线性图标。 */
+/* 类型角标：沿用工作台品牌色与状态色令牌，浅底线性图标。 */
 .tile {
   display: flex;
   flex-shrink: 0;
@@ -172,20 +209,22 @@
   justify-content: center;
   width: 44px;
   height: 44px;
-  border-radius: 10px;
-  color: #fff;
+  border-radius: var(--dsw-radius-md, 10px);
 }
 
 .tile.skill {
-  background: linear-gradient(135deg, #4f8ef7, #6a5cf5);
+  color: var(--dsw-alias-bg-brand-strong);
+  background: var(--dsw-alias-bg-brand-subtlest);
 }
 
 .tile.agent {
-  background: linear-gradient(135deg, #8b5cf6, #d946ef);
+  color: var(--dsw-alias-state-done-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-done-primary) 12%, transparent);
 }
 
 .tile.plugin {
-  background: linear-gradient(135deg, #10b981, #0ea5e9);
+  color: var(--dsw-alias-state-success-primary);
+  background: var(--dsw-alias-bg-success-subtlest);
 }
 
 .nameWrap {

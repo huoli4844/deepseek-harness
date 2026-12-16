@@ -1,4 +1,5 @@
 /** 元枢市场数据层：同源代理请求与响应归一化，不依赖 React。 */
+import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 
 /** 市场分类页签：技能与智能体走市场目录，插件来自本机清单注入，本机技能与本机智能体分页签展示已安装条目。 */
 export type MarketSection = 'skills' | 'agents' | 'plugins' | 'localSkills' | 'localAgents'
@@ -267,6 +268,25 @@ export type AgentPresetsLoader = () => Promise<readonly AgentPresetEntry[]>
 export interface MarketDependencies {
   readonly loadPlugins: PluginsLoader
   readonly loadAgentPresets: AgentPresetsLoader
+}
+
+/** 市场卡片参与搜索的文本：名称、标识与版本走模糊匹配，描述与标签走连续子串匹配。 */
+function cardSearchKeys(card: MarketCard): SearchKeys {
+  return {
+    fuzzy: [card.name, card.id, card.version],
+    substring: [card.description, ...card.tags],
+  }
+}
+
+/**
+ * 按搜索词过滤市场卡片，空查询返回原列表。
+ * @param cards - 待过滤卡片。
+ * @param query - 用户输入的搜索词。
+ * @returns 匹配的卡片；有搜索词时按匹配程度排序。
+ */
+export function searchMarketCards(cards: readonly MarketCard[], query: string): readonly MarketCard[] {
+  if (query.trim() === '') return cards
+  return new TextSearchIndex(cards, cardSearchKeys).search(query)
 }
 
 /** 按页签组装市场卡片：技能与智能体带本机安装比对，插件直接来自本机清单，本机技能与本机智能体分页签合并各自来源并按名称去重。 */

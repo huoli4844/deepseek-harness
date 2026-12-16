@@ -23,7 +23,7 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用此包
 
-桌面 profile 使用 `YUANSHU_REMOTE_API_URL` 作为元枢 API 地址，与平台基础服务保持一致。后台地址不同时，请设置此环境变量。其他 DSH profile 需添加带 `apiUrl` 的 `yuanshu-skills` 条目。登录元枢后，在侧边栏打开**元枢市场**。技能页签读取 `GET /api/v1/skills`；**从来源安装**向 `/api/v1/skills/install-from-source` 发起 POST，**导入技能包**把所选文件 POST 到 `/api/v1/skills/import-package`，**下载**以流方式访问 `/api/v1/skills/{id}/export-package`。智能体页签经工作台代理 `GET /yuanshu-workbench/agent-store` 读取后台目录，下载走 `GET /yuanshu-workbench/agent-store/{code}/{version}/download`；本机安装比对读取同代理的 `local` 端点。**本机技能**页签合并 `GET /yuanshu-workbench/skill-store/bundled` 内置清单与 `local` 端点；**本机智能体**页签合并宿主智能体预设注册表与 `local` 端点。**上传**技能走 `POST /yuanshu-workbench/skill-store/local/upload`，上传智能体走 `POST /yuanshu-workbench/agent-store/local/{code}`。插件页签读取宿主插件管理器清单，缺少该服务时展示空列表。
+桌面 profile 使用 `YUANSHU_REMOTE_API_URL` 作为元枢 API 地址，与平台基础服务保持一致。后台地址不同时，请设置此环境变量。其他 DSH profile 需添加带 `apiUrl` 的 `yuanshu-skills` 条目。登录元枢后，在侧边栏打开**元枢市场**。技能页签读取 `GET /api/v1/skills`；**从来源安装**向 `/api/v1/skills/install-from-source` 发起 POST，**导入技能包**把所选文件 POST 到 `/api/v1/skills/import-package`，**下载**以流方式访问 `/api/v1/skills/{id}/export-package`。智能体页签经工作台代理 `GET /yuanshu-workbench/agent-store` 读取后台目录，下载走 `GET /yuanshu-workbench/agent-store/{code}/{version}/download`；本机安装比对读取同代理的 `local` 端点。**本机技能**页签合并 `GET /yuanshu-workbench/skill-store/bundled` 内置清单与 `local` 端点；**本机智能体**页签合并宿主智能体预设注册表与 `local` 端点。**上传**技能走 `POST /yuanshu-workbench/skill-store/local/upload`，上传智能体走 `POST /yuanshu-workbench/agent-store/local/{code}`。插件页签读取宿主插件管理器清单，缺少该服务时展示空列表。每个页签显示当前条目数量，页面右上角的搜索框按名称、描述与标签过滤卡片。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现
