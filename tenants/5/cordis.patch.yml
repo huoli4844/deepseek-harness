@@ -1,0 +1,9 @@
+- insert:
+    - id: yuanshu-hangyu
+      name: '@deepseek-ai/dsh-yuanshu-hangyu'
+    - id: yuanshu-hangyu-tasks
+      name: '@deepseek-ai/dsh-yuanshu-hangyu-tasks'
+    - id: yuanshu-session-panel
+      name: '@deepseek-ai/dsh-yuanshu-session-panel'
+    - id: yuanshu-conversation-home
+      name: '@deepseek-ai/dsh-yuanshu-conversation-home'

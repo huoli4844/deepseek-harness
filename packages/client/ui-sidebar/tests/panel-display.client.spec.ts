@@ -11,16 +11,23 @@ const panel = (id: string, order: number): SidebarPanelMetadata => ({ id: id as 
 
 describe('显示偏好存储', () => {
   it('无存储、隐私模式或结构非法时回退默认值', () => {
-    expect(loadPanelDisplay()).toEqual({ unpinned: [], order: [] })
+    expect(loadPanelDisplay()).toEqual({ unpinned: [], order: [], moreHidden: false })
     localStorage.setItem(PANEL_DISPLAY_KEY, '{')
-    expect(loadPanelDisplay()).toEqual({ unpinned: [], order: [] })
+    expect(loadPanelDisplay()).toEqual({ unpinned: [], order: [], moreHidden: false })
     localStorage.setItem(PANEL_DISPLAY_KEY, JSON.stringify({ unpinned: 'notes', order: [1, null, 'tasks'] }))
-    expect(loadPanelDisplay()).toEqual({ unpinned: [], order: ['tasks'] })
+    expect(loadPanelDisplay()).toEqual({ unpinned: [], order: ['tasks'], moreHidden: false })
   })
 
   it('保存后原样读回', () => {
-    savePanelDisplay({ unpinned: ['notes'], order: ['tasks', 'notes'] })
-    expect(loadPanelDisplay()).toEqual({ unpinned: ['notes'], order: ['tasks', 'notes'] })
+    savePanelDisplay({ unpinned: ['notes'], order: ['tasks', 'notes'], moreHidden: true })
+    expect(loadPanelDisplay()).toEqual({ unpinned: ['notes'], order: ['tasks', 'notes'], moreHidden: true })
+  })
+
+  it('缺少或非布尔 moreHidden 时按显示处理', () => {
+    localStorage.setItem(PANEL_DISPLAY_KEY, JSON.stringify({ unpinned: [], order: [] }))
+    expect(loadPanelDisplay().moreHidden).toBe(false)
+    localStorage.setItem(PANEL_DISPLAY_KEY, JSON.stringify({ unpinned: [], order: [], moreHidden: 'yes' }))
+    expect(loadPanelDisplay().moreHidden).toBe(false)
   })
 })
 

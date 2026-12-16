@@ -33,7 +33,6 @@ import type {
   SidebarSectionOwnerProps,
 } from './contract/slots.ts'
 import { panelNavigation } from './panel-groups.ts'
-import { FIXED_PANEL_ID } from './panel-pins.ts'
 import { createScrollHandoff } from './scroll-handoff.ts'
 import css from './SidebarRoot.module.css'
 
@@ -185,6 +184,7 @@ export function SidebarRoot({
   usePanels,
   useEntryPins,
   useEntryActions,
+  useMoreHidden,
   useShortcuts,
   usePanelInfo,
   t,
@@ -195,7 +195,8 @@ export function SidebarRoot({
   const unpinned = useEntryPins(ids => ids)
   const activePanelId = usePanelInfo(info => info.activePanelId)
   const hasEntryActions = useEntryActions(registered => registered)
-  const navigation = panelNavigation(panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)))
+  const moreHidden = useMoreHidden(hidden => hidden)
+  const navigation = panelNavigation(panels.filter(({ id }) => !hasEntryActions || !unpinned.includes(id)))
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   // A page whose access snapshot excludes starting a Session offers no New Session affordance.
@@ -430,7 +431,7 @@ export function SidebarRoot({
                     wide={wide}
                     unpinLabel={t('panels.unpin', { name: label })}
                     unpinTooltip={t('panels.unpinTooltip')}
-                    canUnpin={hasEntryActions && id !== FIXED_PANEL_ID}
+                    canUnpin={hasEntryActions}
                     setPinned={setPinned}
                     usePanelInfo={usePanelInfo}
                     selectPanel={selectPanel}
@@ -445,12 +446,11 @@ export function SidebarRoot({
                   </PanelGroup>
                 )
               })}
-              {hasEntryActions && (
+              {hasEntryActions && !moreHidden && (
                 <PanelMoreMenu
                   wide={wide}
                   label={t('panels.more')}
-                  entries={panels.filter(({ id }) => id !== FIXED_PANEL_ID)
-                    .map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId }))}
+                  entries={panels.map(({ id, label }) => ({ id, label, pinned: !unpinned.includes(id), active: id === activePanelId }))}
                   onOpen={openPanel}
                   onPinnedChange={setPinned}
                   trackEntryClick={trackEntryClick}

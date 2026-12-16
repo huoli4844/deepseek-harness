@@ -3,22 +3,42 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-api-remotes/client'
 import type {} from '@deepseek-ai/dsh-experimental-api-speech-to-text/remote'
 import type {} from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { ContinuousCapture, audioBase64 } from '@deepseek-ai/dsh-client-audio-runtime'
-import { createAvatarSpeaker } from './speaker.ts'
+import type {} from '@deepseek-ai/dsh-yuanshu-voice-runtime/client'
+import { audioBase64 } from '@deepseek-ai/dsh-client-audio-runtime'
 import { createVoice, VoiceNotice } from './controller.ts'
 import { ask, voiceInstructionRule } from './session.ts'
+import { browserProfile } from './voices.ts'
 import { localWorkspace } from './wake.ts'
 import { waitForWakeModel } from './wake-ready.ts'
 
 /** 识别服务随语音输入插件动态启停。 */
 export const inject = ['yuanshuAssistant', 'remote']
 
+/** 播报失败按类型给出可操作的提示，具体实现留在 voice 服务内。 */
+function speechNotice(error: unknown): VoiceNotice {
+  const kind = typeof error === 'object' && error !== null && 'kind' in error ? error.kind : undefined
+  return new VoiceNotice(kind === 'unavailable' ? '请安装或启用系统中文语音' : '无法播报，请检查系统中文语音')
+}
+
 /** 注册单个可释放的数字人语音通道。 */
 export function apply(ctx: Context): void {
   ctx.inject(['uiConversation'], (scope) => { scope.uiConversation.userText.register(voiceInstructionRule) })
-  ctx.inject(['remote.speech'], (scope) => {
+  ctx.inject(['remote.speech', 'voice'], (scope) => {
     const assistant = scope.yuanshuAssistant
-    const speaker = createAvatarSpeaker()
+    const runtime = scope.voice
+    let avatar = 'female-pro'
+    const speaker = {
+      async speak(text: string, volume?: (rms: number) => void, next?: string) {
+        try {
+          await runtime.speak(text, {
+            voice: { id: avatar, profile: browserProfile(avatar) },
+            ...(volume ? { volume } : {}),
+            ...(next ? { next } : {}),
+          })
+        } catch (error) { throw speechNotice(error) }
+      },
+      cancel: () => { runtime.cancelSpeech() },
+    }
     let current: Awaited<ReturnType<typeof assistant.openSession>> | undefined
     let destination: ReturnType<NonNullable<typeof assistant.workspace>['capture']> | undefined
     const checkTarget = () => {
@@ -64,7 +84,7 @@ export function apply(ctx: Context): void {
       speaker, guard: assistant.identityGuard, wakePhrase: assistant.wakePhrase,
       async prepareWake(signal) {
         if (!localWorkspace(new URL(window.location.href))) throw new VoiceNotice('请在本机工作台开启唤醒')
-        if (!speaker.available) throw new VoiceNotice('请检查系统语音播报设置')
+        if (!runtime.speechAvailable) throw new VoiceNotice('请检查系统语音播报设置')
         const local = await waitForWakeModel(async () => {
           const catalog = await scope.remote.speech.catalog()
           if (!catalog.ok || !catalog.value.supportsLocalOnly) return undefined
@@ -90,7 +110,7 @@ export function apply(ctx: Context): void {
             checkTarget()
           }
         }
-        if (!speaker.available) throw new VoiceNotice('请检查系统语音播报设置')
+        if (!runtime.speechAvailable) throw new VoiceNotice('请检查系统语音播报设置')
         const catalog = await scope.remote.speech.catalog()
         signal.throwIfAborted()
         if (!catalog.ok) throw new VoiceNotice('识别服务不可用')
@@ -99,9 +119,12 @@ export function apply(ctx: Context): void {
         if (phase !== 'ready' && phase !== 'standby') throw new VoiceNotice('请先在语音输入中配置识别服务')
         await open(signal)
       },
-      capture: (onSegment, onset, lost, wake) => new ContinuousCapture({ onSegment,
-        onSpeechChange: (speaking) => { if (speaking) onset() }, onError: lost },
-      wake ? { frameMs: 30, vad: { threshold: 0.02, onsetFrames: 2, silenceFrames: 20 } } : {}),
+      capture: (onSegment, onset, lost, wake) => runtime.listen({
+        onSegment,
+        onSpeechChange: (speaking) => { if (speaking) onset() },
+        onError: lost,
+        ...(wake ? { frameMs: 30, vad: { threshold: 0.02, onsetFrames: 2, silenceFrames: 20 } } : {}),
+      }),
       async transcribe(wav, signal) {
         const result = await scope.remote.speech.transcribe({ audioBase64: audioBase64(wav) }, signal)
         if (!result.ok) throw new Error('识别失败')
@@ -115,7 +138,7 @@ export function apply(ctx: Context): void {
       },
     })
     scope.effect(() => {
-      const service = { ...voice, setAvatar: (id: string) => { speaker.setAvatar(id) } }
+      const service = { ...voice, setAvatar: (id: string) => { avatar = id } }
       assistant.voice.set(service)
       window.addEventListener('pagehide', voice.stop)
       return () => {

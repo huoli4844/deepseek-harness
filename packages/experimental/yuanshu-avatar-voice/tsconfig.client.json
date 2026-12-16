@@ -18,6 +18,9 @@
     },
     {
       "path": "../yuanshu-platform-core/tsconfig.client.json"
+    },
+    {
+      "path": "../yuanshu-voice-runtime/tsconfig.client.json"
     }
   ]
 }

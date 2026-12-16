@@ -6706,6 +6706,24 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-tenant-runtime -->
+<a id="deepseek-aidsh-yuanshu-tenant-runtime"></a>
+
+## `@deepseek-ai/dsh-yuanshu-tenant-runtime`
+
+- `source`: [`packages/experimental/yuanshu-tenant-runtime/src/index.ts`](../packages/experimental/yuanshu-tenant-runtime/src/index.ts)
+
+```ts config-catalog
+/** 租户运行时配置。 */
+export interface Config {
+  /** 元枢业务 API 前缀，用于校验员工与租户归属。 */
+  api: string
+  /** 存放各租户目录的根目录；留空时不挂载任何租户插件。 */
+  dir: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-tenant-runtime -->
+
 ## 无配置的可加载插件
 
 这些插件通过 `cordis.yml` 中不含 `config:` 块的条目加载；它们未声明任何配置接口。
@@ -6859,6 +6877,7 @@ export interface Config {
 | `@deepseek-ai/dsh-yuanshu-avatar-3d` | — | [`packages/experimental/yuanshu-avatar-3d/src/index.ts`](../packages/experimental/yuanshu-avatar-3d/src/index.ts) |
 | `@deepseek-ai/dsh-yuanshu-avatar-proactive` | — | [`packages/experimental/yuanshu-avatar-proactive/src/index.ts`](../packages/experimental/yuanshu-avatar-proactive/src/index.ts) |
 | `@deepseek-ai/dsh-yuanshu-avatar-voice` | — | [`packages/experimental/yuanshu-avatar-voice/src/index.ts`](../packages/experimental/yuanshu-avatar-voice/src/index.ts) |
+| `@deepseek-ai/dsh-yuanshu-voice-runtime` | — | [`packages/experimental/yuanshu-voice-runtime/src/index.ts`](../packages/experimental/yuanshu-voice-runtime/src/index.ts) |
 <!-- END GENERATED config-catalog:no-config -->
 
 ## Seam 包（不可直接加载）

@@ -67,6 +67,7 @@
     { "path": "./packages/experimental/yuanshu-session-panel/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-conversation-home/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-avatar-voice/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-voice-runtime/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-avatar-proactive/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-avatar-3d/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-doclib/tsconfig.client.json" },

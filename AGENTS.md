@@ -140,7 +140,7 @@ Docs accompany every code change: update affected README and JSDoc contracts tog
 
 | 开发内容 | 目录级规则 |
 |---|---|
-| 元枢业务插件，按插件分目录 | [插件开发规则](packages/experimental/AGENTS.md) |
+| 元枢业务插件（按插件分目录；租户插件进租户目录） | [插件开发规则](packages/experimental/AGENTS.md)、[租户插件目录约定](packages/experimental/插件包总览.md) |
 | 元枢员工技能，每个技能一个目录 | [技能包开发规则](packages/experimental/yuanshu-platform-core/skills/AGENTS.md) |
 | 元枢业务智能体，每个智能体一个开发目录 | [智能体开发规则](packages/experimental/yuanshu-platform-core/agents/AGENTS.md) |
 | A2UI 通用确认、内容编辑弹窗 | [固定模板与接入约定](packages/experimental/yuanshu-platform-core/src/business-forms/templates/README.md) |

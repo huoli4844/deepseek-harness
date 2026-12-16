@@ -162,6 +162,7 @@ start_web() {
     -u ELECTRON_RUN_AS_NODE \
     -u HTTP_PROXY -u HTTPS_PROXY -u http_proxy -u https_proxy \
     DSH_CLIENT_COMMIT_HASH=0000000 \
+    YUANSHU_TENANTS_DIR="$ROOT/tenants" \
     npm_config_verify-deps-before-run=false \
     corepack pnpm run start:web -- $web_args > "$LOG_FILE" 2>&1 &
   echo $! > "$PID_FILE"

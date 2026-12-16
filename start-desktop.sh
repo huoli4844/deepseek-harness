@@ -108,7 +108,7 @@ build_workbench() {
   done
   for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-hangyu" "$ROOT/packages/experimental/yuanshu-hangyu-tasks" "$CLIENT_PKG" \
     "$ROOT/packages/experimental/yuanshu-conversation-home" "$ROOT/packages/experimental/yuanshu-session-panel" \
-    "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback"; do
+    "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-voice-runtime" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"
     if ! ( cd "$pkg" && "$TSC_BIN" -b tsconfig.host.json tsconfig.client.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       echo "错误：${pkg##*/} 编译失败，最后 20 行日志：" >&2
@@ -117,6 +117,11 @@ build_workbench() {
       exit 1
     fi
   done
+  echo "编译元枢租户运行时 ……"
+  if ! ( cd "$ROOT/packages/experimental/yuanshu-tenant-runtime" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
   echo "编译桌面宿主和预加载桥 ……"
   if ! ( cd "$ROOT/apps/desktop" && "$TSC_BIN" -b && "$TSDOWN_BIN" --config-loader native ) >> "$BUILD_LOG" 2>&1; then
     echo "错误：桌面宿主编译失败，最后 20 行日志：" >&2
@@ -248,6 +253,7 @@ start_app() {
     DSH_DESKTOP_WEB_LOGIN=1 \
     DSH_DESKTOP_OPEN_DEVTOOLS=0 \
     DSH_CLIENT_COMMIT_HASH=0000000 \
+    YUANSHU_TENANTS_DIR="$ROOT/tenants" \
     "$TSX_BIN" "$ROOT/apps/desktop/scripts/dev.ts" --skip-build > "$LOG_FILE" 2>&1 &
   local launcher_pid=$! started=$SECONDS
   echo "$launcher_pid" > "$PID_FILE"

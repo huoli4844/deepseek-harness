@@ -1,13 +1,13 @@
 # AGENTS.md — Experimental packages
 
-These rules supplement the [package rules](../AGENTS.md). The [experimental reference](README.md#status) defines experimental, optional, and Official status; the rules below define dependency isolation and promotion.
+These rules supplement the [package rules](../AGENTS.md); the [experimental reference](README.md#status) defines experimental, optional, and Official status.
 
 - A package belongs here only when its complete public contract is experimental or internal-only. An experimental option inside a release package stays with its owning product role.
-- Name a new package `@deepseek-ai/dsh-<name>`, never `@deepseek-ai/dsh-experimental-<name>`, and add its directory to `EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS` in [the experimental naming policy](../../scripts/experimental-package-policy.ts); isolation checks and plugin-record ownership recognize an unprefixed experimental name only through that map. A name with the `experimental` prefix must change when the package moves to a product group, which breaks every import, dependency entry, and configuration that names it. `pnpm run constraints` rejects the prefix outside `LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES`, which must not grow.
-- Packages join the dsh release family by default: omit `private` and set `publishConfig.access: public`. Only directories in `PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES` in [the publication policy](../../scripts/experimental-package-policy.ts) stay private: set `private: true` and omit `publishConfig`.
-- Release packages and apps outside this group must not name experimental packages in `dependencies`, `optionalDependencies`, or `peerDependencies`. [Default-product isolation](../../scripts/verify-default-product-isolation.ts) also checks transitive installations, runtime imports, and shipped compositions in CI. Experimental packages may depend on release packages and each other. Tests may use experimental packages through `devDependencies`; examples may load them explicitly.
+- Name a new package `@deepseek-ai/dsh-<name>` and add its directory to `EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS` in [the naming policy](../../scripts/experimental-package-policy.ts); unprefixed names are recognized only through that map. Never use `@deepseek-ai/dsh-experimental-<name>`: moving to a product group would force a rename that breaks every import, dependency, and configuration. `pnpm run constraints` rejects that prefix outside `LEGACY_PREFIXED_EXPERIMENTAL_PACKAGE_DIRECTORIES`, which must not grow.
+- Packages join the dsh release family by default: omit `private` and set `publishConfig.access: public`. Only `PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES` entries in [the publication policy](../../scripts/experimental-package-policy.ts) stay private (`private: true`, no `publishConfig`).
+- Release packages and apps outside this group must not name experimental packages in `dependencies`, `optionalDependencies`, or `peerDependencies`; [default-product isolation](../../scripts/verify-default-product-isolation.ts) covers transitive installs, runtime imports, and shipped compositions in CI. Experimental packages may depend on release packages and each other; tests may use them via `devDependencies`, examples explicitly.
 - Experimental status does not relax engineering, security, documentation, lifecycle, testing, or snapshot requirements.
-- Publishing an experimental package does not promote it or add a stability promise. Promotion moves a package to its product-role group. An unprefixed package keeps its npm name and leaves `EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS`. A package with the legacy prefix is renamed under that group's naming rules. Update affected imports and configuration rows atomically, then review its public contract, limitations, test evidence, release payload, runtime dependents, and named stable owner.
+- Publishing an experimental package does not promote it or add a stability promise. Promotion moves it to its product-role group: an unprefixed package keeps its npm name and leaves `EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS`; a legacy-prefixed package is renamed under that group's rules. Update affected imports and configuration rows atomically, then review its public contract, limitations, test evidence, release payload, runtime dependents, and named stable owner.
 
 ## 元枢员工工作台业务插件
 
@@ -15,7 +15,7 @@ These rules supplement the [package rules](../AGENTS.md). The [experimental refe
 
 - 元枢自定义插件的名称、注册 ID 和目录名统一以 `yuanshu-` 开头。npm 包名保留仓库统一的 `@deepseek-ai/dsh-` 前缀，例为 `@deepseek-ai/dsh-yuanshu-platform-core`。包内独立业务插件目录也遵循该规则。更名时同步更新依赖、打包配置和插件总览，并兼容已持久化的旧标识。
 
-项目内新增或已有的元枢业务插件包，必须在本目录的[插件包总览](插件包总览.md)登记。每条记录至少包含包名、目录、功能描述、适用范围和维护入口；新增插件包时必须在同一变更中更新总览，不得只新增目录或 `package.json` 而遗漏登记。
+项目内新增或已有的元枢业务插件包，必须在本目录的[插件包总览](插件包总览.md)登记。每条记录至少包含包名、目录、功能描述、适用范围和维护入口；新增插件包时必须在同一变更中更新总览，不得只新增目录或 `package.json` 而遗漏登记。租户专属插件不写入基础启动清单，按[租户插件目录约定](插件包总览.md)在 `tenants/<租户标识>/` 登记，由登录后挂载；插件包本体仍在 `packages/experimental/`，技能与智能体留在基础包。
 
 - 在插件 README 写明目标岗位、员工任务、可访问的数据范围、调用的 MCP 工具或 HTTP 方法和路径、发生写入的动作，以及正常和受限场景的验收示例。
 - 表单字段、JSON 子字段、可选值和默认值必须来自当前生效的数据库结构、字段中文备注、约束或服务端 API 契约。界面只翻译正式定义的枚举含义并保留原值，不得自行增加字段、状态或默认值；过期迁移和已删除字段不能当作当前依据。

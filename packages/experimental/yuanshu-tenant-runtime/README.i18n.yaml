@@ -1,0 +1,31 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-tenant-runtime/README.md
+/:
+  en: 0395b15722ce2a04
+  zh: 7e70401622441dae
+/deepseek-ai-dsh-yuanshu-tenant-runtime:
+  en: 6a0827005d2e29aa
+  zh: cc38106102af3a26
+/deepseek-ai-dsh-yuanshu-tenant-runtime/summary:
+  en: 2dd1fa9ef4b11e98
+  zh: 58ba0cc869cb6a5a
+/deepseek-ai-dsh-yuanshu-tenant-runtime/model-experience:
+  en: 215e7ba838619b7b
+  zh: 215e7ba838619b7b
+/deepseek-ai-dsh-yuanshu-tenant-runtime/model-experience/tenant-plugins:
+  en: 3ffecd013d1710d5
+  zh: 37664fe81fe645be
+/deepseek-ai-dsh-yuanshu-tenant-runtime/model-experience/tenant-plugins/what-the-model-sees:
+  en: 3c8d2803d24f6b20
+  zh: 113056242bc7d0c2
+/deepseek-ai-dsh-yuanshu-tenant-runtime/model-experience/tenant-plugins/token-effect:
+  en: e22b2fa0e4e42ef6
+  zh: 678de873d58b8db8
+/deepseek-ai-dsh-yuanshu-tenant-runtime/model-experience/tenant-plugins/kv-cache-effect:
+  en: 0ddfe1ff03381987
+  zh: e0a4b0fcb3496458
+/deepseek-ai-dsh-yuanshu-tenant-runtime/known-limitations-and-deferred-work:
+  en: 4cde537128cbbcba
+  zh: ef00620629f58d9b

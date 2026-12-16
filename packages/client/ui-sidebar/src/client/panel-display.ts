@@ -13,11 +13,13 @@ export interface PanelDisplay {
   readonly unpinned: readonly string[]
   /** 用户显式排序的面板 id；未列出的面板保持注册顺序排在其后。 */
   readonly order: readonly string[]
+  /** 是否隐藏「更多」菜单启动器；默认显示。 */
+  readonly moreHidden: boolean
 }
 
 const NO_PANELS: readonly string[] = []
 
-const DEFAULT_DISPLAY: PanelDisplay = { unpinned: NO_PANELS, order: NO_PANELS }
+const DEFAULT_DISPLAY: PanelDisplay = { unpinned: NO_PANELS, order: NO_PANELS, moreHidden: false }
 
 /** 解析一个可能损坏的 id 数组；非法条目直接丢弃。 */
 function parseIds(value: unknown): readonly string[] {
@@ -38,7 +40,7 @@ export function loadPanelDisplay(): PanelDisplay {
     const parsed: unknown = JSON.parse(raw)
     if (typeof parsed !== 'object' || parsed === null) return DEFAULT_DISPLAY
     const record = parsed as Record<string, unknown>
-    return { unpinned: parseIds(record.unpinned), order: parseIds(record.order) }
+    return { unpinned: parseIds(record.unpinned), order: parseIds(record.order), moreHidden: record.moreHidden === true }
   } catch { return DEFAULT_DISPLAY }
 }
 
@@ -50,7 +52,7 @@ export function savePanelDisplay(display: PanelDisplay): void {
   if (typeof localStorage === 'undefined') return
   try {
     localStorage.setItem(PANEL_DISPLAY_KEY, JSON.stringify({
-      unpinned: [...display.unpinned], order: [...display.order],
+      unpinned: [...display.unpinned], order: [...display.order], moreHidden: display.moreHidden,
     }))
   } catch { /* 隐私模式或配额拒绝写入：放弃持久化，内存偏好继续生效 */ }
 }
