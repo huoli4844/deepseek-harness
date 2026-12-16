@@ -124,6 +124,7 @@
     "@deepseek-ai/dsh-session-auto-resume": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-ai-assistant": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-avatar-voice": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-voice-runtime": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-avatar-proactive": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-avatar-3d": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-feedback": "workspace:*",

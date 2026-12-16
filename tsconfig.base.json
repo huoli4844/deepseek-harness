@@ -802,6 +802,7 @@
       ,"@deepseek-ai/dsh-yuanshu-avatar-voice": ["./packages/experimental/yuanshu-avatar-voice/src"]
       ,"@deepseek-ai/dsh-yuanshu-avatar-proactive": ["./packages/experimental/yuanshu-avatar-proactive/src"]
       ,"@deepseek-ai/dsh-yuanshu-avatar-3d": ["./packages/experimental/yuanshu-avatar-3d/src"]
+      ,"@deepseek-ai/dsh-yuanshu-voice-runtime": ["./packages/experimental/yuanshu-voice-runtime/src"]
       // END generated package aliases
     }
   }

@@ -6857,6 +6857,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 | `@deepseek-ai/dsh-yuanshu-avatar-3d` | — | [`packages/experimental/yuanshu-avatar-3d/src/index.ts`](../packages/experimental/yuanshu-avatar-3d/src/index.ts) |
 | `@deepseek-ai/dsh-yuanshu-avatar-proactive` | — | [`packages/experimental/yuanshu-avatar-proactive/src/index.ts`](../packages/experimental/yuanshu-avatar-proactive/src/index.ts) |
 | `@deepseek-ai/dsh-yuanshu-avatar-voice` | — | [`packages/experimental/yuanshu-avatar-voice/src/index.ts`](../packages/experimental/yuanshu-avatar-voice/src/index.ts) |
+| `@deepseek-ai/dsh-yuanshu-voice-runtime` | — | [`packages/experimental/yuanshu-voice-runtime/src/index.ts`](../packages/experimental/yuanshu-voice-runtime/src/index.ts) |
 <!-- END GENERATED config-catalog:no-config -->
 
 ## Seam packages (not directly loadable)
