@@ -12,7 +12,8 @@
   gap: 14px;
   height: 100%;
   min-height: 0;
-  padding: 24px clamp(18px, 3cqw, 36px) 28px;
+  /* 顶部内边距归标题行所有：标题行从窗口顶边开始，整条顶部空白都属于窗口拖拽区。 */
+  padding: 0 clamp(18px, 3cqw, 36px) 28px;
   overflow: hidden;
 }
 
@@ -22,6 +23,12 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding-top: 24px;
+}
+
+/* macOS 隐藏标题栏：标题行补齐顶部安全区，顶部整条空白都可拖拽窗口、双击最大化。 */
+:global(html[data-platform='darwin']) .head {
+  padding-top: max(24px, var(--dsh-frame-top-clearance, 0px));
 }
 
 .title {

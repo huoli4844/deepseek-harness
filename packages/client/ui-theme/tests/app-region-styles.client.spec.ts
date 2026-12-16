@@ -45,7 +45,8 @@ const CONVERSATION = 'client/ui-conversation/src/client/skeleton/ConversationRoo
 const DOCKKIT = 'client/ui-dockkit/src/client/components/dockkit.module.css'
 const PLUGIN_MANAGER = 'client/ui-plugin-manager/src/client/PluginManagerPage.module.css'
 const PLATFORM_OVERLAY = 'client/ui-settings-account/src/client/PlatformOverlay.module.css'
-const WORKBENCH_TOPBAR = 'experimental/yuanshu-platform-core/src/client/app/Workbench.module.css'
+const SKILLS_MARKET = 'experimental/yuanshu-skills/src/client/skills.module.css'
+const DOCLIB = 'experimental/yuanshu-doclib/src/client/doclib.module.css'
 
 /**
  * One chrome row: the sheet that lays it out, the markup that marks it, and the
@@ -120,10 +121,14 @@ const CHROME_ROWS: readonly ChromeRow[] = [
     height: ['height', '48px'],
   },
   {
-    file: WORKBENCH_TOPBAR,
-    selector: '.topbar',
-    markup: 'experimental/yuanshu-platform-core/src/client/app/Workbench.tsx',
-    height: ['min-height', '56px'],
+    file: SKILLS_MARKET,
+    selector: '.head',
+    markup: 'experimental/yuanshu-skills/src/client/SkillsMarket.tsx',
+  },
+  {
+    file: DOCLIB,
+    selector: '.windowDrag',
+    markup: 'experimental/yuanshu-doclib/src/client/DoclibWorkbench.tsx',
   },
 ]
 
