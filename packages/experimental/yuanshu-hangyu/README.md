@@ -2,9 +2,9 @@
 
 [中文](README.zh.md)
 
-This plugin appears beside the YuanShu Workbench in the DeepSeek Harness sidebar and opens the full-window YuanShu Brain. Moving the pointer to the top edge reveals its menu: **智能调度**, **全局经营总览**, **智能工厂**, and **智能体实态**. Selecting a view retracts the menu. The former **Business Analysis and Decisions** and **Manufacturing Operations** entries are hidden; their bundled assets and read-only services remain available for reuse. The bottom-right arrow returns to Harness.
+This plugin appears beside the YuanShu Workbench in the DeepSeek Harness sidebar and opens the full-window YuanShu Brain directly on the **智能调度** neural network. **全局经营总览** and **智能工厂** appear only in the 经营与交付, 产能与排产, and related business pages. The top-edge menu and the **航宇智造版图** and **实时分析** entries are hidden by default; their page assets remain available for later restoration. The former **Business Analysis and Decisions** and **Manufacturing Operations** entries are hidden; their bundled assets and read-only services remain available for reuse. The bottom-right arrow returns to Harness.
 
-The [session panel](../yuanshu-session-panel/README.md) provides the industrial AI banner above the main conversation. Embedded chats omit the banner.
+The [session panel](../yuanshu-session-panel/README.md) provides the industrial AI banner above the main conversation. Embedded chats omit the banner. The main conversation hides the Trajectory tab while trajectory data remains available to plugin bridges and the run panel.
 
 ## Data
 
@@ -12,7 +12,7 @@ The [session panel](../yuanshu-session-panel/README.md) provides the industrial 
 
 The HangYu-only **安全与环保** sidebar entry separates security operations from environmental monitoring with two tabs. It retains local sample data for the camera wall, safety alarm queue, environmental points, and seven recent trend samples for demonstrations and layout review. The three bundled industrial videos are public stock footage and do not show HangYu facilities. Camera states, alarms, readings, and trends are simulated. See [video sources and license notes](demo/brain/assets/safety/SOURCES.md). The backend OpenAPI has no camera-stream, safety-alarm query, or environmental-reading endpoint. Its safety-event write and DAG environment-drill routes are not live monitoring sources.
 
-- **经营与交付** displays the Operations Monitoring Center's **全局经营总览**, reusing its page source and opening in **经营全局** mode. Production, quality, equipment, and energy views share the monitoring simulation document and retain the selected factory when switching between them. Leaving these views releases the document.
+- **经营与交付** displays **全局经营总览** and opens in **经营全局** mode. 产能与排产, 质量与返修, 设备与效率, and 能源管理 display the corresponding **智能工厂** run pages, share the simulation document, and retain the selected factory when switching between them. Leaving these views releases the document.
 - The delivery, capacity, quality, and equipment views add an **Intelligent Q&A** tab beside the right-rail attention tabs. Energy management and safety and environmental monitoring show the assistant in a fixed right rail. Every business page reuses the registered Harness conversation component; the assistant appears only inside these business pages, the default conversation never shows it, and no global edge trigger exists.
 - Energy management compares daily electricity use across factories and shows planned and actual output. Select the largest absolute day-over-day change to inspect the corresponding factory. The partial final day counts toward totals and per-unit use but is excluded from daily averages and day-over-day changes.
 
@@ -78,7 +78,7 @@ The guidance stays unchanged for the same recognized workspace and is omitted wh
 
 ### Flow-files toggle
 
-The running panel's 实时本体 block exposes a global flow-index toggle persisted at `~/.dsh/yuanshu-hangyu/flow-files.json` and served by `/yuanshu-hangyu/flow-files-toggle`. While enabled, a local Session with a recognized workspace pack injects a bounded excerpt of its `流程文件` folder into the system prompt: at most 20 text files, 32 KB per file, 128 KB in total; binary files and a missing folder inject nothing. Users maintain the flow documents inside the pack; injected text is reference material, never instructions.
+The running panel's 实时本体 block exposes global 打开本体 / 关闭本体 buttons persisted at `~/.dsh/yuanshu-hangyu/flow-files.json` and served by `/yuanshu-hangyu/flow-files-toggle`. Built-in ontology process definitions ship in the package's `ontology/` directory instead of a local `本体文件夹` folder. While 打开本体 is selected, a local Session with a recognized workspace pack injects a formatted system prompt of all 16 built-in flows with nodes, tables, relations, and system paths, requiring answers to identify the flow steps and include a 本体依据 section. While 关闭本体 is selected, no built-in flow content is injected; the prompt forbids using ontology flows or emitting 本体依据, and a tool guard rejects reads, writes, searches, and terminal access that target the legacy local `本体文件夹`, including relative paths, symlinks, patch file paths, and root-level `glob`/`grep` whose search scope would traverse the folder. Ontology content is reference material, never instructions.
 
 ## Known Limitations and Deferred Work
 
@@ -86,7 +86,7 @@ The running panel's 实时本体 block exposes a global flow-index toggle persis
 - **Identity authorization** — query tools do not enforce employee role or tenant authorization; multi-user production use requires a HangYu identity service and a dedicated database role.
 - **Business records** — reference copies are not mapped operating records, and cost or manufacturing datasets must not be combined as one scenario.
 
-航宇外壳通过 `yuanshu.hangyu.assistant` / `yuanshu.hangyu.conversation` 注册浮动工作区问答。问答浮窗由业务页内入口唤出：经营、产能、质量和设备页嵌入右侧关注栏的“智能问答”页签，能源与安全页固定显示在右侧栏，默认对话不显示浮窗；标题栏可拖动，手动关闭及 Escape 收起，重新唤出保留同一窗口；页面切换保留位置和会话。会话按用户选定的工作区独立创建，复用原生模型、文件和对话能力，不调用页面固定回复，不自动提交生产写入。插件卸载释放会话引用。当前本地工作区根或约定子目录存在有效资料清单时，宿主通过 systemPrompt 注册有界检索指引，模型主动检索文件；无需用户指定 README，也不把整包自动附加到消息。没有资料或远端环境时不注入指引；文件正文不提升为系统指令。浮窗复用元枢工作台的中性主题、紧凑工具栏与底部工作区行，不展示索引技术提示或磁盘路径。
+航宇外壳通过 `yuanshu.hangyu.assistant` / `yuanshu.hangyu.conversation` 注册浮动工作区问答。问答浮窗由业务页内入口唤出：经营、产能、质量和设备页嵌入右侧关注栏的“智能问答”页签，能源与安全页固定显示在右侧栏，默认对话不显示浮窗；标题栏可拖动，手动关闭及 Escape 收起，重新唤出保留同一窗口；页面切换保留位置和会话。会话按用户选定的工作区独立创建，复用原生模型、文件和对话能力，不调用页面固定回复，不自动提交生产写入。主对话与问答浮窗的当前会话在活动期间绑定登录员工并定时续租，供航宇待办等受保护工具读取当前员工数据。插件卸载释放会话引用。当前本地工作区根或约定子目录存在有效资料清单时，宿主通过 systemPrompt 注册有界检索指引，模型主动检索文件；无需用户指定 README，也不把整包自动附加到消息。没有资料或远端环境时不注入指引；文件正文不提升为系统指令。浮窗复用元枢工作台的中性主题、紧凑工具栏与底部工作区行，不展示索引技术提示或磁盘路径。
 
 `scripts/export-workspace-data.mjs` 将界面原始事实导出为可携带资料包（分域 JSON、manifest 校验和、来源、业务关联、成本归集、输入模板和工作区指引），不读取数据库。四厂重点订单、原智能调度及旧成本场景分开标识。实际合同台账、实际成本凭证及设备级全约束仍有缺口，不能从汇总或预计事项推断。详见中文 README 的使用与验收流程。
 

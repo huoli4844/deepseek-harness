@@ -1,4 +1,4 @@
-/** 流程索引开关数据层：读取与切换宿主全局开关；不携带会话数据或业务凭据。 */
+/** 本体检索开关数据层：读取与切换宿主全局开关；不携带会话数据或业务凭据。 */
 
 function authHeaders(): Record<string, string> {
   const token = localStorage.getItem('workbench-client-token')
@@ -11,7 +11,7 @@ function parseEnabled(body: unknown): boolean | undefined {
   return typeof enabled === 'boolean' ? enabled : undefined
 }
 
-/** 读取本机全局流程索引开关；未登录或请求失败返回 undefined，由容器保持现状。 */
+/** 读取本机全局本体检索开关；未登录或请求失败返回 undefined，由容器保持现状。 */
 export async function readFlowFilesToggle(): Promise<boolean | undefined> {
   try {
     const response = await fetch('/yuanshu-hangyu/flow-files-toggle', { headers: authHeaders() })
@@ -23,7 +23,7 @@ export async function readFlowFilesToggle(): Promise<boolean | undefined> {
   }
 }
 
-/** 切换本机全局流程索引开关，返回宿主确认后的状态；失败返回 undefined。 */
+/** 设置本机全局本体检索开关，返回宿主确认后的状态；失败返回 undefined。 */
 export async function writeFlowFilesToggle(enabled: boolean): Promise<boolean | undefined> {
   try {
     const response = await fetch('/yuanshu-hangyu/flow-files-toggle', {

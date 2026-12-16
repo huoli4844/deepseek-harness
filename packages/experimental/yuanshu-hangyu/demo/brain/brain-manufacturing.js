@@ -2,10 +2,12 @@
 (function () {
   "use strict";
   var data=window.HangyuOperating,source=data.manufacturing,panel=document.querySelector('[data-brain-panel="factory"]');
-  if(!source||!panel)return;
-  var factoryId="hefei",selection={kind:"task",id:"HF-01"},orderFilter="all",attentionPinned=false;
   var embeddedModes=new Map([['capacity','production'],['quality','quality'],['equipment','equipment'],['energy','energy']]);
-  var factoryMode=embeddedModes.get(new URLSearchParams(window.location.search).get('business'))||'operation';
+  var factoryBusiness=new URLSearchParams(window.location.search).get('business'),host=document.querySelector(".brain-alt-views");
+  if(!source||!host||!embeddedModes.has(factoryBusiness))return;
+  if(!panel){panel=document.createElement("section");panel.className="brain-view factory-view";panel.dataset.brainPanel="factory";panel.setAttribute("aria-label","智能工厂");host.appendChild(panel);}
+  var factoryId="hefei",selection={kind:"task",id:"HF-01"},orderFilter="all",attentionPinned=false;
+  var factoryMode=embeddedModes.get(factoryBusiness);
   var attentionTab='business';
   panel.className="brain-view executive-view factory-director";
   /** 场景文字只作文本展示。 */

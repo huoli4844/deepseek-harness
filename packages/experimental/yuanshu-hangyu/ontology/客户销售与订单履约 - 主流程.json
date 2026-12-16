@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 1,
+  "title": "客户销售与订单履约 - 主流程",
+  "focusKey": "0",
+  "depth": 9,
+  "totalObjects": 15,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "commercial/opportunity",
+      "path": "/manufacturing/p0/crm-opportunities",
+      "caption": "记录客户与商务负责人，跟进不产生生产承诺",
+      "description": "记录客户与商务负责人，跟进不产生生产承诺",
+      "tables": [
+        "crm_opportunities",
+        "crm_opportunity_items",
+        "crm_followups"
+      ],
+      "total": 3,
+      "id": "0",
+      "x": 0,
+      "y": 0,
+      "name": "销售商机",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "commercial/requirement",
+      "path": "/manufacturing/p0/crm-customer-requirements",
+      "caption": "按版本保留技术、数量、交期和验收依据",
+      "description": "按版本保留技术、数量、交期和验收依据",
+      "tables": [
+        "crm_customer_requirements",
+        "crm_customer_requirement_items"
+      ],
+      "total": 4,
+      "id": "1",
+      "x": 372,
+      "y": 0,
+      "name": "客户需求",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "commercial/review",
+      "path": "/manufacturing/p0/crm-requirement-reviews",
+      "caption": "记录专业意见，确认需求前须通过评审并关闭条件遗留",
+      "description": "记录专业意见，确认需求前须通过评审并关闭条件遗留",
+      "tables": [
+        "crm_requirement_reviews",
+        "crm_requirement_review_items"
+      ],
+      "total": 3,
+      "id": "2",
+      "x": 744,
+      "y": 0,
+      "name": "需求评审",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "commercial/quotation",
+      "path": "/manufacturing/p0/crm-sales-quotations",
+      "caption": "报价版本批准后不可覆盖；客户确认后逐行部分转单并控制余额",
+      "description": "报价可直接登记；引用需求时，需求确认及评审遗留关闭后才能批准报价版本。批准版本不可覆盖，客户确认后在报价明细逐行转入同客户同币种的订单草稿版本，累计转单量不得超过报价量。",
+      "tables": [
+        "crm_sales_quotations",
+        "crm_sales_quotation_versions",
+        "crm_sales_quotation_items",
+        "crm_quotation_cost_items",
+        "crm_order_conversions"
+      ],
+      "total": 3,
+      "id": "3",
+      "x": 744,
+      "y": 338,
+      "name": "销售报价",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "commercial/order",
+      "path": "/manufacturing/p0/sc-customer-orders",
+      "caption": "商务确认不强制先完成工艺；履约身份跨订单版本延续",
+      "description": "商务确认不强制先完成工艺；履约身份跨订单版本延续",
+      "tables": [
+        "sc_customer_orders",
+        "sc_customer_order_versions",
+        "sc_customer_order_lines",
+        "sc_customer_delivery_plans"
+      ],
+      "total": 5,
+      "id": "4",
+      "x": 372,
+      "y": 338,
+      "name": "客户订单",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "commercial/center",
+      "path": "/manufacturing/order-center",
+      "caption": "逐产品和单位查询供需、生产、交付及应收，不混合不同单位的完成率",
+      "description": "聚合当前有权查看的订单事实，逐产品和单位核对供需、生产、交付及应收；这是查询入口，不是新增业务单据，不自动生成下游单据。",
+      "entryHint": "客户订单的履约聚合视图",
+      "tables": [
+        "sc_customer_orders",
+        "sc_customer_order_lines"
+      ],
+      "id": "5",
+      "x": 0,
+      "y": 278,
+      "name": "订单履约中心",
+      "subtitle": "逐产品和单位查询供需、生产、交付及应收，不混合不同单位的完成率"
+    },
+    {
+      "apiName": "commercial/reservation",
+      "path": "/manufacturing/p0/sc-inventory-reservations",
+      "caption": "外部现货与制造共用需求上限；本单制造成品预留不重复计供给",
+      "description": "外部现货与制造共用需求上限；本单制造成品预留不重复计供给",
+      "tables": [
+        "sc_inventory_reservations",
+        "qwh_inventory"
+      ],
+      "total": 7,
+      "id": "6",
+      "x": 372,
+      "y": 576,
+      "name": "订单库存预留",
+      "subtitle": "共 7 条"
+    },
+    {
+      "apiName": "commercial/technical",
+      "path": "/manufacturing/p0/sc-customer-order-lines",
+      "caption": "在订单明细采用产品工艺",
+      "description": "客户订单明细中通过“采用工艺”选择同产品的已发布路线并填写原因；已有生产承诺时须走受控变更。工艺路线库负责路线维护，采用记录保留历史。",
+      "entryHint": "客户订单明细 → 采用工艺",
+      "tables": [
+        "sc_order_line_route_adoptions",
+        "sc_customer_order_lines",
+        "eng_process_routes",
+        "eng_process_route_steps"
+      ],
+      "id": "7",
+      "x": 0,
+      "y": 458,
+      "name": "产品技术准备",
+      "subtitle": "在订单明细采用产品工艺"
+    },
+    {
+      "apiName": "commercial/manufacture",
+      "path": "/manufacturing/p0/sc-customer-order-lines",
+      "caption": "按订单剩余需求下达生产",
+      "description": "客户订单明细中通过“下达生产”预览并确认下达；须使用已生效订单版本和已采用的工艺，累计下达受需求余量控制。生成生产指令、生产工单及工序快照，进入待排池；独立试制在排程工作台另行办理。",
+      "entryHint": "客户订单明细 → 下达生产",
+      "tables": [
+        "mfg_production_launches",
+        "mfg_production_instructions",
+        "mfg_work_orders",
+        "mfg_work_order_steps"
+      ],
+      "id": "8",
+      "x": 0,
+      "y": 706,
+      "name": "制造下达",
+      "subtitle": "按订单剩余需求下达生产"
+    },
+    {
+      "apiName": "external/work",
+      "path": "/manufacturing/production/orders",
+      "caption": "承接下达后的生产执行",
+      "description": "承接下达生成的生产工单及冻结工序，排程、派工、报工和质量放行后形成可交付产出；需要委外时逐工单工序登记外协订单，项目可选。",
+      "tables": [
+        "mfg_work_orders",
+        "mfg_work_order_steps"
+      ],
+      "total": 9,
+      "id": "9",
+      "x": 372,
+      "y": 706,
+      "name": "生产工单",
+      "subtitle": "共 9 条"
+    },
+    {
+      "apiName": "commercial/shipment",
+      "path": "/manufacturing/traceability/delivery-quality/shipments",
+      "caption": "原订单履约与退回补发分别核算，发运须满足批次和质量门禁",
+      "description": "原订单履约与退回补发分别核算，发运须满足批次和质量门禁",
+      "tables": [
+        "srv_shipments",
+        "srv_shipment_items"
+      ],
+      "total": 12,
+      "id": "10",
+      "x": 744,
+      "y": 616,
+      "name": "分批发运",
+      "subtitle": "共 12 条"
+    },
+    {
+      "apiName": "commercial/receipt",
+      "path": "/manufacturing/traceability/delivery-quality/shipment-receipts",
+      "caption": "逐发运明细登记接受、拒收和凭证，不因一次交付关闭整个项目",
+      "description": "逐发运明细登记接受、拒收和凭证，不因一次交付关闭整个项目",
+      "tables": [
+        "srv_shipment_receipts",
+        "srv_shipment_receipt_lines"
+      ],
+      "total": 7,
+      "id": "11",
+      "x": 744,
+      "y": 824,
+      "name": "分批签收",
+      "subtitle": "共 7 条"
+    },
+    {
+      "apiName": "commercial/acceptance",
+      "path": "/manufacturing/projects",
+      "query": {
+        "view": "service"
+      },
+      "caption": "按需验收已签收数量",
+      "description": "有项目验收约定时，在项目工作台的客户服务中按已签收明细登记本次验收数量、结论和签字；项目验收通过与实际发运分别作为合同约定的应收触发依据，不将签收等同于验收通过。",
+      "tables": [
+        "prj_project_acceptances",
+        "prj_acceptance_items"
+      ],
+      "id": "12",
+      "x": 0,
+      "y": 80,
+      "name": "项目分批验收",
+      "subtitle": "按需验收已签收数量"
+    },
+    {
+      "apiName": "commercial/receivable",
+      "path": "/manufacturing/finance/receivables",
+      "caption": "按合同条款登记应收并核销",
+      "description": "复用财务中心应收台账，预付款、固定日期、发运或项目验收按各自合同条款登记和核对触发依据；签收不自动生成应收，也不是所有应收的前置条件。显式关联订单或发运，不能把整合同款重复计入每个订单；收款与核销在同一台账办理。",
+      "tables": [
+        "fin_receivable_schedules",
+        "fin_cash_receipts",
+        "fin_cash_receipt_allocations"
+      ],
+      "total": 4,
+      "id": "13",
+      "x": 0,
+      "y": 160,
+      "name": "合同订单应收",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "commercial/projects",
+      "path": "/manufacturing/p0/sc-order-project-links",
+      "caption": "一张订单可由多个项目按数量分工；协同关系不自动扩大权限、不重复计成本",
+      "description": "一张订单可由多个项目按数量分工；协同关系不自动扩大权限、不重复计成本",
+      "tables": [
+        "sc_order_project_links",
+        "sc_order_project_allocations"
+      ],
+      "total": 4,
+      "id": "14",
+      "x": 0,
+      "y": 378,
+      "name": "订单项目协同",
+      "subtitle": "共 4 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "形成客户需求",
+      "apiName": "",
+      "sourceKey": "commercial/opportunity",
+      "targetKey": "commercial/requirement"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "评审当前需求版本",
+      "apiName": "",
+      "sourceKey": "commercial/requirement",
+      "targetKey": "commercial/review"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "引用需求时，确认需求后批准报价版本",
+      "apiName": "",
+      "sourceKey": "commercial/review",
+      "targetKey": "commercial/quotation"
+    },
+    {
+      "source": "3",
+      "target": "4",
+      "displayName": "客户确认版本逐行转单",
+      "apiName": "",
+      "sourceKey": "commercial/quotation",
+      "targetKey": "commercial/order"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "汇总授权业务事实",
+      "apiName": "",
+      "sourceKey": "commercial/order",
+      "targetKey": "commercial/center"
+    },
+    {
+      "source": "4",
+      "target": "6",
+      "displayName": "从现货覆盖需求",
+      "apiName": "",
+      "sourceKey": "commercial/order",
+      "targetKey": "commercial/reservation"
+    },
+    {
+      "source": "4",
+      "target": "7",
+      "displayName": "制造前技术准备",
+      "apiName": "",
+      "sourceKey": "commercial/order",
+      "targetKey": "commercial/technical"
+    },
+    {
+      "source": "7",
+      "target": "8",
+      "displayName": "按已发布路线冻结下达",
+      "apiName": "",
+      "sourceKey": "commercial/technical",
+      "targetKey": "commercial/manufacture"
+    },
+    {
+      "source": "6",
+      "target": "10",
+      "displayName": "消费本订单预留后办理实际出库",
+      "apiName": "",
+      "sourceKey": "commercial/reservation",
+      "targetKey": "commercial/shipment"
+    },
+    {
+      "source": "9",
+      "target": "10",
+      "displayName": "产出入库并经质量和批次放行后发运",
+      "apiName": "",
+      "sourceKey": "external/work",
+      "targetKey": "commercial/shipment"
+    },
+    {
+      "source": "10",
+      "target": "11",
+      "displayName": "逐行签收及拒收凭证",
+      "apiName": "",
+      "sourceKey": "commercial/shipment",
+      "targetKey": "commercial/receipt"
+    },
+    {
+      "source": "4",
+      "target": "14",
+      "displayName": "可选的项目交付或研发协同",
+      "apiName": "",
+      "sourceKey": "commercial/order",
+      "targetKey": "commercial/projects"
+    },
+    {
+      "source": "8",
+      "target": "9",
+      "displayName": "下达生成工单及冻结工序快照",
+      "apiName": "",
+      "sourceKey": "commercial/manufacture",
+      "targetKey": "external/work"
+    },
+    {
+      "source": "4",
+      "target": "13",
+      "displayName": "按合同登记预付款或固定日期应收",
+      "apiName": "",
+      "sourceKey": "commercial/order",
+      "targetKey": "commercial/receivable"
+    },
+    {
+      "source": "10",
+      "target": "13",
+      "displayName": "按发运条款核对应收触发依据",
+      "apiName": "",
+      "sourceKey": "commercial/shipment",
+      "targetKey": "commercial/receivable"
+    },
+    {
+      "source": "11",
+      "target": "12",
+      "displayName": "有项目验收约定时按签收明细分批验收",
+      "apiName": "",
+      "sourceKey": "commercial/receipt",
+      "targetKey": "commercial/acceptance"
+    },
+    {
+      "source": "12",
+      "target": "13",
+      "displayName": "按验收条款核对应收触发依据",
+      "apiName": "",
+      "sourceKey": "commercial/acceptance",
+      "targetKey": "commercial/receivable"
+    },
+    {
+      "source": "0",
+      "target": "3",
+      "displayName": "按商机直接报价",
+      "apiName": "",
+      "sourceKey": "commercial/opportunity",
+      "targetKey": "commercial/quotation"
+    },
+    {
+      "source": "1",
+      "target": "3",
+      "displayName": "按客户需求直接报价",
+      "apiName": "",
+      "sourceKey": "commercial/requirement",
+      "targetKey": "commercial/quotation"
+    }
+  ]
+}

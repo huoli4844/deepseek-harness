@@ -30,14 +30,14 @@ export function Container({ useSession, useCatalog, useTodos, useModel, usePress
     })
     return () => { mounted = false }
   }, [])
-  const toggleFlowFiles = useCallback(() => {
-    const next = !flowFiles
-    setFlowFiles(next)
-    void writeFlowFilesToggle(next).then((value) => {
-      // 宿主未确认时回退到切换前，界面不误报已开启；确认后以宿主状态为准。
-      setFlowFiles(value ?? !next)
+  const changeFlowFiles = useCallback((enabled: boolean) => {
+    const previous = flowFiles
+    setFlowFiles(enabled)
+    void writeFlowFilesToggle(enabled).then((value) => {
+      // 宿主未确认时回退到选择前，界面不误报已开启或已关闭；确认后以宿主状态为准。
+      setFlowFiles(value ?? previous)
     })
   }, [flowFiles])
   return <Panel value={panelViewModel(session, catalog, todos, model, context)}
-    flowFilesEnabled={flowFiles} onFlowFilesToggle={toggleFlowFiles} />
+    flowFilesEnabled={flowFiles} onFlowFilesChange={changeFlowFiles} />
 }

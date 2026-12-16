@@ -23,10 +23,13 @@
     var previous=sessions.get(panel);if(previous&&previous.dispose)previous.dispose();
     var target=panel.querySelector('[data-assistant-target]');if(!target){sessions.delete(panel);return;}
     var state={area:panel,assistantFrame:window.frameElement,lastAssistantRect:null};
+    var isPanelActive=function(){var host=panel.closest('[data-brain-panel]');return !host||host.classList.contains('is-active');};
     var sync=function(){assistantMessage(state,'open');};
-    sync();window.addEventListener('resize',sync);window.addEventListener('scroll',sync,true);
+    // 非当前视图的滚动不能关闭当前页面已打开的智能问答。
+    var scrollSync=function(){if(!isPanelActive())return;assistantMessage(state,'open');};
+    sync();window.addEventListener('resize',sync);window.addEventListener('scroll',scrollSync,true);
     if(typeof ResizeObserver==='function'){state.observer=new ResizeObserver(sync);state.observer.observe(target);}
-    state.dispose=function(){window.removeEventListener('resize',sync);window.removeEventListener('scroll',sync,true);if(state.observer)state.observer.disconnect();assistantMessage(state,'close');};
+    state.dispose=function(){window.removeEventListener('resize',sync);window.removeEventListener('scroll',scrollSync,true);if(state.observer)state.observer.disconnect();assistantMessage(state,'close');};
     sessions.set(panel,state);
   };
   /** 只替换指定频道正文，标题节点和按钮焦点保留。 */
@@ -107,6 +110,7 @@
       if(!panel.isConnected){if(state.dispose)state.dispose();sessions.delete(panel);return;}
       if(!panel.classList.contains('is-active'))return;
       if(state.area.dataset.attentionTabs==='true')return;
+      if(!state.bodies)return;
       ['business','personal'].forEach(function(channel){var section=state.bodies[channel].parentElement;
         if(channel==='personal'&&state.pinned||section.matches(':hover')||section.contains(document.activeElement))return;
         paint(state,channel,1);

@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "title": "生产制造业务链路 - 主流程",
+  "focusKey": "0",
+  "depth": 8,
+  "totalObjects": 16,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "customer-order",
+      "path": "/manufacturing/p0/sc-customer-orders",
+      "caption": "登记订单",
+      "description": "可选关联项目，保存客户与订单号。",
+      "tables": [
+        "sc_customer_orders"
+      ],
+      "total": 5,
+      "id": "0",
+      "x": 0,
+      "y": 80,
+      "name": "客户订单",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "instructions",
+      "path": "/manufacturing/production/instructions",
+      "caption": "明确生产需求",
+      "description": "按产品、数量和交期下达指令。",
+      "tables": [
+        "mfg_production_instructions"
+      ],
+      "total": 8,
+      "id": "1",
+      "x": 0,
+      "y": 160,
+      "name": "生产指令",
+      "subtitle": "共 8 条"
+    },
+    {
+      "apiName": "orders",
+      "path": "/manufacturing/production/orders",
+      "caption": "确定执行对象",
+      "description": "可引用生产指令或已批准的客户订单明细，并沿用订单明细选定的生效工艺版本。",
+      "tables": [
+        "mfg_work_orders"
+      ],
+      "total": 9,
+      "id": "2",
+      "x": 372,
+      "y": 80,
+      "name": "生产工单",
+      "subtitle": "共 9 条"
+    },
+    {
+      "apiName": "kit",
+      "path": "/manufacturing/p0/qwh-kit-lists",
+      "caption": "核对工单缺料",
+      "description": "按工单查看齐套情况和缺料项。",
+      "tables": [
+        "qwh_kit_lists"
+      ],
+      "total": 1,
+      "id": "3",
+      "x": 744,
+      "y": 0,
+      "name": "齐套清单",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "material-issue",
+      "path": "/manufacturing/p0/mfg-material-issues",
+      "caption": "发起领料",
+      "description": "按工单申请领料或补料，完成后过账。",
+      "tables": [
+        "mfg_material_issues"
+      ],
+      "total": 5,
+      "id": "4",
+      "x": 744,
+      "y": 80,
+      "name": "生产领料单",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "production-plan",
+      "path": "/manufacturing/production/production-plan",
+      "caption": "安排机台和班次",
+      "description": "并行支线可同时排程，汇合工序的开始时间须晚于或等于各前置工序的结束时间。",
+      "tables": [
+        "mfg_schedule_slots",
+        "mfg_schedule_versions"
+      ],
+      "total": 4,
+      "id": "5",
+      "x": 744,
+      "y": 160,
+      "name": "排程工作台",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "dispatch-order",
+      "path": "/manufacturing/p0/mfg-dispatch-orders",
+      "caption": "明确作业人员",
+      "description": "按工单工序指定工位、班组、作业人员和时间。",
+      "tables": [
+        "mfg_dispatch_orders"
+      ],
+      "total": 2,
+      "id": "6",
+      "x": 744,
+      "y": 358,
+      "name": "派工单",
+      "subtitle": "共 2 条"
+    },
+    {
+      "apiName": "reports",
+      "path": "/manufacturing/production/reports",
+      "caption": "登记并审核",
+      "description": "登记工序产量和工时，审核后办理报检。",
+      "tables": [
+        "mfg_work_reports"
+      ],
+      "total": 5,
+      "id": "7",
+      "x": 372,
+      "y": 358,
+      "name": "生产报工",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "submission",
+      "path": "/manufacturing/quality/submissions",
+      "caption": "引用已审核报工",
+      "description": "按工单选取已审核的完工或补报记录。",
+      "tables": [
+        "qwh_submission_orders"
+      ],
+      "total": 4,
+      "id": "8",
+      "x": 0,
+      "y": 358,
+      "name": "质量报检",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "inspection",
+      "path": "/manufacturing/quality/tasks",
+      "caption": "确认合格数量",
+      "description": "按报检单执行检验，核对测量值、结论及合格数量。",
+      "tables": [
+        "qwh_inspection_tasks"
+      ],
+      "total": 4,
+      "id": "9",
+      "x": 0,
+      "y": 556,
+      "name": "检验任务",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "completion",
+      "path": "/manufacturing/production/completion",
+      "caption": "末道工序验收",
+      "description": "引用已质检确认的末道报工，过账生成库存流水。",
+      "tables": [
+        "mfg_completion_receipts"
+      ],
+      "total": 4,
+      "id": "10",
+      "x": 372,
+      "y": 556,
+      "name": "完工入库",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "completion-stock",
+      "path": "/manufacturing/materials/inventory",
+      "caption": "核对过账结果",
+      "description": "按完工入库单及生产批次查询库存及对应流水。",
+      "tables": [
+        "qwh_inventory",
+        "qwh_inventory_transactions"
+      ],
+      "total": 11,
+      "id": "11",
+      "x": 744,
+      "y": 556,
+      "name": "库存台账",
+      "subtitle": "共 11 条"
+    },
+    {
+      "apiName": "trace-batches",
+      "path": "/manufacturing/traceability/manufacturing/trace-batches",
+      "caption": "确认批次及放行结论",
+      "description": "核对所属工单、检验结论及特殊过程证据后办理放行。",
+      "tables": [
+        "mfg_trace_batches"
+      ],
+      "total": 6,
+      "id": "12",
+      "x": 744,
+      "y": 240,
+      "name": "生产批次放行",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "shipment",
+      "path": "/manufacturing/traceability/delivery-quality/shipments",
+      "caption": "登记发运",
+      "description": "登记交付客户、发运日期和运输信息，发运明细引用已放行批次；实际收货数量由发运签收单逐行确认。",
+      "tables": [
+        "srv_shipments"
+      ],
+      "total": 12,
+      "id": "13",
+      "x": 744,
+      "y": 438,
+      "name": "发运单",
+      "subtitle": "共 12 条"
+    },
+    {
+      "apiName": "shipment-receipts",
+      "path": "/manufacturing/traceability/delivery-quality/shipment-receipts",
+      "caption": "登记客户签收",
+      "description": "记录签收时间、实际收货人和凭证，在逐行核对数量后确认。",
+      "tables": [
+        "srv_shipment_receipts"
+      ],
+      "total": 7,
+      "id": "14",
+      "x": 372,
+      "y": 438,
+      "name": "发运签收单",
+      "subtitle": "共 7 条"
+    },
+    {
+      "apiName": "rework",
+      "path": "/manufacturing/production/rework",
+      "caption": "恢复排产后执行复检",
+      "description": "从不合格处置回溯原工单，返工实例进入可排工序池，重新排产并执行后发起复检。",
+      "tables": [
+        "mfg_rework_orders"
+      ],
+      "total": 1,
+      "id": "15",
+      "x": 0,
+      "y": 240,
+      "name": "返工管理",
+      "subtitle": "共 1 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "按已批准版本明细下达工单",
+      "apiName": "",
+      "sourceKey": "customer-order",
+      "targetKey": "orders"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "下达工单",
+      "apiName": "",
+      "sourceKey": "instructions",
+      "targetKey": "orders"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "核对生产齐套",
+      "apiName": "",
+      "sourceKey": "orders",
+      "targetKey": "kit"
+    },
+    {
+      "source": "2",
+      "target": "4",
+      "displayName": "申请生产领料",
+      "apiName": "",
+      "sourceKey": "orders",
+      "targetKey": "material-issue"
+    },
+    {
+      "source": "2",
+      "target": "5",
+      "displayName": "按工单工序安排机台与班次",
+      "apiName": "",
+      "sourceKey": "orders",
+      "targetKey": "production-plan"
+    },
+    {
+      "source": "5",
+      "target": "6",
+      "displayName": "派工到岗",
+      "apiName": "",
+      "sourceKey": "production-plan",
+      "targetKey": "dispatch-order"
+    },
+    {
+      "source": "6",
+      "target": "7",
+      "displayName": "登记并审核报工",
+      "apiName": "",
+      "sourceKey": "dispatch-order",
+      "targetKey": "reports"
+    },
+    {
+      "source": "7",
+      "target": "8",
+      "displayName": "提交质量报检",
+      "apiName": "",
+      "sourceKey": "reports",
+      "targetKey": "submission"
+    },
+    {
+      "source": "8",
+      "target": "9",
+      "displayName": "分派检验任务",
+      "apiName": "",
+      "sourceKey": "submission",
+      "targetKey": "inspection"
+    },
+    {
+      "source": "9",
+      "target": "10",
+      "displayName": "检验合格后入库",
+      "apiName": "",
+      "sourceKey": "inspection",
+      "targetKey": "completion"
+    },
+    {
+      "source": "10",
+      "target": "11",
+      "displayName": "过账后核对库存及流水",
+      "apiName": "",
+      "sourceKey": "completion",
+      "targetKey": "completion-stock"
+    },
+    {
+      "source": "2",
+      "target": "12",
+      "displayName": "按工单批次追溯放行状态",
+      "apiName": "",
+      "sourceKey": "orders",
+      "targetKey": "trace-batches"
+    },
+    {
+      "source": "12",
+      "target": "13",
+      "displayName": "发运明细引用已放行批次",
+      "apiName": "",
+      "sourceKey": "trace-batches",
+      "targetKey": "shipment"
+    },
+    {
+      "source": "0",
+      "target": "13",
+      "displayName": "按订单分批交付计划发运",
+      "apiName": "",
+      "sourceKey": "customer-order",
+      "targetKey": "shipment"
+    },
+    {
+      "source": "13",
+      "target": "14",
+      "displayName": "登记客户签收",
+      "apiName": "",
+      "sourceKey": "shipment",
+      "targetKey": "shipment-receipts"
+    },
+    {
+      "source": "2",
+      "target": "8",
+      "displayName": "按工单直接报检",
+      "apiName": "",
+      "sourceKey": "orders",
+      "targetKey": "submission"
+    },
+    {
+      "source": "2",
+      "target": "15",
+      "displayName": "按工单直接开返工单",
+      "apiName": "",
+      "sourceKey": "orders",
+      "targetKey": "rework"
+    }
+  ]
+}

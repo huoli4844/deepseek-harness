@@ -8,4 +8,6 @@ export interface ConversationConfig {
   busyEnter: Volatile<BusyEnterBehavior>
   /** Maximum generic-file uploads allowed to run concurrently in browser Workers. */
   maxConcurrentFileUploads: Volatile<number>
+  /** Registered conversation View ids hidden from the View tab ring and its More menu. */
+  hiddenViews: Volatile<string[]>
 }

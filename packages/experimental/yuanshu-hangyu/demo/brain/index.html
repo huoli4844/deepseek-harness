@@ -437,77 +437,10 @@
   <button type="button" class="brain-nav-item is-active" data-brain-view="dispatch" aria-current="page">
     <span class="brain-nav-index">枢</span><span>智能调度</span>
   </button>
-  <button type="button" class="brain-nav-item" data-brain-view="overview"><span>全局经营总览</span></button>
-  <button type="button" class="brain-nav-item" data-brain-view="factory">
-    <span class="brain-nav-index">造</span><span>智能工厂</span>
-  </button>
-  <button type="button" class="brain-nav-item" data-brain-view="geo">
-    <span class="brain-nav-index">图</span><span>航宇智造版图</span>
-  </button>
-  <button type="button" class="brain-nav-item" data-brain-view="analysis">
-    <span class="brain-nav-index">析</span><span>实时分析</span>
-  </button>
   <div class="brain-nav-hint">触顶唤醒 · 点击切换视角</div>
 </nav>
 
 <main class="brain-alt-views" aria-live="polite">
-  <section class="brain-view factory-view" data-brain-panel="factory" aria-label="智能工厂">
-    <div class="view-intro">
-      <span class="view-kicker">工厂群空间实态</span>
-      <strong>一张工业地形，承载全部基地脉搏</strong>
-      <p>查看生产、资源、人员与订单运行情况。</p>
-    </div>
-    <div class="view-status-rail">
-      <span><i class="status-light"></i>空间链路已就绪</span>
-      <span>北京时间 <b id="factory-clock">--:--:--</b></span>
-      <span>数据口径 <b>制造运行</b></span>
-    </div>
-    <div class="factory-atmosphere" aria-hidden="true"><i></i><i></i><i></i></div>
-    <div class="factory-map-stage">
-      <svg class="factory-map" viewBox="0 0 960 520" role="img" aria-label="中国工厂分布地图">
-        <defs>
-          <pattern id="map-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-            <path d="M 28 0 L 0 0 0 28" class="map-grid-line" />
-          </pattern>
-          <filter id="map-glow"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-          <clipPath id="china-clip"><path d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/></clipPath>
-        </defs>
-        <g class="map-shadow-stack" aria-hidden="true">
-          <path transform="translate(0 28)" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
-          <path transform="translate(0 18)" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
-          <path transform="translate(0 9)" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
-        </g>
-        <path class="map-land" d="M134 201 173 161 220 151 254 112 310 105 343 75 386 92 423 70 472 102 516 94 558 115 607 103 650 132 706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316 708 354 657 345 623 391 576 405 537 449 488 427 452 459 405 429 367 437 337 396 287 382 255 348 210 337 187 300 149 277 117 237Z"/>
-        <rect class="map-grid" x="90" y="55" width="730" height="425" clip-path="url(#china-clip)" />
-        <g class="map-province-lines" clip-path="url(#china-clip)" aria-hidden="true">
-          <path d="M190 170 270 224 255 348M310 105 332 204 287 382M386 92 402 192 367 437M472 102 458 228 488 427M558 115 546 230 576 405M650 132 615 247 657 345M743 164 684 238 739 316M149 277 247 274 337 296 452 280 546 302 708 354"/>
-        </g>
-        <path class="map-pulse-route" d="M642 284 C620 268 604 276 590 286 S548 322 517 348 S454 337 421 319" filter="url(#map-glow)"/>
-        <path class="map-coast-scan" d="M706 133 743 164 797 181 768 213 804 242 773 270 787 305 739 316" />
-        <g class="map-islands"><path d="M763 352q18 19 8 49-17-16-14-37Z"/><path d="M693 438q12 8 3 20-15-6-10-15Z"/></g>
-      </svg>
-      <div class="factory-node node-hefei" tabindex="0" data-factory="hefei" aria-label="合肥工厂，查看运行实态"><i></i><span>合肥</span></div>
-      <div class="factory-node node-luan" tabindex="0" data-factory="luan" aria-label="六安工厂，查看运行实态"><i></i><span>六安</span></div>
-      <div class="factory-node node-xian is-secondary" tabindex="0" data-factory="xian" aria-label="西北基地点位"><i></i><span>西北基地</span></div>
-      <div class="factory-node node-chengdu is-secondary" tabindex="0" data-factory="chengdu" aria-label="西南基地点位"><i></i><span>西南基地</span></div>
-      <div class="factory-node node-shenzhen is-secondary" tabindex="0" data-factory="south" aria-label="华南基地点位"><i></i><span>华南基地</span></div>
-      <div class="map-axis map-axis-north">N</div>
-      <div class="map-depth-label">中国制造网络 · 2.5D 空间投影</div>
-    </div>
-    <aside class="factory-inspector" id="factory-inspector" aria-live="polite">
-      <div class="inspector-beacon"></div>
-      <div class="inspector-heading"><span id="factory-zone">皖中制造集群</span><b id="factory-name">合肥工厂</b></div>
-      <dl>
-        <div><dt>实时运行状态</dt><dd id="factory-running">空间点位在线 · 业务数据待接入</dd></div>
-        <div><dt>设备与资源</dt><dd id="factory-resource">— — — <em>接口待接入</em></dd></div>
-        <div><dt>当班人员</dt><dd id="factory-people">— — — <em>接口待接入</em></dd></div>
-        <div><dt>订单与节拍</dt><dd id="factory-orders">— — — <em>接口待接入</em></dd></div>
-      </dl>
-      <p>将鼠标移入地图点位，或使用键盘聚焦查看基地实态。</p>
-    </aside>
-    <div class="factory-legend"><span><i></i>重点工厂</span><span><i></i>节点</span><span><i></i>协同链路</span></div>
-  </section>
-
   <section class="brain-view safety-view" data-brain-panel="safety" aria-label="安全与环保">
     <div data-safety-dashboard></div>
   </section>

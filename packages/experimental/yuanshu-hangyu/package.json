@@ -83,6 +83,7 @@
     "lib/client.js",
     "dsh/cordis.patch.yml",
     "demo",
+    "ontology",
     "skills",
     "scripts/export-workspace-data.mjs",
     "scripts/workspace-index.mjs",

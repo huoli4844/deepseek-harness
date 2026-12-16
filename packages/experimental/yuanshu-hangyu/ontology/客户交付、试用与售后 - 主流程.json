@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "title": "客户交付、试用与售后 - 主流程",
+  "focusKey": "0",
+  "depth": 3,
+  "totalObjects": 8,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "traceability/delivery-quality/shipments",
+      "path": "/manufacturing/traceability/delivery-quality/shipments",
+      "caption": "核对原发运",
+      "description": "核对发运批次、承运商、收货联系人、电话和地址。",
+      "tables": [
+        "srv_shipments"
+      ],
+      "total": 12,
+      "id": "0",
+      "x": 0,
+      "y": 60,
+      "name": "发运单",
+      "subtitle": "共 12 条"
+    },
+    {
+      "apiName": "traceability/delivery-quality/shipment-receipts",
+      "path": "/manufacturing/traceability/delivery-quality/shipment-receipts",
+      "caption": "确认客户签收",
+      "description": "登记客户签收及凭证。",
+      "tables": [
+        "srv_shipment_receipts"
+      ],
+      "total": 7,
+      "id": "1",
+      "x": 372,
+      "y": 0,
+      "name": "发运签收单",
+      "subtitle": "共 7 条"
+    },
+    {
+      "apiName": "traceability/customer-trials/trials",
+      "path": "/manufacturing/traceability/customer-trials/trials",
+      "caption": "记录现场安排",
+      "description": "登记现场地址、联系人、实际周期和验收准则。",
+      "tables": [
+        "cus_trials"
+      ],
+      "total": 2,
+      "id": "2",
+      "x": 372,
+      "y": 180,
+      "name": "客户试用单",
+      "subtitle": "共 2 条"
+    },
+    {
+      "apiName": "customer-returns",
+      "path": "/manufacturing/customer-returns",
+      "caption": "登记并签收",
+      "description": "关联原发运后登记退回信息，签收后安排复检。",
+      "tables": [
+        "srv_return_orders"
+      ],
+      "total": 1,
+      "id": "3",
+      "x": 372,
+      "y": 100,
+      "name": "客户退回单",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "traceability/delivery-quality/customer-feedback",
+      "path": "/manufacturing/traceability/delivery-quality/customer-feedback",
+      "caption": "登记客户意见",
+      "description": "保留影响、来源及对应项目。",
+      "tables": [
+        "srv_customer_feedback"
+      ],
+      "total": 1,
+      "id": "4",
+      "x": 744,
+      "y": 90,
+      "name": "客户反馈",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "traceability/delivery-quality/capa-actions",
+      "path": "/manufacturing/traceability/delivery-quality/capa-actions",
+      "caption": "落实质量改进",
+      "description": "记录纠正或预防措施、验证人和验证结果。",
+      "tables": [
+        "qa_capa_actions"
+      ],
+      "total": 1,
+      "id": "5",
+      "x": 744,
+      "y": 338,
+      "name": "CAPA 措施",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "detail/shipment-checks",
+      "path": "/manufacturing/traceability/delivery-quality/shipments",
+      "caption": "发运前核对",
+      "description": "按发运单核对质量结论与设计评审结论，未通过不得放行。",
+      "entryHint": "主单内 · 发运前核对",
+      "tables": [
+        "srv_shipment_checks"
+      ],
+      "id": "6",
+      "x": 0,
+      "y": 140,
+      "name": "发运核对",
+      "subtitle": "发运前核对"
+    },
+    {
+      "apiName": "detail/shipment-allocations",
+      "path": "/manufacturing/traceability/delivery-quality/shipments",
+      "caption": "按订单行分配发运",
+      "description": "按发运明细把数量分配到订单行与交付计划，累计不得超过订单余量。",
+      "entryHint": "主单内 · 按订单行分配发运",
+      "tables": [
+        "srv_shipment_allocations"
+      ],
+      "id": "7",
+      "x": 0,
+      "y": 220,
+      "name": "发运分配",
+      "subtitle": "按订单行分配发运"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "登记客户签收",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/shipments",
+      "targetKey": "traceability/delivery-quality/shipment-receipts"
+    },
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "通过试用样机序列号核对发运",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/shipments",
+      "targetKey": "traceability/customer-trials/trials"
+    },
+    {
+      "source": "0",
+      "target": "3",
+      "displayName": "登记并签收退回",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/shipments",
+      "targetKey": "customer-returns"
+    },
+    {
+      "source": "0",
+      "target": "4",
+      "displayName": "关联发运登记客户反馈",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/shipments",
+      "targetKey": "traceability/delivery-quality/customer-feedback"
+    },
+    {
+      "source": "2",
+      "target": "4",
+      "displayName": "关联现场试用反馈",
+      "apiName": "",
+      "sourceKey": "traceability/customer-trials/trials",
+      "targetKey": "traceability/delivery-quality/customer-feedback"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "发起纠正预防措施",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/customer-feedback",
+      "targetKey": "traceability/delivery-quality/capa-actions"
+    },
+    {
+      "source": "0",
+      "target": "6",
+      "displayName": "发运前核对质量与评审结论",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/shipments",
+      "targetKey": "detail/shipment-checks"
+    },
+    {
+      "source": "0",
+      "target": "7",
+      "displayName": "按订单行分配发运数量",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/shipments",
+      "targetKey": "detail/shipment-allocations"
+    }
+  ]
+}

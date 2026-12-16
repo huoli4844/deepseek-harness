@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 验证侧栏入口直接装载对应原页，不依赖制造概览服务。 */
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
 import { BusinessPage } from '../src/client/BusinessPage.tsx'
 
 afterEach(cleanup)
@@ -33,4 +33,17 @@ it.each(['delivery', 'capacity', 'quality', 'equipment', 'energy'] as const)('%s
   expect(frame.getAttribute('src')).toBe(`/yuanshu-hangyu/brain/index.html?business=${domain}`)
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts allow-same-origin')
   expect(screen.queryByRole('button')).toBeNull()
+})
+
+it('经营与交付加载完成后接收运行面板的目标定位并清除待办目标', () => {
+  const consumed = vi.fn()
+  const useDestination = <Selected,>(select: (value: string | undefined) => Selected): Selected => select('risk:1')
+  render(<BusinessPage label="经营与交付" content={{ domain: 'delivery' }} useDestination={useDestination}
+    onDestinationConsumed={consumed} />)
+  const frame = screen.getByTitle<HTMLIFrameElement>('经营与交付 · 运营监控仿真')
+  if (!frame.contentWindow) throw new Error('内页未加载')
+  const send = vi.spyOn(frame.contentWindow, 'postMessage')
+  fireEvent.load(frame)
+  expect(send).toHaveBeenCalledWith({ type: 'yuanshu-operations-page', target: 'risk' }, window.location.origin)
+  expect(consumed).toHaveBeenCalledOnce()
 })

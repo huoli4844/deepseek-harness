@@ -7,6 +7,7 @@ import type { ChartSpec } from './model.ts'
 import { neuralPacket, neuralTransit, projectNeural } from './neural-geometry.ts'
 import { bindNebula, nebulaShapes } from './neural-nebula.ts'
 import { bindCore, coreShapes } from './neural-core.ts'
+import { readNeuralTheme, withAlpha, type NeuralTheme } from './neural-theme.ts'
 
 type Network = Extract<ChartSpec, { kind: 'agent-network' }>
 const categoryIndex: Readonly<Record<string, number>> = { equipment: 0, personnel: 3, department: 4, task: 1, workorder: 2, logistics: 6 }
@@ -27,12 +28,14 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
 } {
   let spec = initial, yaw = 0, pitch = -0.12, zoom = 1, panX = 0, panY = 0, selected = 0
   let dirty = true, frame = 0, last = 0, packetAt = performance.now(), packetKey = ''
+  /** 中心大脑球与标题默认隐藏，保留投影中心和点击命中区域。 */
+  const showCenter: boolean = false
   let nebula: ReturnType<typeof bindNebula> | undefined
   let drag: { x: number; y: number; index: number; moved: boolean; shift: boolean } | undefined
   const pinned = new Map<string, { x: number; y: number; z: number }>()
   const offsets = new Map<string, { x: number; y: number }>()
   const zr = instance.getZr()
-  let colors: string[] = [], ink = ''
+  let theme: NeuralTheme = readNeuralTheme(element)
   let projected: { x: number; y: number; z: number }[] = []
   const points: graphic.Circle[] = [], texts: graphic.Text[] = [], links: graphic.Line[] = []
   const clusterHalos: graphic.Circle[] = [], clusterRings: graphic.Ellipse[][] = []
@@ -41,12 +44,9 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
   let packet: graphic.Circle | undefined, packetText: graphic.Text | undefined, coreTitle: graphic.Text | undefined
   let trail: graphic.Line | undefined
   let core: ReturnType<typeof bindCore> | undefined, geometryAt = 0, orbitTime = 0
-  const color = (index: number): string => colors[index] ?? ink
+  const color = (index: number): string => theme.colors[index] ?? theme.ink
   function palette(): void {
-    const css = getComputedStyle(element)
-    colors = ['cyan', 'blue', 'amber', 'green', 'violet', 'red', 'pink'].map(name =>
-      css.getPropertyValue(`--dsw-hangyu-${name}`).trim() || css.getPropertyValue('--dsw-alias-brand-primary').trim() || '#35e0ff')
-    ink = css.getPropertyValue('--dsw-hangyu-text').trim() || color(0)
+    theme = readNeuralTheme(element)
   }
   function build(): void {
     points.length = 0; texts.length = 0; links.length = 0; clusterHalos.length = 0
@@ -66,7 +66,7 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
         { type: 'circle', name: `neural-point-${i}`, silent: true, z: 10, shape: {} },
         { type: 'text', name: `neural-text-${i}`, silent: true, z: 20 },
       ]),
-      ...coreShapes(),
+      ...coreShapes(showCenter),
       { type: 'text', name: 'neural-title', silent: true, z: 30 },
       { type: 'circle', name: 'neural-packet', silent: true, z: 25, shape: { r: 3 } },
       { type: 'text', name: 'neural-packet-text', silent: true, z: 26 },
@@ -101,19 +101,25 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     dirty = true
   }
   function clusterFill(tint: string): graphic.RadialGradient {
-    const cached = clusterFills.get(tint)
+    const key = `${theme.dark ? 'dark' : 'light'}:${tint}`
+    const cached = clusterFills.get(key)
     if (cached) return cached
-    const fill = new graphic.RadialGradient(0.36, 0.3, 0.92, [
-      { offset: 0, color: `${tint}70` }, { offset: 0.42, color: `${tint}2c` },
-      { offset: 0.78, color: `${tint}10` }, { offset: 1, color: 'transparent' },
-    ])
-    clusterFills.set(tint, fill)
+    const fill = new graphic.RadialGradient(0.36, 0.3, 0.92, theme.dark
+      ? [
+        { offset: 0, color: withAlpha(tint, 0.44) }, { offset: 0.42, color: withAlpha(tint, 0.17) },
+        { offset: 0.78, color: withAlpha(tint, 0.06) }, { offset: 1, color: withAlpha(tint, 0) },
+      ]
+      : [
+        { offset: 0, color: withAlpha(tint, 0.13) }, { offset: 0.42, color: withAlpha(tint, 0.05) },
+        { offset: 0.78, color: withAlpha(tint, 0.02) }, { offset: 1, color: withAlpha(tint, 0) },
+      ])
+    clusterFills.set(key, fill)
     return fill
   }
   function draw(): void {
     const cx = instance.getWidth() / 2 + panX, cy = instance.getHeight() / 2 + panY - 8
     const radius = Math.min(instance.getWidth() * 0.39, instance.getHeight() * 0.38) * zoom
-    nebula?.(yaw * 0.7, pitch, radius, cx, cy, colors)
+    nebula?.(yaw * 0.7, pitch, radius, cx, cy, theme.colors, theme)
     for (let i = 0; i < CLUSTER_SLOTS; i++) {
       const cluster = spec.clusters?.[i], halo = clusterHalos[i], label = clusterLabels[i], light = clusterLights[i]
       const rings = clusterRings[i] || []
@@ -135,7 +141,8 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
       const haloRadius = Math.max(16, cluster.radius * radius * (1 + depth * 0.18))
       const fill = clusterFill(tint)
       halo.setShape({ cx: p.x, cy: p.y, r: haloRadius })
-      halo.setStyle({ fill, opacity: 0.58 + Math.max(0, p.z) * 0.34, shadowColor: tint, shadowBlur: 34 + Math.max(0, p.z) * 16 })
+      halo.setStyle({ fill, opacity: (theme.dark ? 0.58 : 0.36) + Math.max(0, p.z) * (theme.dark ? 0.34 : 0.22),
+        shadowColor: tint, shadowBlur: theme.dark ? 34 + Math.max(0, p.z) * 16 : 8 })
       const ringSpecs = [
         { rx: haloRadius, ry: haloRadius * 0.34, rotation: yaw * 0.9, alpha: 0.32, dash: undefined },
         { rx: haloRadius * 0.4, ry: haloRadius * 0.88, rotation: yaw * 0.2 + 0.5, alpha: 0.18, dash: undefined },
@@ -151,13 +158,13 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
       })
       if (light) {
         light.setShape({ cx: p.x - haloRadius * 0.26, cy: p.y - haloRadius * 0.3, r: Math.max(2, haloRadius * 0.075) })
-        light.setStyle({ fill: 'rgba(255,255,255,.62)', shadowColor: tint, shadowBlur: 16,
-          opacity: 0.4 + Math.max(0, p.z) * 0.35 })
+        light.setStyle({ fill: theme.dark ? 'rgba(255,255,255,.62)' : withAlpha(theme.surface, 0.75),
+          shadowColor: tint, shadowBlur: theme.dark ? 16 : 0, opacity: 0.4 + Math.max(0, p.z) * 0.35 })
       }
       label.attr({ x: p.x, y: p.y < cy ? p.y + haloRadius + 14 : p.y - haloRadius - 10, style: {
-        text: `${cluster.label} · ${members.length}`, fill: tint, font: '11px "PingFang SC", sans-serif',
-        align: 'center', backgroundColor: 'rgba(4,10,20,.55)', padding: [2, 5],
-        opacity: 0.72 + Math.max(0, p.z) * 0.25 } })
+        text: `${cluster.label} · ${members.length}`, fill: tint, font: `11px ${theme.font}`,
+        align: 'center', backgroundColor: theme.labelBg, borderColor: withAlpha(tint, theme.dark ? 0.5 : 0.35),
+        borderWidth: 1, borderRadius: 4, padding: [2, 6], opacity: 0.78 + Math.max(0, p.z) * 0.22 } })
     }
     projected = spec.nodes.map((node) => {
       const p = projectNeural({ x: node.x, y: node.y, z: node.z ?? 0 }, yaw, pitch, radius, cx, cy)
@@ -181,27 +188,32 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     })
     spec.nodes.forEach((node, i) => {
       const p = projected[i]
-      if (points[i]) points[i].ignore = node.hidden === true
+      if (points[i]) points[i].ignore = node.hidden === true || (node.role === 'brain' && !showCenter)
       if (node.hidden) { if (texts[i]) texts[i].ignore = true; return }
       let nodeColor = color(categoryIndex[node.category ?? ''] ?? roleIndex[node.role ?? 'activity'])
       if (node.severity === 'warning') nodeColor = color(2)
       if (node.severity === 'critical') nodeColor = color(5)
       if (!p) return
       const isBrain = node.role === 'brain', prominent = node.role === 'agent' || node.role === 'decision'
-      points[i]?.setShape({ cx: p.x, cy: p.y, r: isBrain ? 49 * zoom : i === selected ? 7 : node.highlighted ? 5 : prominent ? 5 : 2.6 })
-      points[i]?.setStyle({ fill: isBrain ? 'transparent' : nodeColor, stroke: i === selected ? ink : nodeColor,
+      points[i]?.setShape({ cx: p.x, cy: p.y,
+        r: isBrain ? (showCenter ? 49 * zoom : 0) : i === selected ? 7.5 : node.highlighted ? 5.5 : prominent ? 5.5 : 3 })
+      points[i]?.setStyle({ fill: isBrain ? 'transparent' : nodeColor, stroke: i === selected ? theme.ink : nodeColor,
         lineWidth: i === selected || node.highlighted ? 2 : 1, opacity: isBrain ? 0.45 : node.highlighted ? 1 : 0.55 + (p.z + 1) * 0.22,
-        shadowBlur: prominent || i === selected || node.highlighted ? 12 : 3, shadowColor: nodeColor })
+        shadowBlur: theme.dark ? (prominent || i === selected || node.highlighted ? 12 : 3) : (i === selected ? 6 : 0),
+        shadowColor: nodeColor })
       const showLabel = i === selected || (!spec.clusters?.length && (node.labelVisible ?? (node.role === 'agent' || node.active)))
-      texts[i]?.attr({ x: p.x, y: p.y + (p.y > cy ? 12 : -20), ignore: isBrain || !showLabel,
-        style: { text: node.label, fill: i === selected ? ink : nodeColor, font: '11px "PingFang SC", sans-serif',
-          align: 'center', backgroundColor: 'rgba(4,10,20,.85)', padding: [3, 4] } })
+      texts[i]?.attr({ x: p.x, y: p.y + (p.y > cy ? 14 : -22), ignore: isBrain || !showLabel,
+        style: { text: node.label, fill: theme.ink, font: `11px ${theme.font}`, align: 'center',
+          backgroundColor: theme.labelBg,
+          borderColor: i === selected ? color(0) : node.highlighted ? withAlpha(nodeColor, 0.5) : theme.labelBorder,
+          borderWidth: 1, borderRadius: 4, padding: [3, 6] } })
     })
     const center = projected[0]
     if (!center) return
-    core?.(center.x, center.y, 57 * zoom, orbitTime, colors)
-    coreTitle?.attr({ x: center.x, y: center.y + 70 * zoom, style: { text: spec.nodes[0]?.label ?? '元枢-AI 领域智慧大脑', align: 'center',
-      fill: ink, font: '600 13px "PingFang SC", sans-serif' } })
+    core?.(center.x, center.y, 57 * zoom, orbitTime, theme.colors, theme)
+    coreTitle?.attr({ x: center.x, y: center.y + 70 * zoom, ignore: !showCenter,
+      style: { text: spec.nodes[0]?.label ?? '元枢-AI 领域智慧大脑', align: 'center', fill: theme.ink,
+        font: `600 13px ${theme.font}` } })
     if (performance.now() - geometryAt > 70) {
       geometryAt = performance.now()
       element.dispatchEvent(new CustomEvent('chart-neural-geometry', { bubbles: true, detail: {
@@ -236,8 +248,9 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     shadowColor: color(0), shadowBlur: 9, lineCap: 'round' })
     packet.setShape({ cx: point.x, cy: point.y })
     packet.setStyle({ fill: color(0), shadowColor: color(0), shadowBlur: 16 })
-    packetText.attr({ x: point.x + 10, y: point.y - 19, style: { text: edge.label, fill: ink,
-      font: '11px "PingFang SC", sans-serif', backgroundColor: 'rgba(4,10,20,.92)', padding: [4, 6] } })
+    packetText.attr({ x: point.x + 10, y: point.y - 19, style: { text: edge.label, fill: theme.ink,
+      font: `11px ${theme.font}`, backgroundColor: theme.packetBg, borderColor: theme.labelBorder,
+      borderWidth: 1, borderRadius: 4, padding: [3, 6] } })
   }
   function hit(x: number, y: number): number {
     let closest = -1, distance = 18

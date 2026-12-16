@@ -6,6 +6,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { Container } from './Container.tsx'
 import { ConversationBanner } from './ConversationBanner.tsx'
 import { panelSources } from './source.ts'
@@ -31,6 +32,8 @@ export function apply(ctx: Context): void {
     inject: sessionId => ({ hooks: { ...panelSources(ctx.sessions, sessionId) } }),
   }, Container))
   ctx.effect(() => {
+    let previousSession: SessionId | undefined
+    let previousPanel: string | null | undefined
     const reveal = () => {
       const sessionId = ctx.sidebarRight.mounted.getSnapshot()
       if (!sessionId || ctx.layout.panelInfo.getSnapshot().activePanelId !== null) return
@@ -39,9 +42,20 @@ export function apply(ctx: Context): void {
       if (ctx.sidebarRight.tabsIn(sessionId).some(tab => tab.kind !== 'guide' && tab.kind !== kind)) return
       ctx.sidebarRight.openTabIn(sessionId, kind)
     }
-    const stopSession = ctx.sidebarRight.mounted.subscribe(reveal)
-    const stopPanel = ctx.layout.panelInfo.subscribe(reveal)
-    reveal()
+    /** 仅在进入对话视图或切换会话时默认展开，右栏收起造成的布局更新不重新打开。 */
+    const sync = () => {
+      const sessionId = ctx.sidebarRight.mounted.getSnapshot()
+      const activePanel = ctx.layout.panelInfo.getSnapshot().activePanelId
+      const enteredConversation = activePanel === null && (previousPanel !== null || sessionId !== previousSession)
+      previousSession = sessionId
+      previousPanel = activePanel
+      if (enteredConversation) reveal()
+    }
+    const stopSession = ctx.sidebarRight.mounted.subscribe(sync)
+    const stopPanel = ctx.layout.panelInfo.subscribe(sync)
+    previousSession = ctx.sidebarRight.mounted.getSnapshot()
+    previousPanel = ctx.layout.panelInfo.getSnapshot().activePanelId
+    if (previousPanel === null) reveal()
     return () => { stopSession(); stopPanel() }
   }, 'yuanshu-session-panel: default open')
 }

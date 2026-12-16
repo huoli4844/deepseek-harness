@@ -17,10 +17,11 @@ import { AssistantOverlay } from './AssistantOverlay.tsx'
 import { HangyuPanel } from './HangyuPanel.tsx'
 import { HangyuAssistant } from './HangyuAssistant.tsx'
 import { AssistantConversation } from './AssistantConversation.tsx'
+import { ConversationSessionBinding } from './ConversationSessionBinding.tsx'
 import { createAssistantActions } from './assistant-source.ts'
 import { AssistantWorkspaceDock } from './AssistantWorkspaceDock.tsx'
 import { ProcessDock } from './process-bridge.tsx'
-import { registerBusinessPanels } from './business-panel-registration.ts'
+import { HANGYU_DELIVERY_PANEL_ID, registerBusinessPanels } from './business-panel-registration.ts'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -55,14 +56,20 @@ export function apply(ctx: Context): void {
   const id = 'yuanshu-hangyu' as MainPanelId
   const assistant = createAssistantActions(ctx)
   const destination = createSnapshotStore<string | undefined>(undefined)
+  const deliveryDestination = createSnapshotStore<string | undefined>(undefined)
   ctx.effect(() => {
     let revision = 0
     const navigate = (event: Event) => {
       if (!(event instanceof CustomEvent)) return
       const target: unknown = event.detail
       if (target !== 'analysis' && target !== 'overview' && target !== 'risk') return
-      destination.set(`${target}:${++revision}`)
-      ctx.layout.selectPanel(id)
+      if (target === 'analysis') {
+        destination.set(`${target}:${++revision}`)
+        ctx.layout.selectPanel(id)
+        return
+      }
+      deliveryDestination.set(`${target}:${++revision}`)
+      ctx.layout.selectPanel(HANGYU_DELIVERY_PANEL_ID)
     }
     window.addEventListener('yuanshu-operations-navigate', navigate)
     return () => { window.removeEventListener('yuanshu-operations-navigate', navigate) }
@@ -74,6 +81,9 @@ export function apply(ctx: Context): void {
     yield ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
       name: 'conversation.input.dock', id: 'hangyu-workspace-control', order: 100,
     }, AssistantWorkspaceDock))
+    yield ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
+      name: 'conversation.input.overlay', id: 'hangyu-session-binding',
+    }, ConversationSessionBinding))
     yield ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
       name: 'conversation.composer.dock', id: 'hangyu-trajectory-bridge', order: 101,
     }, ProcessDock as never))
@@ -97,5 +107,5 @@ export function apply(ctx: Context): void {
       name: 'sidebar.panellist', id, order: 16, locale: 'yuanshu.hangyu', label: () => '运营监控中心',
     }, HangyuIcon))
   })
-  registerBusinessPanels(ctx)
+  registerBusinessPanels(ctx, deliveryDestination)
 }

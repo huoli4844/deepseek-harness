@@ -10,7 +10,7 @@ vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({ ChartView: () => null
 
 afterEach(cleanup)
 it('完整保留原型经营内容、三维本体及拖动动画', () => {
-  render(<Panel value={panelViewModel(session, catalog, [], null, null)} flowFilesEnabled={false} onFlowFilesToggle={() => {}} />)
+  render(<Panel value={panelViewModel(session, catalog, [], null, null)} flowFilesEnabled={false} onFlowFilesChange={() => {}} />)
   const frame = screen.getByTitle('元枢工业 AI 大脑运行面板（原型仿真数据）')
   expect(frame.getAttribute('sandbox')).toBe('allow-scripts')
   expect(frame.getAttribute('srcdoc')).toBe(referenceDocument)

@@ -15,8 +15,6 @@
 .title { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .title strong { font-size: 13px; font-weight: 600; white-space: nowrap; }
 .indicator { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--dsw-alias-state-business-primary); }
-.badge { padding: 2px 7px; border: 1px solid var(--dsw-alias-border-l2); border-radius: var(--dsw-radius-xs);
-  background: var(--dsw-alias-fill-hover); font-size: 10px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .tools { display: flex; gap: 4px; flex: none; }
 .tools button { display: inline-flex; justify-content: center; align-items: center;
   width: 26px; height: 26px; border: 1px solid transparent; border-radius: var(--dsw-radius-xs);
@@ -66,5 +64,5 @@
 @media (prefers-reduced-motion: reduce) { .panel { animation: none; } }
 
 .embedded { border: none; border-radius: 0; box-shadow: none; animation: none; }
-.embedded .header { cursor: default; }
+.embedded .header { cursor: default; user-select: none; }
 .embedded .resizeHandle { display: none; }

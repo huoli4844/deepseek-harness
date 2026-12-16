@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "title": "质量追溯链路 - 主流程",
+  "focusKey": "0",
+  "depth": 3,
+  "totalObjects": 6,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "traceability/trace",
+      "path": "/manufacturing/traceability/trace",
+      "caption": "查询追溯链",
+      "description": "按项目、批次或序列号查找关联记录。",
+      "tables": [
+        "mfg_trace_batches",
+        "mfg_trace_serials",
+        "mfg_trace_inputs",
+        "qwh_quality_records"
+      ],
+      "total": 6,
+      "id": "0",
+      "x": 0,
+      "y": 0,
+      "name": "批次与序列号追溯",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "production/orders",
+      "path": "/manufacturing/production/orders",
+      "caption": "定位制造来源",
+      "description": "打开批次或装配记录所属的工单。",
+      "tables": [
+        "mfg_work_orders"
+      ],
+      "total": 9,
+      "id": "1",
+      "x": 0,
+      "y": 80,
+      "name": "生产工单",
+      "subtitle": "共 9 条"
+    },
+    {
+      "apiName": "traceability/manufacturing/trace-batches",
+      "path": "/manufacturing/traceability/manufacturing/trace-batches",
+      "caption": "定位制造批次",
+      "description": "核对所属工单、物料、产量和放行状态。",
+      "tables": [
+        "mfg_trace_batches"
+      ],
+      "total": 6,
+      "id": "2",
+      "x": 372,
+      "y": 40,
+      "name": "生产批次",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "traceability/manufacturing/quality-records",
+      "path": "/manufacturing/traceability/manufacturing/quality-records",
+      "caption": "核对检验结论",
+      "description": "查看该批次的质量记录、检验结论及相关证据。",
+      "tables": [
+        "qwh_quality_records"
+      ],
+      "total": 90,
+      "id": "3",
+      "x": 744,
+      "y": 0,
+      "name": "质量记录",
+      "subtitle": "共 90 条"
+    },
+    {
+      "apiName": "traceability/delivery-quality/shipments",
+      "path": "/manufacturing/traceability/delivery-quality/shipments",
+      "caption": "登记发运",
+      "description": "关联放行后的发运批次。",
+      "tables": [
+        "srv_shipments"
+      ],
+      "total": 12,
+      "id": "4",
+      "x": 744,
+      "y": 80,
+      "name": "发运单",
+      "subtitle": "共 12 条"
+    },
+    {
+      "apiName": "traceability/delivery-quality/shipment-receipts",
+      "path": "/manufacturing/traceability/delivery-quality/shipment-receipts",
+      "caption": "核对实际签收",
+      "description": "按发运单核对客户签收凭证及签收时间。",
+      "tables": [
+        "srv_shipment_receipts"
+      ],
+      "total": 7,
+      "id": "5",
+      "x": 744,
+      "y": 198,
+      "name": "发运签收单",
+      "subtitle": "共 7 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "按批次或序列号定位生产批次",
+      "apiName": "",
+      "sourceKey": "traceability/trace",
+      "targetKey": "traceability/manufacturing/trace-batches"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "按工单批次定位制造履历",
+      "apiName": "",
+      "sourceKey": "production/orders",
+      "targetKey": "traceability/manufacturing/trace-batches"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "按生产批次核对检验结论",
+      "apiName": "",
+      "sourceKey": "traceability/manufacturing/trace-batches",
+      "targetKey": "traceability/manufacturing/quality-records"
+    },
+    {
+      "source": "2",
+      "target": "4",
+      "displayName": "发运明细引用已放行批次",
+      "apiName": "",
+      "sourceKey": "traceability/manufacturing/trace-batches",
+      "targetKey": "traceability/delivery-quality/shipments"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "登记客户签收",
+      "apiName": "",
+      "sourceKey": "traceability/delivery-quality/shipments",
+      "targetKey": "traceability/delivery-quality/shipment-receipts"
+    }
+  ]
+}

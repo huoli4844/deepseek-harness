@@ -70,6 +70,14 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   expect(openTabIn).toHaveBeenCalledTimes(2)
   mounted.set(childId)
   expect(openTabIn).toHaveBeenCalledTimes(3)
+  // 右栏收起等布局更新不应重新展开运行面板。
+  panelInfo.set({ activePanelId: null })
+  expect(openTabIn).toHaveBeenCalledTimes(3)
+  // 从其他主面板回到对话视图时恢复默认展示。
+  panelInfo.set({ activePanelId: 'yuanshu-hangyu-delivery' as never })
+  panelInfo.set({ activePanelId: null })
+  expect(openTabIn).toHaveBeenCalledTimes(4)
+  expect(openTabIn).toHaveBeenLastCalledWith(childId, 'yuanshu-session-panel')
   const entry = [...ctx.loader.entries()].find(row => row.options.name === '@deepseek-ai/dsh-yuanshu-session-panel')
   if (!entry?.fiber) throw new Error('运行面板未装配')
   await entry.fiber.dispose()
@@ -78,7 +86,7 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   expect(registry.entries()).toHaveLength(0)
   mounted.set(undefined)
   mounted.set(sessionId)
-  expect(openTabIn).toHaveBeenCalledTimes(3)
+  expect(openTabIn).toHaveBeenCalledTimes(4)
 })
 
 it('非航宇租户不注册运行面板', () => {

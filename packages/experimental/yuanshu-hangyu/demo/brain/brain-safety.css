@@ -56,7 +56,9 @@
 .safety-panel-title { align-items: flex-start; }
 .safety-status.is-alert { color: var(--safety-red); }
 .safety-camera-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin-top: 12px; }
-.safety-camera { min-width: 0; overflow: hidden; border: 1px solid var(--safety-line); border-radius: var(--safety-control-radius); background: var(--safety-surface); }
+.safety-camera { display: block; width: 100%; min-width: 0; padding: 0; overflow: hidden; border: 1px solid var(--safety-line); border-radius: var(--safety-control-radius); background: var(--safety-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.safety-camera[aria-pressed="true"] { border-color: var(--safety-blue); box-shadow: 0 0 0 1px var(--safety-blue); }
+.safety-camera:focus-visible { outline: 2px solid var(--safety-blue); outline-offset: 2px; }
 .safety-camera-screen { position: relative; aspect-ratio: 16 / 9; min-height: 138px; overflow: hidden; color: #fff; background: #101e2b; isolation: isolate; }
 .safety-camera-screen::after { position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(5 17 28 / 65%), transparent 28%, transparent 58%, rgb(5 17 28 / 72%)); content: ""; }
 .safety-camera-screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -72,6 +74,28 @@
 .safety-no-signal span { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 1px; }
 .safety-no-signal strong { color: #d4e1eb; font-size: 10px; font-weight: 500; }
 .safety-video-note { margin: 9px 0 0; color: var(--safety-muted); font-size: 10px; line-height: 1.5; }
+.safety-camera-timeline { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--safety-line); border-radius: var(--safety-control-radius); background: var(--safety-bg); }
+.safety-timeline-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.safety-timeline-head h4 { margin: 0; color: var(--safety-text); font-size: 12px; font-weight: 600; }
+.safety-timeline-head p { margin: 3px 0 0; color: var(--safety-muted); font-size: 10px; }
+.safety-timeline-legend { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 8px; color: var(--safety-muted); font-size: 10px; }
+.safety-timeline-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.safety-timeline-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; }
+.safety-timeline-legend i.is-normal { background: var(--safety-green); }
+.safety-timeline-legend i.is-warn { background: var(--safety-amber); }
+.safety-timeline-legend i.is-alarm { background: var(--safety-red); }
+.safety-timeline-track { position: relative; height: 28px; overflow: hidden; border: 1px solid var(--safety-line); border-radius: 4px; background: var(--safety-surface); }
+.safety-timeline-segment { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; min-width: 2px; overflow: hidden; color: var(--dsw-alias-label-on-color, #fff); font-size: 9px; white-space: nowrap; }
+.safety-timeline-segment.is-normal { background: color-mix(in srgb, var(--safety-green) 72%, var(--safety-surface)); }
+.safety-timeline-segment.is-warn { background: var(--safety-amber); }
+.safety-timeline-segment.is-alarm { background: var(--safety-red); }
+.safety-timeline-segment em { overflow: hidden; padding: 0 4px; font-style: normal; text-overflow: ellipsis; }
+.safety-timeline-axis { display: flex; justify-content: space-between; margin-top: 5px; color: var(--safety-muted); font-size: 9px; font-variant-numeric: tabular-nums; }
+.safety-timeline-events { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.safety-timeline-event { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 9px; background: var(--safety-surface); color: var(--safety-muted); font-size: 9px; }
+.safety-timeline-event i { width: 6px; height: 6px; border-radius: 50%; background: var(--safety-amber); }
+.safety-timeline-event.is-alarm i { background: var(--safety-red); }
+.safety-timeline-empty { color: var(--safety-muted); font-size: 10px; }
 .safety-alarm-rail { display: grid; gap: 10px; }
 .safety-alarm-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .safety-alarm-metric { display: grid; gap: 3px; padding: 8px 7px; border-radius: var(--safety-control-radius); background: var(--safety-bg); }
@@ -127,6 +151,19 @@
 .safety-trend-card circle { fill: var(--safety-blue); stroke: var(--safety-surface); stroke-width: 2; }
 .safety-trend-card footer { display: flex; justify-content: space-between; color: var(--safety-muted); font-size: 9px; }
 .safety-trend-card footer b { color: var(--safety-green); font-weight: 500; }
+.safety-trend-card.is-alert footer b { color: var(--safety-amber); }
+.safety-live-panel { display: grid; gap: 6px; }
+.safety-live-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.safety-live-head h4 { margin: 0; font-size: 12px; font-weight: 600; color: var(--safety-text); }
+.safety-live-head p { margin: 4px 0 0; color: var(--safety-muted); font-size: 10px; }
+.safety-live-current { display: inline-flex; align-items: baseline; gap: 3px; color: var(--safety-blue); font-size: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.safety-live-current small { color: var(--safety-muted); font-size: 9px; font-weight: 400; }
+.safety-live-chart { display: block; width: 100%; overflow: visible; }
+.safety-live-area { fill: color-mix(in srgb, var(--safety-blue) 12%, transparent); stroke: none; }
+.safety-live-line { fill: none; stroke: var(--safety-blue); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.safety-live-dot { fill: var(--safety-blue); stroke: var(--safety-surface); stroke-width: 2; }
+.safety-live-footer { display: flex; align-items: center; justify-content: space-between; color: var(--safety-muted); font-size: 9px; }
+.safety-live-footer b { color: var(--safety-green); font-weight: 500; }
 .safety-data-note { margin: 0; color: var(--safety-muted); font-size: 10px; line-height: 1.5; }
 .safety-manage-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr); align-items: start; gap: 12px; }
 .safety-hazard-list, .safety-energy-list, .safety-waste-grid { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }

@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "title": "外协履约综合看板 - 主流程",
+  "focusKey": "0",
+  "depth": 5,
+  "totalObjects": 9,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "external/work",
+      "path": "/manufacturing/production/orders",
+      "caption": "逐工单工序确定委托产品和数量，项目可选",
+      "description": "逐工单工序确定委托产品和数量，项目可选",
+      "tables": [
+        "mfg_work_orders",
+        "mfg_work_order_steps"
+      ],
+      "total": 9,
+      "id": "0",
+      "x": 0,
+      "y": 40,
+      "name": "来源生产工单",
+      "subtitle": "共 9 条"
+    },
+    {
+      "apiName": "external/order",
+      "path": "/manufacturing/p0/pur-subcontract-orders",
+      "caption": "承接供应商、可选合同、币种、工价和委托数量，批准后冻结",
+      "description": "承接供应商、可选合同、币种、工价和委托数量，批准后冻结",
+      "tables": [
+        "pur_subcontract_orders",
+        "pur_subcontract_items"
+      ],
+      "total": 2,
+      "id": "1",
+      "x": 372,
+      "y": 40,
+      "name": "外协订单",
+      "subtitle": "共 2 条"
+    },
+    {
+      "apiName": "external/dispatch",
+      "path": "/manufacturing/p0/mfg-subcontract-dispatches",
+      "caption": "逐库存批次发出并扣减库存，原始委托和返修再发分别控量",
+      "description": "逐库存批次发出并扣减库存，原始委托和返修再发分别控量",
+      "tables": [
+        "mfg_subcontract_dispatches",
+        "mfg_subcontract_dispatch_items",
+        "qwh_inventory_transactions"
+      ],
+      "total": 4,
+      "id": "2",
+      "x": 744,
+      "y": 0,
+      "name": "外协发出",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "external/inspection",
+      "path": "/manufacturing/traceability/manufacturing/quality-records",
+      "caption": "逐发出明细记录批次、受检数和合格数，同一检验依据不能重复验收",
+      "description": "逐发出明细记录批次、受检数和合格数，同一检验依据不能重复验收",
+      "tables": [
+        "qwh_quality_records"
+      ],
+      "total": 90,
+      "id": "3",
+      "x": 744,
+      "y": 238,
+      "name": "返回检验",
+      "subtitle": "共 90 条"
+    },
+    {
+      "apiName": "external/receipt",
+      "path": "/manufacturing/p0/mfg-subcontract-receipts",
+      "caption": "允许分次返回，合格/隔离/报废逐库位入账；返修追溯原返回明细",
+      "description": "允许分次返回，合格/隔离/报废逐库位入账；返修追溯原返回明细",
+      "tables": [
+        "mfg_subcontract_receipts",
+        "mfg_subcontract_receipt_items",
+        "qwh_inventory"
+      ],
+      "total": 6,
+      "id": "4",
+      "x": 372,
+      "y": 238,
+      "name": "外协返回验收",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "external/payment",
+      "path": "/manufacturing/finance/payments",
+      "caption": "复用财务中心，按验收合格加工费含税金额控制累计申请，不重复建应付台账",
+      "description": "复用财务中心，按验收合格加工费含税金额控制累计申请，不重复建应付台账",
+      "entryHint": "付款申请 → 核对外协返回验收来源",
+      "tables": [
+        "fin_payment_requests",
+        "fin_payment_receipts"
+      ],
+      "id": "5",
+      "x": 0,
+      "y": 198,
+      "name": "验收付款申请",
+      "subtitle": "复用财务中心，按验收合格加工费含税金额控制累计申请，不重复建应付台账"
+    },
+    {
+      "apiName": "detail/pur-subcontract-items",
+      "path": "/manufacturing/p0/pur-subcontract-items",
+      "caption": "主单内 · 委托工序与数量",
+      "description": "从主单进入维护明细行；明细引用主单标识，并保留批次与数量口径。",
+      "entryHint": "主单内 · 委托工序与数量",
+      "tables": [
+        "pur_subcontract_items"
+      ],
+      "id": "6",
+      "x": 744,
+      "y": 80,
+      "name": "外协订单明细",
+      "subtitle": "主单内 · 委托工序与数量"
+    },
+    {
+      "apiName": "detail/mfg-subcontract-dispatch-items",
+      "path": "/manufacturing/p0/mfg-subcontract-dispatch-items",
+      "caption": "主单内 · 逐批次发出数量",
+      "description": "从主单进入维护明细行；明细引用主单标识，并保留批次与数量口径。",
+      "entryHint": "主单内 · 逐批次发出数量",
+      "tables": [
+        "mfg_subcontract_dispatch_items"
+      ],
+      "id": "7",
+      "x": 744,
+      "y": 318,
+      "name": "外协发出明细",
+      "subtitle": "主单内 · 逐批次发出数量"
+    },
+    {
+      "apiName": "detail/mfg-subcontract-receipt-items",
+      "path": "/manufacturing/p0/mfg-subcontract-receipt-items",
+      "caption": "主单内 · 逐批返回与验收数量",
+      "description": "从主单进入维护明细行；明细引用主单标识，并保留批次与数量口径。",
+      "entryHint": "主单内 · 逐批返回与验收数量",
+      "tables": [
+        "mfg_subcontract_receipt_items"
+      ],
+      "id": "8",
+      "x": 0,
+      "y": 278,
+      "name": "外协返回明细",
+      "subtitle": "主单内 · 逐批返回与验收数量"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "工序委托",
+      "apiName": "",
+      "sourceKey": "external/work",
+      "targetKey": "external/order"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "批准订单后分次发出",
+      "apiName": "",
+      "sourceKey": "external/order",
+      "targetKey": "external/dispatch"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "实际返回后逐批检验",
+      "apiName": "",
+      "sourceKey": "external/dispatch",
+      "targetKey": "external/inspection"
+    },
+    {
+      "source": "3",
+      "target": "4",
+      "displayName": "已完成检验及数量门禁",
+      "apiName": "",
+      "sourceKey": "external/inspection",
+      "targetKey": "external/receipt"
+    },
+    {
+      "source": "4",
+      "target": "2",
+      "displayName": "不合格品可按原隔离批次返修再发",
+      "apiName": "",
+      "sourceKey": "external/receipt",
+      "targetKey": "external/dispatch"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "按已验收合格加工费申请付款",
+      "apiName": "",
+      "sourceKey": "external/receipt",
+      "targetKey": "external/payment"
+    },
+    {
+      "source": "1",
+      "target": "6",
+      "displayName": "委托工序与数量",
+      "apiName": "",
+      "sourceKey": "external/order",
+      "targetKey": "detail/pur-subcontract-items"
+    },
+    {
+      "source": "2",
+      "target": "7",
+      "displayName": "逐批次发出数量",
+      "apiName": "",
+      "sourceKey": "external/dispatch",
+      "targetKey": "detail/mfg-subcontract-dispatch-items"
+    },
+    {
+      "source": "4",
+      "target": "8",
+      "displayName": "逐批返回与验收数量",
+      "apiName": "",
+      "sourceKey": "external/receipt",
+      "targetKey": "detail/mfg-subcontract-receipt-items"
+    },
+    {
+      "source": "2",
+      "target": "4",
+      "displayName": "外协返回直接登记收货",
+      "apiName": "",
+      "sourceKey": "external/dispatch",
+      "targetKey": "external/receipt"
+    }
+  ]
+}

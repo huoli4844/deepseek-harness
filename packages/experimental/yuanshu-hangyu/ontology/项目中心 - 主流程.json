@@ -1,0 +1,138 @@
+{
+  "schemaVersion": 1,
+  "title": "项目中心 - 主流程",
+  "focusKey": "0",
+  "depth": 3,
+  "totalObjects": 7,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "initiation",
+      "path": "/manufacturing/projects/initiation",
+      "group": "启动",
+      "description": "需求交接、评审与立项",
+      "id": "0",
+      "x": 0,
+      "y": 0,
+      "name": "项目立项",
+      "subtitle": "启动"
+    },
+    {
+      "apiName": "plan",
+      "path": "/manufacturing/projects/plan",
+      "group": "规划",
+      "description": "计划、资源与预算",
+      "id": "1",
+      "x": 372,
+      "y": 0,
+      "name": "项目计划表",
+      "subtitle": "规划"
+    },
+    {
+      "apiName": "gates",
+      "path": "/manufacturing/projects/gates",
+      "group": "启动",
+      "description": "需求交接、评审与立项",
+      "id": "2",
+      "x": 0,
+      "y": 180,
+      "name": "门径评审",
+      "subtitle": "启动"
+    },
+    {
+      "apiName": "tasks",
+      "path": "/manufacturing/projects/tasks",
+      "group": "执行与监控",
+      "description": "业务执行、异常与周报",
+      "id": "3",
+      "x": 744,
+      "y": 0,
+      "name": "项目任务",
+      "subtitle": "执行与监控"
+    },
+    {
+      "apiName": "delivery",
+      "path": "/manufacturing/projects/delivery",
+      "group": "收尾",
+      "description": "分批交付、验收与复盘",
+      "id": "4",
+      "x": 1116,
+      "y": 0,
+      "name": "项目交付",
+      "subtitle": "收尾"
+    },
+    {
+      "apiName": "acceptance",
+      "path": "/manufacturing/projects/acceptance",
+      "group": "收尾",
+      "description": "分批交付、验收与复盘",
+      "id": "5",
+      "x": 1116,
+      "y": 180,
+      "name": "项目验收",
+      "subtitle": "收尾"
+    },
+    {
+      "apiName": "aars",
+      "path": "/manufacturing/projects/aars",
+      "group": "收尾",
+      "description": "分批交付、验收与复盘",
+      "id": "6",
+      "x": 1116,
+      "y": 360,
+      "name": "项目总结与复盘",
+      "subtitle": "收尾"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "提交立项评审",
+      "apiName": "",
+      "sourceKey": "initiation",
+      "targetKey": "gates"
+    },
+    {
+      "source": "2",
+      "target": "1",
+      "displayName": "评审通过后制定计划",
+      "apiName": "",
+      "sourceKey": "gates",
+      "targetKey": "plan"
+    },
+    {
+      "source": "1",
+      "target": "3",
+      "displayName": "计划分解为执行任务",
+      "apiName": "",
+      "sourceKey": "plan",
+      "targetKey": "tasks"
+    },
+    {
+      "source": "3",
+      "target": "4",
+      "displayName": "执行完成后办理交付",
+      "apiName": "",
+      "sourceKey": "tasks",
+      "targetKey": "delivery"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "提交项目验收",
+      "apiName": "",
+      "sourceKey": "delivery",
+      "targetKey": "acceptance"
+    },
+    {
+      "source": "5",
+      "target": "6",
+      "displayName": "验收后复盘总结",
+      "apiName": "",
+      "sourceKey": "acceptance",
+      "targetKey": "aars"
+    }
+  ]
+}

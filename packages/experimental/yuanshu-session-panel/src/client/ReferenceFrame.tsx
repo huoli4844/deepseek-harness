@@ -9,11 +9,11 @@ import { observePanelNavigation } from './reference/navigation.ts'
 import { OntologyDialog } from './ontology/index.ts'
 import css from './panel.module.css'
 
-/** 挂载保留原型内容的右栏，同步外观与流程索引开关，并转发开关点击。 */
-export function ReferenceFrame({ running = false, flowFilesEnabled, onFlowFilesToggle }: {
+/** 挂载保留原型内容的右栏，同步外观与本体检索开关，并转发打开/关闭选择。 */
+export function ReferenceFrame({ running = false, flowFilesEnabled, onFlowFilesChange }: {
   readonly running?: boolean
   readonly flowFilesEnabled: boolean
-  readonly onFlowFilesToggle: () => void
+  readonly onFlowFilesChange: (enabled: boolean) => void
 }) {
   const activity = useActivity(running)
   const frame = useRef<HTMLIFrameElement>(null)
@@ -25,9 +25,10 @@ export function ReferenceFrame({ running = false, flowFilesEnabled, onFlowFilesT
     const stopNavigation = observePanelNavigation(frame.current, () => { setOpen(true) })
     return () => { stopTheme(); stopNavigation() }
   }, [])
-  useEffect(() => frame.current ? observePanelActivity(frame.current, activity) : undefined, [activity])
-  useEffect(() => frame.current ? observePanelFlowToggle(frame.current, onFlowFilesToggle) : undefined,
-    [onFlowFilesToggle])
+  useEffect(() => frame.current ? observePanelActivity(frame.current, activity, flowFilesEnabled) : undefined,
+    [activity, flowFilesEnabled])
+  useEffect(() => frame.current ? observePanelFlowToggle(frame.current, onFlowFilesChange) : undefined,
+    [onFlowFilesChange])
   useEffect(() => frame.current ? pushPanelFlowState(frame.current, flowFilesEnabled) : undefined,
     [flowFilesEnabled])
   return <>

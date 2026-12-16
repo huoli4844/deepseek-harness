@@ -5,12 +5,13 @@ import type { PropsRuntime, PropsRenderSlots, PropsRenderFactories } from '@deep
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
-import { IconCloseOutlineRegular, IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconNewChatOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { clampAssistant } from './assistant-model.ts'
 import type { AssistantActions } from './assistant-model.ts'
 import css from './hangyu-assistant.module.css'
 import { AssistantWorkspaceNavigationContext } from './AssistantWorkspaceDock.tsx'
 import { AssistantResizeHandles } from './AssistantResizeHandles.tsx'
+import { useHangyuSessionBinding } from './session-binding.ts'
 
 type Props = Pick<PropsRuntime<'yuanshu.hangyu.assistant'>, 'useWorkspaces'> & PropsRenderSlots<'yuanshu.hangyu.conversation'> & PropsRenderFactories & AssistantActions
 
@@ -33,11 +34,18 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
   const drag = useRef<{ id: number; x: number; y: number } | null>(null)
   const activeEmbeddedSource = useRef<MessageEventSource | null>(null)
 
+  useHangyuSessionBinding(reference?.sessionId, open && !loading)
+
   useEffect(() => {
-    const resize = () => { setPosition(previous => clampAssistant(previous, { width: window.innerWidth, height: window.innerHeight })) }
+    const resize = () => {
+      // 嵌入业务页时位置和尺寸由业务页栏位决定，窗口拖动/缩放不单独改动浮窗。
+      if (embedded) return
+      setPosition(previous => clampAssistant(previous, { width: window.innerWidth, height: window.innerHeight }))
+    }
     window.addEventListener('resize', resize)
-    return () => { window.removeEventListener('resize', resize); request.current++ }
-  }, [])
+    return () => { window.removeEventListener('resize', resize) }
+  }, [embedded])
+  useEffect(() => () => { request.current++ }, [])
 
   useEffect(() => {
     const receive = (event: MessageEvent<unknown>) => {
@@ -144,13 +152,10 @@ export function HangyuAssistant({ useWorkspaces, openWorkspace, openSession, Ses
             y: position.y + (event.key === 'ArrowDown' ? 16 : event.key === 'ArrowUp' ? -16 : 0) },
           { width: window.innerWidth, height: window.innerHeight }))
         }}>
-        <div className={css.title}><span className={css.indicator} /><strong>智能问答</strong><span className={css.badge}>元枢智慧脑</span></div>
+        <div className={css.title}><span className={css.indicator} /><strong>智能问答</strong></div>
         <div className={css.tools}>
           <button type="button" disabled={!selected || loading} onClick={() => { void selectWorkspace(selected, true).catch(() => undefined) }}
             aria-label="新对话" title="新对话"><IconNewChatOutlineRegular size={16} /></button>
-          <button type="button" onClick={() => { setOpen(false) }} aria-label="关闭航宇智能问答" title="关闭问答窗口">
-            <IconCloseOutlineRegular size={16} />
-          </button>
         </div>
       </header>
       <div className={css.body}>

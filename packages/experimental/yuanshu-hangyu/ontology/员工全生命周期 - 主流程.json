@@ -1,0 +1,274 @@
+{
+  "schemaVersion": 1,
+  "title": "员工全生命周期 - 主流程",
+  "focusKey": "0",
+  "depth": 6,
+  "totalObjects": 11,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "hr/onboarding-requests",
+      "path": "/manufacturing/hr/onboarding-requests",
+      "caption": "发起岗位招聘",
+      "description": "明确岗位、编制、薪酬范围和责任人。",
+      "tables": [
+        "hr_onboarding_requests"
+      ],
+      "total": 3,
+      "id": "0",
+      "x": 0,
+      "y": 0,
+      "name": "入职需求",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "hr/candidates",
+      "path": "/manufacturing/hr/candidates",
+      "caption": "登记招聘对象",
+      "description": "登记候选人和应聘岗位。",
+      "tables": [
+        "hr_candidate_profiles"
+      ],
+      "total": 7,
+      "id": "1",
+      "x": 0,
+      "y": 80,
+      "name": "候选人",
+      "subtitle": "共 7 条"
+    },
+    {
+      "apiName": "hr/applications",
+      "path": "/manufacturing/hr/applications",
+      "caption": "关联需求和人选",
+      "description": "关联候选人与入职需求，跟踪应聘进展。",
+      "tables": [
+        "hr_job_applications"
+      ],
+      "total": 1,
+      "id": "2",
+      "x": 372,
+      "y": 40,
+      "name": "岗位应聘记录",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "hr/interviews",
+      "path": "/manufacturing/hr/interviews",
+      "caption": "面试与反馈",
+      "description": "关联应聘记录，安排面试轮次及反馈。",
+      "tables": [
+        "hr_interviews"
+      ],
+      "total": 1,
+      "id": "3",
+      "x": 744,
+      "y": 0,
+      "name": "面试安排",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "hr/offers",
+      "path": "/manufacturing/hr/offers",
+      "caption": "确认录用",
+      "description": "关联候选人，填写录用条件和拟入职日期。",
+      "tables": [
+        "hr_offers"
+      ],
+      "total": 5,
+      "id": "4",
+      "x": 744,
+      "y": 80,
+      "name": "录用单",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "hr/lifecycle",
+      "path": "/manufacturing/hr/lifecycle",
+      "caption": "维护人员档案",
+      "description": "跟踪员工任职、试用、转正和离职状态。",
+      "tables": [
+        "hr_employee_lifecycle"
+      ],
+      "total": 48,
+      "id": "5",
+      "x": 744,
+      "y": 238,
+      "name": "员工生命周期",
+      "subtitle": "共 48 条"
+    },
+    {
+      "apiName": "hr/contracts",
+      "path": "/manufacturing/hr/contracts",
+      "caption": "登记合同",
+      "description": "关联员工，记录合同期限与履约信息。",
+      "tables": [
+        "hr_contracts"
+      ],
+      "total": 5,
+      "id": "6",
+      "x": 372,
+      "y": 213,
+      "name": "劳动合同",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "hr/probation-reviews",
+      "path": "/manufacturing/hr/probation-reviews",
+      "caption": "确认转正结论",
+      "description": "记录试用表现、评估意见和后续决定。",
+      "tables": [
+        "hr_probation_reviews"
+      ],
+      "total": 5,
+      "id": "7",
+      "x": 0,
+      "y": 198,
+      "name": "试用评估",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "hr/performance-cycles",
+      "path": "/manufacturing/hr/performance-cycles",
+      "caption": "创建考核期",
+      "description": "明确月份、考核范围和截止时间。",
+      "tables": [
+        "hr_performance_cycles"
+      ],
+      "total": 6,
+      "id": "8",
+      "x": 372,
+      "y": 313,
+      "name": "绩效周期",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "hr/payroll-runs",
+      "path": "/manufacturing/hr/payroll-runs",
+      "caption": "建立核算批次",
+      "description": "设置工资月份和核算批次。",
+      "tables": [
+        "hr_payroll_runs"
+      ],
+      "total": 6,
+      "id": "9",
+      "x": 0,
+      "y": 313,
+      "name": "工资批次",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "hr/offboardings",
+      "path": "/manufacturing/hr/offboardings",
+      "caption": "办理离职",
+      "description": "登记员工、离职日期和原因。",
+      "tables": [
+        "hr_offboardings"
+      ],
+      "total": 5,
+      "id": "10",
+      "x": 0,
+      "y": 431,
+      "name": "离职单",
+      "subtitle": "共 5 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "关联已批准需求",
+      "apiName": "",
+      "sourceKey": "hr/onboarding-requests",
+      "targetKey": "hr/applications"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "登记岗位应聘",
+      "apiName": "",
+      "sourceKey": "hr/candidates",
+      "targetKey": "hr/applications"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "安排面试及反馈",
+      "apiName": "",
+      "sourceKey": "hr/applications",
+      "targetKey": "hr/interviews"
+    },
+    {
+      "source": "2",
+      "target": "4",
+      "displayName": "按应聘结论登记录用",
+      "apiName": "",
+      "sourceKey": "hr/applications",
+      "targetKey": "hr/offers"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "确认入职后建立任职档案",
+      "apiName": "",
+      "sourceKey": "hr/offers",
+      "targetKey": "hr/lifecycle"
+    },
+    {
+      "source": "5",
+      "target": "6",
+      "displayName": "登记劳动合同",
+      "apiName": "",
+      "sourceKey": "hr/lifecycle",
+      "targetKey": "hr/contracts"
+    },
+    {
+      "source": "5",
+      "target": "7",
+      "displayName": "开展试用评估",
+      "apiName": "",
+      "sourceKey": "hr/lifecycle",
+      "targetKey": "hr/probation-reviews"
+    },
+    {
+      "source": "6",
+      "target": "7",
+      "displayName": "引用合同中的试用期限",
+      "apiName": "",
+      "sourceKey": "hr/contracts",
+      "targetKey": "hr/probation-reviews"
+    },
+    {
+      "source": "5",
+      "target": "8",
+      "displayName": "按考核月份核对员工绩效",
+      "apiName": "",
+      "sourceKey": "hr/lifecycle",
+      "targetKey": "hr/performance-cycles"
+    },
+    {
+      "source": "8",
+      "target": "9",
+      "displayName": "员工工资引用同月已确认绩效",
+      "apiName": "",
+      "sourceKey": "hr/performance-cycles",
+      "targetKey": "hr/payroll-runs"
+    },
+    {
+      "source": "5",
+      "target": "10",
+      "displayName": "登记离职及交接",
+      "apiName": "",
+      "sourceKey": "hr/lifecycle",
+      "targetKey": "hr/offboardings"
+    },
+    {
+      "source": "9",
+      "target": "10",
+      "displayName": "离职结清引用同员工已实付工资",
+      "apiName": "",
+      "sourceKey": "hr/payroll-runs",
+      "targetKey": "hr/offboardings"
+    }
+  ]
+}

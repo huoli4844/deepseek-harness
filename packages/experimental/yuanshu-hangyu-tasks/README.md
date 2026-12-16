@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 插件入口为 `src/index.ts`，客户端菜单在 `src/client/index.ts`，存储、路由和工具分别位于 `src/store.ts`、`src/routes.ts`、`src/tools.ts`。客户端经 `/yuanshu-hangyu-tasks/todos` 的 GET、PATCH 和 DELETE 读取、完成、恢复与删除，POST 供新增。数据保存在当前 DSH 主目录下的 `yuanshu-hangyu/todos.json`；少仕待办继续保存在 `yuanshu-workbench/todos.json`。
 
-员工在确认航宇待办后可使用 `hangyu_todo_add`，查看、完成、修改和删除分别由 `hangyu_todo_list`、`hangyu_todo_complete`、`hangyu_todo_update` 与 `hangyu_todo_remove` 管理。客户端经本插件的 Harness 授权路由访问数据，不直连数据库。
+员工在确认航宇待办后可使用 `hangyu_todo_add`，查看、完成、修改和删除分别由 `hangyu_todo_list`、`hangyu_todo_complete`、`hangyu_todo_update` 与 `hangyu_todo_remove` 管理。主对话与航宇智能问答的当前会话在活动期间绑定登录员工并定时续租，工具按会话绑定的员工读取对应待办清单；未绑定会话不能读取。客户端经本插件的 Harness 授权路由访问数据，不直连数据库。
 
 ## 清单视图
 
@@ -27,7 +27,7 @@ kind: "package-bundle"
 
 #### What the model sees
 
-The model can call `hangyu_todo_list`, `hangyu_todo_add`, `hangyu_todo_complete`, `hangyu_todo_update`, and `hangyu_todo_remove` to manage only the HangYu list. Add, completion, update, and removal descriptions require an explicit employee request or confirmation as applicable; the tools cannot access the Shaoshi list.
+The model can call `hangyu_todo_list`, `hangyu_todo_add`, `hangyu_todo_complete`, `hangyu_todo_update`, and `hangyu_todo_remove` to manage only the HangYu list. `hangyu_todo_list` returns unfinished items by default and returns completed records when `includeDone` is true. Add, completion, update, and removal descriptions require an explicit employee request or confirmation as applicable; the tools cannot access the Shaoshi list.
 
 #### Token effect
 

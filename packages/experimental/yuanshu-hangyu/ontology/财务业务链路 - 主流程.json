@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "title": "财务业务链路 - 主流程",
+  "focusKey": "0",
+  "depth": 3,
+  "totalObjects": 11,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "contract",
+      "path": "/manufacturing/finance/contracts",
+      "caption": "建立合同",
+      "description": "可独立登记合同和相对方，维护标的、验收、质保及付款条款。",
+      "tables": [
+        "fin_contracts",
+        "fin_contract_items"
+      ],
+      "total": 13,
+      "id": "0",
+      "x": 0,
+      "y": 110,
+      "name": "合同管理",
+      "subtitle": "共 13 条"
+    },
+    {
+      "apiName": "budget",
+      "path": "/manufacturing/finance/budgets",
+      "caption": "编制预算",
+      "description": "按项目编制预算版本和科目，供预算执行分析。",
+      "tables": [
+        "fin_project_budgets"
+      ],
+      "id": "1",
+      "x": 372,
+      "y": 0,
+      "name": "项目预算",
+      "subtitle": "编制预算"
+    },
+    {
+      "apiName": "labor",
+      "path": "/manufacturing/finance/labor",
+      "caption": "归集工时",
+      "description": "记录项目工时；审批通过后归集直接人工成本。",
+      "tables": [
+        "fin_labor_hours"
+      ],
+      "id": "2",
+      "x": 372,
+      "y": 80,
+      "name": "工时填报",
+      "subtitle": "归集工时"
+    },
+    {
+      "apiName": "cost",
+      "path": "/manufacturing/finance/costs",
+      "caption": "汇总成本",
+      "description": "归集实际成本、承诺成本和成本明细。",
+      "tables": [
+        "fin_project_costs"
+      ],
+      "id": "3",
+      "x": 744,
+      "y": 40,
+      "name": "项目成本",
+      "subtitle": "汇总成本"
+    },
+    {
+      "apiName": "payment",
+      "path": "/manufacturing/finance/payments",
+      "caption": "申请付款",
+      "description": "按支出需要发起申请，可关联合同。",
+      "tables": [
+        "fin_payment_requests"
+      ],
+      "total": 12,
+      "id": "4",
+      "x": 372,
+      "y": 280,
+      "name": "付款申请",
+      "subtitle": "共 12 条"
+    },
+    {
+      "apiName": "invoice",
+      "path": "/manufacturing/finance/invoices",
+      "caption": "管理发票",
+      "description": "可独立登记；销售发票按已确认签收行继承订单价税与开票资料，并校验累计开票余额。",
+      "tables": [
+        "fin_invoices"
+      ],
+      "total": 5,
+      "id": "5",
+      "x": 744,
+      "y": 255,
+      "name": "发票管理",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "cash-receipt",
+      "path": "/manufacturing/finance/cash-receipts",
+      "caption": "登记到账",
+      "description": "记录银行到账时间、币种和金额。",
+      "tables": [
+        "fin_cash_receipts"
+      ],
+      "total": 4,
+      "id": "6",
+      "x": 744,
+      "y": 468,
+      "name": "实际收款单",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "settlement",
+      "path": "/manufacturing/finance/settlements",
+      "caption": "完成结算",
+      "description": "核对项目结算单和回款进度。",
+      "tables": [
+        "fin_project_settlements"
+      ],
+      "id": "7",
+      "x": 372,
+      "y": 180,
+      "name": "项目结算",
+      "subtitle": "完成结算"
+    },
+    {
+      "apiName": "detail/agreement-scopes",
+      "path": "/manufacturing/finance/contracts",
+      "caption": "按合同维护协议范围",
+      "description": "按合同和技术要求维护协议范围明细，范围行决定可下单物料与交付边界。",
+      "entryHint": "主单内 · 按合同维护协议范围",
+      "tables": [
+        "eng_agreement_scopes"
+      ],
+      "id": "8",
+      "x": 0,
+      "y": 190,
+      "name": "合同协议范围",
+      "subtitle": "按合同维护协议范围"
+    },
+    {
+      "apiName": "detail/budget-lines",
+      "path": "/manufacturing/finance/budgets",
+      "caption": "登记预算明细行",
+      "description": "按预算科目维护预算明细，明细合计不得突破预算总额。",
+      "entryHint": "主单内 · 登记预算明细行",
+      "tables": [
+        "fin_budget_lines"
+      ],
+      "id": "9",
+      "x": 0,
+      "y": 270,
+      "name": "预算明细",
+      "subtitle": "登记预算明细行"
+    },
+    {
+      "apiName": "detail/cost-allocations",
+      "path": "/manufacturing/finance/costs",
+      "caption": "按预算行分摊成本",
+      "description": "把成本单金额分摊到预算明细，分摊合计等于成本金额。",
+      "entryHint": "主单内 · 按预算行分摊成本",
+      "tables": [
+        "fin_cost_allocations"
+      ],
+      "id": "10",
+      "x": 0,
+      "y": 350,
+      "name": "成本分摊明细",
+      "subtitle": "按预算行分摊成本"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "按项目对照约定与预算",
+      "apiName": "",
+      "sourceKey": "contract",
+      "targetKey": "budget"
+    },
+    {
+      "source": "1",
+      "target": "3",
+      "displayName": "核对实际成本",
+      "apiName": "",
+      "sourceKey": "budget",
+      "targetKey": "cost"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "归集人工成本",
+      "apiName": "",
+      "sourceKey": "labor",
+      "targetKey": "cost"
+    },
+    {
+      "source": "0",
+      "target": "4",
+      "displayName": "申请合同付款",
+      "apiName": "",
+      "sourceKey": "contract",
+      "targetKey": "payment"
+    },
+    {
+      "source": "0",
+      "target": "5",
+      "displayName": "登记合同发票",
+      "apiName": "",
+      "sourceKey": "contract",
+      "targetKey": "invoice"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "采购发票按需引用付款申请",
+      "apiName": "",
+      "sourceKey": "payment",
+      "targetKey": "invoice"
+    },
+    {
+      "source": "0",
+      "target": "6",
+      "displayName": "按应收计划和核销明细核对到账",
+      "apiName": "",
+      "sourceKey": "contract",
+      "targetKey": "cash-receipt"
+    },
+    {
+      "source": "5",
+      "target": "6",
+      "displayName": "按核销明细匹配实际收款",
+      "apiName": "",
+      "sourceKey": "invoice",
+      "targetKey": "cash-receipt"
+    },
+    {
+      "source": "0",
+      "target": "7",
+      "displayName": "办理项目结算",
+      "apiName": "",
+      "sourceKey": "contract",
+      "targetKey": "settlement"
+    },
+    {
+      "source": "0",
+      "target": "8",
+      "displayName": "按合同维护协议范围",
+      "apiName": "",
+      "sourceKey": "contract",
+      "targetKey": "detail/agreement-scopes"
+    },
+    {
+      "source": "1",
+      "target": "9",
+      "displayName": "按预算登记明细行",
+      "apiName": "",
+      "sourceKey": "budget",
+      "targetKey": "detail/budget-lines"
+    },
+    {
+      "source": "3",
+      "target": "10",
+      "displayName": "按预算行分摊成本",
+      "apiName": "",
+      "sourceKey": "cost",
+      "targetKey": "detail/cost-allocations"
+    }
+  ]
+}

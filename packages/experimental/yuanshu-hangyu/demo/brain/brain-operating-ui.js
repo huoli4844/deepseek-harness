@@ -9,6 +9,8 @@
     if(view==='agents')view='dispatch';
     var valid=["dispatch","overview","factory","equipment","agents","people","analysis","geo"];
     if(!valid.includes(view))return;
+    if(view==="geo"||view==="analysis")return;
+    if(view!=="dispatch"&&!document.querySelector('[data-brain-panel="'+view+'"]'))return;
     document.body.dataset.brainView=view;
     document.body.classList.toggle("brain-alt-view",view!=="dispatch");
     document.querySelectorAll("[data-brain-panel]").forEach(function(panel){panel.classList.toggle("is-active",panel.dataset.brainPanel===view);});

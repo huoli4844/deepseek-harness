@@ -1,9 +1,14 @@
 /** 仅向隔离 iframe 转发模拟展示快照，不传递提示词、凭据或会话日志。 */
 import type { OntologyActivity } from '../activity/model.ts'
 
-/** 同步面板当前快照，iframe 重新加载时补发。 */
-export function observePanelActivity(frame: HTMLIFrameElement, activity: OntologyActivity): () => void {
-  const { phase, metrics, processes, path } = activity
+const ACTIVATION_METRIC_PREFIX = '本体激活'
+
+/** 同步面板当前快照，iframe 重新加载时补发；本体检索关闭时不发送本体激活数量。 */
+export function observePanelActivity(frame: HTMLIFrameElement, activity: OntologyActivity, showActivationCount: boolean): () => void {
+  const { phase, processes, path } = activity
+  const metrics = showActivationCount
+    ? activity.metrics
+    : activity.metrics.filter(metric => !metric.startsWith(ACTIVATION_METRIC_PREFIX))
   const update = () => {
     frame.contentWindow?.postMessage({ type: 'yuanshu-panel-activity', phase, metrics, processes, path }, '*')
   }

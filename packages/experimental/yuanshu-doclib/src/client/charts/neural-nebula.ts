@@ -1,6 +1,7 @@
 /** 神经星云的装饰粒子层；只生成非业务背景纹理，不计入业务节点数，不承载消息或执行动作。 */
 import { graphic, type ECharts } from 'echarts/core'
 import { projectNeural } from './neural-geometry.ts'
+import type { NeuralTheme } from './neural-theme.ts'
 
 const count = 360
 
@@ -24,7 +25,9 @@ export function bindNebula(instance: ECharts) {
     return { x: Math.cos(arm) * radius, y: Math.sin(arm) * radius * 0.65,
       z: Math.sin(index * 1.73) * 0.26 + Math.cos(arm * 2) * 0.2 }
   })
-  return (yaw: number, pitch: number, radius: number, cx: number, cy: number, colors: readonly string[]): void => {
+  return (yaw: number, pitch: number, radius: number, cx: number, cy: number, colors: readonly string[],
+    theme: NeuralTheme): void => {
+    const light = !theme.dark
     dots.forEach((dot, index) => {
       const point = geometry[index]
       if (!point) return
@@ -33,8 +36,9 @@ export function bindNebula(instance: ECharts) {
           y: (Math.sin(index * 311.7) * 0.5 + 0.5) * instance.getHeight(), z: -0.5 }
       const color = colors[index % 5 === 0 ? 4 : index % 3 === 0 ? 1 : 0] ?? colors[0] ?? 'transparent'
       dot.setShape({ cx: projected.x, cy: projected.y, r: index % 19 === 0 ? 2 : index % 4 === 0 ? 1.1 : 0.55 })
-      dot.setStyle({ fill: color, opacity: 0.12 + (projected.z + 1) * (index % 7 === 0 ? 0.19 : 0.09),
-        shadowColor: color, shadowBlur: index % 19 === 0 ? 10 : 0 })
+      dot.setStyle({ fill: color,
+        opacity: (light ? 0.05 : 0.12) + (projected.z + 1) * (index % 7 === 0 ? (light ? 0.08 : 0.19) : (light ? 0.035 : 0.09)),
+        shadowColor: color, shadowBlur: light ? 0 : index % 19 === 0 ? 10 : 0 })
     })
   }
 }

@@ -9,6 +9,9 @@
   var panels = Array.prototype.slice.call(document.querySelectorAll("[data-brain-panel]"));
   var hideTimer = null;
   var suppressOpenUntil = 0;
+  // 顶部菜单的触顶唤出与版图、实时分析页面当前默认隐藏，保留资源以便后续恢复。
+  var MENU_ENABLED = false;
+  var HIDDEN_VIEWS = ["geo", "analysis"];
 
   // 插件内使用真实工作区会话；独立原型预览仍保留原按钮行为。
   document.addEventListener("click", function (event) {
@@ -20,6 +23,7 @@
 
   /** 展开顶部弧形导航。 */
   function openMenu() {
+    if (!MENU_ENABLED) return;
     if (Date.now() < suppressOpenUntil) return;
     if (hideTimer) window.clearTimeout(hideTimer);
     body.classList.remove("brain-menu-dismissed");
@@ -43,17 +47,23 @@
     return 'factory';
   }
 
-  // 首次进入保证菜单可见；切换视角后由 closeMenu 收起，后续仍由顶部感应区唤出。
-  body.classList.remove("brain-menu-dismissed");
+  // 顶部菜单默认隐藏；启用后首次进入保证可见，切换视角后由 closeMenu 收起。
+  if (MENU_ENABLED) body.classList.remove("brain-menu-dismissed");
+  else {
+    body.classList.add("brain-menu-dismissed");
+    if (nav) nav.style.display = "none";
+    if (sensor) sensor.style.display = "none";
+  }
 
   // 沙箱 iframe 的顶部事件由插件外壳转发，避免宿主窗口 chrome 吞掉感应区。
   window.addEventListener("message", function (event) {
-    if (event.source !== window.parent || !event.data || event.data.type !== "yuanshu-brain-menu") return;
+    if (!MENU_ENABLED || event.source !== window.parent || !event.data || event.data.type !== "yuanshu-brain-menu") return;
     if (event.data.open) openMenu();
   });
 
   /** 切换智慧脑视角，并保持默认智能调度画布不被重建。 */
   function switchView(view) {
+    if (HIDDEN_VIEWS.indexOf(view) !== -1) return;
     if (view === "safety") {
       body.classList.add("brain-alt-view");
       body.setAttribute("data-brain-view", view);
@@ -66,6 +76,7 @@
       return;
     }
     if(window.HangyuOperatingUI){
+      if(view!=="dispatch"&&!document.querySelector('[data-brain-panel="'+view+'"]'))return;
       window.HangyuOperatingUI.navigate(view);
       window.dispatchEvent(new CustomEvent("brain-view-change", { detail: { view: view } }));
       suppressOpenUntil=Date.now()+620;
@@ -91,7 +102,7 @@
     closeMenu(120);
   }
 
-  if (sensor && nav) {
+  if (MENU_ENABLED && sensor && nav) {
     sensor.addEventListener("pointerenter", openMenu);
     nav.addEventListener("pointerenter", openMenu);
     nav.addEventListener("pointerleave", function () { closeMenu(260); });
@@ -112,43 +123,6 @@
     if (event.key === "Escape") closeMenu(0);
   });
 
-  var factoryNodes = Array.prototype.slice.call(document.querySelectorAll("[data-factory]"));
-  var pinnedFactory = null;
-
-  /** 地图悬停预览基地，点击后固定详情，再次点击解除固定。 */
-  function showFactory(key, pin) {
-    if (!window.HangyuBrainFactory) return;
-    if (pin) pinnedFactory = pinnedFactory === key ? null : key;
-    if (!pin && pinnedFactory) return;
-    window.HangyuBrainFactory.select(key);
-    var hint = document.querySelector(".demo-map-caption small");
-    if (hint) hint.textContent = pinnedFactory ? "基地已锁定 · 再次点击地图点位解锁" : "悬停查看 · 点击锁定基地";
-  }
-
-  factoryNodes.forEach(function (node) {
-    var key = node.getAttribute("data-factory");
-    node.addEventListener("pointerenter", function () { showFactory(key, false); });
-    node.addEventListener("focus", function () { showFactory(key, false); });
-    node.addEventListener("click", function () { showFactory(key, true); });
-  });
-
-  var factoryClock = document.getElementById("factory-clock");
-  var clockFormat = new Intl.DateTimeFormat("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-
-  /** 用北京时间刷新空间实态时间戳。 */
-  function updateClock() {
-    if (factoryClock) factoryClock.textContent = clockFormat.format(new Date());
-  }
-
-  updateClock();
-  window.setInterval(updateClock, 1000);
-  if (factoryNodes[0]) showFactory("hefei", false);
   // 仅接受宿主导航到三个固定视图，不执行任意地址或脚本。
   window.addEventListener('message', function(event) {
     if (event.source !== window.parent || event.origin !== window.location.origin) return;
@@ -168,7 +142,8 @@
     initialView = businessView(business);
   }
   if (initialView === 'agents') initialView = 'dispatch';
-  if (initialView === 'safety' || navButtons.some(function (button) { return button.getAttribute("data-brain-view") === initialView; })) switchView(initialView);
+  if (initialView === 'safety' || navButtons.some(function (button) { return button.getAttribute("data-brain-view") === initialView; })
+    || document.querySelector('[data-brain-panel="' + initialView + '"]')) switchView(initialView);
 
   /* ===== 右上角全屏按钮 =====
      全屏交给插件外壳执行：外层容器整块进入全屏，页面内嵌的智能问答仍在同一棵子树里；

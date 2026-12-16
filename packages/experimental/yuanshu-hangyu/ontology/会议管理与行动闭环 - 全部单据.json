@@ -1,0 +1,151 @@
+{
+  "schemaVersion": 1,
+  "title": "会议管理与行动闭环 - 全部单据",
+  "focusKey": "0",
+  "depth": 2,
+  "totalObjects": 6,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "meetings/meeting",
+      "path": "/manufacturing/meetings/records",
+      "caption": "登记会议主题、议程、计划时间及组织人，项目可选。",
+      "description": "登记会议主题、议程、计划时间及组织人，项目可选。",
+      "tables": [
+        "mtg_meetings"
+      ],
+      "total": 1,
+      "id": "0",
+      "x": 0,
+      "y": 150,
+      "name": "会议记录",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "meetings/minutes",
+      "path": "/manufacturing/meetings/minutes",
+      "caption": "关联本场会议保存纪要和决议；确认后保留原始记录。",
+      "description": "关联本场会议保存纪要和决议；确认后保留原始记录。",
+      "tables": [
+        "mtg_meeting_minutes"
+      ],
+      "total": 1,
+      "id": "1",
+      "x": 372,
+      "y": 0,
+      "name": "会议纪要",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "meetings/actions",
+      "path": "/manufacturing/meetings/actions",
+      "caption": "逐项分派责任人和期限，独立推进完成；可关联同项目的协同任务。",
+      "description": "逐项分派责任人和期限，独立推进完成；可关联同项目的协同任务。",
+      "tables": [
+        "mtg_meeting_action_items"
+      ],
+      "total": 1,
+      "id": "2",
+      "x": 744,
+      "y": 135,
+      "name": "会议行动项",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "meetings/rooms",
+      "path": "/manufacturing/meetings/rooms",
+      "caption": "维护会议室位置、容量和可用状态，作为预约资源。",
+      "description": "维护会议室位置、容量和可用状态，作为预约资源。",
+      "tables": [
+        "mtg_meeting_rooms"
+      ],
+      "total": 3,
+      "id": "3",
+      "x": 0,
+      "y": 20,
+      "name": "会议室",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "meetings/bookings",
+      "path": "/manufacturing/meetings/bookings",
+      "caption": "按会议室和时段预约，校验冲突；可关联已登记会议，也可独立预约。",
+      "description": "按会议室和时段预约，校验冲突；可关联已登记会议，也可独立预约。",
+      "tables": [
+        "mtg_room_bookings"
+      ],
+      "total": 3,
+      "id": "4",
+      "x": 372,
+      "y": 80,
+      "name": "会议室预约",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "meetings/participants",
+      "path": "/manufacturing/meetings/participants",
+      "caption": "关联本场会议登记参会角色、代会及到离会信息；人员使用平台用户 ID。",
+      "description": "关联本场会议登记参会角色、代会及到离会信息；人员使用平台用户 ID。",
+      "tables": [
+        "mtg_meeting_participants"
+      ],
+      "total": 1,
+      "id": "5",
+      "x": 372,
+      "y": 160,
+      "name": "参会人员",
+      "subtitle": "共 1 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "记录会议纪要和决议",
+      "apiName": "",
+      "sourceKey": "meetings/meeting",
+      "targetKey": "meetings/minutes"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "按决议分派行动与期限",
+      "apiName": "",
+      "sourceKey": "meetings/minutes",
+      "targetKey": "meetings/actions"
+    },
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "直接登记会议行动项",
+      "apiName": "",
+      "sourceKey": "meetings/meeting",
+      "targetKey": "meetings/actions"
+    },
+    {
+      "source": "3",
+      "target": "4",
+      "displayName": "选择资源并预约时段",
+      "apiName": "",
+      "sourceKey": "meetings/rooms",
+      "targetKey": "meetings/bookings"
+    },
+    {
+      "source": "0",
+      "target": "4",
+      "displayName": "按需关联会议和预约",
+      "apiName": "",
+      "sourceKey": "meetings/meeting",
+      "targetKey": "meetings/bookings"
+    },
+    {
+      "source": "0",
+      "target": "5",
+      "displayName": "登记参会人员与出席情况",
+      "apiName": "",
+      "sourceKey": "meetings/meeting",
+      "targetKey": "meetings/participants"
+    }
+  ]
+}

@@ -1,0 +1,266 @@
+{
+  "schemaVersion": 1,
+  "title": "研发业务链路 - 主流程",
+  "focusKey": "0",
+  "depth": 6,
+  "totalObjects": 10,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "requirements",
+      "path": "/manufacturing/engineering/requirements",
+      "caption": "收集需求",
+      "description": "建立需求、来源、负责人和验收目标。",
+      "tables": [
+        "eng_rd_requirements"
+      ],
+      "total": 18,
+      "id": "0",
+      "x": 0,
+      "y": 90,
+      "name": "研发需求",
+      "subtitle": "共 18 条"
+    },
+    {
+      "apiName": "technical-requirements",
+      "path": "/manufacturing/engineering/technical-requirements",
+      "caption": "分解指标",
+      "description": "将需求分解为可测量的技术指标。",
+      "tables": [
+        "eng_technical_requirements"
+      ],
+      "total": 2,
+      "id": "1",
+      "x": 372,
+      "y": 65,
+      "name": "技术需求与指标",
+      "subtitle": "共 2 条"
+    },
+    {
+      "apiName": "design-inputs",
+      "path": "/manufacturing/traceability/engineering/design-inputs",
+      "caption": "明确验收准则",
+      "description": "逐项关联研发或技术需求，评审后可查看已发布的输出覆盖数。",
+      "tables": [
+        "eng_design_inputs"
+      ],
+      "total": 1,
+      "id": "2",
+      "x": 744,
+      "y": 0,
+      "name": "设计输入",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "reviews",
+      "path": "/manufacturing/engineering/reviews",
+      "caption": "评审设计",
+      "description": "记录设计输入、输出、意见和结论。",
+      "tables": [
+        "eng_design_reviews"
+      ],
+      "total": 28,
+      "id": "3",
+      "x": 744,
+      "y": 288,
+      "name": "设计评审",
+      "subtitle": "共 28 条"
+    },
+    {
+      "apiName": "design-outputs",
+      "path": "/manufacturing/traceability/engineering/design-outputs",
+      "caption": "覆盖输入并交接",
+      "description": "关联已批准的设计输入和受控文档版本，记录生产及检验交接要求。",
+      "tables": [
+        "eng_design_outputs"
+      ],
+      "total": 1,
+      "id": "4",
+      "x": 372,
+      "y": 208,
+      "name": "设计输出",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "design-documents",
+      "path": "/manufacturing/traceability/documents",
+      "caption": "查阅图纸版本",
+      "description": "通过图纸关联查阅受控版本和原件。",
+      "tables": [
+        "doc_controlled_documents",
+        "doc_document_versions"
+      ],
+      "total": 2887,
+      "id": "5",
+      "x": 0,
+      "y": 208,
+      "name": "受控文档",
+      "subtitle": "共 2887 条"
+    },
+    {
+      "apiName": "bom",
+      "path": "/manufacturing/engineering/bom",
+      "caption": "固化结构",
+      "description": "按产品和版本维护结构、物料用量及有效期；数量统计当前可见的 BOM 明细行。",
+      "tables": [
+        "eng_bom_items",
+        "eng_bom_versions"
+      ],
+      "total": 190,
+      "id": "6",
+      "x": 372,
+      "y": 288,
+      "name": "产品 BOM",
+      "subtitle": "共 190 条"
+    },
+    {
+      "apiName": "process",
+      "path": "/manufacturing/engineering/process",
+      "caption": "定义和发布工艺",
+      "description": "维护版本、工序、资源及依赖，发布后供订单与工单引用。",
+      "tables": [
+        "eng_process_routes",
+        "eng_process_route_steps",
+        "eng_route_quality_points"
+      ],
+      "total": 11,
+      "id": "7",
+      "x": 372,
+      "y": 368,
+      "name": "工艺路线",
+      "subtitle": "共 11 条"
+    },
+    {
+      "apiName": "config-baselines",
+      "path": "/manufacturing/engineering/baselines",
+      "caption": "保存受控版本清单",
+      "description": "在基线明细中维护适用的交付物及版本。",
+      "tables": [
+        "eng_config_baselines"
+      ],
+      "total": 1,
+      "id": "8",
+      "x": 0,
+      "y": 288,
+      "name": "配置基线",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "test-plans",
+      "path": "/manufacturing/engineering/verification",
+      "query": {
+        "tab": "test-plans"
+      },
+      "caption": "确定验证范围",
+      "description": "维护试验目标、依据与结论。",
+      "tables": [
+        "eng_test_plans"
+      ],
+      "total": 24,
+      "id": "9",
+      "x": 0,
+      "y": 486,
+      "name": "试验计划",
+      "subtitle": "共 24 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "分解技术指标",
+      "apiName": "",
+      "sourceKey": "requirements",
+      "targetKey": "technical-requirements"
+    },
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "形成设计输入要求",
+      "apiName": "",
+      "sourceKey": "requirements",
+      "targetKey": "design-inputs"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "纳入可验证的技术要求",
+      "apiName": "",
+      "sourceKey": "technical-requirements",
+      "targetKey": "design-inputs"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "核对输入验收准则",
+      "apiName": "",
+      "sourceKey": "design-inputs",
+      "targetKey": "reviews"
+    },
+    {
+      "source": "3",
+      "target": "4",
+      "displayName": "登记输出和交接要求",
+      "apiName": "",
+      "sourceKey": "reviews",
+      "targetKey": "design-outputs"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "引用受控文件",
+      "apiName": "",
+      "sourceKey": "design-outputs",
+      "targetKey": "design-documents"
+    },
+    {
+      "source": "3",
+      "target": "6",
+      "displayName": "核对产品结构",
+      "apiName": "",
+      "sourceKey": "reviews",
+      "targetKey": "bom"
+    },
+    {
+      "source": "3",
+      "target": "7",
+      "displayName": "编制工艺路线",
+      "apiName": "",
+      "sourceKey": "reviews",
+      "targetKey": "process"
+    },
+    {
+      "source": "6",
+      "target": "8",
+      "displayName": "在基线中登记交付物版本",
+      "apiName": "",
+      "sourceKey": "bom",
+      "targetKey": "config-baselines"
+    },
+    {
+      "source": "1",
+      "target": "9",
+      "displayName": "关联待验证的技术要求",
+      "apiName": "",
+      "sourceKey": "technical-requirements",
+      "targetKey": "test-plans"
+    },
+    {
+      "source": "8",
+      "target": "9",
+      "displayName": "核对计划内样件采用的配置版本",
+      "apiName": "",
+      "sourceKey": "config-baselines",
+      "targetKey": "test-plans"
+    },
+    {
+      "source": "0",
+      "target": "3",
+      "displayName": "按需求直接发起设计评审",
+      "apiName": "",
+      "sourceKey": "requirements",
+      "targetKey": "reviews"
+    }
+  ]
+}

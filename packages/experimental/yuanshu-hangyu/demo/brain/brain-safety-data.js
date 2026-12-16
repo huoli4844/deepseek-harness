@@ -50,12 +50,18 @@
       specialOpsCertified: 18
     },
     environment: [
-      { point: "ENV-01", area: "热处理排气口", metric: "颗粒物", value: 18, unit: "mg/m³", limit: 30, state: "正常", time: "14:32:08", trend: [15, 16, 14, 18, 17, 19, 18] },
-      { point: "ENV-02", area: "喷涂废气出口", metric: "VOCs", value: 76, unit: "mg/m³", limit: 80, state: "关注", time: "14:31:54", trend: [61, 64, 67, 70, 73, 78, 76] },
-      { point: "ENV-03", area: "厂界东侧", metric: "噪声", value: 62, unit: "dB(A)", limit: 70, state: "正常", time: "14:31:47", trend: [59, 60, 61, 63, 62, 64, 62] },
-      { point: "ENV-04", area: "污水总排口", metric: "pH", value: 6.4, unit: "pH", limit: "6.0–9.0", state: "正常", time: "14:31:32", trend: [6.6, 6.5, 6.4, 6.3, 6.5, 6.4, 6.4] },
-      { point: "ENV-05", area: "危废暂存间", metric: "温度", value: 27.8, unit: "℃", limit: 35, state: "正常", time: "14:31:18", trend: [26.8, 27.1, 27.3, 27.4, 27.6, 27.9, 27.8] }
+      { point: "ENV-01", area: "热处理排气口", metric: "颗粒物", value: 18, unit: "mg/m³", limit: 30, state: "正常", time: "14:32:08", trend: [15, 16, 14, 18, 17, 19, 18], sim: { min: 10, max: 29, step: 2.2, decimals: 0 } },
+      { point: "ENV-02", area: "喷涂废气出口", metric: "VOCs", value: 76, unit: "mg/m³", limit: 80, state: "关注", time: "14:31:54", trend: [61, 64, 67, 70, 73, 78, 76], sim: { min: 58, max: 84, step: 3.4, decimals: 0 } },
+      { point: "ENV-03", area: "厂界东侧", metric: "噪声", value: 62, unit: "dB(A)", limit: 70, state: "正常", time: "14:31:47", trend: [59, 60, 61, 63, 62, 64, 62], sim: { min: 54, max: 72, step: 2, decimals: 0 } },
+      { point: "ENV-04", area: "污水总排口", metric: "pH", value: 6.4, unit: "pH", limit: "6.0–9.0", state: "正常", time: "14:31:32", trend: [6.6, 6.5, 6.4, 6.3, 6.5, 6.4, 6.4], sim: { min: 6.0, max: 8.6, step: 0.14, decimals: 1 } },
+      { point: "ENV-05", area: "危废暂存间", metric: "温度", value: 27.8, unit: "℃", limit: 35, state: "正常", time: "14:31:18", trend: [26.8, 27.1, 27.3, 27.4, 27.6, 27.9, 27.8], sim: { min: 24, max: 34, step: 0.45, decimals: 1 } }
     ],
+    liveSafety: {
+      name: "厂区安全指数",
+      unit: "分",
+      trend: [88, 89, 87, 90, 91, 90, 92, 91, 93, 92, 94, 93],
+      sim: { min: 80, max: 97, step: 2.4, decimals: 0 }
+    },
     dischargeRate: "98.6%",
     energy: [
       { name: "用电量", value: "4.6", unit: "万kWh", delta: "+3.2%", up: true },

@@ -13,7 +13,8 @@ const payloads = new Map(analysisSnapshot.items.map(item => [item.domain, item.p
 
 /** 只取内页主体并装载本页所需脚本，避免执行调度画布的完整运行时代码。 */
 function mount(): void {
-  document.body.innerHTML = page.slice(page.indexOf('<body>') + 6, page.indexOf('<script>'))
+  const bodyStart = page.indexOf('>', page.indexOf('<body')) + 1
+  document.body.innerHTML = page.slice(bodyStart, page.indexOf('<script>', bodyStart))
   for (const file of scripts) window.eval(read(file))
 }
 

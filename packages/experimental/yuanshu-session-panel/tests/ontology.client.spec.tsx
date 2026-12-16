@@ -59,7 +59,7 @@ it('制造过程和直接业务邻居高亮，类别与名称筛选只保留可�
 })
 
 it('从隔离面板打开真实企业投影，显示模拟状态，支持搜索无结果和关闭', async () => {
-  render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesToggle={() => {}} />)
+  render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}} />)
   const frame = document.querySelector('iframe')
   act(() => {
     window.dispatchEvent(new MessageEvent('message', { source: frame?.contentWindow ?? null,

@@ -90,9 +90,15 @@ body.hangyu-dispatch-theme {
   box-shadow: none;
 }
 
-/* 侧栏负责分页，原页只保留业务内容和工厂范围。 */
+/* 侧栏负责分页，原页只保留业务内容和工厂范围；经营与交付、产能与排产保留原页面全部模式页签。 */
 body[data-brain-business] :is(.brain-orbit-nav, .brain-nav-sensor, .brain-max-btn,
-  .ceo-mode-bar, .fc-mode-bar, .ceo-brand, .fc-header h1, .fc-equipment-button, .brain-sync-button) {
+  .ceo-brand, .fc-header h1, .fc-equipment-button, .brain-sync-button) {
+  display: none;
+}
+body[data-brain-business]:not([data-brain-business="delivery"]) .ceo-mode-bar {
+  display: none;
+}
+body[data-brain-business]:not([data-brain-business="capacity"]) .fc-mode-bar {
   display: none;
 }
 body[data-brain-business] .brain-view.is-active { inset: 0; animation: none; }
@@ -110,7 +116,7 @@ body[data-brain-business] :is(.fc-content, .fc-ops-grid, .fc-panel, .ceo-project
 body[data-brain-business="energy"] .fc-layout { display: grid; flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 14px; }
 body[data-brain-business="energy"] :is(.fc-status, .fc-footer) { display: none; }
 body[data-brain-business="energy"] .fc-rail { display: flex; min-width: 0; height: auto; min-height: 0; }
-body[data-brain-business="energy"] .fc-assistant-rail { overflow: hidden; }
+body[data-brain-business="energy"] .fc-assistant-rail { overflow: hidden; border: 1px solid var(--ceo-line); border-radius: var(--host-radius, var(--dsw-hangyu-radius, 7px)); background: var(--ceo-surface); }
 body[data-brain-business="energy"] .fc-assistant-rail [data-assistant-target] { width: 100%; height: 100%; min-height: 360px; }
 .fc-energy [data-af26="factory-strip"] { display: none; }
 .fc-energy, .fc-energy-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
@@ -187,5 +193,11 @@ body[data-brain-business="energy"] .fc-assistant-rail [data-assistant-target] { 
     grid-template-columns: minmax(0, 1fr) minmax(248px, 30%);
   }
   body[data-brain-business]:not([data-brain-business="energy"]) .fc-rail { height: auto; }
+}
+/* 能源管理：顶部筛选与标题固定，仅滚动中间内容区。 */
+@media (min-width: 861px) {
+  body[data-brain-business="energy"] .fc-page { overflow: hidden; }
+  body[data-brain-business="energy"] .fc-layout { min-height: 0; }
+  body[data-brain-business="energy"] .fc-content { min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 }
 

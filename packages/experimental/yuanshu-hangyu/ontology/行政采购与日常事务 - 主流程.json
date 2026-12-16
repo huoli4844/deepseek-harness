@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "title": "行政采购与日常事务 - 主流程",
+  "focusKey": "0",
+  "depth": 6,
+  "totalObjects": 7,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "admin/procurement-requests",
+      "path": "/manufacturing/admin/procurement-requests",
+      "caption": "申报需求",
+      "description": "登记所需用品、数量和预计使用时间。",
+      "tables": [
+        "adm_procurement_requests"
+      ],
+      "total": 6,
+      "id": "0",
+      "x": 0,
+      "y": 0,
+      "name": "采购申请",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "admin/monthly-plans",
+      "path": "/manufacturing/admin/monthly-plans",
+      "caption": "归集计划",
+      "description": "把采购需求归集到月度方案。",
+      "tables": [
+        "adm_monthly_plans"
+      ],
+      "total": 6,
+      "id": "1",
+      "x": 372,
+      "y": 0,
+      "name": "月度方案",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "admin/quotations",
+      "path": "/manufacturing/admin/quotations",
+      "caption": "对比报价",
+      "description": "关联方案明细，记录供应商价格、交期和报价条件。",
+      "tables": [
+        "adm_quotations"
+      ],
+      "total": 5,
+      "id": "2",
+      "x": 744,
+      "y": 25,
+      "name": "供应商报价",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "admin/purchase-orders",
+      "path": "/manufacturing/admin/purchase-orders",
+      "caption": "下达订单",
+      "description": "确定供应商、采购内容和交付条件。",
+      "tables": [
+        "adm_purchase_orders"
+      ],
+      "total": 6,
+      "id": "3",
+      "x": 744,
+      "y": 143,
+      "name": "行政采购订单",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "admin/receipts",
+      "path": "/manufacturing/admin/receipts",
+      "caption": "验收物品",
+      "description": "关联行政采购订单登记到货。",
+      "tables": [
+        "adm_receipts"
+      ],
+      "total": 6,
+      "id": "4",
+      "x": 372,
+      "y": 143,
+      "name": "到货验收",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "admin/payment-records",
+      "path": "/manufacturing/admin/payment-records",
+      "caption": "登记付款",
+      "description": "关联订单记录付款金额及日期。",
+      "tables": [
+        "adm_payment_records"
+      ],
+      "total": 5,
+      "id": "5",
+      "x": 0,
+      "y": 143,
+      "name": "付款回填",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "admin/purchase-archives",
+      "path": "/manufacturing/admin/purchase-archives",
+      "caption": "建立月度归档",
+      "description": "按月份建立采购归档主单。",
+      "tables": [
+        "adm_purchase_archives"
+      ],
+      "total": 5,
+      "id": "6",
+      "x": 0,
+      "y": 261,
+      "name": "采购月度归档",
+      "subtitle": "共 5 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "汇总采购需求",
+      "apiName": "",
+      "sourceKey": "admin/procurement-requests",
+      "targetKey": "admin/monthly-plans"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "按方案明细登记供应商报价",
+      "apiName": "",
+      "sourceKey": "admin/monthly-plans",
+      "targetKey": "admin/quotations"
+    },
+    {
+      "source": "1",
+      "target": "3",
+      "displayName": "按采购计划下单",
+      "apiName": "",
+      "sourceKey": "admin/monthly-plans",
+      "targetKey": "admin/purchase-orders"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "按选定报价下单",
+      "apiName": "",
+      "sourceKey": "admin/quotations",
+      "targetKey": "admin/purchase-orders"
+    },
+    {
+      "source": "3",
+      "target": "4",
+      "displayName": "关联原订单登记到货",
+      "apiName": "",
+      "sourceKey": "admin/purchase-orders",
+      "targetKey": "admin/receipts"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "按逐项验收结果核定应付额",
+      "apiName": "",
+      "sourceKey": "admin/receipts",
+      "targetKey": "admin/payment-records"
+    },
+    {
+      "source": "5",
+      "target": "6",
+      "displayName": "将已办理的付款纳入归档",
+      "apiName": "",
+      "sourceKey": "admin/payment-records",
+      "targetKey": "admin/purchase-archives"
+    }
+  ]
+}

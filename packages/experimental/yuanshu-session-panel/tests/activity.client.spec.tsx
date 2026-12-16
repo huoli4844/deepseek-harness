@@ -6,7 +6,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { activityTiming, activityViewModel } from '../src/client/activity/viewmodel.ts'
 import { useActivity } from '../src/client/activity/use-activity.ts'
 import { loadEnterpriseGraph } from '../src/client/ontology/source.ts'
-import { activityScript } from '../src/client/reference/activity.ts'
+import { activityScript, observePanelActivity } from '../src/client/reference/activity.ts'
 
 afterEach(() => {
   cleanup()
@@ -66,4 +66,30 @@ it('隔离面板从等待状态更新为计数、流程标签和路径，并点�
   expect(preview.body.textContent).toContain('S8 不合格')
   expect(preview.body.textContent).toContain('SOP · CASE-025 → HT-03 候选改派 → 待生产与质量负责人复核')
   expect(highlight).toHaveBeenLastCalledWith(['S5', 'C3', 'S8', 'C4'])
+})
+
+it('本体检索关闭时不下发本体激活数量，智能体调用与流程仍保留', async () => {
+  const graph = await loadEnterpriseGraph()
+  const activity = activityViewModel(3, false, graph)
+  const frame = document.createElement('iframe')
+  document.body.append(frame)
+  const pushed: Array<{ readonly type?: unknown; readonly metrics?: readonly string[] }> = []
+  const postMessage = vi.fn((message: { readonly type?: unknown; readonly metrics?: readonly string[] }) => { pushed.push(message) })
+  Object.defineProperty(frame, 'contentWindow', { value: { postMessage }, configurable: true })
+  try {
+    const releaseOn = observePanelActivity(frame, activity, true)
+    expect(pushed.at(-1)?.metrics).toContain(`本体激活 ${activity.activeNodes?.size} 个`)
+    releaseOn()
+    const releaseOff = observePanelActivity(frame, activity, false)
+    expect(postMessage).toHaveBeenLastCalledWith(expect.objectContaining({
+      type: 'yuanshu-panel-activity', metrics: ['智能体调用 5 个'],
+    }), '*')
+    frame.dispatchEvent(new Event('load'))
+    expect(pushed).toHaveLength(3)
+    releaseOff()
+    frame.dispatchEvent(new Event('load'))
+    expect(pushed).toHaveLength(3)
+  } finally {
+    frame.remove()
+  }
 })

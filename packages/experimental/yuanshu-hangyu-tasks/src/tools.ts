@@ -11,13 +11,16 @@ import type { HangyuTodoStore } from './store.ts'
 export function registerHangyuTodoTools(ctx: Context, forOwner: (key: string) => HangyuTodoStore): void {
   ctx.tools.register(defineTool({
     name: 'hangyu_todo_list',
-    description: '读取航宇智造专属待办清单。整理航宇待办前先读取，避免重复添加。',
-    parameters: {},
+    description: '读取航宇智造专属待办清单。整理航宇待办前先读取，避免重复添加；默认返回未完成事项，需要查看已完成记录时传 includeDone=true。',
+    parameters: {
+      includeDone: { type: 'boolean', description: '是否同时返回已完成待办，默认 false。' },
+    },
     output: { schema: { type: 'string' }, render: (_args, value) => [{ type: 'text', text: value }] },
-    async execute(_args, exec) {
+    async execute(args, exec) {
       assertMainSession(exec.agent)
       const store = forOwner(ctx.yuanshuTodoIdentity.session(exec.agent.session, 'hangyu'))
-      return JSON.stringify((await store.list()).filter(item => !item.done).map(toWire))
+      const items = await store.list()
+      return JSON.stringify((args.includeDone ? items : items.filter(item => !item.done)).map(toWire))
     },
   }))
   ctx.tools.register(defineTool({

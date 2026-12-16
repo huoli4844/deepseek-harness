@@ -5,7 +5,8 @@
 .nn-shell.nn-floating-space { inset: 0; gap: 0; isolation: isolate; }
 .nn-floating-space .nn-main,.nn-floating-space .nn-left,.nn-floating-space .nn-right,.nn-floating-space .nn-bottom { display: contents; }
 .nn-floating-space .nn-top { position: absolute; inset: 12px 16px auto; z-index: 150; padding-right: 20px; pointer-events: none; border: 0; text-shadow: 0 2px 5px var(--dsw-hangyu-bg); }
-.nn-floating-space .nn-stage { position: absolute; inset: 0; z-index: 0; background: radial-gradient(ellipse at 45% 50%,color-mix(in srgb,var(--dsw-hangyu-blue) 16%,transparent),transparent 55%),var(--dsw-hangyu-bg); }
+.nn-floating-space .nn-stage { position: absolute; inset: 0; z-index: 0; background: radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--dsw-hangyu-blue) 5%,transparent),transparent 60%),var(--dsw-hangyu-bg); }
+.nn-floating-space .nn-stage::before { display: none; }
 .nn-floating-space .nn-stage::before { inset: -20%; opacity: .9; filter: blur(60px); }
 .nn-floating-space .nn-graph { inset: 0; }
 .nn-floating-space .nn-stage-heading { left: 50%; top: 48px; transform: translateX(-50%); width: max-content; gap: 15px; }

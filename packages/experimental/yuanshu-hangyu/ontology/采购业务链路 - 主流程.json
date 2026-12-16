@@ -1,0 +1,306 @@
+{
+  "schemaVersion": 1,
+  "title": "采购业务链路 - 主流程",
+  "focusKey": "0",
+  "depth": 6,
+  "totalObjects": 11,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "requisition",
+      "path": "/manufacturing/procurement/requisitions",
+      "caption": "提出需求",
+      "description": "明确所需物料、数量与交期，可选填项目。",
+      "tables": [
+        "pur_purchase_requisitions",
+        "pur_pr_items"
+      ],
+      "total": 50,
+      "id": "0",
+      "x": 0,
+      "y": 140,
+      "name": "请购管理",
+      "subtitle": "共 50 条"
+    },
+    {
+      "apiName": "purchase-order",
+      "path": "/manufacturing/procurement/orders",
+      "caption": "下达订单",
+      "description": "选定供应商，登记采购条件、订单行、计量单位及数量。",
+      "tables": [
+        "pur_purchase_orders",
+        "pur_po_items"
+      ],
+      "total": 18,
+      "id": "1",
+      "x": 372,
+      "y": 140,
+      "name": "采购订单",
+      "subtitle": "共 18 条"
+    },
+    {
+      "apiName": "supply-commitment",
+      "path": "/manufacturing/p0/sc-supply-commitments",
+      "caption": "登记承诺批次",
+      "description": "按采购明细登记批次、承诺量及交期，正式入库后累计实收量。",
+      "tables": [
+        "sc_supply_commitments"
+      ],
+      "total": 3,
+      "id": "2",
+      "x": 744,
+      "y": 0,
+      "name": "供应承诺",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "delivery",
+      "path": "/manufacturing/procurement/deliveries",
+      "caption": "归集并审核到货",
+      "description": "同次送货可加入同一供应商和项目的多条采购明细，审核后按行送检并入库。",
+      "tables": [
+        "qwh_arrivals"
+      ],
+      "total": 6,
+      "id": "3",
+      "x": 744,
+      "y": 308,
+      "name": "到货登记",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "incoming-inspection",
+      "path": "/manufacturing/quality/inspections",
+      "caption": "检验放行",
+      "description": "对到货物料执行来料检验。",
+      "tables": [
+        "qwh_quality_inspections",
+        "qwh_inspection_items"
+      ],
+      "total": 6,
+      "id": "4",
+      "x": 372,
+      "y": 258,
+      "name": "来料质量检验",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "inbound-order",
+      "path": "/manufacturing/p0/qwh-inbound-orders",
+      "caption": "确认入库",
+      "description": "按已过账流水核对入库批次、数量及目标库位，同一到货主单可确认多行入库。",
+      "tables": [
+        "qwh_inbound_orders"
+      ],
+      "total": 3,
+      "id": "5",
+      "x": 0,
+      "y": 258,
+      "name": "入库单",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "inventory",
+      "path": "/manufacturing/materials/inventory",
+      "caption": "核对库存",
+      "description": "查看入库过账后的库存和流水。",
+      "tables": [
+        "qwh_inventory",
+        "qwh_inventory_transactions"
+      ],
+      "total": 11,
+      "id": "6",
+      "x": 0,
+      "y": 491,
+      "name": "库存台账",
+      "subtitle": "共 11 条"
+    },
+    {
+      "apiName": "procurement-payment",
+      "path": "/manufacturing/finance/payments",
+      "caption": "办理预付款或结算款",
+      "description": "可按采购订单申请预付款，正式入库后可按到货单触发结算款。",
+      "tables": [
+        "fin_payment_requests"
+      ],
+      "total": 12,
+      "id": "7",
+      "x": 372,
+      "y": 373,
+      "name": "付款申请",
+      "subtitle": "共 12 条"
+    },
+    {
+      "apiName": "procurement-invoice",
+      "path": "/manufacturing/finance/invoices",
+      "caption": "登记采购发票",
+      "description": "可关联采购订单、合同和付款申请，供发票传递核对。",
+      "tables": [
+        "fin_invoices"
+      ],
+      "total": 5,
+      "id": "8",
+      "x": 0,
+      "y": 348,
+      "name": "发票管理",
+      "subtitle": "共 5 条"
+    },
+    {
+      "apiName": "invoice-transfer",
+      "path": "/manufacturing/finance/invoice-transfers",
+      "caption": "跟踪交接",
+      "description": "登记发票资料并跟踪接收、退回和归档。",
+      "tables": [
+        "fin_invoice_transfers"
+      ],
+      "total": 2,
+      "id": "9",
+      "x": 0,
+      "y": 571,
+      "name": "发票传递",
+      "subtitle": "共 2 条"
+    },
+    {
+      "apiName": "procurement-ledger",
+      "path": "/manufacturing/procurement/ledger",
+      "caption": "核对单据",
+      "description": "汇总请购、订单、入库、付款与开票。",
+      "tables": [
+        "pur_purchase_orders",
+        "pur_po_items",
+        "qwh_arrivals",
+        "fin_payment_requests",
+        "fin_invoices"
+      ],
+      "total": 18,
+      "id": "10",
+      "x": 0,
+      "y": 661,
+      "name": "采购台账",
+      "subtitle": "共 18 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "下达订单",
+      "apiName": "",
+      "sourceKey": "requisition",
+      "targetKey": "purchase-order"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "按采购行登记承诺",
+      "apiName": "",
+      "sourceKey": "purchase-order",
+      "targetKey": "supply-commitment"
+    },
+    {
+      "source": "1",
+      "target": "3",
+      "displayName": "归集并审核到货",
+      "apiName": "",
+      "sourceKey": "purchase-order",
+      "targetKey": "delivery"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "关联实际到货",
+      "apiName": "",
+      "sourceKey": "supply-commitment",
+      "targetKey": "delivery"
+    },
+    {
+      "source": "3",
+      "target": "4",
+      "displayName": "检验放行",
+      "apiName": "",
+      "sourceKey": "delivery",
+      "targetKey": "incoming-inspection"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "确认入库",
+      "apiName": "",
+      "sourceKey": "incoming-inspection",
+      "targetKey": "inbound-order"
+    },
+    {
+      "source": "5",
+      "target": "6",
+      "displayName": "核对库存",
+      "apiName": "",
+      "sourceKey": "inbound-order",
+      "targetKey": "inventory"
+    },
+    {
+      "source": "1",
+      "target": "7",
+      "displayName": "按订单申请预付款",
+      "apiName": "",
+      "sourceKey": "purchase-order",
+      "targetKey": "procurement-payment"
+    },
+    {
+      "source": "3",
+      "target": "7",
+      "displayName": "正式入库后申请结算款",
+      "apiName": "",
+      "sourceKey": "delivery",
+      "targetKey": "procurement-payment"
+    },
+    {
+      "source": "1",
+      "target": "8",
+      "displayName": "关联采购订单登记发票",
+      "apiName": "",
+      "sourceKey": "purchase-order",
+      "targetKey": "procurement-invoice"
+    },
+    {
+      "source": "7",
+      "target": "8",
+      "displayName": "按需关联付款申请",
+      "apiName": "",
+      "sourceKey": "procurement-payment",
+      "targetKey": "procurement-invoice"
+    },
+    {
+      "source": "8",
+      "target": "9",
+      "displayName": "关联发票办理交接",
+      "apiName": "",
+      "sourceKey": "procurement-invoice",
+      "targetKey": "invoice-transfer"
+    },
+    {
+      "source": "1",
+      "target": "10",
+      "displayName": "核对采购台账",
+      "apiName": "",
+      "sourceKey": "purchase-order",
+      "targetKey": "procurement-ledger"
+    },
+    {
+      "source": "7",
+      "target": "10",
+      "displayName": "按实付及逐笔分配核对付款",
+      "apiName": "",
+      "sourceKey": "procurement-payment",
+      "targetKey": "procurement-ledger"
+    },
+    {
+      "source": "8",
+      "target": "10",
+      "displayName": "核对采购开票",
+      "apiName": "",
+      "sourceKey": "procurement-invoice",
+      "targetKey": "procurement-ledger"
+    }
+  ]
+}

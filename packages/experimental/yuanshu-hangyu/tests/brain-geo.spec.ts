@@ -8,7 +8,8 @@ const root = resolve('packages/experimental/yuanshu-hangyu/demo/brain')
 const page = readFileSync(resolve(root, 'index.html'), 'utf8')
 
 beforeEach(() => {
-  document.body.innerHTML = page.slice(page.indexOf('<body>') + 6, page.indexOf('<script>'))
+  const bodyStart = page.indexOf('>', page.indexOf('<body')) + 1
+  document.body.innerHTML = page.slice(bodyStart, page.indexOf('<script>', bodyStart))
   window.eval(readFileSync(resolve(root, 'brain-geo-provinces.js'), 'utf8'))
   window.eval(readFileSync(resolve(root, 'brain-geo.js'), 'utf8'))
 })

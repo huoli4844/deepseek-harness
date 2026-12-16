@@ -1,3 +1,8 @@
+- id: ui-conversation
+  config:
+    hiddenViews:
+      - trajectory
+
 - insert:
     - id: yuanshu-hangyu
       name: '@deepseek-ai/dsh-yuanshu-hangyu'

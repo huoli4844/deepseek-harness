@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "title": "项目周报编制 - 主流程",
+  "focusKey": "0",
+  "depth": 2,
+  "totalObjects": 3,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "projects",
+      "path": "/manufacturing/projects",
+      "caption": "核对项目进展",
+      "description": "打开项目工作台查询任务、里程碑和进度。",
+      "tables": [
+        "prj_projects",
+        "prj_project_members",
+        "prj_project_tasks",
+        "prj_project_milestones"
+      ],
+      "total": 16,
+      "id": "0",
+      "x": 0,
+      "y": 0,
+      "name": "项目工作台",
+      "subtitle": "共 16 条"
+    },
+    {
+      "apiName": "work/daily-reports",
+      "path": "/manufacturing/work/daily-reports",
+      "caption": "核对原始进展",
+      "description": "周报事项可选择对应项目及周期内的来源日报。",
+      "tables": [
+        "tsk_daily_work_reports"
+      ],
+      "id": "1",
+      "x": 372,
+      "y": 25,
+      "name": "我的日报",
+      "subtitle": "核对原始进展"
+    },
+    {
+      "apiName": "weekly-reports",
+      "path": "/manufacturing/weekly-reports",
+      "caption": "确定报告周期",
+      "description": "登记周期及进展摘要，可选择一个或多个项目。",
+      "tables": [
+        "prj_project_weekly_reports"
+      ],
+      "total": 7,
+      "id": "2",
+      "x": 744,
+      "y": 0,
+      "name": "项目周报",
+      "subtitle": "共 7 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "关联一个或多个项目",
+      "apiName": "",
+      "sourceKey": "projects",
+      "targetKey": "weekly-reports"
+    },
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "日报按项目记录工作进展",
+      "apiName": "",
+      "sourceKey": "projects",
+      "targetKey": "work/daily-reports"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "周报事项引用对应周期的日报",
+      "apiName": "",
+      "sourceKey": "work/daily-reports",
+      "targetKey": "weekly-reports"
+    }
+  ]
+}

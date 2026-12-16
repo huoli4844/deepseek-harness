@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "title": "入库、出库与齐套 - 主流程",
+  "focusKey": "0",
+  "depth": 2,
+  "totalObjects": 6,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "p0/qwh-inbound-orders",
+      "path": "/manufacturing/p0/qwh-inbound-orders",
+      "caption": "登记来源",
+      "description": "维护入库来源、供应商和仓库。",
+      "tables": [
+        "qwh_inbound_orders"
+      ],
+      "total": 3,
+      "id": "0",
+      "x": 0,
+      "y": 80,
+      "name": "入库单",
+      "subtitle": "共 3 条"
+    },
+    {
+      "apiName": "materials/inventory",
+      "path": "/manufacturing/materials/inventory",
+      "caption": "核对库存",
+      "description": "核对物料、批次和各库位的可用量。",
+      "tables": [
+        "qwh_inventory",
+        "qwh_inventory_transactions"
+      ],
+      "total": 11,
+      "id": "1",
+      "x": 372,
+      "y": 80,
+      "name": "库存台账",
+      "subtitle": "共 11 条"
+    },
+    {
+      "apiName": "material-handover",
+      "path": "/manufacturing/materials/material-handovers",
+      "caption": "登记交接",
+      "description": "按交出人、接收人、用途和实际数量登记交接，明细按来源物料带入；过账后核对库存与批次。",
+      "tables": [
+        "qwh_material_handovers",
+        "qwh_material_handover_items"
+      ],
+      "total": 1,
+      "id": "2",
+      "x": 744,
+      "y": 0,
+      "name": "物料交接单",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "p0/qwh-outbound-orders",
+      "path": "/manufacturing/p0/qwh-outbound-orders",
+      "caption": "登记去向",
+      "description": "维护出库来源、客户和仓库。",
+      "tables": [
+        "qwh_outbound_orders"
+      ],
+      "total": 9,
+      "id": "3",
+      "x": 744,
+      "y": 80,
+      "name": "出库单",
+      "subtitle": "共 9 条"
+    },
+    {
+      "apiName": "inventory-snapshot",
+      "path": "/manufacturing/materials/inventory-snapshots",
+      "caption": "冻结库存明细",
+      "description": "按盘点或对账范围冻结物料、批次、库位与数量的历史快照，明细保留原文口径，用于后续差异追溯。",
+      "tables": [
+        "qwh_inventory_snapshots",
+        "qwh_inventory_snapshot_items"
+      ],
+      "total": 1,
+      "id": "4",
+      "x": 744,
+      "y": 160,
+      "name": "库存历史快照",
+      "subtitle": "共 1 条"
+    },
+    {
+      "apiName": "detail-warehouse-arrival",
+      "path": "/manufacturing/procurement/deliveries",
+      "caption": "采购入库来源",
+      "description": "采购到货审核、检验合格后办理入库。",
+      "tables": [
+        "qwh_arrivals"
+      ],
+      "total": 6,
+      "id": "5",
+      "x": 0,
+      "y": 160,
+      "name": "到货登记",
+      "subtitle": "共 6 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "按入库明细上架并核对库存",
+      "apiName": "",
+      "sourceKey": "p0/qwh-inbound-orders",
+      "targetKey": "materials/inventory"
+    },
+    {
+      "source": "1",
+      "target": "2",
+      "displayName": "按项目与用途办理物料交接",
+      "apiName": "",
+      "sourceKey": "materials/inventory",
+      "targetKey": "material-handover"
+    },
+    {
+      "source": "1",
+      "target": "3",
+      "displayName": "核对出库行的物料批次和可用量",
+      "apiName": "",
+      "sourceKey": "materials/inventory",
+      "targetKey": "p0/qwh-outbound-orders"
+    },
+    {
+      "source": "3",
+      "target": "1",
+      "displayName": "过账后查询库存",
+      "apiName": "",
+      "sourceKey": "p0/qwh-outbound-orders",
+      "targetKey": "materials/inventory"
+    },
+    {
+      "source": "1",
+      "target": "4",
+      "displayName": "按范围冻结库存快照",
+      "apiName": "",
+      "sourceKey": "materials/inventory",
+      "targetKey": "inventory-snapshot"
+    },
+    {
+      "source": "0",
+      "target": "2",
+      "displayName": "入库后直接办理物料交接",
+      "apiName": "",
+      "sourceKey": "p0/qwh-inbound-orders",
+      "targetKey": "material-handover"
+    },
+    {
+      "source": "3",
+      "target": "2",
+      "displayName": "出库时直接办理物料交接",
+      "apiName": "",
+      "sourceKey": "p0/qwh-outbound-orders",
+      "targetKey": "material-handover"
+    },
+    {
+      "source": "5",
+      "target": "2",
+      "displayName": "到货后直接办理物料交接",
+      "apiName": "",
+      "sourceKey": "detail-warehouse-arrival",
+      "targetKey": "material-handover"
+    }
+  ]
+}

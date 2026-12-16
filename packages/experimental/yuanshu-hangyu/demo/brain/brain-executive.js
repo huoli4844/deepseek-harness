@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   var source=window.HangyuOperating.executive,host=document.querySelector(".brain-alt-views"),selected="all";
-  if(!source||!host)return;
+  if(!source||!host||new URLSearchParams(window.location.search).get("business")!=="delivery")return;
   var visibleIds=source.plants.map(function(plant){return plant.id;}),theme="light",settingsOpen=false;
   var mode="business";
   var riskLevel="all",riskCell=null,railTab="business";

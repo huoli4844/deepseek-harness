@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "title": "质量业务链路 - 主流程",
+  "focusKey": "0",
+  "depth": 4,
+  "totalObjects": 7,
+  "nodeWidth": 214,
+  "nodeHeight": 56,
+  "nodes": [
+    {
+      "apiName": "submission",
+      "path": "/manufacturing/quality/submissions",
+      "caption": "发起报检",
+      "description": "登记待检物料、批次和检验要求。",
+      "tables": [
+        "qwh_submission_orders"
+      ],
+      "total": 4,
+      "id": "0",
+      "x": 0,
+      "y": 0,
+      "name": "质量报检",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "task",
+      "path": "/manufacturing/quality/tasks",
+      "caption": "分派项目",
+      "description": "选择报检单和检验组，分派检验子任务，登记样本实测并完成复核确认。",
+      "tables": [
+        "qwh_inspection_tasks"
+      ],
+      "total": 4,
+      "id": "1",
+      "x": 372,
+      "y": 0,
+      "name": "检验任务",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "inspection",
+      "path": "/manufacturing/quality/inspections",
+      "caption": "登记检验结论",
+      "description": "按到货单执行来料检验，冻结采用的规范版本，登记检验项目实测值和结论；生产工序检验通过报检和检验任务办理。",
+      "tables": [
+        "qwh_quality_inspections",
+        "qwh_inspection_items"
+      ],
+      "total": 6,
+      "id": "2",
+      "x": 372,
+      "y": 80,
+      "name": "质量检验",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "quality-record",
+      "path": "/manufacturing/traceability/manufacturing/quality-records",
+      "caption": "保留质量证据",
+      "description": "可关联检验单、控制计划、批次和受控文件。",
+      "tables": [
+        "qwh_quality_records"
+      ],
+      "total": 90,
+      "id": "3",
+      "x": 744,
+      "y": 80,
+      "name": "质量追溯记录",
+      "subtitle": "共 90 条"
+    },
+    {
+      "apiName": "quality-completion",
+      "path": "/manufacturing/production/completion",
+      "caption": "核对质检后的入库",
+      "description": "按已质检确认的末道报工办理完工入库，并按工单核对追溯批次。",
+      "tables": [
+        "mfg_completion_receipts"
+      ],
+      "total": 4,
+      "id": "4",
+      "x": 744,
+      "y": 0,
+      "name": "完工入库",
+      "subtitle": "共 4 条"
+    },
+    {
+      "apiName": "trace-batches",
+      "path": "/manufacturing/traceability/manufacturing/trace-batches",
+      "caption": "确认批次及放行结论",
+      "description": "核对所属工单、检验结论及特殊过程证据后办理放行。",
+      "tables": [
+        "mfg_trace_batches"
+      ],
+      "total": 6,
+      "id": "5",
+      "x": 744,
+      "y": 198,
+      "name": "生产批次放行",
+      "subtitle": "共 6 条"
+    },
+    {
+      "apiName": "quality-shipment",
+      "path": "/manufacturing/traceability/delivery-quality/shipments",
+      "caption": "追溯已放行产品交付",
+      "description": "按发运主单核对放行批次及客户交付，明细在发运单中展开。",
+      "tables": [
+        "srv_shipments"
+      ],
+      "total": 12,
+      "id": "6",
+      "x": 372,
+      "y": 198,
+      "name": "发运单",
+      "subtitle": "共 12 条"
+    }
+  ],
+  "relations": [
+    {
+      "source": "0",
+      "target": "1",
+      "displayName": "接收报检并分派",
+      "apiName": "",
+      "sourceKey": "submission",
+      "targetKey": "task"
+    },
+    {
+      "source": "1",
+      "target": "4",
+      "displayName": "已确认的末道报工检验合格后入库",
+      "apiName": "",
+      "sourceKey": "task",
+      "targetKey": "quality-completion"
+    },
+    {
+      "source": "4",
+      "target": "5",
+      "displayName": "按同工单核对放行批次",
+      "apiName": "",
+      "sourceKey": "quality-completion",
+      "targetKey": "trace-batches"
+    },
+    {
+      "source": "2",
+      "target": "3",
+      "displayName": "引用检验结论",
+      "apiName": "",
+      "sourceKey": "inspection",
+      "targetKey": "quality-record"
+    },
+    {
+      "source": "3",
+      "target": "5",
+      "displayName": "评估批次质量结论",
+      "apiName": "",
+      "sourceKey": "quality-record",
+      "targetKey": "trace-batches"
+    },
+    {
+      "source": "5",
+      "target": "6",
+      "displayName": "发运明细引用已放行批次",
+      "apiName": "",
+      "sourceKey": "trace-batches",
+      "targetKey": "quality-shipment"
+    }
+  ]
+}

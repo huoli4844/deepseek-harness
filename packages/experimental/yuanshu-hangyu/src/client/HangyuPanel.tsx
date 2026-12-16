@@ -11,20 +11,14 @@ export function HangyuPanel({ onReturn, useDestination }: { readonly onReturn: (
   const destination = useDestination?.(value => value)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
-  const pointerInTop = useRef(false)
   const [maximized, setMaximized] = useState(false)
   useEffect(() => {
     if (frameRef.current) return observeFrameTheme(frameRef.current)
   }, [])
-  const openBrainMenu = () => {
-    pointerInTop.current = true
-    frameRef.current?.contentWindow?.postMessage({ type: 'yuanshu-brain-menu', open: true }, '*')
-  }
   const syncDestination = () => {
     if (destination) frameRef.current?.contentWindow?.postMessage({ type: 'yuanshu-operations-page', target: destination.split(':')[0] }, window.location.origin)
   }
   useEffect(syncDestination, [destination])
-  const syncBrainMenu = () => { if (pointerInTop.current) openBrainMenu(); syncDestination() }
 
   /* 全屏由外壳执行，确保内页控制实际作用于监控内容容器。 */
   useEffect(() => {
@@ -93,13 +87,12 @@ export function HangyuPanel({ onReturn, useDestination }: { readonly onReturn: (
   return <section className={css.surface} aria-label="运营监控中心">
     <link rel="stylesheet" href="/yuanshu-hangyu/brain/brain-dispatch-tokens.css" />
     <div ref={rootRef} className={`${css.root} hangyu-dispatch-theme${maximized ? ` ${css.maximized}` : ''}`}>
-      <div className={css.topSensor} aria-hidden="true" onPointerEnter={openBrainMenu} onPointerMove={openBrainMenu} />
       <button type="button" className={css.returnButton} onClick={onReturn} aria-label="返回 DeepSeek Harness"
         title="返回 DeepSeek Harness">
         <IconChevronLeftOutlineRegular size={15} />
       </button>
       <iframe ref={frameRef} className={css.frame} src="/yuanshu-hangyu/brain/index.html" title="元枢智慧脑"
-        onLoad={syncBrainMenu} allow="fullscreen" sandbox="allow-scripts allow-same-origin" />
+        onLoad={syncDestination} allow="fullscreen" sandbox="allow-scripts allow-same-origin" />
     </div>
   </section>
 }

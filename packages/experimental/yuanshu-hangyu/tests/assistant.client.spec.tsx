@@ -6,6 +6,9 @@ import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controlle
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '../src/client/index.ts'
 import type { SessionAreaProps, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
+  bindAssistantSession: vi.fn(async () => '5:1'), hasEnterpriseLogin: () => true,
+}))
 import { HangyuAssistant } from '../src/client/HangyuAssistant.tsx'
 import { AssistantWorkspaceDock } from '../src/client/AssistantWorkspaceDock.tsx'
 import type { AssistantWorkspaceNavigation } from '../src/client/AssistantWorkspaceDock.tsx'
@@ -60,7 +63,9 @@ it('默认对话不显示问答面板，业务页签内唤出，关闭后重新�
   fireEvent.keyDown(screen.getByLabelText('拖动问答窗口'), { key: 'ArrowLeft' })
   expect(panel.style.left).not.toBe(before)
   const after = panel.style.left
-  fireEvent.click(screen.getByRole('button', { name: '关闭航宇智能问答' }))
+  expect(screen.queryByText('元枢智慧脑')).toBeNull()
+  expect(screen.queryByRole('button', { name: '关闭航宇智能问答' })).toBeNull()
+  fireEvent.keyDown(panel, { key: 'Escape' })
   expect(screen.queryByRole('dialog', { name: '航宇智能问答' })).toBeNull()
   openViaBrainPage()
   expect(screen.getByRole('dialog', { name: '航宇智能问答' }).style.left).toBe(after)
@@ -103,6 +108,15 @@ it('选择工作区才能进入原生会话，新对话明确归属同一工作�
   await waitFor(() => { expect(openWorkspace).toHaveBeenLastCalledWith('factory-b', true) })
 })
 
+it('打开问答会话后为当前员工绑定待办身份', async () => {
+  const { bindAssistantSession } = await import('@deepseek-ai/dsh-yuanshu-platform-core/client')
+  mount()
+  openViaBrainPage()
+  fireEvent.click(screen.getByRole('button', { name: '选择航宇运营' }))
+  await screen.findByText('原生会话内容')
+  await waitFor(() => { expect(bindAssistantSession).toHaveBeenCalledWith('chat-a', expect.any(AbortSignal)) })
+})
+
 it('会话打开失败保留工作区并提供重试，不显示伪造回复', async () => {
   const openWorkspace = vi.fn(async (): Promise<SessionReference> => { throw new Error('连接暂不可用') })
   mount(openWorkspace)
@@ -125,7 +139,7 @@ it('缩放后移动、关闭再打开仍保留尺寸', () => {
   expect(Number.parseFloat(width)).toBeGreaterThan(initialWidth)
   fireEvent.keyDown(screen.getByLabelText('拖动问答窗口'), { key: 'ArrowLeft' })
   expect(panel.style.width).toBe(width)
-  fireEvent.click(screen.getByRole('button', { name: '关闭航宇智能问答' }))
+  fireEvent.keyDown(panel, { key: 'Escape' })
   openViaBrainPage()
   expect(screen.getByRole('dialog', { name: '航宇智能问答' }).style.width).toBe(width)
 })
