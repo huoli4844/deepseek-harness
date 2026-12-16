@@ -110,6 +110,11 @@ build_workbench() {
       exit 1
     fi
   done
+  echo "编译元枢租户运行时 ……"
+  if ! ( cd "$ROOT/packages/experimental/yuanshu-tenant-runtime" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
   echo "编译桌面宿主和预加载桥 ……"
   if ! ( cd "$ROOT/apps/desktop" && "$TSC_BIN" -b && "$TSDOWN_BIN" --config-loader native ) >> "$BUILD_LOG" 2>&1; then
     echo "错误：桌面宿主编译失败，最后 20 行日志：" >&2

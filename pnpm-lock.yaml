@@ -663,6 +663,9 @@ importers:
       '@deepseek-ai/dsh-yuanshu-feedback':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-feedback
+      '@deepseek-ai/dsh-yuanshu-tenant-runtime':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-tenant-runtime
       '@deepseek-ai/dsh-yuanshu-voice-runtime':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-voice-runtime
@@ -17021,6 +17024,25 @@ importers:
       react:
         specifier: ^19.3.1
         version: 19.3.1
+
+  packages/experimental/yuanshu-tenant-runtime:
+    dependencies:
+      '@deepseek-ai/cordis-plugin-include':
+        specifier: workspace:~
+        version: link:../../../vendor/include
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/cordis-plugin-loader':
+        specifier: workspace:~
+        version: link:../../../vendor/loader
+      '@deepseek-ai/dsh-host-webserver':
+        specifier: workspace:*
+        version: link:../../host/webserver
 
   packages/experimental/yuanshu-voice-runtime:
     devDependencies:

@@ -6704,6 +6704,24 @@ export interface Config {
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
 
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-tenant-runtime -->
+<a id="deepseek-aidsh-yuanshu-tenant-runtime"></a>
+
+## `@deepseek-ai/dsh-yuanshu-tenant-runtime`
+
+- `source`: [`packages/experimental/yuanshu-tenant-runtime/src/index.ts`](../packages/experimental/yuanshu-tenant-runtime/src/index.ts)
+
+```ts config-catalog
+/** 租户运行时配置。 */
+export interface Config {
+  /** 元枢业务 API 前缀，用于校验员工与租户归属。 */
+  api: string
+  /** 存放各租户目录的根目录；留空时不挂载任何租户插件。 */
+  dir: string
+}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-tenant-runtime -->
+
 ## Loadable plugins with no config
 
 These load from a `cordis.yml` entry with no `config:` block; they declare no configuration API.

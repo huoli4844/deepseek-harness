@@ -1,0 +1,6 @@
+- insert:
+    - id: yuanshu-tenant-runtime
+      name: '@deepseek-ai/dsh-yuanshu-tenant-runtime'
+      config:
+        api: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"
+        dir: !!js "process.env.YUANSHU_TENANTS_DIR ?? ''"

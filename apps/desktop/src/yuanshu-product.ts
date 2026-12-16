@@ -10,6 +10,7 @@ export const YUANSHU_DESKTOP_BUNDLES = [
   '@deepseek-ai/dsh-yuanshu-avatar-proactive',
   '@deepseek-ai/dsh-yuanshu-avatar-3d',
   '@deepseek-ai/dsh-yuanshu-platform-core',
+  '@deepseek-ai/dsh-yuanshu-tenant-runtime',
   '@deepseek-ai/dsh-yuanshu-skills',
 ] as const
 
