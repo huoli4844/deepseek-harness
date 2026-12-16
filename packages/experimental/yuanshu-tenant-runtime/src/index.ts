@@ -28,7 +28,10 @@ export const Config: z<Config> = z.object({
  */
 export function apply(ctx: Context, config: Config): void {
   const dir = config.dir.trim()
-  if (dir === '') return
+  if (dir === '') {
+    ctx.logger.info('yuanshu: tenant runtime disabled; set YUANSHU_TENANTS_DIR to mount tenant plugins')
+    return
+  }
   ctx.inject(['webServer'], (scope) => {
     registerTenantRuntime(scope, { api: config.api, tenantsDir: dir })
     scope.logger.info('yuanshu: tenant runtime routes registered')

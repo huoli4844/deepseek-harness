@@ -458,6 +458,7 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
           return
         }
         if (error instanceof TenantRuntimeError) {
+          ctx.logger.warn('租户插件挂载失败：%s', error.message)
           send(statusOf(error), { error: { code: error.code, message: error.message } })
           return
         }

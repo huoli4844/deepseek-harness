@@ -28,6 +28,7 @@ None; the package does not assemble or send model requests.
 
 ## Known Limitations and Deferred Work
 
+- Tenant directories are not provided by the backend; developers maintain them in the repository or the installation. Set `YUANSHU_TENANTS_DIR` for local development (see [tenants/README.md](../../../tenants/README.md)); when a directory is missing, the host log names the missing path.
 - Plugin code ships inside the installation and is never downloaded from the backend.
 - A tenant directory only inserts entries or overrides `disabled` and `config` on existing entries; `!!js` expressions in `cordis.patch.yml` are rejected.
 - Swapping tenants disposes the previous tenant before mounting the next; a failed mount leaves the workbench on base plugins and reports the failing path.

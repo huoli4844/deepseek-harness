@@ -28,6 +28,7 @@ kind: package-library
 
 ## Known Limitations and Deferred Work
 
+- 租户目录不由后台下发，由开发人员在仓库或安装包内手动维护；本地开发需设置 `YUANSHU_TENANTS_DIR`（见 [tenants/README.zh.md](../../../tenants/README.zh.md)），目录缺失时宿主日志会给出缺少的路径。
 - 插件代码随安装包分发，运行期不从后台下载。
 - 租户目录只插入条目或覆盖已有条目的 `disabled` 与 `config`；`cordis.patch.yml` 中的 `!!js` 表达式会被拒绝。
 - 切换租户会先释放旧租户再挂载新租户；挂载失败时工作台回到基础插件并报告失败的路径。

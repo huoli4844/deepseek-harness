@@ -134,10 +134,11 @@ function setupRoute(manifest: Record<string, unknown> = { id: '7' }, prepare?: (
   const loader = new FakeLoader()
   type Handler = (req: unknown, res: unknown) => Promise<void>
   let handle: Handler | undefined
+  const warn = vi.fn()
   const ctx = {
     effect: (fn: () => void) => { fn() },
     webServer: { register: (route: { handler: Handler }) => { handle = route.handler } },
-    logger: { warn: vi.fn() },
+    logger: { warn },
   }
   const fetch = vi.fn(async (url: string) => {
     if (url.endsWith('/user/me')) return Response.json({ data: { id: 8 } })
@@ -162,7 +163,7 @@ function setupRoute(manifest: Record<string, unknown> = { id: '7' }, prepare?: (
     const body = JSON.parse(String(res.end.mock.calls[0]?.[0] ?? '{}')) as { data?: unknown; error?: { code: string } }
     return { status, body }
   }
-  return { run, loader, root }
+  return { run, loader, root, warn }
 }
 
 it('激活路由校验同源与租户归属后挂载租户条目', async () => {
@@ -184,4 +185,5 @@ it('激活路由拒绝跨源、租户不匹配和缺失的目录', async () => {
   expect((await mismatch.run('/activate')).status).toBe(422)
   const absent = setupRoute()
   expect((await absent.run('/activate', { tenant: 'test' })).status).toBe(404)
+  expect(absent.warn.mock.calls.some(call => String(call[1]).includes('test'))).toBe(true)
 })
