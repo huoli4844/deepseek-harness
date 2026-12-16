@@ -1196,6 +1196,9 @@ importers:
       '@deepseek-ai/dsh-brand':
         specifier: workspace:*
         version: link:../../packages/util/brand
+      '@deepseek-ai/dsh-client-audio-runtime':
+        specifier: workspace:*
+        version: link:../../packages/client/audio-runtime
       '@deepseek-ai/dsh-client-modules':
         specifier: workspace:*
         version: link:../../packages/client/modules
@@ -8947,6 +8950,9 @@ importers:
       '@deepseek-ai/cordis-plugin-loader':
         specifier: workspace:~
         version: link:../../../vendor/loader
+      '@deepseek-ai/dsh-client-audio-runtime':
+        specifier: workspace:*
+        version: link:../audio-runtime
       '@deepseek-ai/dsh-client-modules':
         specifier: workspace:*
         version: link:../modules

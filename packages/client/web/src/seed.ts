@@ -1,6 +1,7 @@
 /** Initial module manifests; owned Client libraries are compiled before shell assembly. */
 import * as Cordis from '@deepseek-ai/cordis'
 import * as Zod from 'zod'
+import * as ClientAudioRuntime from '@deepseek-ai/dsh-client-audio-runtime'
 import * as ClientStore from '@deepseek-ai/dsh-client-store'
 import type { DshClientModuleManifest } from '@deepseek-ai/dsh-package-manifest'
 import { STATIC_MODULE_MANIFEST_EXPORT, type PlatformModule } from './platform.ts'
@@ -23,14 +24,15 @@ function platform(id: string, exports: Record<string, unknown>): DshClientModule
 
 /**
  * Supply the shell-linked identities and package-generated manifests through one protocol: Cordis, Zod, and the
- * `staticLinked` client-store. Every other `PLATFORM_MODULES` entry is answered by a Client row of the composition,
- * and the shell imports no React.
+ * `staticLinked` client-store and client-audio-runtime. Every other `PLATFORM_MODULES` entry is answered by a
+ * Client row of the composition, and the shell imports no React.
  * @returns Initial module registrations; JavaScript and metadata factories are not evaluated here.
  */
 export function getStaticModules(): readonly DshClientModuleManifest[] {
   return Object.values({
     '@deepseek-ai/cordis': platform('@deepseek-ai/cordis', Cordis),
     'zod': platform('zod', Zod),
+    '@deepseek-ai/dsh-client-audio-runtime': compiledModule('@deepseek-ai/dsh-client-audio-runtime', ClientAudioRuntime),
     '@deepseek-ai/dsh-client-store': compiledModule('@deepseek-ai/dsh-client-store', ClientStore),
   } satisfies Partial<Record<PlatformModule, DshClientModuleManifest>>)
 }

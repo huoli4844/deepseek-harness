@@ -11,8 +11,10 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 // Type-only: pulls the Session root standard-props merge.
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type { SidebarPanelMetadata, SidebarRootInjected, SidebarSectionInjected } from './contract/slots.ts'
+import { sortPanelsByUserOrder } from './panel-display.ts'
 import { createPanelPins } from './panel-pins.ts'
 import { HeaderLeadingControls } from './HeaderLeadingControls.tsx'
+import { PanelListSettingsRow, type PanelListSettingsInjected } from './PanelListSettingsRow.tsx'
 import { SidebarRoot } from './SidebarRoot.tsx'
 import { PanelIcon, PanelTrailing } from './PanelIcon.tsx'
 import { en, ja, es, fr, de, ru, pt, zh, type SidebarKey } from './locales.ts'
@@ -54,6 +56,7 @@ export function apply(ctx: ClientContext): void {
   const workspaceNavigation = ctx.get('uiWorkspace') as unknown as WorkspaceNavigation
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-sidebar: dictionaries')
   const panels = createSnapshotStore<readonly SidebarPanelMetadata[]>([])
+  const panelPins = createPanelPins()
   const syncPanels = (): void => {
     const next = ctx.slots.entriesOfSlot('sidebar.panellist').map(({ options }) => {
       // The list registration requires an id; StoredEntry erases the slot kind.
@@ -61,17 +64,19 @@ export function apply(ctx: ClientContext): void {
       return { id, order: options.order ?? 0, label: resolveSlotLabel(options.label) ?? id,
         ...(options.group ? { group: { id: options.group.id, label: resolveSlotLabel(options.group.label) ?? options.group.id } } : {}) }
     }).sort((a, b) => a.order - b.order)
+    // 用户排序优先于注册顺序；未排序的面板保持注册顺序排在后面。
+    const ordered = sortPanelsByUserOrder(next, panelPins.order.getSnapshot())
     const previous = panels.getSnapshot()
-    if (previous.length === next.length && previous.every((panel, index) => {
-      const candidate = next[index] as SidebarPanelMetadata
+    if (previous.length === ordered.length && previous.every((panel, index) => {
+      const candidate = ordered[index] as SidebarPanelMetadata
       return panel.id === candidate.id && panel.order === candidate.order && panel.label === candidate.label
         && panel.group?.id === candidate.group?.id && panel.group?.label === candidate.group?.label
     })) return
-    panels.set(next)
+    panels.set(ordered)
   }
   ctx.effect(() => ctx.slots.subscribe('sidebar.panellist', syncPanels), 'ui-sidebar: panel entries')
   ctx.effect(() => ctx.locale.subscribe(syncPanels), 'ui-sidebar: panel labels')
-  const panelPins = createPanelPins()
+  ctx.effect(() => panelPins.subscribe(syncPanels), 'ui-sidebar: panel display preferences')
   const entryActions = {
     getSnapshot: () => ctx.slots.entriesOfSlot('sidebar.panellist.actions').length > 0,
     subscribe: (listener: () => void) => ctx.slots.subscribe('sidebar.panellist.actions', listener),
@@ -112,6 +117,15 @@ export function apply(ctx: ClientContext): void {
       inject: injectProps,
     }, SidebarRoot)
   })
+  // 左侧插件列表的显示偏好：General 设置「显示」分组中的排序与开关控制。
+  ctx.slots.inject('settings.general.group.display.item', () => ctx.slots.register({
+    name: 'settings.general.group.display.item', id: 'sidebar-panels', order: 14, locale: NS,
+    inject: (): PanelListSettingsInjected => ({
+      hooks: { panels, order: panelPins.order, unpinned: panelPins.unpinned },
+      setOrder: panelPins.setOrder,
+      setPinned: panelPins.setPinned,
+    }),
+  }, PanelListSettingsRow))
   // macOS desktop hides the collapsed sidebar entirely, so the open/New
   // Session controls move into the frame's window-chrome seat beside the
   // traffic lights; the occupant reuses the shell's injected actions, and

@@ -1,32 +1,95 @@
-/** 技能市场主面板：分页签列表、安装来源、导入包与导出下载。 */
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+/** 元枢市场主面板：分类页签卡片网格、本机安装标注、安装来源与导入包。 */
+import { createElement, useCallback, useEffect, useRef, useState } from 'react'
+import type { ChangeEvent, MouseEvent, ReactNode } from 'react'
+import { Button, IconAgentsOutlineRegular, IconCordisPluginOutlineRegular, IconDownloadOutlineRegular,
+  IconLayersOutlineRegular, IconUploadOutlineRegular, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
-  downloadPackage, fetchSection, importPackage, installFromSource, requestErrorKind,
-  type SkillItem, type SkillsSection,
+  downloadAgentPackage, downloadPackage, fetchMarketCards, importPackage, installFromSource, requestErrorKind,
+  saveBlob, uploadLocalAgent, uploadLocalSkill, type MarketCard, type MarketDependencies, type MarketItemKind,
+  type MarketSection, type PluginsLoader,
 } from './skills-store.ts'
 import css from './skills.module.css'
 
-const SECTIONS: readonly SkillsSection[] = ['skills', 'sources', 'packages']
+const SECTIONS: readonly MarketSection[] = ['skills', 'agents', 'plugins', 'localSkills', 'localAgents']
+
+/** 各类型卡片的角标图标。 */
+const KIND_ICONS: Record<MarketItemKind, (props: { readonly size: number }) => ReactNode> = {
+  skill: ({ size }) => createElement(IconLayersOutlineRegular, { size }),
+  agent: ({ size }) => createElement(IconAgentsOutlineRegular, { size }),
+  plugin: ({ size }) => createElement(IconCordisPluginOutlineRegular, { size }),
+}
 
 /** 请求超时：列表读取与写操作使用同一预算。 */
 const REQUEST_TIMEOUT_MS = 60_000
 
-/**
- * 渲染技能市场：浏览元枢技能、安装来源、导入技能包并导出下载。
- * @param props - 本地化文案。
- * @returns 技能市场主面板。
+/** 市场面板组合属性：文案注入与插件、本机智能体预设读取器。 */
+export interface SkillsMarketProps extends PropsLocale<'yuanshu.skills'> {
+  /** 插件页签数据源：客户端入口经宿主插件管理器注入。 */
+  loadPlugins: PluginsLoader
+}
+
+/** 单张市场卡片：安装标注与右上角下载或上传按钮。 */
+function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
+  readonly card: MarketCard
+  readonly t: SkillsMarketProps['t']
+  readonly onOpen: (card: MarketCard) => void
+  readonly onUpload: (card: MarketCard) => Promise<void>
+  readonly onDownload: (card: MarketCard) => Promise<void>
+}) {
+  const Icon = KIND_ICONS[card.kind]
+  // 技能总有导出包；智能体需要确定版本；插件没有下载端点。
+  const downloadable = card.kind === 'skill' || (card.kind === 'agent' && card.version !== '')
+  const open = useCallback(() => { onOpen(card) }, [onOpen, card])
+  const upload = useCallback(() => { void onUpload(card) }, [onUpload, card])
+  const download = useCallback(() => { void onDownload(card) }, [onDownload, card])
+  return <article className={css.card}>
+    <span className={css.cardTop}>
+      <button type="button" className={css.cardMain} onClick={open}>
+        <span className={`${css.tile} ${css[card.kind]}`} aria-hidden="true">
+          {Icon({ size: 22 })}
+        </span>
+        <span className={css.nameWrap}>
+          <span className={css.cardName}>{card.name === '' ? card.id : card.name}</span>
+          {card.installed && <span className={`${css.badge} ${css.badgeInstalled}`}>{t('skills.installed')}</span>}
+          {card.enabled !== undefined && <span className={css.badge}>
+            {t(card.enabled ? 'skills.enabled' : 'skills.disabled')}
+          </span>}
+        </span>
+      </button>
+      {card.local
+        ? <button type="button" className={css.iconBtn} title={t('skills.upload')}
+          aria-label={t('skills.upload')} onClick={upload}>
+          {createElement(IconUploadOutlineRegular, { size: 16 })}
+        </button>
+        : downloadable && <button type="button" className={css.iconBtn} title={t('skills.download')}
+          aria-label={t('skills.download')} onClick={download}>
+          {createElement(IconDownloadOutlineRegular, { size: 16 })}
+        </button>}
+    </span>
+    {card.description === '' ? null : <span className={css.description}>{card.description}</span>}
+    {card.tags.length > 0 && <span className={css.chips}>
+      {card.tags.map(tag => <span key={tag} className={css.chip}>{tag}</span>)}
+    </span>}
+    <span className={css.foot}>
+      {card.version !== '' ? card.version : card.updatedAt !== '' ? card.updatedAt : null}
+    </span>
+  </article>
+}
+
+/** 渲染元枢市场：浏览技能、智能体与本机插件，标注本机安装状态。
+ * @param props - 文案注入与插件清单读取器。
+ * @returns 元枢市场主面板。
  */
-export function SkillsMarket(props: PropsLocale<'yuanshu.skills'>) {
-  const { t } = props
-  const [section, setSection] = useState<SkillsSection>('skills')
-  const [items, setItems] = useState<readonly SkillItem[]>([])
+export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
+  const { t, loadPlugins, loadAgentPresets } = props
+  const [section, setSection] = useState<MarketSection>('skills')
+  const [cards, setCards] = useState<readonly MarketCard[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<'login' | 'failed' | undefined>(undefined)
   const [notice, setNotice] = useState<string | undefined>(undefined)
   const [dialog, setDialog] = useState<'install' | 'import' | undefined>(undefined)
-  const [detail, setDetail] = useState<SkillItem | undefined>(undefined)
+  const [detail, setDetail] = useState<MarketCard | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [source, setSource] = useState('')
   const [ref, setRef] = useState('')
@@ -40,19 +103,20 @@ export function SkillsMarket(props: PropsLocale<'yuanshu.skills'>) {
     noticeTimer.current = setTimeout(() => { setNotice(undefined) }, 2_600)
   }, [])
 
-  const load = useCallback(async (target: SkillsSection) => {
+  const load = useCallback(async (target: MarketSection) => {
     const current = ++generation.current
     setLoading(true)
     setError(undefined)
     try {
-      const rows = await fetchSection(target, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
-      if (generation.current === current) setItems(rows)
+      const rows = await fetchMarketCards(target, { loadPlugins, loadAgentPresets },
+        AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+      if (generation.current === current) setCards(rows)
     } catch (cause) {
       if (generation.current === current) setError(requestErrorKind(cause))
     } finally {
       if (generation.current === current) setLoading(false)
     }
-  }, [])
+  }, [loadPlugins, loadAgentPresets])
 
   useEffect(() => {
     void load(section)
@@ -62,7 +126,7 @@ export function SkillsMarket(props: PropsLocale<'yuanshu.skills'>) {
     if (noticeTimer.current !== undefined) clearTimeout(noticeTimer.current)
   }, [])
 
-  const run = async (operation: () => Promise<void>, success: string) => {
+  const run = useCallback(async (operation: () => Promise<void>, success: string) => {
     setBusy(true)
     try {
       await operation()
@@ -74,32 +138,71 @@ export function SkillsMarket(props: PropsLocale<'yuanshu.skills'>) {
     } finally {
       setBusy(false)
     }
-  }
+  }, [flash, load, section, t])
 
-  const download = async (item: SkillItem) => {
+  const download = useCallback(async (card: MarketCard) => {
     try {
-      const { blob, name } = await downloadPackage(item.id, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = name
-      anchor.click()
-      URL.revokeObjectURL(url)
+      if (card.kind === 'agent') {
+        await downloadAgentPackage(card.id, card.version, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+        return
+      }
+      const { blob, name } = await downloadPackage(card.id, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+      saveBlob(blob, name)
     } catch (cause) {
       flash(t(requestErrorKind(cause) === 'login' ? 'skills.login' : 'skills.failed'))
     }
-  }
+  }, [flash, t])
 
-  const submitInstall = () => {
+  const upload = useCallback(async (card: MarketCard) => {
+    try {
+      if (card.kind === 'agent') {
+        await uploadLocalAgent(card.id, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+      } else {
+        await uploadLocalSkill(card.id, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
+      }
+      flash(t('skills.uploadDone'))
+      await load(section)
+    } catch (cause) {
+      flash(t(requestErrorKind(cause) === 'login' ? 'skills.login' : 'skills.failed'))
+    }
+  }, [flash, load, section, t])
+
+  const submitInstall = useCallback(() => {
     const address = source.trim()
     if (address === '') return
     void run(() => installFromSource(address, ref.trim(), AbortSignal.timeout(REQUEST_TIMEOUT_MS)), t('skills.installDone'))
-  }
+  }, [ref, run, source, t])
 
-  const submitImport = (file: File | undefined) => {
+  const submitImport = useCallback((file: File | undefined) => {
     if (file === undefined) return
     void run(() => importPackage(file, AbortSignal.timeout(REQUEST_TIMEOUT_MS)), t('skills.importDone'))
-  }
+  }, [run, t])
+
+  const refresh = useCallback(() => { void load(section) }, [load, section])
+  const openInstall = useCallback(() => {
+    setSource(''); setRef(''); setDialog('install')
+  }, [])
+  const openImport = useCallback(() => { setDialog('import') }, [])
+  const cancelDialog = useCallback(() => { setDialog(undefined) }, [])
+  const closeDialog = useCallback(() => {
+    if (!busy) setDialog(undefined)
+  }, [busy])
+  const pickFile = useCallback(() => { fileInput.current?.click() }, [])
+  const closeDetail = useCallback(() => { setDetail(undefined) }, [])
+  const openDetail = useCallback((card: MarketCard) => { setDetail(card) }, [])
+  const changeSource = useCallback((event: ChangeEvent<HTMLInputElement>) => { setSource(event.target.value) }, [])
+  const changeRef = useCallback((event: ChangeEvent<HTMLInputElement>) => { setRef(event.target.value) }, [])
+  const changeFile = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    submitImport(event.target.files?.[0])
+    event.target.value = ''
+  }, [submitImport])
+  const selectSection = useCallback((event: MouseEvent<HTMLButtonElement>) => {
+    const next = SECTIONS.find(item => item === event.currentTarget.dataset.section)
+    if (next !== undefined) setSection(next)
+  }, [])
+  const downloadDetail = useCallback(() => {
+    if (detail !== undefined) void download(detail)
+  }, [detail, download])
 
   return <div className={css.shell}>
     <header className={css.head}>
@@ -108,100 +211,77 @@ export function SkillsMarket(props: PropsLocale<'yuanshu.skills'>) {
         <p className={css.subtitle}>{t('skills.subtitle')}</p>
       </div>
       <div className={css.actions}>
-        <Button onClick={() => { void load(section) }} disabled={loading}>{t('skills.refresh')}</Button>
-        <Button onClick={() => { setSource(''); setRef(''); setDialog('install') }}>{t('skills.install')}</Button>
-        <Button onClick={() => { setDialog('import') }}>{t('skills.import')}</Button>
+        <Button onClick={refresh} disabled={loading}>{t('skills.refresh')}</Button>
+        {section === 'skills' && <>
+          <Button onClick={openInstall}>{t('skills.install')}</Button>
+          <Button onClick={openImport}>{t('skills.import')}</Button>
+        </>}
       </div>
     </header>
 
     <nav className={css.tabs} aria-label={t('skills.title')}>
-      {SECTIONS.map(item => <button key={item} type="button"
+      {SECTIONS.map(item => <button key={item} type="button" data-section={item}
         className={item === section ? css.tabActive : css.tab}
         aria-current={item === section ? 'page' : undefined}
-        onClick={() => { setSection(item) }}>
+        onClick={selectSection}>
         {t(`skills.tab.${item}`)}
       </button>)}
-      <span className={css.count}>{t('skills.count', { count: items.length })}</span>
+      <span className={css.count}>{t('skills.count', { count: cards.length })}</span>
     </nav>
 
     <section className={css.body}>
       {loading && <p className={css.state}>{t('skills.loading')}</p>}
       {!loading && error !== undefined && <p className={css.state}>
         {t(error === 'login' ? 'skills.login' : 'skills.failed')}
-        <button type="button" className={css.link} onClick={() => { void load(section) }}>{t('skills.retry')}</button>
+        <button type="button" className={css.link} onClick={refresh}>{t('skills.retry')}</button>
       </p>}
-      {!loading && error === undefined && items.length === 0 && <p className={css.state}>{t('skills.empty')}</p>}
-      {!loading && error === undefined && items.length > 0 && <table className={css.table}>
-        <thead>
-          <tr>
-            <th>{t('skills.col.name')}</th>
-            <th className={css.narrow}>{t('skills.col.version')}</th>
-            <th className={css.narrow}>{t('skills.col.status')}</th>
-            <th className={css.narrow}>{t('skills.col.updated')}</th>
-            <th className={css.narrow} aria-label={t('skills.detail')} />
-          </tr>
-        </thead>
-        <tbody>
-          {items.map(item => <tr key={`${item.id}:${item.name}`}>
-            <td>
-              <button type="button" className={css.nameButton} onClick={() => { setDetail(item) }}>
-                {item.name === '' ? item.id : item.name}
-              </button>
-              {item.description === '' ? null : <p className={css.description}>{item.description}</p>}
-            </td>
-            <td className={css.narrow}>{item.version === '' ? '—' : item.version}</td>
-            <td className={css.narrow}>{item.status === '' ? '—' : item.status}</td>
-            <td className={css.narrow}>{item.updatedAt === '' ? '—' : item.updatedAt}</td>
-            <td className={css.narrow}>
-              <Button onClick={() => { void download(item) }}>{t('skills.download')}</Button>
-            </td>
-          </tr>)}
-        </tbody>
-      </table>}
+      {!loading && error === undefined && cards.length === 0 && <p className={css.state}>{t('skills.empty')}</p>}
+      {!loading && error === undefined && cards.length > 0 && <div className={css.grid}>
+        {cards.map(card => <MarketCardView key={`${card.kind}:${card.id}`} card={card} t={t}
+          onOpen={openDetail} onUpload={upload} onDownload={download} />)}
+      </div>}
     </section>
 
-    <input ref={fileInput} type="file" hidden aria-hidden="true"
-      onChange={(event) => {
-        submitImport(event.target.files?.[0])
-        event.target.value = ''
-      }} />
+    <input ref={fileInput} type="file" hidden aria-hidden="true" onChange={changeFile} />
 
     {dialog === 'install' && <Modal open closeLabel={t('skills.close')} title={t('skills.install')}
-      onClose={() => { if (!busy) setDialog(undefined) }}
+      onClose={closeDialog}
       footer={<>
-        <Button onClick={() => { setDialog(undefined) }} disabled={busy}>{t('skills.cancel')}</Button>
+        <Button onClick={cancelDialog} disabled={busy}>{t('skills.cancel')}</Button>
         <Button onClick={submitInstall} disabled={busy || source.trim() === ''}>
           {busy ? t('skills.installing') : t('skills.submit')}
         </Button>
       </>}>
       <label className={css.field}>
         <span>{t('skills.source.url')}</span>
-        <Input value={source} onChange={(event) => { setSource(event.target.value) }} disabled={busy} />
+        <Input value={source} onChange={changeSource} disabled={busy} />
       </label>
       <label className={css.field}>
         <span>{t('skills.source.ref')}</span>
-        <Input value={ref} onChange={(event) => { setRef(event.target.value) }} disabled={busy} />
+        <Input value={ref} onChange={changeRef} disabled={busy} />
       </label>
     </Modal>}
 
     {dialog === 'import' && <Modal open closeLabel={t('skills.close')} title={t('skills.import')}
-      onClose={() => { if (!busy) setDialog(undefined) }}
+      onClose={closeDialog}
       footer={<>
-        <Button onClick={() => { setDialog(undefined) }} disabled={busy}>{t('skills.cancel')}</Button>
-        <Button onClick={() => { fileInput.current?.click() }} disabled={busy}>
-          {busy ? t('skills.importing') : t('skills.upload')}
+        <Button onClick={cancelDialog} disabled={busy}>{t('skills.cancel')}</Button>
+        <Button onClick={pickFile} disabled={busy}>
+          {busy ? t('skills.importing') : t('skills.importPick')}
         </Button>
       </>}>
       <p className={css.fieldText}>{t('skills.file')}</p>
     </Modal>}
 
-    {detail !== undefined && <Modal open closeLabel={t('skills.close')} title={detail.name === '' ? detail.id : detail.name}
-      onClose={() => { setDetail(undefined) }}
+    {detail !== undefined && <Modal open closeLabel={t('skills.close')}
+      title={detail.name === '' ? detail.id : detail.name}
+      onClose={closeDetail}
       maxWidth={720}
-      footer={<Button onClick={() => { setDetail(undefined) }}>{t('skills.close')}</Button>}>
+      footer={<Button onClick={closeDetail}>{t('skills.close')}</Button>}>
       <p className={css.fieldText}>{t('skills.raw')}</p>
       <pre className={css.raw}>{JSON.stringify(detail.raw, null, 2)}</pre>
-      <Button onClick={() => { void download(detail) }}>{t('skills.download')}</Button>
+      {(detail.kind === 'skill' || (detail.kind === 'agent' && detail.version !== '')) &&
+        <Button onClick={downloadDetail}>{t('skills.download')}</Button>}
     </Modal>}
 
     {notice !== undefined && <div className={css.toast} role="status">{notice}</div>}

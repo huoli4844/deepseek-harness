@@ -33,7 +33,7 @@ export class FlowEvidenceSource {
     const options = []
     for (const capability of capabilities) {
       const path = field(capability, 'path'), entry = reads?.find(item => item.path === path)
-      const permission = entry ? await checkActionAccess(this.forms, lease, this.access, entry.permission, false) : 'permission_unverified'
+      const permission = entry ? await checkActionAccess(this.forms, lease, this.access, entry.permission) : 'permission_unverified'
       options.push({ path, state: entry ? 'discovered' : 'catalog_missing', permission_state: permission,
         ...(entry ? { operation_id: entry.operationId, summary: entry.summary, params: entry.params } : {}) })
     }
@@ -46,7 +46,7 @@ export class FlowEvidenceSource {
       && field(item, 'readOnly') === true && field(item, 'path') === path)
     if (!capability) throw new Error('该查询不属于当前节点的只读能力，请先核对节点或使用授权目录检索')
     const entry = (await this.lookup.reads())?.find(item => item.path === path)
-    if (!entry || await checkActionAccess(this.forms, lease, this.access, entry.permission, false) !== 'permission_granted') {
+    if (!entry || await checkActionAccess(this.forms, lease, this.access, entry.permission) !== 'permission_granted') {
       throw new Error('当前原业务读取能力缺失、权限被拒绝或无法核实')
     }
     this.forms.browser(lease.session.id, lease.credential)

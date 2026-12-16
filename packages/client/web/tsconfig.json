@@ -9,6 +9,9 @@
   ],
   "references": [
     {
+      "path": "../audio-runtime"
+    },
+    {
       "path": "../store"
     },
     {

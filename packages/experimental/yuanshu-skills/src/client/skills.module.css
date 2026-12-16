@@ -1,4 +1,4 @@
-/* 技能市场面板：与工作台同一套明暗主题变量。 */
+/* 元枢市场面板：与工作台同一套明暗主题变量。 */
 .shell {
   display: flex;
   flex-direction: column;
@@ -87,48 +87,167 @@
   font-size: 13px;
 }
 
-.table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 13px;
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
 }
 
-.table th,
-.table td {
-  text-align: left;
-  padding: 10px 8px;
-  border-bottom: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
-  vertical-align: top;
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+  padding: 16px;
+  background: var(--work-surface, transparent);
+  border: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
+  border-radius: 12px;
+  transition: box-shadow 120ms ease;
 }
 
-.table th {
-  color: var(--work-muted, var(--dsw-alias-label-secondary));
-  font-weight: 500;
-  font-size: 12px;
-  white-space: nowrap;
+.card:hover {
+  box-shadow: 0 4px 16px rgb(0 0 0 / 8%);
 }
 
-.narrow {
-  white-space: nowrap;
-  width: 1%;
+.cardTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
-.nameButton {
-  border: 0;
-  background: transparent;
+/* 左侧图标与名称整体是打开详情的按钮。 */
+.cardMain {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
   padding: 0;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.cardMain:focus-visible {
+  outline: 2px solid var(--work-accent, var(--dsw-alias-state-info-primary));
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.iconBtn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  background: transparent;
+  border: 1px solid var(--work-line, var(--dsw-alias-line-secondary));
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.iconBtn:hover {
+  color: var(--work-accent, var(--dsw-alias-state-info-primary));
+  border-color: var(--work-accent, var(--dsw-alias-state-info-primary));
+}
+
+.iconBtn:focus-visible {
+  outline: 2px solid var(--work-accent, var(--dsw-alias-state-info-primary));
+  outline-offset: 2px;
+}
+
+/* 类型角标：技能蓝、智能体紫、插件青，白色线性图标。 */
+.tile {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  color: #fff;
+}
+
+.tile.skill {
+  background: linear-gradient(135deg, #4f8ef7, #6a5cf5);
+}
+
+.tile.agent {
+  background: linear-gradient(135deg, #8b5cf6, #d946ef);
+}
+
+.tile.plugin {
+  background: linear-gradient(135deg, #10b981, #0ea5e9);
+}
+
+.nameWrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cardName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--work-text, var(--dsw-alias-label-primary));
   font-weight: 600;
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
+  font-size: 14px;
+}
+
+.badge {
+  flex-shrink: 0;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  background: var(--work-soft, var(--dsw-alias-fill-hover));
+}
+
+.badgeInstalled {
+  color: var(--work-success, var(--dsw-alias-state-success-primary));
 }
 
 .description {
-  margin: 4px 0 0;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--work-muted, var(--dsw-alias-label-secondary));
   font-size: 12px;
-  max-width: 620px;
+  line-height: 1.5;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 11px;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  background: var(--work-soft, var(--dsw-alias-fill-hover));
+}
+
+.foot {
+  margin-top: auto;
+  min-height: 1em;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  font-size: 12px;
 }
 
 .field {

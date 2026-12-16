@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import { homedir } from 'node:os'
 import { existsSync } from 'node:fs'
-import { lstat, readdir, rm } from 'node:fs/promises'
+import { lstat, readdir, readFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { installSkillArchive, isSkillName, SkillInstallError } from './install.ts'
 import { packageSkillDirectory } from './local.ts'
@@ -124,6 +124,22 @@ function uploadFileName(value: string | string[] | undefined): string {
 }
 
 /**
+ * 读取技能目录中 SKILL.md 头部的 name 与 description。
+ * @param dir - 技能目录绝对路径。
+ * @returns 元信息；缺少 SKILL.md 或缺少 name 时返回 undefined。
+ */
+async function readSkillMeta(dir: string): Promise<{ name: string; description: string } | undefined> {
+  const raw = await readFile(join(dir, 'SKILL.md'), 'utf8').catch(() => undefined)
+  if (raw === undefined) return undefined
+  const closing = raw.indexOf('---', 3)
+  const head = closing === -1 ? raw.slice(0, 2000) : raw.slice(0, closing)
+  const name = /^name:\s*(\S+)\s*$/mu.exec(head)?.[1]
+  if (name === undefined) return undefined
+  const description = /^description:\s*(.+)\s*$/mu.exec(head)?.[1] ?? ''
+  return { name, description }
+}
+
+/**
  * 注册技能包端点：清单与下载走 GET，安装与上传走 POST 且要求同源。
  * @param scope - 已注入 webServer 的上下文。
  * @param options - 后台地址与本机技能根目录。
@@ -165,6 +181,21 @@ export function registerSkillStoreRoutes(scope: Context, options: SkillStoreOpti
           const entries = await readdir(skillsRoot, { withFileTypes: true }).catch(() => [])
           send(200, { data: entries.filter(entry => entry.isDirectory() && isSkillName(entry.name)
             && existsSync(join(skillsRoot, entry.name, 'SKILL.md'))).map(entry => entry.name).sort() })
+          return
+        }
+        if (req.method === 'GET' && rest === 'bundled') {
+          const root = options.bundledSkillsRoot
+          const entries = root === undefined
+            ? []
+            : await readdir(root, { withFileTypes: true }).catch(() => [])
+          const skills: { name: string; description: string }[] = []
+          for (const entry of entries) {
+            if (!entry.isDirectory() || !isSkillName(entry.name) || root === undefined) continue
+            const meta = await readSkillMeta(join(root, entry.name))
+            if (meta !== undefined) skills.push(meta)
+          }
+          skills.sort((a, b) => a.name.localeCompare(b.name))
+          send(200, { data: skills })
           return
         }
         if (req.method === 'GET' && rest.endsWith('/download')) {

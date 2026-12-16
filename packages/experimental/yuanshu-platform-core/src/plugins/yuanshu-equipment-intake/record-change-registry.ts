@@ -168,8 +168,8 @@ export function createRecordChangeRegistry(forms: BusinessForms, lookup: Lookup,
       const parentParams = params.filter(param => param.name !== 'id')
       const parentValues = parsePathValues(project ? '' : listTemplate, parentParams, pathParams)
       const listPath = project ? listTemplate : bindOperationPath(listTemplate, parentValues)
-      if (await checkActionAccess(forms, lease, access, action.permission, false) !== 'permission_granted'
-        || await checkActionAccess(forms, lease, access, list.permission, false) !== 'permission_granted') throw new ReportRequestError(403)
+      if (await checkActionAccess(forms, lease, access, action.permission) !== 'permission_granted'
+        || await checkActionAccess(forms, lease, access, list.permission) !== 'permission_granted') throw new ReportRequestError(403)
       const fields = action.method === 'DELETE' ? [] : await lookup.operationFields(operationId)
       if (action.method !== 'DELETE' && (!fields?.length || fields.some(def => def.unsupported))) throw new ReportRequestError(422)
       const listInput = typeof recordId === 'object'
@@ -246,8 +246,8 @@ export function createRecordChangeRegistry(forms: BusinessForms, lookup: Lookup,
         const currentFields = entry.draft.kind === 'delete' ? [] : await lookup.operationFields(action.operationId)
         if (JSON.stringify(currentFields) !== JSON.stringify(entry.draft.fields)) throw new ReportRequestError(412)
         const lease = forms.browser(session, credential)
-        if (await checkActionAccess(forms, lease, access, action.permission, false) !== 'permission_granted'
-          || await checkActionAccess(forms, lease, access, entry.list.permission, false) !== 'permission_granted') throw new ReportRequestError(403)
+        if (await checkActionAccess(forms, lease, access, action.permission) !== 'permission_granted'
+          || await checkActionAccess(forms, lease, access, entry.list.permission) !== 'permission_granted') throw new ReportRequestError(403)
         if (entry.previewToken === undefined) {
           const [current] = await findRecords(api, entry.listPath, [String(entry.recordId)], credential, signal)
           if (JSON.stringify(current) !== entry.snapshot) throw new ReportRequestError(412)
