@@ -53,7 +53,7 @@ kind: "package-bundle"
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- 目前没有官方插件索引；发现标签页只列出用户添加的索引源。
+- 组合包默认提供两个索引源（`https://cdn.dsh.so/market/index.json` 与 `https://dshopen.org/index.json`），发现页会列出它们，直到用户修改或移除；两个索引均由本仓库之外维护。
 
 -----
 
