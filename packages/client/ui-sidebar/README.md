@@ -7,7 +7,7 @@ kind: "package-reference"
 
 English | [中文](README.zh.md)
 
-Desktop product events use the optional [product analytics service](../product-analytics/README.md); ordinary Web interactions are excluded.
+Desktop and Web interactions follow the [product analytics policy](../product-analytics/README.md).
 
 Panel registrations may set `group: { id, label }`. The sidebar collects matching group ids into one collapsible parent and renders the original panels as indented children. Ungrouped panels remain top-level; More and pinning still address individual panel ids. Groups disappear when no visible children remain.
 
