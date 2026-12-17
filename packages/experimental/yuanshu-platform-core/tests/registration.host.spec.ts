@@ -49,7 +49,7 @@ it.each([
   })
 })
 
-it.each([true, false])('首次登录只为后台确认的租户预授权（匹配：%s）', async (tenantMatches) => {
+it.each([[true, 'missing'], [false, 'missing'], [true, 'expired']] as const)('登录后对等待授权状态自动预授权（租户匹配：%s，原因：%s）', async (tenantMatches, reason) => {
   const root = new Context()
   onTestFinished(async () => {
     await root.fiber.dispose()
@@ -61,7 +61,7 @@ it.each([true, false])('首次登录只为后台确认的租户预授权（匹�
   const consent = new URL('/api/v1/mcp/oauth/authorize', api)
   consent.searchParams.set('redirect_uri', 'http://localhost:4321/callback')
   consent.searchParams.set('state', 'test')
-  const missing = { name, status: { state: 'waiting-authorization', reason: 'missing' } }
+  const missing = { name, status: { state: 'waiting-authorization', reason } }
   const connected = { name, status: { state: 'connected' } }
   const refreshCatalog = vi.fn(async () => [])
   const startAuthorization = vi.fn(async () => ({ id: 'attempt' }))
