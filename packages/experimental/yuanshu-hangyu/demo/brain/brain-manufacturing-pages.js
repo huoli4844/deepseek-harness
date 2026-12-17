@@ -106,6 +106,30 @@
       '<div class="fc-energy-peers"><div><span>工厂</span><span></span><span>用电量 (kWh)</span><span>占比</span></div>'+rows+'</div>');
   }
 
+  /** 设备用量曲线：厂级日用电量按设备类型权重与当班运行时长分摊，末日合计与厂级口径一致。 */
+  function energyMachines(vm,api){
+    var machines=vm.machines||[],values=vm.ops.equipment.energy;
+    if(machines.length===0)return '';
+    function weight(item){
+      var name=String(item.name||""),kind=/炉|热处理/.test(name)?2.6:/五轴|加工中心|成形|锻/.test(name)?1.4:/检测|检验|三坐标/.test(name)?0.5:1;
+      return kind*(0.55+0.9*item.hours/(item.plannedHours||1));
+    }
+    var weights=machines.map(weight),totalW=sum(weights)||1;
+    var series=machines.map(function(item,index){
+      return {name:item.name,values:values.map(function(value){
+        if(index===machines.length-1){
+          var rest=0;
+          for(var i=0;i<machines.length-1;i++)rest+=Math.round(value*weights[i]/totalW);
+          return Math.max(0,Math.round(value-rest));
+        }
+        return Math.round(value*weights[index]/totalW);
+      })};
+    });
+    var chart=api.chart('energy-machines',{kind:'line',compact:true,title:vm.plant.name+'设备用量曲线',unit:'kWh',
+      data:{labels:days,series:series}});
+    return panel(api,'设备用量曲线','近七日 · 按设备运行分摊 · kWh',chart);
+  }
+
   /** 快照末日只统计至截点，日均值和日变化仅比较完整日期。 */
   function energy(vm,api){
     var values=vm.ops.equipment.energy,actual=vm.ops.production.actual;
@@ -145,7 +169,7 @@
     return '<div class="fc-energy">'+summary+focus+'<div class="fc-energy-grid">'+
       panel(api,'四厂用电曲线','每日用电量 · kWh',compare)+energyPeers(vm,api,peers,total)+
       panel(api,vm.plant.name+'用电趋势',days[peakIndex]+' 最高 '+api.num(peak)+' kWh',trend)+
-      panel(api,vm.plant.name+'产量与计划','每日产量 · 件',production)+'</div>'+
+      panel(api,vm.plant.name+'产量与计划','每日产量 · 件',production)+energyMachines(vm,api)+'</div>'+
       panel(api,'每日用电明细','本厂最大日变动 · '+movement(review.local),table)+'</div>';
   }
 

@@ -119,6 +119,7 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
   function draw(): void {
     const cx = instance.getWidth() / 2 + panX, cy = instance.getHeight() / 2 + panY - 8
     const radius = Math.min(instance.getWidth() * 0.39, instance.getHeight() * 0.38) * zoom
+    const showLabels = spec.showLabels !== false
     nebula?.(yaw * 0.7, pitch, radius, cx, cy, theme.colors, theme)
     for (let i = 0; i < CLUSTER_SLOTS; i++) {
       const cluster = spec.clusters?.[i], halo = clusterHalos[i], label = clusterLabels[i], light = clusterLights[i]
@@ -132,7 +133,8 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
       if (!cluster) { hide(); continue }
       const members = spec.nodes.filter(node => node.category === cluster.key && !node.hidden)
       if (!members.length) { hide(); continue }
-      halo.ignore = label.ignore = false
+      halo.ignore = false
+      label.ignore = !showLabels
       rings.forEach((ring) => { ring.ignore = false })
       if (light) light.ignore = false
       const p = projectNeural(cluster, yaw, pitch, radius, cx, cy)
@@ -201,7 +203,7 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
         lineWidth: i === selected || node.highlighted ? 2 : 1, opacity: isBrain ? 0.45 : node.highlighted ? 1 : 0.55 + (p.z + 1) * 0.22,
         shadowBlur: theme.dark ? (prominent || i === selected || node.highlighted ? 12 : 3) : (i === selected ? 6 : 0),
         shadowColor: nodeColor })
-      const showLabel = i === selected || (!spec.clusters?.length && (node.labelVisible ?? (node.role === 'agent' || node.active)))
+      const showLabel = showLabels && (i === selected || (!spec.clusters?.length && (node.labelVisible ?? (node.role === 'agent' || node.active))))
       texts[i]?.attr({ x: p.x, y: p.y + (p.y > cy ? 14 : -22), ignore: isBrain || !showLabel,
         style: { text: node.label, fill: theme.ink, font: `11px ${theme.font}`, align: 'center',
           backgroundColor: theme.labelBg,
@@ -284,7 +286,7 @@ export function mountNeuralNetwork(instance: ECharts, element: HTMLElement, init
     drag = undefined
   }
   const wheel = (event: WheelEvent): void => {
-    event.preventDefault(); zoom = Math.max(0.55, Math.min(2, zoom * (event.deltaY > 0 ? 0.94 : 1.06))); dirty = true
+    event.preventDefault(); zoom = Math.max(0.25, Math.min(2, zoom * (event.deltaY > 0 ? 0.94 : 1.06))); dirty = true
   }
   const key = (event: KeyboardEvent): void => {
     if (event.key === 'Home') { yaw = 0; pitch = -0.12; panX = panY = 0; zoom = 1; offsets.clear() }

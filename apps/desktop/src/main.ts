@@ -1817,8 +1817,10 @@ async function main(): Promise<void> {
     if (process.platform === 'win32' && !new URL(window.webContents.getURL()).searchParams.has('dsh-window-mode')) {
       window.setBackgroundColor(chromeFallbackFill())
     }
-    if (activate) window.show()
-    else window.showInactive()
+    if (activate) {
+      window.show()
+      if (activeWindowMode === 'workbench' && !window.isMaximized()) window.maximize()
+    } else window.showInactive()
     const wasInWorkspace = enteredWorkspace
     enteredWorkspace = true
     if (!wasInWorkspace) refreshApplicationMenu()

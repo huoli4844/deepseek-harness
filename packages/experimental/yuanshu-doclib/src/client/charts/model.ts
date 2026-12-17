@@ -24,6 +24,7 @@ export const chartSpecSchema = z.discriminatedUnion('kind', [
       values: z.array(value).min(16).max(120) })).min(1).max(12) }),
   z.object({ kind: z.literal('agent-network'), title: name, motion: z.boolean(),
     layout: z.enum(['neural', 'radial']).optional(), autoRotate: z.boolean().optional(),
+    showLabels: z.boolean().optional(),
     pulse: z.number().nonnegative().optional(),
     nodes: z.array(z.object({ key: name, label: name, caption: name, x: value, y: value,
       category: z.string().optional(), status: z.string().max(80).optional(), hidden: z.boolean().optional(),

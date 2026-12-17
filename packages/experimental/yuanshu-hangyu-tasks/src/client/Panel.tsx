@@ -4,7 +4,7 @@ import { IconChecklistOutlineRegular as List,
   IconListPenOutlineRegular as File, IconRefreshOutlineRegular as Refresh,
   IconPinOutlineRegular as Pin, IconLightOutlineRegular as Tip,
   IconCheckCircleOutlineRegular as Check, IconTrashOutlineRegular as Trash,
-  IconEditOutlineRegular as Edit } from '@deepseek-ai/dsh-client-ui-primitives/client'
+  IconEditOutlineRegular as Edit, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HangyuTodoItem, HangyuTodoPatch, Selection } from './model.ts'
 import { kinds, statuses, type TodoViewModel } from './viewmodel.ts'
 import css from './panel.module.css'
@@ -26,6 +26,8 @@ interface Props {
 }
 const icons = { 任务: List, 里程碑: Pin, 会议: People, 风险: Risk, 文档: File }
 const metrics = [List, Refresh, Risk, Pin]
+/** 仅当内容被截断时显示完整文本的浮层提示。 */
+const CLIPPED_TOOLTIP = { side: 'top', portal: true, onlyWhenClipped: true, delayMs: 150 } as const
 const columns = [['title', '事项名称'], ['kind', '事项类型'], ['status', '当前状态'],
   ['dueAt', '截止时间'], ['updatedAt', '最近更新'], ['priority', '优先级']] as const
 
@@ -53,8 +55,12 @@ function Overview({ value, select }: Props) {
 
 function Grid({ value, select, widths, resize, onToggle, onRemove, edit, onRefresh }: Props) {
   const { selection } = value
-  return <div className={css.scroll}><table style={{ minWidth: widths.reduce((sum, w) => sum + w, 112) }}>
-    <colgroup>{columns.map(([key], i) => <col key={key} style={{ width: widths[i] }} />)}<col style={{ width: 112 }} /></colgroup>
+  const titleWidth = widths[0] ?? 0
+  const minWidth = (titleWidth > 0 ? titleWidth : 220) + widths.slice(1).reduce((sum, width) => sum + width, 112)
+  return <div className={css.scroll}><table style={{ minWidth }}>
+    <colgroup>{columns.map(([key], i) => (
+      <col key={key} style={i === 0 && titleWidth <= 0 ? undefined : { width: widths[i] }} />
+    ))}<col style={{ width: 112 }} /></colgroup>
     <thead><tr>{columns.map(([key, label], i) => {
       const active = selection.sort === key
       return <th key={key} aria-sort={active ? selection.descending ? 'descending' : 'ascending' : 'none'}>
@@ -64,8 +70,9 @@ function Grid({ value, select, widths, resize, onToggle, onRemove, edit, onRefre
           const start = event.clientX
           const target = event.currentTarget
           target.setPointerCapture(event.pointerId)
+          const base = titleWidth > 0 ? widths : [220, ...widths.slice(1)]
           target.onpointermove = (move) => {
-            resize(widths.map((width, n) => n === i ? Math.max(84, width + move.clientX - start) : width))
+            resize(base.map((width, n) => n === i ? Math.max(n === 0 ? 160 : 56, width + move.clientX - start) : width))
           }
           target.onlostpointercapture = () => { target.onpointermove = null }
         }} />
@@ -76,11 +83,17 @@ function Grid({ value, select, widths, resize, onToggle, onRemove, edit, onRefre
       const action = row.done ? '恢复未完成' : '标记完成'
       const Toggle = row.done ? Refresh : Check
       return <tr key={row.id} data-tone={row.tone}>
-        <td title={[row.title, row.note].filter(Boolean).join('\n')}><div className={css.name}>
-          <span className={css.icon}><Icon size={16} /></span><strong>{row.title}</strong></div></td>
-        <td title={row.kind}>{row.kind}</td><td title={row.status}><span className={css.badge}>{row.status}</span></td>
-        <td title={row.dueText ?? row.dueLabel}>{row.dueLabel}</td><td title={row.updated}>{row.updateLabel}</td>
-        <td title={row.priorityLabel} data-tone={row.priorityTone}><span className={css.badge}>{row.priorityLabel}</span></td>
+        <Tooltip label={[row.title, row.note].filter(Boolean).join('\n')} {...CLIPPED_TOOLTIP}>
+          <td><div className={css.name}>
+            <span className={css.icon}><Icon size={16} /></span><strong>{row.title}</strong></div></td>
+        </Tooltip>
+        <Tooltip label={row.kind} {...CLIPPED_TOOLTIP}><td>{row.kind}</td></Tooltip>
+        <Tooltip label={row.status} {...CLIPPED_TOOLTIP}><td><span className={css.badge}>{row.status}</span></td></Tooltip>
+        <Tooltip label={row.dueText ?? row.dueLabel} {...CLIPPED_TOOLTIP}><td>{row.dueLabel}</td></Tooltip>
+        <Tooltip label={row.updated} {...CLIPPED_TOOLTIP}><td>{row.updateLabel}</td></Tooltip>
+        <Tooltip label={row.priorityLabel} {...CLIPPED_TOOLTIP}>
+          <td data-tone={row.priorityTone}><span className={css.badge}>{row.priorityLabel}</span></td>
+        </Tooltip>
         <td><button title={action} aria-label={action} onClick={() => void onToggle(row)}><Toggle size={16} /></button>
           <button title="编辑待办" aria-label="编辑待办" onClick={() =>{  edit(row.id) }}><Edit size={16} /></button>
           <button title="删除待办" aria-label="删除待办" onClick={() => void onRemove(row)}><Trash size={16} /></button></td>
@@ -94,8 +107,11 @@ function Recent({ value, edit }: Props) {
   return <><h3>最近关注</h3><div className={css.recent}>{value.recent.map((row, i) => {
     const Icon = icons[row.kind]
     return <button key={row.id} data-tone={['orange', 'blue', 'green'][i]} onClick={() =>{  edit(row.id) }}>
-      <span className={css.icon}><Icon size={18} /></span><strong title={row.title}>{row.title}</strong>
-      <span title={row.note ?? row.dueLabel}>{row.note ?? `截止时间　${row.dueLabel}`}</span>
+      <span className={css.icon}><Icon size={18} /></span>
+      <Tooltip label={row.title} {...CLIPPED_TOOLTIP}><strong>{row.title}</strong></Tooltip>
+      <Tooltip label={row.note ?? `截止时间　${row.dueLabel}`} side="top" portal delayMs={150}>
+        <span>{row.note ?? `截止时间　${row.dueLabel}`}</span>
+      </Tooltip>
       <small title={row.updated}>{row.updateLabel} 更新 · {row.status}</small>
     </button>
   })}</div></>

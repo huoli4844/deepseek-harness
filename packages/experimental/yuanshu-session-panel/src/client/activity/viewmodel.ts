@@ -1,35 +1,25 @@
-/** 将被触发的本体决策流程与模拟智能体阶段映射为面板活动快照，不访问 React 或网络。 */
+/** 将被触发的本体决策流程与实际智能体调用数量映射为面板活动快照，不访问 React 或网络。 */
 import type { EnterpriseGraph } from '../ontology/model.ts'
 import { matchEnterpriseNodeHits, matchFlowNodeHits } from '../ontology/turn-hits.ts'
 import type { MentionMessage } from '../ontology-flow/mentions.ts'
 import type { OntologyFlow } from '../ontology-flow/model.ts'
 import type { OntologyActivity } from './model.ts'
 
-const stages = [
-  { agents: ['设备保障'] },
-  { agents: ['设备保障', '排程协同', '订单履约'] },
-  { agents: ['设备保障', '排程协同', '订单履约', '质量保障', '跨厂协同'] },
-  { agents: ['设备保障', '排程协同', '订单履约', '质量保障', '跨厂协同'] },
-]
-
-/** 按固定间隔播放航宇智能体协作阶段，在末段停留；仅用于模拟智能体调用数量。 */
-export const activityTiming = { stepMs: 1100, stageCount: stages.length }
-
 /**
- * 根据播放阶段、本体流程与当前轮次对话计算运行快照。
- * 本体激活数量、节点标签和 SOP 路径来自实际命中的本体决策流程，智能体调用数量沿用阶段模拟。
- * @param index - 当前智能体模拟阶段；未开始时为 undefined。
+ * 根据运行状态、本体流程、当前轮次对话与实际智能体数量计算运行快照。
+ * 本体激活数量、节点标签和 SOP 路径来自实际命中的本体决策流程，智能体调用数量来自实际调用的智能体与子智能体。
  * @param running - 会话是否正在运行。
  * @param graph - 企业本体图谱，用于计算图谱高亮节点。
  * @param flows - 已加载的本体决策流程；尚未加载时为 undefined。
  * @param messages - 当前轮次对话文本。
+ * @param agentCount - 当前轮次实际调用的智能体数量，包含主智能体，至少为 1。
  * @returns 面板活动快照。
  */
 export function activityViewModel(
-  index: number | undefined, running: boolean, graph: EnterpriseGraph | undefined,
+  running: boolean, graph: EnterpriseGraph | undefined,
   flows?: readonly OntologyFlow[], messages?: readonly MentionMessage[],
+  agentCount = 1,
 ): OntologyActivity {
-  const stage = index === undefined ? undefined : stages[index]
   const hits = flows === undefined || messages === undefined ? [] : matchFlowNodeHits(flows, messages)
   const entities: string[] = []
   const seen = new Set<string>()
@@ -48,16 +38,15 @@ export function activityViewModel(
   const flowCount = flows === undefined ? undefined : paths.length
   const flowGraph = triggeredFlowGraph(flows ?? [], new Set(grouped.keys()))
   const activeNodes = graph === undefined ? undefined : new Set(matchEnterpriseNodeHits(graph, messages ?? []))
-  const persisted = index === undefined && (entities.length > 0 || paths.length > 0)
-    ? stages[stages.length - 1] : stage
-  if (!persisted) {
+  const active = running || (messages?.length ?? 0) > 0 || agentCount > 1
+  if (!active) {
     return { phase: 'idle', activeNodes, metrics: [], entities: [], paths: [], flowGraph, flowCount }
   }
   const activeCount = flows === undefined ? '—' : String(entities.length)
   return {
     phase: running ? 'running' : 'settled',
     activeNodes,
-    metrics: [`本体激活 ${activeCount} 个`, `智能体调用 ${new Set(persisted.agents).size} 个`],
+    metrics: [`本体激活 ${activeCount} 个`, `智能体调用 ${agentCount} 个`],
     entities,
     paths,
     flowGraph,

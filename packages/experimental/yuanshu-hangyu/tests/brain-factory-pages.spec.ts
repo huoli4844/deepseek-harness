@@ -65,12 +65,19 @@ it('能源管理按厂切换七日数据，末日只计入累计值，不计算�
     expect(doc.querySelector('[data-fc-peer][aria-pressed="true"]')?.getAttribute('data-fc-peer')).toBe(id)
     expect(doc.querySelectorAll('tbody tr')).toHaveLength(7)
     expect(doc.querySelector('tbody tr td:nth-child(3)')?.textContent).toBe('—')
-    const [compare, chart, output] = Array.from(doc.querySelectorAll('[data-chart-spec]'), node =>
+    const [compare, chart, output, machinesChart] = Array.from(doc.querySelectorAll('[data-chart-spec]'), node =>
       parseChartSpec(JSON.parse(node.getAttribute('data-chart-spec') ?? '')))
     expect(compare?.kind === 'line' && compare.data.series.length).toBe(4)
     expect(output?.kind === 'line' && output.data.series.length).toBe(2)
+    expect(machinesChart?.kind === 'line' && machinesChart.data.series.length).toBe(2)
     expect(doc.querySelector('.fc-energy-focus button')?.textContent).toContain('六安 12-05 较前日用电 -2,386 kWh，产量 -168 件')
     expect(chart?.kind === 'combo' && chart.data.series[1]?.values).toEqual(Array(7).fill(average))
+    // 设备用量为厂级口径的分摊：各设备逐日合计必须等于本厂每日用电量。
+    if (machinesChart?.kind === 'line' && chart?.kind === 'combo') {
+      const daily = chart.data.series[0]?.values as number[]
+      expect(machinesChart.data.series.reduce((total, serie) => total + (serie.values[0] as number), 0)).toBe(daily[0])
+      expect(machinesChart.data.series.reduce((total, serie) => total + (serie.values[6] as number), 0)).toBe(daily[6])
+    }
     dom.window.close()
   }
 })

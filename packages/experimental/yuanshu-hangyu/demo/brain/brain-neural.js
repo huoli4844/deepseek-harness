@@ -13,7 +13,7 @@
   root.innerHTML = view.shell(model, tasks, schedule); document.body.appendChild(root);
   document.body.classList.add('neural-dispatch-ready');
   document.body.classList.add('brain-menu-dismissed');
-  var completedRoutes = new Map(), routeTimers = new Set(), showCompletedRoutes = false, showCompletedNodes = true, showExceptionNodes = true, autoRotate = true, routeEpoch = 0;
+  var completedRoutes = new Map(), routeTimers = new Set(), showCompletedRoutes = false, showCompletedNodes = true, showExceptionNodes = true, showLabels = true, autoRotate = true, routeEpoch = 0;
   var hiddenCategories = new Set(['agent','input','activity','decision','output','equipment','personnel','department','logistics']), onlySelectedTask = true, clusterLayout = false, focusTaskId = tasks[0].id, simulationOrderId = null, highlightedKeys = null;
   var selected = 'brain', task = tasks[0], step = 0, route = null, logCount = 0, pulse = 0, taskTab = 'orders';
   var departments = window.HangyuNeuralActivity.departments(operating);
@@ -40,7 +40,7 @@
     }
     var focusedWork = departments.find(function (item) { return item.id === focusTaskId; });
     var historyOwner = focusedWork ? focusedWork.orderId : focusTaskId;
-    var spec = modelApi.graph(model, selected, route, hiddenCategories, { cluster: clusterLayout, visibleKeys: related, labelKeys: labels, highlightedKeys: highlightedKeys, completedEdges: showCompletedRoutes ? completedRoutes.get(historyOwner) : null, walkedEdges: completedRoutes.get(historyOwner), showCompleted: showCompletedNodes, showExceptions: showExceptionNodes, autoRotate: autoRotate }); chart.dataset.chartSpec = JSON.stringify(spec);
+    var spec = modelApi.graph(model, selected, route, hiddenCategories, { cluster: clusterLayout, visibleKeys: related, labelKeys: labels, highlightedKeys: highlightedKeys, completedEdges: showCompletedRoutes ? completedRoutes.get(historyOwner) : null, walkedEdges: completedRoutes.get(historyOwner), showCompleted: showCompletedNodes, showExceptions: showExceptionNodes, showLabels: showLabels, autoRotate: autoRotate }); chart.dataset.chartSpec = JSON.stringify(spec);
     if (first) window.dispatchEvent(new CustomEvent('hangyu-neural-render'));
     else chart.firstElementChild && chart.firstElementChild.dispatchEvent(new CustomEvent('chart-network-update', { detail: spec }));
   }
@@ -56,6 +56,7 @@
     routeTimers.add(timer);
   }
   root.addEventListener('change', function (event) {
+    if (event.target.matches('[data-nn-show-labels]')) { showLabels = event.target.checked; updateGraph(false); return; }
     if (event.target.matches('[data-nn-auto-rotate]')) { autoRotate = event.target.checked; updateGraph(false); return; }
     if (event.target.matches('[data-nn-show-completed]')) { showCompletedNodes = event.target.checked; updateGraph(false); return; }
     if (event.target.matches('[data-nn-show-exceptions]')) { showExceptionNodes = event.target.checked; updateGraph(false); return; }
@@ -158,6 +159,20 @@
       highlightedKeys = null; clusterLayout = !clusterLayout; button.setAttribute('aria-pressed', String(clusterLayout));
       updateGraph(false);
       if (chart && chart.firstElementChild) chart.firstElementChild.dispatchEvent(new CustomEvent('chart-neural-reset'));
+    }
+    if (button.hasAttribute('data-nn-show-all')) {
+      highlightedKeys = null;
+      var typeButtons = Array.from(root.querySelectorAll('[data-nn-category]'));
+      var allVisible = typeButtons.every(function (item) { return item.getAttribute('aria-pressed') === 'true'; });
+      typeButtons.forEach(function (item) {
+        var type = item.dataset.nnCategory;
+        if (allVisible) hiddenCategories.add(type); else hiddenCategories.delete(type);
+        item.setAttribute('aria-pressed', String(!allVisible));
+      });
+      button.setAttribute('aria-pressed', String(!allVisible));
+      var selectedNode = model.nodes.find(function (item) { return item.key === selected; });
+      if (selectedNode && hiddenCategories.has(selectedNode.category)) { selected = 'brain'; root.querySelector('[data-nn-node-peek]').hidden = true; }
+      updateGraph(false);
     }
     if (button.hasAttribute('data-nn-category')) {
       highlightedKeys = null;

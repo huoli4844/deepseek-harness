@@ -178,6 +178,51 @@ it('按类型聚合把同类节点收进独立星云，切回自动布局不保�
   expect(auto.clusters).toBeUndefined()
 })
 
+it('图注全部显示按钮再次点击后隐藏全部节点类型', () => {
+  const showAll = document.querySelector<HTMLButtonElement>('[data-nn-show-all]')
+  if (!showAll) throw new Error('缺少全部显示按钮')
+  expect(showAll.textContent).toContain('全部显示')
+  expect(showAll.nextElementSibling?.getAttribute('data-nn-category')).toBe('agent')
+  click('[data-nn-show-all]')
+  const categories = Array.from(document.querySelectorAll<HTMLElement>('[data-nn-category]'))
+  expect(categories.length).toBeGreaterThan(0)
+  expect(categories.every(item => item.getAttribute('aria-pressed') === 'true')).toBe(true)
+  expect(showAll.getAttribute('aria-pressed')).toBe('true')
+  const shown = currentGraph()
+  if (shown.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(shown.nodes.some(node => node.role === 'agent' && !node.hidden)).toBe(true)
+  click('[data-nn-show-all]')
+  expect(categories.every(item => item.getAttribute('aria-pressed') === 'false')).toBe(true)
+  expect(showAll.getAttribute('aria-pressed')).toBe('false')
+  const hidden = currentGraph()
+  if (hidden.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(hidden.nodes.filter(node => !node.hidden).every(node => node.role === 'brain')).toBe(true)
+  click('[data-nn-show-all]')
+  expect(categories.every(item => item.getAttribute('aria-pressed') === 'true')).toBe(true)
+  const restored = currentGraph()
+  if (restored.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(restored.nodes.some(node => node.role === 'agent' && !node.hidden)).toBe(true)
+})
+
+it('图注可关闭文字标签并重新开启', () => {
+  const checkbox = document.querySelector<HTMLInputElement>('[data-nn-show-labels]')
+  if (!checkbox) throw new Error('缺少文字标签开关')
+  expect(checkbox.checked).toBe(true)
+  const initial = currentGraph()
+  if (initial.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(initial.showLabels).toBe(true)
+  checkbox.checked = false
+  checkbox.dispatchEvent(new Event('change', { bubbles: true }))
+  const hidden = currentGraph()
+  if (hidden.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(hidden.showLabels).toBe(false)
+  checkbox.checked = true
+  checkbox.dispatchEvent(new Event('change', { bubbles: true }))
+  const restored = currentGraph()
+  if (restored.kind !== 'agent-network') throw new Error('缺少神经网络')
+  expect(restored.showLabels).toBe(true)
+})
+
 it('连续切换聚合布局不会清空星云节点和聚类坐标', () => {
   for (let round = 1; round <= 9; round++) {
     click('[data-nn-cluster-layout]')

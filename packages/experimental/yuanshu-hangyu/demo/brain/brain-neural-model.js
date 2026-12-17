@@ -180,7 +180,7 @@
       return !!focus && ((focus.showCompleted === false && completedKeys.has(item.key))
         || (focus.showExceptions === false && exceptionKeys.has(item.key)));
     }
-    return { kind: 'agent-network', layout: 'neural', autoRotate: !focus || focus.autoRotate !== false, title: '元枢-AI 领域智慧大脑调度神经网络', motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+    return { kind: 'agent-network', layout: 'neural', autoRotate: !focus || focus.autoRotate !== false, showLabels: !focus || focus.showLabels !== false, title: '元枢-AI 领域智慧大脑调度神经网络', motion: !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
       nodes: model.nodes.map(function (item) { var position = cluster && cluster.positions[item.key];
         return Object.assign({}, item, position || {}, { highlighted: !!highlights && highlights.has(item.key), hidden: stateHidden(item) || !(highlights && highlights.has(item.key)) && ((!!hiddenCategories && hiddenCategories.has(item.category)) || (!!focus && !!focus.visibleKeys && !focus.visibleKeys.has(item.key))), labelVisible: highlights && highlights.has(item.key) ? true : focus && focus.labelKeys ? focus.labelKeys.has(item.key) : undefined, selected: item.key === selected, active: !!route && (item.key === route.source || item.key === route.target) }); }),
       clusters: cluster ? cluster.clusters : undefined,

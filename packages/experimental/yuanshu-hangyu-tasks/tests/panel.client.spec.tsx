@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Panel } from '../src/client/Panel.tsx'
-import { todoViewModel } from '../src/client/viewmodel.ts'
+import { defaultColumnWidths, todoViewModel } from '../src/client/viewmodel.ts'
 
 afterEach(cleanup)
 const controls = { widths: [142, 76, 76, 98, 98, 72], resize: vi.fn(), editing: undefined,
@@ -53,6 +53,47 @@ it('筛选和编辑使用当前行，保存失败后保留输入', () => {
   expect(controls.save).toHaveBeenCalledWith(value.rows[0], { title: '周会', note: null, priority: 'P0' })
   result.rerender(<Panel {...controls} editing="a" value={value} state="ready" error="更新失败" />)
   expect(screen.getByDisplayValue('周会')).toBeDefined()
+})
+
+it('列宽按内容估算，事项名称列自适应占用剩余宽度', () => {
+  const value = todoViewModel([item, { ...item, id: 'b', priority: 'P1' }], {}, now)
+  const widths = defaultColumnWidths(value)
+  expect(widths).toHaveLength(6)
+  expect(widths[0]).toBe(0)
+  expect(widths[1]).toBeLessThan(110)
+  const result = render(<Panel {...controls} widths={widths} value={value} state="ready" />)
+  const cols = Array.from(result.container.querySelectorAll('col'))
+  expect(cols[0]?.style.width).toBe('')
+  expect(cols[1]?.style.width).not.toBe('')
+  expect(result.container.querySelector('table')?.style.minWidth).toBeTruthy()
+})
+
+it('被截断的内容悬停时显示完整 tooltip', async () => {
+  class Observer { observe(): void {} unobserve(): void {} disconnect(): void {} }
+  vi.stubGlobal('ResizeObserver', Observer)
+  try {
+    const long = { ...item, id: 'long', title: '超长待办事项标题'.repeat(10), note: '超长备注内容'.repeat(20) }
+    render(<Panel {...controls} value={todoViewModel([long], {}, now)} state="ready" />)
+    const cell = document.querySelector<HTMLElement>('tbody td')
+    if (!cell) throw new Error('缺少待办单元格')
+    let clipped = false
+    vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockImplementation(function (this: Element) {
+      return clipped && this === cell ? 400 : 80
+    })
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(80)
+    fireEvent.pointerEnter(cell)
+    expect(screen.queryByRole('tooltip')).toBeNull()
+    fireEvent.pointerLeave(cell)
+    clipped = true
+    fireEvent.pointerEnter(cell)
+    await vi.waitFor(() => {
+      expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('超长待办事项标题')
+    })
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain('超长备注内容')
+  } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
 
 it('只按未完成条目计数并将截止时间转换为北京时间', () => {

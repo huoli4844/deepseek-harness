@@ -1,5 +1,6 @@
 /** 隔离右栏容器：持有 iframe 生命周期，仅同步宿主外观，不授予同源权限。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ActivityTrajectorySelector } from './activity/model.ts'
 import { useActivity } from './activity/use-activity.ts'
 import { observePanelActivity, observePanelSopOpen } from './reference/activity.ts'
 import { observePanelFlowToggle, pushPanelFlowState } from './reference/flow.ts'
@@ -14,14 +15,15 @@ const EMPTY_MESSAGES: readonly MentionMessage[] = []
 const NO_ACTIVE_NODES: ReadonlySet<number> = new Set()
 
 /** 挂载保留原型内容的右栏，同步实际本体触发与隔离面板外观，并转发打开/关闭选择。 */
-export function ReferenceFrame({ running = false, turnMessages, flowFilesEnabled, onFlowFilesChange, onOpenOntologyFlow }: {
+export function ReferenceFrame({ running = false, turnMessages, useTrajectory, flowFilesEnabled, onFlowFilesChange, onOpenOntologyFlow }: {
   readonly running?: boolean
   readonly turnMessages?: readonly MentionMessage[] | undefined
+  readonly useTrajectory?: ActivityTrajectorySelector | undefined
   readonly flowFilesEnabled: boolean
   readonly onFlowFilesChange: (enabled: boolean) => void
   readonly onOpenOntologyFlow?: ((flowTitle: string, nodeName: string) => void) | undefined
 }) {
-  const activity = useActivity(running, turnMessages ?? EMPTY_MESSAGES)
+  const activity = useActivity(running, turnMessages ?? EMPTY_MESSAGES, useTrajectory)
   const frame = useRef<HTMLIFrameElement>(null)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => { setOpen(false) }, [])

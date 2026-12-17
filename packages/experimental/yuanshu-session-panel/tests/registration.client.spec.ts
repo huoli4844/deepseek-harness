@@ -55,7 +55,7 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
   const openTabIn = vi.fn()
   ctx.provide('sessions', {} as never)
-  ctx.provide('sidebarRight', { mounted, tabsIn: () => [], openTabIn } as never)
+  ctx.provide('sidebarRight', { mounted, tabsIn: () => [], isExpanded: () => false, openTabIn } as never)
   ctx.provide('layout', { panelInfo } as never)
   const registerView = vi.fn(() => () => {})
   const activate = vi.fn()

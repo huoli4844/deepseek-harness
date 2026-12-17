@@ -129,3 +129,9 @@ html[data-harness-theme] .ceo-rail-tabs b {
   background: var(--host-bg);
   font-family: var(--host-font);
 }
+
+/* 态势大屏浮窗使用半透明底色，避免宿主主题覆盖后变成不透明面板。 */
+html[data-harness-theme] .nn-floating-space .nn-window,
+.brain-view:not([data-theme="dark"]) .nn-floating-space .nn-window {
+  background: color-mix(in srgb, var(--dsw-hangyu-surface) 50%, transparent);
+}

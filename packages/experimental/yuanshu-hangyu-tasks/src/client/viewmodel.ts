@@ -64,3 +64,30 @@ export function todoViewModel(items: readonly HangyuTodoItem[], selection: Selec
 
 /** 航宇待办面板展示模型。 */
 export type TodoViewModel = ReturnType<typeof todoViewModel>
+
+function estimateWidth(text: string, fontSize = 13): number {
+  let width = 0
+  for (const char of text) width += /[\u2e80-\uffff]/u.test(char) ? fontSize : fontSize * 0.6
+  return Math.ceil(width)
+}
+
+/**
+ * 按当前内容估算表格列宽：事项名称列返回 0 表示占用剩余宽度，其余列按文字长度收敛。
+ * @param value - 待办展示模型。
+ * @returns 六列宽度数组，单位像素；首项为 0 表示自适应。
+ */
+export function defaultColumnWidths(value: TodoViewModel): readonly number[] {
+  const rows = value.rows
+  const header = (label: string, sortKey: Selection['sort']): number =>
+    estimateWidth(label) + 8 + (value.selection.sort === sortKey ? 14 : 0)
+  const content = (texts: readonly string[], extra = 0): number =>
+    Math.max(0, ...texts.map(text => estimateWidth(text) + extra))
+  const widths = [
+    header('事项类型', 'kind') + 22,
+    Math.max(header('当前状态', 'status'), content(rows.map(row => row.status), 18)) + 22,
+    Math.max(header('截止时间', 'dueAt'), content(rows.map(row => row.dueLabel))) + 22,
+    Math.max(header('最近更新', 'updatedAt'), content(rows.map(row => row.updateLabel))) + 22,
+    Math.max(header('优先级', 'priority'), content(rows.map(row => row.priorityLabel), 18)) + 22,
+  ]
+  return [0, ...widths]
+}

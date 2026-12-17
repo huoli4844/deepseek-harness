@@ -9,6 +9,8 @@ import { ONTOLOGY_FLOW_VIEW_ID, ONTOLOGY_NODE_FOCUS_KIND, type OntologyNodeFocus
 import { resolveOntologyFocus } from './mentions.ts'
 import { useChatTurnMessages } from './use-chat-turn-messages.ts'
 import { matchFlowNodeHits } from '../ontology/turn-hits.ts'
+import { EvidenceChainButton } from '../evidence-chain/EvidenceChainButton.tsx'
+import type { TrajectorySelector } from '../evidence-chain/model.ts'
 import { filterOntologyFlow, fitOntologyScale, ontologyFlowSpec, ontologyGraphSize } from './viewmodel.ts'
 import css from './ontology-flow.module.css'
 
@@ -37,17 +39,9 @@ function focusTarget(request: ConversationViewRequest | null | undefined): Ontol
 /** 对话视图传入的一次性聚焦请求、确认回调与当前会话 Hook。 */
 export interface OntologyFlowViewProps {
   readonly useConversation?: SnapshotSelectorHook<ConversationSnapshot> | undefined
+  readonly useTrajectory?: TrajectorySelector | undefined
   readonly viewRequest?: ConversationViewRequest | null | undefined
   readonly completeViewRequest?: (() => void) | undefined
-}
-
-function FlowMark() {
-  return <svg className={css.mark} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <rect x="3" y="3" width="7" height="7" rx="2" />
-    <rect x="14" y="14" width="7" height="7" rx="2" />
-    <path d="M10 6h4a2 2 0 0 1 2 2v6" />
-  </svg>
 }
 
 function ExpandIcon() {
@@ -85,7 +79,7 @@ function PathIcon() {
  * @returns 业务流程图谱视图。
  */
 export function OntologyFlowView({
-  useConversation, viewRequest = null, completeViewRequest,
+  useConversation, useTrajectory, viewRequest = null, completeViewRequest,
 }: OntologyFlowViewProps = {}) {
   const turnMessages = useChatTurnMessages(useConversation)
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
@@ -209,7 +203,6 @@ export function OntologyFlowView({
   const canZoomIn = scale < MAX_ZOOM - 0.001
   return <section className={`${css.root} ${full ? css.full : ''}`} aria-label="本体决策流程">
     <div className={css.toolbar}>
-      <div className={css.heading}><FlowMark /><strong>业务流程图谱</strong></div>
       <div className={css.filters}>
         {flows.length > 0 && <select aria-label="选择本体流程" value={flow?.title ?? ''}
           onChange={(event) => { chooseFlow(event.currentTarget.value) }}>
@@ -219,6 +212,7 @@ export function OntologyFlowView({
           onChange={(event) => { setQuery(event.currentTarget.value); setSelected('') }} />
       </div>
       <div className={css.actions}>
+        <EvidenceChainButton flows={flows} useTrajectory={useTrajectory} />
         <span className={css.count}><EntryIcon /><b>{shownFlow?.nodes.length ?? 0}</b> 个入口</span>
         <span className={css.count}><PathIcon /><b>{shownFlow?.edges.length ?? 0}</b> 条业务路径</span>
         <button type="button" onClick={resetLayout}>自动排列</button>

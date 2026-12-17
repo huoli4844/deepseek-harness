@@ -278,6 +278,8 @@ const handoff = async (tenant: ActiveTenant) => {
   if (token) {
     // Save token to localStorage for browser-side use
     localStorage.setItem('workbench-client-token', token)
+    // 登录后默认进入新的对话，不复用上一次选中的会话。
+    localStorage.removeItem('dsh.sessions.current')
     localStorage.setItem('yuanshu-active-tenant', tenantKey)
     localStorage.setItem('yuanshu-login-landing', tenantLanding(tenant))
     localStorage.setItem('yuanshu-token', token)

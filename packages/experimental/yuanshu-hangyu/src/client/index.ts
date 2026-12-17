@@ -14,7 +14,6 @@ import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createElement } from 'react'
 import { AssistantOverlay } from './AssistantOverlay.tsx'
-import { HangyuPanel } from './HangyuPanel.tsx'
 import { HangyuAssistant } from './HangyuAssistant.tsx'
 import { AssistantConversation } from './AssistantConversation.tsx'
 import { ConversationSessionBinding } from './ConversationSessionBinding.tsx'
@@ -22,6 +21,7 @@ import { createAssistantActions } from './assistant-source.ts'
 import { AssistantWorkspaceDock } from './AssistantWorkspaceDock.tsx'
 import { ProcessDock } from './process-bridge.tsx'
 import { HANGYU_DELIVERY_PANEL_ID, registerBusinessPanels } from './business-panel-registration.ts'
+import { OperationsMonitorCenter } from './operations-monitor/OperationsMonitorCenter.tsx'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -72,7 +72,13 @@ export function apply(ctx: Context): void {
       ctx.layout.selectPanel(HANGYU_DELIVERY_PANEL_ID)
     }
     window.addEventListener('yuanshu-operations-navigate', navigate)
-    return () => { window.removeEventListener('yuanshu-operations-navigate', navigate) }
+    const stopPanelWatch = ctx.layout.panelInfo.subscribe(() => {
+      if (ctx.layout.panelInfo.getSnapshot().activePanelId !== id) destination.set(undefined)
+    })
+    return () => {
+      window.removeEventListener('yuanshu-operations-navigate', navigate)
+      stopPanelWatch()
+    }
   }, 'yuanshu-hangyu: operations navigation')
   ctx.effect(() => ctx.locale.register('yuanshu.hangyu', {
     en: { panel: '运营监控中心' }, zh: { panel: '运营监控中心' },
@@ -102,7 +108,7 @@ export function apply(ctx: Context): void {
     yield ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: id, locale: 'yuanshu.hangyu',
       inject: () => ({ hooks: { destination }, onReturn: () => { ctx.layout.selectPanel(null) } }),
-    }, HangyuPanel))
+    }, OperationsMonitorCenter))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist', id, order: 16, locale: 'yuanshu.hangyu', label: () => '运营监控中心',
     }, HangyuIcon))

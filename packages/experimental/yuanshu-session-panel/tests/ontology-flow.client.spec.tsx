@@ -176,3 +176,30 @@ it('加载失败显示错误并支持重新加载', async () => {
   fireEvent.click(screen.getByRole('button', { name: '重新加载' }))
   expect(await screen.findByRole('img', { name: '采购业务链路 - 主流程' })).toBeTruthy()
 })
+
+it('工具栏证据链按钮打开当前轮次真实轨迹弹窗', async () => {
+  vi.stubGlobal('ResizeObserver', MockResizeObserver)
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => payload })))
+  const useTrajectory = (<Selected,>(selector: (value: {
+    readonly eventNodes: readonly unknown[]
+    readonly runningCalls: readonly unknown[]
+  }) => Selected): Selected => selector({
+    eventNodes: [
+      { kind: 'user', seq: 1, content: [] },
+      {
+        kind: 'tool-result', seq: 2, callId: 'c1', name: 'yuanshu_flow_guide', callTime: 1, time: 2,
+        isError: false, args: {}, content: [{ type: 'text', text: '{"title":"采购业务链路","nodes":[{"key":"0","label":"请购管理"}]}' }],
+        call: { name: 'yuanshu_flow_guide', argsRaw: '{"mode":"flow","flow_key":"purchase"}' },
+      },
+    ],
+    runningCalls: [],
+  })) as never
+  render(<OntologyFlowView useTrajectory={useTrajectory} />)
+  await screen.findByRole('img', { name: '采购业务链路 - 主流程' })
+  fireEvent.click(screen.getByRole('button', { name: '证据链' }))
+  expect(screen.getByRole('dialog', { name: '证据链' })).toBeTruthy()
+  expect(screen.getByText('采购业务链路')).toBeTruthy()
+  expect(screen.getByText('请购管理')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '关闭证据链' }))
+  expect(screen.queryByRole('dialog', { name: '证据链' })).toBeNull()
+})

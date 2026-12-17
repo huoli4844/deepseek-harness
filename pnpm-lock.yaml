@@ -16972,6 +16972,13 @@ importers:
         version: 19.3.1(react@19.3.1)
 
   packages/experimental/yuanshu-hangyu:
+    dependencies:
+      '@deepseek-ai/dsh-client-ui-voice-conversation':
+        specifier: workspace:*
+        version: link:../client-ui-voice-conversation
+      '@deepseek-ai/dsh-yuanshu-hangyu-tasks':
+        specifier: workspace:*
+        version: link:../yuanshu-hangyu-tasks
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -16988,6 +16995,9 @@ importers:
       '@deepseek-ai/dsh-api-workspace-controller':
         specifier: workspace:*
         version: link:../../api/workspace-controller
+      '@deepseek-ai/dsh-brand':
+        specifier: workspace:*
+        version: link:../../util/brand
       '@deepseek-ai/dsh-client-locale':
         specifier: workspace:*
         version: link:../../client/locale

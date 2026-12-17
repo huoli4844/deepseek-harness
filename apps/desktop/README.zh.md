@@ -207,7 +207,7 @@ macOS 和 Linux 从图形界面启动的程序只继承会话管理器提供的�
 pnpm run dev:desktop
 ```
 
-开发模式始终使用当前仓库下的 `apps/desktop/.desktop-dev/home` 作为 Harness home，并使用同一目录中的 Electron 浏览器数据；不同工作区各自保留配置。启动器忽略继承的 `DSH_HOME`，不会读取、迁移或写入 `~/.dsh`。旧的 `apps/desktop/.desktop-build/development/home` 和浏览器数据只会迁入当前仓库的 `.desktop-dev`；若正在运行的 Harness Dev 仍在使用旧浏览器数据，启动会停止而不迁移。`pnpm run clean` 会删除 `.desktop-build`，但保留 `.desktop-dev`。一次性 npm 项目位于 `apps/desktop/.desktop-build/development/project`，每次启动根据当前工作区重新生成。`DSH_DESKTOP_USER_DATA_DIR` 仍可单独替换浏览器数据目录。Renderer DevTools 默认自动打开，Main、Renderer 和 dsh Host 调试端口依次为 9229、9222 和 9230。`DSH_DESKTOP_MAIN_INSPECT_PORT`、`DSH_DESKTOP_RENDERER_DEBUG_PORT` 与 `DSH_DESKTOP_HOST_INSPECT_PORT` 可以替换这些端口，`DSH_DESKTOP_OPEN_DEVTOOLS=0` 则保持 Renderer 调试窗口关闭。
+开发模式始终使用当前仓库下的 `apps/desktop/.desktop-dev/home` 作为 Harness home，并使用同一目录中的 Electron 浏览器数据；不同工作区各自保留配置。启动器忽略继承的 `DSH_HOME`，不会读取、迁移或写入 `~/.dsh`。旧的 `apps/desktop/.desktop-build/development/home` 和浏览器数据只会迁入当前仓库的 `.desktop-dev`；若正在运行的 Harness Dev 仍在使用旧浏览器数据，启动会停止而不迁移。`pnpm run clean` 会删除 `.desktop-build`，但保留 `.desktop-dev`。一次性 npm 项目位于 `apps/desktop/.desktop-build/development/project`，每次启动根据当前工作区重新生成。`DSH_DESKTOP_USER_DATA_DIR` 仍可单独替换浏览器数据目录。Renderer DevTools 默认关闭，Main、Renderer 和 dsh Host 调试端口依次为 9229、9222 和 9230。`DSH_DESKTOP_MAIN_INSPECT_PORT`、`DSH_DESKTOP_RENDERER_DEBUG_PORT` 与 `DSH_DESKTOP_HOST_INSPECT_PORT` 可以替换这些端口，`DSH_DESKTOP_OPEN_DEVTOOLS=1` 则打开 Renderer 调试窗口。
 
 显式构建完成后，`start:desktop` 会重新生成一次性项目，并跳过构建直接启动已有产物：
 

@@ -2,6 +2,12 @@
 - id: ui-brand-official
   disabled: true
 
+# 新会话默认开启智能体团队协作；已经保存过选择的会话保持原状态。
+- id: agent-team
+  config:
+    maxTasks: 256
+    defaultEnabled: true
+
 - insert:
     - id: yuanshu-platform-core
       name: '@deepseek-ai/dsh-yuanshu-platform-core'

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ConversationSnapshot } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
+import type { ActivityTrajectorySelector } from './activity/model.ts'
 import { useChatTurnMessages } from './ontology-flow/use-chat-turn-messages.ts'
 import { readFlowFilesToggle, writeFlowFilesToggle } from './flow-source.ts'
 import { Panel } from './Panel.tsx'
@@ -16,12 +17,13 @@ export interface PanelProps {
   readonly useModel: SnapshotSelectorHook<unknown>
   readonly usePressure: SnapshotSelectorHook<unknown>
   readonly useConversation?: SnapshotSelectorHook<ConversationSnapshot> | undefined
+  readonly useTrajectory?: ActivityTrajectorySelector | undefined
   readonly openOntologyFlow?: ((flowTitle: string, nodeName: string) => void) | undefined
 }
 
 /** 跟随插槽所属会话更新面板，订阅由宿主随视图卸载释放。 */
 export function Container({
-  useSession, useCatalog, useTodos, useModel, usePressure, useConversation, openOntologyFlow,
+  useSession, useCatalog, useTodos, useModel, usePressure, useConversation, useTrajectory, openOntologyFlow,
 }: PanelProps) {
   const session = useSession(value => value)
   const turnMessages = useChatTurnMessages(useConversation)
@@ -46,6 +48,6 @@ export function Container({
     })
   }, [flowFiles])
   return <Panel value={panelViewModel(session, catalog, todos, model, context)}
-    turnMessages={turnMessages} flowFilesEnabled={flowFiles} onFlowFilesChange={changeFlowFiles}
-    onOpenOntologyFlow={openOntologyFlow} />
+    turnMessages={turnMessages} useTrajectory={useTrajectory} flowFilesEnabled={flowFiles}
+    onFlowFilesChange={changeFlowFiles} onOpenOntologyFlow={openOntologyFlow} />
 }

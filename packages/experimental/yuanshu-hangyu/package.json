@@ -52,6 +52,7 @@
     "@deepseek-ai/dsh-tools": "workspace:*"
   },
   "devDependencies": {
+    "@deepseek-ai/dsh-brand": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*",
     "@deepseek-ai/dsh-api-session-controller": "workspace:*",
     "@deepseek-ai/dsh-api-workspace-controller": "workspace:*",
@@ -101,5 +102,8 @@
     "url": "git+https://github.com/deepseek-ai/deepseek-harness.git",
     "directory": "packages/experimental/yuanshu-hangyu"
   },
-  "dependencies": {}
+  "dependencies": {
+    "@deepseek-ai/dsh-client-ui-voice-conversation": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-hangyu-tasks": "workspace:*"
+  }
 }

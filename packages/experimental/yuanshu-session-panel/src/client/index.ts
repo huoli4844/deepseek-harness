@@ -66,13 +66,23 @@ export function apply(ctx: Context): void {
   ctx.effect(() => {
     let previousSession: SessionId | undefined
     let previousPanel: string | null | undefined
+    let frame: number | undefined
     const reveal = () => {
       const sessionId = ctx.sidebarRight.mounted.getSnapshot()
       if (!sessionId || ctx.layout.panelInfo.getSnapshot().activePanelId !== null) return
       if (!window.matchMedia('(min-width: 1100px)').matches) return
       // 用户主动打开过其他右栏内容时不抢占；运行面板自身或引导页不算其他内容。
-      if (ctx.sidebarRight.tabsIn(sessionId).some(tab => tab.kind !== 'guide' && tab.kind !== kind)) return
+      const tabs = ctx.sidebarRight.tabsIn(sessionId)
+      if (tabs.some(tab => tab.kind !== 'guide' && tab.kind !== kind)) return
+      if (ctx.sidebarRight.isExpanded() && tabs.some(tab => tab.kind === kind)) return
       ctx.sidebarRight.openTabIn(sessionId, kind)
+    }
+    const scheduleReveal = () => {
+      if (typeof requestAnimationFrame === 'undefined' || frame !== undefined) return
+      frame = requestAnimationFrame(() => {
+        frame = undefined
+        reveal()
+      })
     }
     /** 仅在进入对话视图或切换会话时默认展开，右栏收起造成的布局更新不重新打开。 */
     const sync = () => {
@@ -81,13 +91,24 @@ export function apply(ctx: Context): void {
       const enteredConversation = activePanel === null && (previousPanel !== null || sessionId !== previousSession)
       previousSession = sessionId
       previousPanel = activePanel
-      if (enteredConversation) reveal()
+      if (enteredConversation) {
+        reveal()
+        // 会话座位在首次渲染时才采用右栏布局；下一帧重试一次，避免新会话漏开运行面板。
+        scheduleReveal()
+      }
     }
     const stopSession = ctx.sidebarRight.mounted.subscribe(sync)
     const stopPanel = ctx.layout.panelInfo.subscribe(sync)
     previousSession = ctx.sidebarRight.mounted.getSnapshot()
     previousPanel = ctx.layout.panelInfo.getSnapshot().activePanelId
-    if (previousPanel === null) reveal()
-    return () => { stopSession(); stopPanel() }
+    if (previousPanel === null) {
+      reveal()
+      scheduleReveal()
+    }
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      stopSession()
+      stopPanel()
+    }
   }, 'yuanshu-session-panel: default open')
 }

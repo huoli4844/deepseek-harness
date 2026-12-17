@@ -1,32 +1,32 @@
-/** 将模拟智能体阶段与实际本体触发绑定到当前面板的会话生命周期，无业务写入。 */
+/** 将实际本体触发与智能体调用绑定到当前面板的会话生命周期，无业务写入。 */
 import { useEffect, useMemo, useState } from 'react'
 import type { EnterpriseGraph } from '../ontology/model.ts'
 import { loadEnterpriseGraph } from '../ontology/source.ts'
 import type { MentionMessage } from '../ontology-flow/mentions.ts'
 import type { OntologyFlow } from '../ontology-flow/model.ts'
 import { loadOntologyFlows } from '../ontology-flow/source.ts'
-import type { OntologyActivity } from './model.ts'
-import { activityTiming, activityViewModel } from './viewmodel.ts'
+import { countInvokedAgents } from './agent-count.ts'
+import type { ActivityTrajectorySelector, OntologyActivity } from './model.ts'
+import { activityViewModel } from './viewmodel.ts'
 
 const EMPTY_MESSAGES: readonly MentionMessage[] = []
+const EMPTY_TRAJECTORY: ActivityTrajectorySelector = selector => selector({})
 
-/** 会话运行时播放模拟智能体阶段，同时读取实际本体流程与当前轮次命中，卸载时释放计时器与请求。 */
+/**
+ * 订阅当前轮次的轨迹与本体流程，卸载时释放请求。
+ * @param running - 会话是否正在运行。
+ * @param messages - 当前轮次对话文本。
+ * @param useTrajectory - 宿主标准轨迹选择器 Hook；缺省时智能体数量保持 1 个。
+ * @returns 面板活动快照。
+ */
 export function useActivity(
   running: boolean, messages: readonly MentionMessage[] = EMPTY_MESSAGES,
+  useTrajectory?: ActivityTrajectorySelector,
 ): OntologyActivity {
-  const [index, setIndex] = useState<number>()
+  const readTrajectory = useTrajectory ?? EMPTY_TRAJECTORY
+  const agentCount = readTrajectory(countInvokedAgents)
   const [graph, setGraph] = useState<EnterpriseGraph>()
   const [flows, setFlows] = useState<readonly OntologyFlow[]>()
-  useEffect(() => {
-    if (!running) return
-    setIndex(0)
-    const timers = Array.from({ length: activityTiming.stageCount - 1 }, (_, offset) => {
-      const stage = offset + 1
-      return window.setTimeout(() => { setIndex(stage) }, stage * activityTiming.stepMs)
-    })
-    return () => { for (const timer of timers) window.clearTimeout(timer) }
-  }, [running])
-
   useEffect(() => {
     const controller = new AbortController()
     let disposed = false
@@ -38,8 +38,7 @@ export function useActivity(
     return () => { disposed = true; controller.abort() }
   }, [])
 
-  const started = running || index !== undefined
-  const needsGraph = started || messages.length > 0
+  const needsGraph = running || messages.length > 0 || agentCount > 1
   useEffect(() => {
     if (!needsGraph) return
     let disposed = false
@@ -51,6 +50,6 @@ export function useActivity(
     return () => { disposed = true }
   }, [needsGraph])
 
-  return useMemo(() => activityViewModel(index, running, graph, flows, messages),
-    [index, running, graph, flows, messages])
+  return useMemo(() => activityViewModel(running, graph, flows, messages, agentCount),
+    [running, graph, flows, messages, agentCount])
 }

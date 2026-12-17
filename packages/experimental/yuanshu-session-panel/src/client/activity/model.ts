@@ -15,3 +15,14 @@ export interface OntologyActivity {
   /** 当前对话触发激活的本体决策流程数量；流程目录尚未加载时为 undefined。 */
   readonly flowCount?: number | undefined
 }
+
+/** 统计智能体调用数量所需的会话轨迹快照字段。 */
+export interface ActivityTrajectorySnapshot {
+  readonly eventNodes?: readonly unknown[] | undefined
+  readonly runningCalls?: readonly unknown[] | undefined
+}
+
+/** 从宿主标准属性取得的会话轨迹选择器 Hook。 */
+export type ActivityTrajectorySelector = <Selected>(
+  selector: (snapshot: ActivityTrajectorySnapshot) => Selected,
+) => Selected

@@ -31,26 +31,6 @@
   background: var(--dsw-alias-bg-primary);
 }
 
-.heading {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-}
-
-.heading strong {
-  font-size: 13px;
-  font-weight: 650;
-  letter-spacing: .01em;
-}
-
-.mark {
-  width: 20px;
-  height: 20px;
-  flex: none;
-  color: var(--dsw-alias-state-info-primary);
-}
-
 .filters {
   display: flex;
   flex: 0 1 auto;

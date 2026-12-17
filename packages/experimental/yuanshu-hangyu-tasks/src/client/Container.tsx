@@ -1,7 +1,7 @@
 /** 航宇待办一级页面；只消费本插件提供的数据与操作。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Panel } from './Panel.tsx'
-import { todoViewModel } from './viewmodel.ts'
+import { defaultColumnWidths, todoViewModel } from './viewmodel.ts'
 import { deleteHangyuTodo, fetchHangyuTodos, patchHangyuTodo } from './source.ts'
 import type { HangyuTodoItem, HangyuTodoPatch, Selection } from './model.ts'
 
@@ -14,7 +14,7 @@ export function Container() {
   const locked = useRef(false)
   const [selection, select] = useState<Selection>({})
   const [editing, edit] = useState<string>()
-  const [widths, resize] = useState<readonly number[]>([142, 76, 76, 98, 98, 72])
+  const [widths, resize] = useState<readonly number[]>()
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
     if (editing) return
@@ -65,6 +65,6 @@ export function Container() {
   const toggle = useCallback((item: HangyuTodoItem) => update(item, { done: !item.done }), [update])
   const value = todoViewModel(items, selection, now)
   return <Panel value={value} state={state} busy={busy} error={error}
-    select={select} widths={widths} resize={resize} editing={editing} edit={changeEditor}
+    select={select} widths={widths ?? defaultColumnWidths(value)} resize={resize} editing={editing} edit={changeEditor}
     onRefresh={refresh} onToggle={toggle} onRemove={remove} save={update} />
 }
