@@ -7,7 +7,7 @@ kind: "package-reference"
 
 [English](README.md) | 中文
 
-桌面端产品事件使用可选的[产品埋点服务](../product-analytics/README.zh.md)，不包含普通 Web 交互。
+桌面端和 Web 交互遵循[产品采集策略](../product-analytics/README.zh.md)。
 
 面板注册可声明 `group: { id, label }`。侧栏按分组 ID 聚合为可折叠的一级菜单，原面板显示为缩进的二级菜单。未分组面板保持一级显示；更多菜单与固定操作仍以单个面板 ID 为准。没有可见子项时移除空分组。
 
