@@ -28,45 +28,43 @@ it('仅接受当前 iframe 的打开/关闭选择，卸载后不再转发', () =
   expect(onSet).toHaveBeenCalledTimes(2)
 })
 
-it('打开与关闭按钮分别上报本体检索状态并阻断冒泡，宿主状态刷新选中外观', () => {
+it('实时本体标题行内的单个切换按钮上报状态并阻断冒泡，宿主状态刷新按钮外观', () => {
   const page = document.implementation.createHTMLDocument()
-  page.body.innerHTML = '<div class="block"><div class="flow-controls" role="group">'
-    + '<button type="button" class="flow-toggle" id="flowOpen" data-flow-enabled="true" aria-pressed="false">打开本体</button>'
-    + '<button type="button" class="flow-toggle on" id="flowClose" data-flow-enabled="false" aria-pressed="true">关闭本体</button></div></div>'
+  page.body.innerHTML = '<div class="block"><div class="bh"><b>实时本体</b>'
+    + '<button type="button" class="flow-toggle" id="flowToggle" data-flow-enabled="false" data-flow-toggle="true" aria-pressed="false" title="打开后，发送对话时检索资料包「本体文件夹」目录内容">打开本体</button></div></div>'
   const parent = { postMessage: vi.fn() }
   const source = parent as never as MessageEventSource
   const listeners: Array<(event: MessageEvent) => void> = []
   runInNewContext(flowToggleScript, { document: page, parent,
     window: { addEventListener: (_type: string, handler: (event: MessageEvent) => void) => { listeners.push(handler) } } })
-  const open = page.getElementById('flowOpen') as HTMLButtonElement
-  const close = page.getElementById('flowClose') as HTMLButtonElement
-  const controls = open.parentElement as HTMLElement
+  const toggle = page.getElementById('flowToggle') as HTMLButtonElement
+  const header = toggle.parentElement as HTMLElement
   let bubbled = 0
-  controls.addEventListener('click', () => { bubbled += 1 })
-  open.dispatchEvent(new MouseEvent('click'))
-  close.dispatchEvent(new MouseEvent('click'))
+  header.addEventListener('click', () => { bubbled += 1 })
+  expect(toggle.textContent).toBe('打开本体')
+  expect(toggle.classList.contains('on')).toBe(false)
+  toggle.dispatchEvent(new MouseEvent('click'))
   expect(parent.postMessage.mock.calls).toEqual([
     [{ type: 'yuanshu-panel-flow-set', enabled: true }, '*'],
-    [{ type: 'yuanshu-panel-flow-set', enabled: false }, '*'],
   ])
   expect(bubbled).toBe(0)
-  open.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }))
-  close.dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }))
-  expect(parent.postMessage).toHaveBeenCalledTimes(4)
-  // 宿主状态回放刷新选中外观，非法载荷被忽略。
+  toggle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }))
+  expect(parent.postMessage).toHaveBeenCalledTimes(2)
+  // 宿主状态回放刷新按钮外观与文案，非法载荷被忽略。
   listeners[0]?.(new MessageEvent('message', { source, data: { type: 'yuanshu-panel-flow-state', enabled: true } }))
-  expect(open.classList.contains('on')).toBe(true)
-  expect(open.getAttribute('aria-pressed')).toBe('true')
-  expect(close.classList.contains('on')).toBe(false)
-  expect(close.getAttribute('aria-pressed')).toBe('false')
+  expect(toggle.classList.contains('on')).toBe(true)
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  expect(toggle.textContent).toBe('关闭本体')
   listeners[0]?.(new MessageEvent('message', { source, data: { type: 'yuanshu-panel-flow-state', enabled: 'yes' } }))
   listeners[0]?.(new MessageEvent('message', { data: { type: 'yuanshu-panel-flow-state', enabled: false } }))
-  expect(open.classList.contains('on')).toBe(true)
+  expect(toggle.classList.contains('on')).toBe(true)
+  toggle.dispatchEvent(new MouseEvent('click'))
+  expect(parent.postMessage).toHaveBeenLastCalledWith({ type: 'yuanshu-panel-flow-set', enabled: false }, '*')
   listeners[0]?.(new MessageEvent('message', { source, data: { type: 'yuanshu-panel-flow-state', enabled: false } }))
-  expect(open.classList.contains('on')).toBe(false)
-  expect(open.getAttribute('aria-pressed')).toBe('false')
-  expect(close.classList.contains('on')).toBe(true)
-  expect(close.getAttribute('aria-pressed')).toBe('true')
+  expect(toggle.classList.contains('on')).toBe(false)
+  expect(toggle.getAttribute('aria-pressed')).toBe('false')
+  expect(toggle.textContent).toBe('打开本体')
+  expect(toggle.getAttribute('data-flow-enabled')).toBe('false')
 })
 
 it('状态推送在装载时补发，卸载后释放监听', () => {

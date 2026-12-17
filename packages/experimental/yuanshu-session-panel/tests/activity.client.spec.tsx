@@ -47,6 +47,8 @@ it('本体激活数量与流程信息来自实际触发的决策流程，智能�
   expect(end.flowCount).toBe(1)
   expect(activityViewModel(0, true, graph).metrics[0]).toBe('本体激活 — 个')
   expect(activityViewModel(0, true, graph, flows, []).metrics[0]).toBe('本体激活 0 个')
+  expect(activityViewModel(0, true, graph, flows, []).flowCount).toBe(0)
+  expect(activityViewModel(0, true, graph).flowCount).toBeUndefined()
   const restored = activityViewModel(undefined, false, graph, flows, messages)
   expect(restored.phase).toBe('settled')
   expect(restored.metrics).toEqual(['本体激活 2 个', '智能体调用 5 个'])
@@ -64,6 +66,7 @@ it('本体激活数量与流程信息来自实际触发的决策流程，智能�
   expect(deduped.entities).toEqual(['采购订单'])
   expect(deduped.metrics[0]).toBe('本体激活 1 个')
   expect(deduped.paths).toHaveLength(2)
+  expect(deduped.flowCount).toBe(2)
   const label = graph.nodes[defaultSeed(graph)]?.label ?? 'C3 制造过程'
   const graphHit = activityViewModel(0, true, graph, flows, [
     { key: 'm2', seq: 2, role: 'user', text: `查看 ${label} 相关记录` },
@@ -108,12 +111,12 @@ it('隔离面板更新流程数量、激活数量、命中节点和触发路径�
   send(activityViewModel(undefined, false, undefined), parent)
   expect(preview.body.textContent).toContain('等待检索')
   expect(preview.body.textContent).toContain('— 流程')
-  send({ ...activityViewModel(3, true, undefined, flows, messages), flowCount: 16 }, {})
+  send({ ...activityViewModel(3, true, undefined, flows, messages), flowCount: 1 }, {})
   expect(preview.body.textContent).toContain('等待检索')
-  send({ ...activityViewModel(3, true, undefined, flows, messages), flowCount: 16 }, parent)
+  send({ ...activityViewModel(3, true, undefined, flows, messages), flowCount: 1 }, parent)
   expect(preview.body.textContent).toContain('运行中')
-  expect(preview.body.textContent).toContain('16 流程')
-  expect(preview.body.textContent).toContain('根过程 → 16 流程')
+  expect(preview.body.textContent).toContain('1 流程')
+  expect(preview.body.textContent).toContain('根过程 → 1 流程')
   expect(preview.body.textContent).toContain('本体激活 2 个')
   expect(preview.body.textContent).toContain('智能体调用 5 个')
   expect(preview.body.textContent).toContain('采购订单')

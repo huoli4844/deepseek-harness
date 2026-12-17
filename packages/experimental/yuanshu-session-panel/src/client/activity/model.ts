@@ -12,6 +12,6 @@ export interface OntologyActivity {
   readonly paths: readonly (readonly string[])[]
   /** 被触发的本体决策流程子图，用于三维图谱呈现节点连接关系。 */
   readonly flowGraph: FlowSubgraph
-  /** 本体目录中的实际流程数量；尚未加载时为 undefined。 */
+  /** 当前对话触发激活的本体决策流程数量；流程目录尚未加载时为 undefined。 */
   readonly flowCount?: number | undefined
 }

@@ -2,11 +2,11 @@
 export const referenceMarkup = [
   '  <aside class="aside">\n    <div class="aside-h">\n      <b>运行状态</b>\n      <span class="live"><i clas',
   's="dot on"></i><span id="liveTxt">待命</span></span>\n    </div>\n    <div id="prototype-action" role="s',
-  'tatus"></div><div class="aside-scroll">\n\n      <div class="block">\n        <div class="flow-controls" role="group" aria-label="本体检索控制"><span class="flow-label">本体检索</span><button type="button" class="flow-toggle" id="flowOpen" data-flow-enabled="true" aria-pressed="false" title="打开后，发送对话时检索资料包「本体文件夹」目录内容">打开本体</button><button type="button" class="flow-toggle on" id="flowClose" data-flow-enabled="false" aria-pressed="true" title="关闭后，发送对话时不检索资料包「本体文件夹」目录内容">关闭本体</button></div>\n        <div class="bh"><span cla',
+  'tatus"></div><div class="aside-scroll">\n\n      <div class="block">\n        <div class="bh"><span cla',
   'ss="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap',
   '="round"><circle cx="12" cy="6" r="2.4"/><circle cx="6" cy="17" r="2.4"/><circle cx="18" cy="17" r="',
   '2.4"/><path d="M10.5 8 7.5 14.8M13.5 8l3 6.8M8.4 17h7.2"/></svg></span>\n          <b>实时本体</b><span c',
-  'lass="badge" id="ontoCount">—</span></div>\n        <div class="bb">\n          <div class="onto-meta"',
+  'lass="badge" id="ontoCount">—</span><button type="button" class="flow-toggle" id="flowToggle" data-flow-enabled="false" data-flow-toggle="true" aria-pressed="false" title="打开后，发送对话时检索资料包「本体文件夹」目录内容">打开本体</button></div>\n        <div class="bb">\n          <div class="onto-meta"',
   '><span id="ontoVer">v1.1.17</span><span>OWL-S 1.1</span><span id="ontoFlowCount">— 流程</span></div>\n          <div clas',
   's="onto-leg"><span style="color:#2f6bff">● 管理过程</span><span style="color:#7c5cff">● 支持过程</span><span',
   ' style="color:#0ea5a4">● 顾客导向</span><span id="ontoFlowLeg" style="color:#98a2b3">根过程 → — 流程</span></div>\n          <',

@@ -30,7 +30,6 @@ export function activityViewModel(
   flows?: readonly OntologyFlow[], messages?: readonly MentionMessage[],
 ): OntologyActivity {
   const stage = index === undefined ? undefined : stages[index]
-  const flowCount = flows?.length
   const hits = flows === undefined || messages === undefined ? [] : matchFlowNodeHits(flows, messages)
   const entities: string[] = []
   const seen = new Set<string>()
@@ -46,6 +45,7 @@ export function activityViewModel(
     else path.push(hit.nodeName)
   }
   const paths = Array.from(grouped.values())
+  const flowCount = flows === undefined ? undefined : paths.length
   const flowGraph = triggeredFlowGraph(flows ?? [], new Set(grouped.keys()))
   const activeNodes = graph === undefined ? undefined : new Set(matchEnterpriseNodeHits(graph, messages ?? []))
   const persisted = index === undefined && (entities.length > 0 || paths.length > 0)
