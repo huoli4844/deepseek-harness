@@ -8,8 +8,8 @@ describe('Client Cordis inspect catalog', () => {
         'selectPanel(panelId: MainPanelId | null): void',
         'beginNavigation(): AbortSignal',
         'toggleSidebar(): void',
-        'openRightbar(track: boolean, fullscreen: boolean): void',
-        'closeRightbar(): void',
+        'openRightbar(track: boolean, fullscreen: boolean, options?: RightbarOpenOptions): void',
+        'closeRightbar(instant?: boolean): void',
       ])
     expect(SERVICE_API.find(service => service.key === 'workspaces')?.methods.map(method => method.signature))
       .toEqual([

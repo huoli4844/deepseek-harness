@@ -4,7 +4,7 @@
  * and saves its width preferences.
  */
 import { defineStore, type EngineStoreHandle, type ObservableSnapshot, type SnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { MainPanelId } from './service.ts'
+import type { MainPanelId, RightbarOpenOptions } from './service.ts'
 import {
   clampWidth, fixedRightbarNeedsDrawer, RIGHTBAR_DEFAULT_WIDTH, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN,
   SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT, SIDEBAR_MAX, SIDEBAR_MIN,
@@ -54,7 +54,10 @@ type LayoutInfo = {
   rightbarTrack: boolean
   /** Reported fullscreen presentation; hides the outer resize handle. */
   rightbarFullscreen: boolean
-  /** Suppress transitions for a fullscreen exit until another geometry action. */
+  /**
+   * Suppress transitions until another geometry action, after a fullscreen exit
+   * or a report its occupant marked instant.
+   */
   rightbarInstant: boolean
 }
 
@@ -69,8 +72,8 @@ type LayoutActions = {
   toggleSidebar: (draft: LayoutState) => void
   setViewportWidth: (draft: LayoutState, width: number) => void
   setRightbar: (draft: LayoutState, px: number) => void
-  openRightbar: (draft: LayoutState, track: boolean, fullscreen: boolean, fixedWidth?: number) => void
-  closeRightbar: (draft: LayoutState) => void
+  openRightbar: (draft: LayoutState, track: boolean, fullscreen: boolean, options?: RightbarOpenOptions) => void
+  closeRightbar: (draft: LayoutState, instant?: boolean) => void
 }
 
 /** The width preferences saved across reloads. */
@@ -170,10 +173,12 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
         d.layoutInfo.rightbarInstant = false
         d.layoutInfo.rightbar = clampWidth(px, RIGHTBAR_MIN, Math.max(RIGHTBAR_MIN, d.layoutInfo.viewportWidth * RIGHTBAR_MAX_RATIO))
       },
-      openRightbar: (d, track: boolean, fullscreen: boolean, fixedWidth?: number) => {
+      openRightbar: (d, track: boolean, fullscreen: boolean, options?: RightbarOpenOptions) => {
+        const fixedWidth = options?.fixedWidth
         d.layoutInfo.rightbarFixedWidth = fixedWidth !== undefined && Number.isFinite(fixedWidth) && fixedWidth > 0
           ? Math.round(fixedWidth) : null
-        if (!d.layoutInfo.rightbarShown || d.layoutInfo.rightbarTrack !== track || d.layoutInfo.rightbarFullscreen !== fullscreen) {
+        if (options?.instant === true) d.layoutInfo.rightbarInstant = true
+        else if (!d.layoutInfo.rightbarShown || d.layoutInfo.rightbarTrack !== track || d.layoutInfo.rightbarFullscreen !== fullscreen) {
           d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen && !fullscreen
         }
         if (!d.layoutInfo.rightbarShown && d.layoutInfo.viewportWidth < SIDEBAR_AUTO_COLLAPSE) d.layoutInfo.narrowExpanded = false
@@ -184,10 +189,11 @@ export function createLayoutStore(saved?: unknown): EngineStoreHandle<LayoutStat
         d.layoutInfo.rightbarTrack = track
         d.layoutInfo.rightbarFullscreen = fullscreen
       },
-      closeRightbar: (d) => {
+      closeRightbar: (d, instant?: boolean) => {
         if (d.layoutInfo.rightbarFixedWidth !== null) d.layoutInfo.narrowExpanded = false
         d.layoutInfo.rightbarFixedWidth = null
-        if (d.layoutInfo.rightbarShown) d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen
+        if (instant === true) d.layoutInfo.rightbarInstant = true
+        else if (d.layoutInfo.rightbarShown) d.layoutInfo.rightbarInstant = d.layoutInfo.rightbarFullscreen
         d.layoutInfo.rightbarShown = false
         d.layoutInfo.rightbarTrack = false
         d.layoutInfo.rightbarFullscreen = false

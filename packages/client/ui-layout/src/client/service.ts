@@ -21,6 +21,18 @@ export interface PanelInfo {
   readonly activePanelId: MainPanelId | null
 }
 
+/** Options for reporting the right panel's presentation to the layout store. */
+export interface RightbarOpenOptions {
+  /** 标签临时要求的固定宽度；省略时恢复可拖动的用户宽度。 */
+  readonly fixedWidth?: number
+  /**
+   * true drops the frame's track transition, including one in progress, for a
+   * report that replaces the layout without the panel opening; omitted or false
+   * leaves the choice to the frame, which still installs a fullscreen exit at once.
+   */
+  readonly instant?: boolean
+}
+
 /** The layout store's bound action set (framework-baked, draft params peeled). */
 export type PanelActions = BoundActions<ReturnType<typeof createLayoutStore>>
 
@@ -47,11 +59,17 @@ export interface ILayout {
    *   including beneath a fullscreen overlay.
    * @param fullscreen - whether the panel covers the frame and hides its outer
    *   resize handle; independent of the underlying grid track.
-   * @param fixedWidth - 标签临时要求的固定宽度；省略时恢复可拖动的用户宽度。
+   * @param options - fixed width and transition controls for this report.
    */
-  openRightbar(track: boolean, fullscreen: boolean, fixedWidth?: number): void
-  /** Report the right panel as hidden: no track, no handle. */
-  closeRightbar(): void
+  openRightbar(track: boolean, fullscreen: boolean, options?: RightbarOpenOptions): void
+  /**
+   * Report the right panel as hidden: no track, no handle.
+   * @param instant - true drops the frame's track transition, including one in
+   *   progress, for a report that replaces the layout without the panel
+   *   closing; omitted or false leaves the choice to the frame, which still
+   *   installs a fullscreen exit at once.
+   */
+  closeRightbar(instant?: boolean): void
 }
 
 /** Cross-plugin panel-action face (ctx.layout). */
@@ -96,13 +114,12 @@ export class LayoutController implements ILayout {
   }
 
   /** Report the right panel's track and fullscreen presentation. */
-  openRightbar(track: boolean, fullscreen: boolean, fixedWidth?: number): void {
-    if (fixedWidth === undefined) this.panels.openRightbar(track, fullscreen)
-    else this.panels.openRightbar(track, fullscreen, fixedWidth)
+  openRightbar(track: boolean, fullscreen: boolean, options?: RightbarOpenOptions): void {
+    this.panels.openRightbar(track, fullscreen, options)
   }
 
   /** Report the right panel as hidden: no track, no handle. */
-  closeRightbar(): void {
-    this.panels.closeRightbar()
+  closeRightbar(instant?: boolean): void {
+    this.panels.closeRightbar(instant)
   }
 }
