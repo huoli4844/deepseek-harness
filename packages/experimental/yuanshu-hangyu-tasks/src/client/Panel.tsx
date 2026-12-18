@@ -1,10 +1,12 @@
 /** 航宇待办内容区，只渲染清单快照和操作入口，不访问存储。 */
+import { useEffect, useRef, useState } from 'react'
 import { IconChecklistOutlineRegular as List,
   IconUsersOutlineRegular as People, IconWarningTriangleOutlineRegular as Risk,
   IconListPenOutlineRegular as File, IconRefreshOutlineRegular as Refresh,
   IconPinOutlineRegular as Pin, IconLightOutlineRegular as Tip,
   IconCheckCircleOutlineRegular as Check, IconTrashOutlineRegular as Trash,
-  IconEditOutlineRegular as Edit, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+  IconEditOutlineRegular as Edit, IconChevronRightOutlineRegular as Grip,
+  Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { HangyuTodoItem, HangyuTodoPatch, Selection } from './model.ts'
 import { kinds, statuses, type TodoViewModel } from './viewmodel.ts'
 import css from './panel.module.css'
@@ -121,7 +123,38 @@ function Recent({ value, edit }: Props) {
 export function Panel(props: Props) {
   const { value, state, busy, error, editing, edit, save } = props
   const row = value.rows.find(item => item.id === editing)
-  return <section className={css.panel} aria-label="待办事项" aria-busy={busy}>
+  const panelRef = useRef<HTMLElement>(null)
+  const restoreScroll = useRef<{ x: number; y: number } | undefined>(undefined)
+  const dragOrigin = useRef<{ x: number; y: number } | null>(null)
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 })
+  useEffect(() => {
+    const el = panelRef.current
+    if (!el) return
+    if (row) {
+      restoreScroll.current = { x: el.scrollLeft, y: el.scrollTop }
+      el.scrollLeft = 0
+      el.scrollTop = 0
+    } else if (restoreScroll.current) {
+      el.scrollLeft = restoreScroll.current.x
+      el.scrollTop = restoreScroll.current.y
+      restoreScroll.current = undefined
+    }
+    setDragOffset({ x: 0, y: 0 })
+    dragOrigin.current = null
+    // 依赖行 id 而非行对象引用：数据刷新不会重置拖动偏移，只有弹窗开关才会。
+  }, [row?.id])
+  const startDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragOrigin.current = { x: event.clientX - dragOffset.x, y: event.clientY - dragOffset.y }
+  }
+  const moveDrag = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!dragOrigin.current) return
+    setDragOffset({ x: event.clientX - dragOrigin.current.x, y: event.clientY - dragOrigin.current.y })
+  }
+  const endDrag = () => { dragOrigin.current = null }
+  return <section ref={panelRef} className={css.panel} aria-label="待办事项" aria-busy={busy}>
     {error && !row && <p role="alert">{error}</p>}
     {state === 'failed' && <p role="alert">待办事项读取失败。<button onClick={props.onRefresh}>重新加载</button></p>}
     {state === 'loading' && <p>正在读取待办事项…</p>}
@@ -144,16 +177,23 @@ export function Panel(props: Props) {
       void save(row, { title, note: note || null,
         ...(priority === (row.priority ?? '') ? {} : { priority: priority || null }),
         ...(normalized === row.inputTime ? {} : { dueAt: time ? new Date(`${time}+08:00`).toISOString() : null }) })
-    }}><fieldset disabled={busy}><legend>编辑待办</legend>
-        <label>事项名称<input name="title" required maxLength={120} defaultValue={row.title} /></label>
-        <label>优先级<select name="priority" defaultValue={row.priority ?? ''}>
-          <option value="">未设置</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option>
-          <option>高</option><option>中</option><option>低</option>
-        </select></label>
-        <label>备注<textarea name="note" maxLength={500} defaultValue={row.note ?? ''} /></label>
-        <label>截止时间（北京时间）<input name="due" type="datetime-local" step="1" defaultValue={row.inputTime} /></label>
-        {error && <p role="alert">{error}</p>}
-        <button type="button" onClick={() =>{  edit() }}>取消</button><button type="submit">{busy ? '保存中…' : '保存'}</button>
-      </fieldset></form>}
+    }}><div className={css.editorCard} style={{ transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)` }}>
+        <header className={css.editorHeader} onPointerDown={startDrag} onPointerMove={moveDrag}
+          onPointerUp={endDrag} onPointerCancel={endDrag}>
+          <strong>编辑待办</strong>
+          <Grip size={14} />
+        </header>
+        <fieldset className={css.editorBody} disabled={busy}>
+          <label>事项名称<input name="title" required maxLength={120} defaultValue={row.title} /></label>
+          <label>优先级<select name="priority" defaultValue={row.priority ?? ''}>
+            <option value="">未设置</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option>
+            <option>高</option><option>中</option><option>低</option>
+          </select></label>
+          <label>备注<textarea name="note" maxLength={500} defaultValue={row.note ?? ''} /></label>
+          <label>截止时间（北京时间）<input name="due" type="datetime-local" step="1" defaultValue={row.inputTime} /></label>
+          {error && <p role="alert">{error}</p>}
+          <button type="button" onClick={() =>{  edit() }}>取消</button><button type="submit">{busy ? '保存中…' : '保存'}</button>
+        </fieldset>
+      </div></form>}
   </section>
 }

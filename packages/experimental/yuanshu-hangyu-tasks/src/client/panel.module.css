@@ -30,7 +30,7 @@
   display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--pad); margin: 0;
   min-inline-size: 0; min-height: 0; border: 0; padding: var(--pad);
 }
-.filters, .scroll, .cards article, .recent button, .editor fieldset {
+.filters, .scroll, .cards article, .recent button, .editorCard {
   border: 1px solid var(--line); border-radius: var(--dsw-radius-xl); padding: var(--gap); background: var(--paper);
 }
 .filters { display: grid; gap: var(--small); }
@@ -75,11 +75,24 @@
 .panel footer svg { color: var(--accent); flex: none; }
 .editor {
   position: absolute; inset: 0; z-index: 5; box-sizing: border-box;
-  background: var(--dsw-alias-bg-mask-2); display: flex; align-items: flex-start; justify-content: center;
+  background: var(--dsw-alias-bg-mask-2); display: flex; justify-content: center;
   overflow: auto; padding: var(--pad);
 }
-.editor fieldset { width: min(380px, 100%); min-width: 0; margin: 0; padding: var(--pad); box-sizing: border-box; }
-.editor legend { padding: 0 var(--small); }
+/* 覆盖层锚定在面板内容原点；编辑期间锁定滚动，防止弹窗随已滚动的内容偏移出可视区。 */
+.panel:has(> .editor) { overflow: hidden; }
+/* margin:auto 在弹窗低于视口时垂直水平居中，高于视口时贴边且仍可滚动到顶。 */
+.editorCard { width: min(380px, 100%); min-width: 0; margin: auto; padding: var(--pad); box-sizing: border-box; }
+.editorBody { border: 0; padding: 0; margin: 0; min-inline-size: 0; background: transparent; }
+.editorHeader {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--small);
+  margin: calc(var(--pad) * -1) calc(var(--pad) * -1) var(--gap); padding: var(--small) var(--gap);
+  border-bottom: 1px solid var(--line); border-radius: var(--dsw-radius-xl) var(--dsw-radius-xl) 0 0;
+  color: var(--muted); background: color-mix(in srgb, var(--ink) 4%, var(--paper));
+  cursor: grab; user-select: none; touch-action: none;
+}
+.editorHeader:active { cursor: grabbing; }
+.editorHeader strong { color: var(--ink); font-size: 13px; font-weight: 600; }
+.editorHeader svg { flex: none; }
 .editor label { display: grid; gap: var(--small); margin-bottom: var(--gap); }
 .editor input, .editor textarea, .editor select, .editor button { font: inherit; color: inherit; padding: var(--small); border: 1px solid var(--line); border-radius: var(--dsw-radius-md); }
 .editor input, .editor textarea, .editor select { min-width: 0; width: 100%; box-sizing: border-box; background: var(--paper); }
