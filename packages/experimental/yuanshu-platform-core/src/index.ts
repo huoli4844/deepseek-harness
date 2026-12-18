@@ -507,7 +507,8 @@ export function apply(ctx: Context, config: Config): void {
       if (automatic) {
         if (employee.tenantId !== tenant && employee.tenantCode !== tenant) return
         const status = scope.mcpManager.list().find(server => server.name === name)?.status
-        if (status?.state !== 'waiting-authorization' || status.reason !== 'missing') return
+        // 授权缺失、过期或被拒绝时都可由当前登录员工静默重新预授权，避免停留在等待授权。
+        if (status?.state !== 'waiting-authorization') return
       }
       if (pendingConsent !== undefined) {
         // An explicit-consent window is already open: re-hand out the

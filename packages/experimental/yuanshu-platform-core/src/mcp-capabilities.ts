@@ -75,22 +75,51 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string,
         }
         const entry = { key, cache: new McpCapabilities(), load, lifetime: login }
         current = entry
-        const signal = AbortSignal.any([lifetime.signal, login.signal, AbortSignal.timeout(freshnessMs)])
+        const signal = AbortSignal.any([lifetime.signal, login.signal])
+        const retryBaseMs = 30_000
+        const retryMaxMs = 300_000
+        let retryDelayMs = retryBaseMs
+        let lastAttemptAt = 0
+        let authorizing = false
+        const attemptAuthorization = async (state: string | undefined): Promise<void> => {
+          if (state !== 'waiting-authorization' || authorizing) return
+          const now = Date.now()
+          if (now - lastAttemptAt < retryDelayMs) return
+          lastAttemptAt = now
+          authorizing = true
+          try {
+            const grantSignal = AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+            const employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, grantSignal)
+            grantSignal.throwIfAborted()
+            await authorize(employee, authorization, tenant, grantSignal)
+            retryDelayMs = retryBaseMs
+          } catch (error) {
+            if (!signal.aborted) {
+              retryDelayMs = Math.min(retryDelayMs * 2, retryMaxMs)
+              ctx.logger.warn('元枢 MCP 自动重新授权未完成（%s）', error instanceof Error ? error.name : 'unknown')
+            }
+          } finally {
+            authorizing = false
+          }
+        }
+        const retryTimer = setInterval(() => {
+          if (current !== entry) return
+          const status = ctx.mcpManager.list().find(server => server.name === name)?.status
+          void attemptAuthorization(status?.state)
+        }, 30_000)
+        retryTimer.unref()
+        signal.addEventListener('abort', () => { clearInterval(retryTimer) }, { once: true })
         void (async () => {
-          let attempted = false
+          let wasConnected = false
           for await (const servers of ctx.mcpManager.watch(signal)) {
             if (current !== entry) break
             const status = servers.find(server => server.name === name)?.status
-            if (status?.state === 'waiting-authorization' && status.reason === 'missing' && !attempted) {
-              attempted = true
-              const grantSignal = AbortSignal.any([signal, AbortSignal.timeout(30_000)])
-              const employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, grantSignal)
-              grantSignal.throwIfAborted()
-              await authorize(employee, authorization, tenant, grantSignal)
-            }
+            await attemptAuthorization(status?.state)
             if (status?.state === 'connected') {
-              await entry.cache.read(load)
-              break
+              if (!wasConnected) await entry.cache.read(load)
+              wasConnected = true
+            } else {
+              wasConnected = false
             }
           }
         })().catch((error: unknown) => {
