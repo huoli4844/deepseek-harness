@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import {
   constants,
   copyFileSync,
+  existsSync,
   globSync,
   mkdirSync,
   readFileSync,
@@ -146,6 +147,35 @@ export function assertDesktopHostPackageFiles(files: readonly string[]): void {
 }
 
 /**
+ * Discover tenant plugin package names from repository tenant patch files.
+ * @param repository - Repository root containing tenant directories.
+ * @returns Sorted package names inserted by tenant patches.
+ */
+export function tenantBundleNames(repository = REPOSITORY_ROOT): string[] {
+  const root = join(repository, 'tenants')
+  if (!existsSync(root)) return []
+  const names = new Set<string>()
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    const patchPath = join(root, entry.name, 'cordis.patch.yml')
+    if (!existsSync(patchPath)) continue
+    const parsed: unknown = yaml.load(readFileSync(patchPath, 'utf8'))
+    if (!Array.isArray(parsed)) continue
+    for (const operation of parsed) {
+      if (typeof operation !== 'object' || operation === null || Array.isArray(operation)) continue
+      const insert = (operation as Record<string, unknown>).insert
+      if (!Array.isArray(insert)) continue
+      for (const item of insert) {
+        if (typeof item !== 'object' || item === null || Array.isArray(item)) continue
+        const name = (item as Record<string, unknown>).name
+        if (typeof name === 'string' && name.startsWith('@deepseek-ai/')) names.add(name)
+      }
+    }
+  }
+  return [...names].sort()
+}
+
+/**
  * Prepare a package set from release tarball directories.
  * @param inputs - Release tarball directories.
  * @param output - Destination package-set directory.
@@ -154,14 +184,15 @@ export function assertDesktopHostPackageFiles(files: readonly string[]): void {
 export function prepareDesktopPackageSet(
   inputs: readonly string[], output: string, target: ReturnType<typeof desktopTargetPlatform>,
 ): void {
-  const selected = selectDesktopPackageClosure(packedPackages(inputs), target, YUANSHU_DESKTOP_BUNDLES)
+  const bundles = [...new Set([...YUANSHU_DESKTOP_BUNDLES, ...tenantBundleNames()])]
+  const selected = selectDesktopPackageClosure(packedPackages(inputs), target, bundles)
   const host = selected.find(packed => packed.manifest.name === DESKTOP_HOST_PACKAGE)
   if (host === undefined) throw new Error(`desktop package set: selected closure omits ${DESKTOP_HOST_PACKAGE}`)
   assertDesktopHostPackageFiles(tarballFiles(host.tarball))
-  for (const name of YUANSHU_DESKTOP_BUNDLES) {
+  for (const name of bundles) {
     const bundle = selected.find(packed => packed.manifest.name === name)
     if (bundle === undefined) throw new Error(`desktop package set: missing ${name}`)
-    assertYuanshuPackageAssets(name, tarballFiles(bundle.tarball), REPOSITORY_ROOT)
+    assertYuanshuPackageAssets(name, tarballFiles(bundle.tarball), REPOSITORY_ROOT, bundle.manifest)
   }
   rmSync(output, { recursive: true, force: true })
   const packageDir = join(output, DESKTOP_PACKAGES_DIR)

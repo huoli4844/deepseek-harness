@@ -8,7 +8,7 @@ import { composeEntries, loadProfileDirectory } from '@deepseek-ai/dsh-app-boot'
 import { createPluginProfile } from '../src/project-manager.ts'
 import { YUANSHU_DESKTOP_BUNDLES, YUANSHU_DESKTOP_EXTRA_BUNDLES, usesYuanshuDesktopLogin } from '../src/yuanshu-product.ts'
 import { assertYuanshuPackageAssets } from '../scripts/yuanshu-package-assets.ts'
-import { selectDesktopPackageClosure, type PackedDesktopPackage } from '../scripts/prepare-package-set.ts'
+import { selectDesktopPackageClosure, tenantBundleNames, type PackedDesktopPackage } from '../scripts/prepare-package-set.ts'
 import { ensureDevelopmentProfilePlugin } from '../scripts/development-profile-plugin.ts'
 
 it('安装版默认元枢登录，开发模式保留显式开关', () => {
@@ -100,4 +100,27 @@ it('缺少航宇原型数据注入脚本时阻止插件进入安装包', () => {
     'package/lib/index.js', 'package/lib/client.js', 'package/dsh/cordis.patch.yml',
     'package/demo/brain/index.html', 'package/demo/cost/index.html', 'package/demo/manufacturing/index.html',
   ], fileURLToPath(new URL('../../..', import.meta.url))) }).toThrow('demo/cost/live-data.js')
+})
+
+it('租户目录中的业务插件会加入桌面随包闭包', () => {
+  expect(tenantBundleNames(fileURLToPath(new URL('../../..', import.meta.url)))).toEqual(expect.arrayContaining([
+    '@deepseek-ai/dsh-yuanshu-hangyu',
+    '@deepseek-ai/dsh-yuanshu-hangyu-tasks',
+    '@deepseek-ai/dsh-yuanshu-session-panel',
+    '@deepseek-ai/dsh-yuanshu-conversation-home',
+  ]))
+})
+
+it('纯宿主业务包不要求客户端入口，客户端业务包仍要求', () => {
+  const root = fileURLToPath(new URL('../../..', import.meta.url))
+  expect(() => {
+    assertYuanshuPackageAssets('@deepseek-ai/dsh-yuanshu-tenant-runtime', [
+      'package/lib/index.js', 'package/dsh/cordis.patch.yml', 'package/package.json',
+    ], root, { name: '@deepseek-ai/dsh-yuanshu-tenant-runtime' })
+  }).not.toThrow()
+  expect(() => {
+    assertYuanshuPackageAssets('@deepseek-ai/dsh-yuanshu-feedback', [
+      'package/lib/index.js', 'package/dsh/cordis.patch.yml', 'package/package.json',
+    ], root, { name: '@deepseek-ai/dsh-yuanshu-feedback', dsh: { client: {} } })
+  }).toThrow('lib/client.js')
 })

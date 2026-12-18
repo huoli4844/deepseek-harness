@@ -8,7 +8,7 @@
   "include": ["src/index.ts", "src/demo-html.ts", "src/cost-proxy.ts", "src/data-route.ts", "src/query/**/*.ts", "src/process-tool.ts", "src/workspace-guidance.ts", "src/flow-files.ts", "src/flow-guard.ts", "src/ontology-content.ts", "src/ontology-route.ts"],
   "references": [
     { "path": "../../../vendor/cordis" },
-    { "path": "../../host/webserver" },
+    { "path": "../../host/webserver/tsconfig.host.json" },
     { "path": "../../core/tools" },
     { "path": "../../skill/skill" },
     { "path": "../../core/system-prompt" },

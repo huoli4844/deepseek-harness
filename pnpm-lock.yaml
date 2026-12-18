@@ -651,6 +651,9 @@ importers:
       '@deepseek-ai/dsh-yuanshu-avatar-voice':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-avatar-voice
+      '@deepseek-ai/dsh-yuanshu-conversation-home':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-conversation-home
       '@deepseek-ai/dsh-yuanshu-feedback':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-feedback
@@ -660,6 +663,9 @@ importers:
       '@deepseek-ai/dsh-yuanshu-hangyu-tasks':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-hangyu-tasks
+      '@deepseek-ai/dsh-yuanshu-session-panel':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-session-panel
       '@deepseek-ai/dsh-yuanshu-tenant-runtime':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-tenant-runtime

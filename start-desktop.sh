@@ -69,15 +69,11 @@ build_workbench() {
     exit 1
   fi
   mkdir -p "$(dirname "$BUILD_LOG")"
-  # 老版本的语音契约会过滤本地识别标记，首次升级先同步宿主与客户端的声明。
-  if ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.remote-client.js" 2>/dev/null ||
-     ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.host.js" 2>/dev/null ||
-     [ ! -f "$ROOT/packages/computer-use/cua/lib/typert.remote-client.js" ] ||
-     [ ! -f "$ROOT/packages/computer-use/cua/lib/typert.remote-client.d.ts" ]; then
-    if ! "$TSX_BIN" "$ROOT/scripts/generate-typert.ts" >> "$BUILD_LOG" 2>&1; then
-      tail -20 "$BUILD_LOG" >&2
-      exit 1
-    fi
+  # 合并基础分支后 Remote 契约可能增删端点；每次都重新生成 Typert 声明，
+  # 避免残留的旧 lib/typert.* 让客户端包（如 liveshare 完整度校验）编译失败。
+  if ! "$TSX_BIN" "$ROOT/scripts/generate-typert.ts" >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
   fi
   # 原生模型及目录选择契约已迁移；同步整组客户端，避免旧接口与重复插槽注册。
   echo "同步模型目录、远程接口与工作区选择组件 ……"

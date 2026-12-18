@@ -2,9 +2,28 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** 校验业务包的宿主、客户端、配置和工作台全部随包技能。 */
-export function assertYuanshuPackageAssets(name: string, files: readonly string[], repository: string): void {
-  const required = ['lib/index.js', 'lib/client.js', 'dsh/cordis.patch.yml']
+function needsClientEntry(manifest: Readonly<Record<string, unknown>> | undefined): boolean {
+  if (manifest === undefined) return true
+  const dsh = manifest.dsh
+  if (typeof dsh === 'object' && dsh !== null && 'client' in dsh) return true
+  const exportsField = manifest.exports
+  return typeof exportsField === 'object' && exportsField !== null && './client' in exportsField
+}
+
+/**
+ * 校验业务包的宿主、按需客户端、配置和工作台全部随包技能。
+ * @param name - 包名。
+ * @param files - 压缩包内文件路径。
+ * @param repository - 仓库根目录。
+ * @param manifest - 打包清单；缺省时按需要客户端入口处理。
+ */
+export function assertYuanshuPackageAssets(
+  name: string,
+  files: readonly string[],
+  repository: string,
+  manifest?: Readonly<Record<string, unknown>>,
+): void {
+  const required = ['lib/index.js', ...needsClientEntry(manifest) ? ['lib/client.js'] : [], 'dsh/cordis.patch.yml']
   if (name === '@deepseek-ai/dsh-yuanshu-platform-core') {
     const root = join(repository, 'packages/experimental/yuanshu-platform-core/skills')
     for (const entry of readdirSync(root, { withFileTypes: true })) {

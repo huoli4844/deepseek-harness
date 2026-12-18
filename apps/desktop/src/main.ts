@@ -643,7 +643,13 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
       inspectPort: developmentHostInspectPort(development),
-      environment: { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() },
+      environment: {
+        ...hostEnvironment,
+        DSH_CLIENT_VERSION: desktopClientVersion(),
+        ...(app.isPackaged && (hostEnvironment.YUANSHU_TENANTS_DIR ?? '').trim() === ''
+          ? { YUANSHU_TENANTS_DIR: join(process.resourcesPath, 'tenants') }
+          : {}),
+      },
       primaryRuntime,
       packageManager: resources,
       frameReceiverPath: resources.frameReceiverPath,
