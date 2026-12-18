@@ -13,7 +13,7 @@
       "path": "../../../vendor/schemastery"
     },
     {
-      "path": "../../../packages/host/webserver"
+      "path": "../../../packages/host/webserver/tsconfig.host.json"
     },
     {
       "path": "../../../packages/client/connection/tsconfig.host.json"
