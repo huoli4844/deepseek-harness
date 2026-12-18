@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-hangyu-tasks",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.4",
   "description": "航宇智造租户独立待办插件",
   "type": "module",
   "main": "lib/index.js",

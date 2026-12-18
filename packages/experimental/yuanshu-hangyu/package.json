@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-hangyu",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.4",
   "description": "运营监控中心：协作总览、经营分析与制造运营",
   "type": "module",
   "main": "lib/index.js",

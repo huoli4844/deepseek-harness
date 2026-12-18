@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-session-panel",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.4",
   "description": "对话右侧运行面板：会话状态、智能体关系、任务与待处理输入",
   "type": "module",
   "main": "lib/index.js",

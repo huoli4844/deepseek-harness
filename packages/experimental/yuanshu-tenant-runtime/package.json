@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-tenant-runtime",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.4",
   "description": "元枢租户运行时：登录后按租户目录挂载插件，登出或切换租户时释放",
   "type": "module",
   "main": "lib/index.js",

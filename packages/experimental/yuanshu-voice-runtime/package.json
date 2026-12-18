@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-voice-runtime",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.4",
   "description": "元枢语音运行服务：麦克风分段采集与流式播报，供其他插件按接口调用",
   "type": "module",
   "main": "lib/index.js",
