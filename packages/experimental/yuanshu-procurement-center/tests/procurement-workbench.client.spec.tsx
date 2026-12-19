@@ -48,8 +48,11 @@ const data: ProcurementDashboardData = {
 function dashboardSource(board: ProcurementDashboardData = data) {
   return async (_signal: AbortSignal, publish: (value: ProcurementDashboardData) => void) => { publish(board) }
 }
-const source = { ledger: async () => ({ state: 'ready' as const, data: {
-  orderCount: 0, orderAmount: 0, pendingRequests: 0, receivedAmount: 0, paidAmount: 0, pendingPayment: 0, inconsistent: false } }) }
+const source = {
+  ledger: async () => ({ state: 'ready' as const, data: {
+    orderCount: 0, orderAmount: 0, pendingRequests: 0, receivedAmount: 0, paidAmount: 0, pendingPayment: 0, inconsistent: false } }),
+  orders: async () => ({ state: 'ready' as const, data: { items: [], total: 0 } }),
+}
 afterEach(cleanup)
 
 it('默认只展示当前员工的订单、请购与供应商待办，排除他人与已完结记录', async () => {

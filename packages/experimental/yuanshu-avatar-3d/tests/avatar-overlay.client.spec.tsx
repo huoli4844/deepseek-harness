@@ -138,7 +138,7 @@ describe('数字人形象浮层渲染冒烟', () => {
     unmount()
   })
   it('默认渲染内置形象立绘，悬浮操作含待办/对话/数字人小窗，无导入入口', async () => {
-    const { unmount } = render(<AvatarOverlay {...standardProps} />)
+    const { unmount } = render(<AvatarOverlay />)
     // 内置形象选择走打包资源 URL，立绘加载即收敛为就绪状态。
     expect(await screen.findByAltText('数字人形象')).toBeTruthy()
     expect(screen.queryByText('导入形象')).toBeNull()
@@ -151,7 +151,7 @@ describe('数字人形象浮层渲染冒烟', () => {
     unmount()
   })
   it('点击隐藏后浮层卸载，页面无残留', async () => {
-    const { unmount } = render(<AvatarOverlay {...standardProps} />)
+    const { unmount } = render(<AvatarOverlay />)
     await screen.findByAltText('数字人形象')
     fireEvent.click(screen.getByText('隐藏'))
     expect(screen.queryByAltText('数字人形象')).toBeNull()
