@@ -962,6 +962,9 @@ importers:
       '@deepseek-ai/dsh-util-values':
         specifier: workspace:*
         version: link:../../packages/util/values
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../packages/yuanshu/yuanshu-config
       '@deepseek-ai/node-addon-system':
         specifier: workspace:~
         version: link:../../native/system/packages/entry
@@ -16702,6 +16705,9 @@ importers:
       '@deepseek-ai/dsh-util-crypto':
         specifier: workspace:*
         version: link:../../util/crypto
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../yuanshu/yuanshu-config
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -16769,6 +16775,9 @@ importers:
 
   packages/experimental/yuanshu-feedback:
     dependencies:
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../yuanshu/yuanshu-config
       '@deepseek-ai/dsh-yuanshu-platform-core':
         specifier: workspace:*
         version: link:../yuanshu-platform-core
@@ -16921,9 +16930,15 @@ importers:
       '@deepseek-ai/dsh-home-paths':
         specifier: workspace:*
         version: link:../../util/home-paths
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../yuanshu/yuanshu-config
       '@deepseek-ai/dsh-yuanshu-doclib':
         specifier: workspace:*
         version: link:../yuanshu-doclib
+      '@deepseek-ai/dsh-yuanshu-plugin-updater':
+        specifier: workspace:*
+        version: link:../yuanshu-plugin-updater
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -17046,8 +17061,36 @@ importers:
         specifier: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
         version: https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz
 
+  packages/experimental/yuanshu-plugin-updater:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../yuanshu/yuanshu-config
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      semver:
+        specifier: ^7.8.5
+        version: 7.8.5
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-plugin-manager':
+        specifier: workspace:*
+        version: link:../../boot/plugin-manager
+      '@deepseek-ai/dsh-plugin-market':
+        specifier: workspace:*
+        version: link:../../boot/plugin-market
+      '@types/semver':
+        specifier: ^7.8.0
+        version: 7.8.0
+
   packages/experimental/yuanshu-skills:
     dependencies:
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../yuanshu/yuanshu-config
       '@deepseek-ai/dsh-yuanshu-platform-core':
         specifier: workspace:*
         version: link:../yuanshu-platform-core
@@ -17091,6 +17134,9 @@ importers:
       '@deepseek-ai/cordis-plugin-include':
         specifier: workspace:~
         version: link:../../../vendor/include
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../yuanshu/yuanshu-config
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -25111,8 +25157,13 @@ importers:
         specifier: workspace:*
         version: link:../../typert/protocol
 
+  packages/yuanshu/yuanshu-config: {}
+
   packages/yuanshu/yuanshu-login-server:
     dependencies:
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../yuanshu-config
       '@deepseek-ai/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery

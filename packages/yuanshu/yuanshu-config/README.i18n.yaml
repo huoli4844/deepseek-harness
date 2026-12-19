@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/yuanshu/yuanshu-config/README.md
+/:
+  en: 39a718308705ecc0
+  zh: 5f70d182ef3ba877
+/deepseek-ai-dsh-yuanshu-config:
+  en: 2a21671c65becbb5
+  zh: cbf7bc319f2b474a
+/deepseek-ai-dsh-yuanshu-config/summary:
+  en: bcd345e7e923c3a0
+  zh: 986fac67dfc79ed3
+/deepseek-ai-dsh-yuanshu-config/configuration-fields:
+  en: a214daa6a2e92a7c
+  zh: e85cd13cf2632fd9
+/deepseek-ai-dsh-yuanshu-config/model-experience:
+  en: eb220023254bce94
+  zh: 712d1d2b6d73f459
+/deepseek-ai-dsh-yuanshu-config/model-experience/kv-cache-effect:
+  en: e277b74f9b721f5e
+  zh: 97d3eb3e79199354
+/deepseek-ai-dsh-yuanshu-config/known-limitations-and-deferred-work:
+  en: 1dc0ad4f9919807c
+  zh: a537136e8d8f62d0

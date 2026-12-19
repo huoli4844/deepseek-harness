@@ -7,7 +7,7 @@ kind: "package-reference"
 
 English | [中文](README.zh.md)
 
-Version: business definition draft 1.0. Status: DSH Web App declares the `yuanshu-hr-analysis` Agent preset and the workbench registers the matching skill. The dedicated analysis plugin and formal Excel template remain unimplemented, so the full analysis cannot yet run.
+Version: business definition draft 1.0. Status: the workbench registers the `yuanshu-hr-analysis` skill without a standalone Agent preset. The dedicated analysis plugin and formal Excel template remain unimplemented, so the full analysis cannot yet run.
 
 ## Positioning and trigger
 
@@ -25,13 +25,13 @@ For authorized HR team members: for a specified month and organization scope, co
 | --- | --- | --- | --- |
 | `yuanshu-hr-analysis` employee skill | YuanShu workbench plugin `@deepseek-ai/dsh-yuanshu-platform-core` | Skill files and Host registration are established; discoverable when the workbench plugin is active | Constrains the monthly analysis, human review, and Excel delivery flow. |
 | Dedicated HR analysis capability | The HR analysis business plugin under development and the YuanShu backend | Not released yet | Provides authorized data snapshots, classification review, deterministic computation, reconciliation, task status, and fixed-template Excel export. |
-| Agent preset | Built into the DSH Web App composition | Registered; visible in the agent roster after restarting the Host | Provides the dedicated persona, skill access, and a stop rule while analysis capability is missing. Detailed dependency diagnostics require the dedicated plugin. |
+| Agent preset | None | No standalone preset is provided | The default workbench session loads the `yuanshu-hr-analysis` skill for workflow guidance. A dedicated preset can isolate privileged analysis tools once the plugin is available. |
 
 Other existing employee skills are not first-version dependencies. Ordinary enterprise data queries cannot substitute for the dedicated analysis capability, nor assemble a formal Excel that contains payroll.
 
 ### Handling missing dependencies
 
-When the formal Agent preset starts, it first checks that the skill is discoverable, that the workbench plugin providing it is installed and enabled, and that the dedicated HR analysis capability is available. On a failed check the analysis stops, no file is generated, and the user is prompted with the confirmed reason:
+When the formal analysis flow starts, it first checks that the skill is discoverable, that the workbench plugin providing it is installed and enabled, and that the dedicated HR analysis capability is available. On a failed check the analysis stops, no file is generated, and the user is prompted with the confirmed reason:
 
 | Check result | Prompt to the user |
 | --- | --- |

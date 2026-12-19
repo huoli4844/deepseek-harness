@@ -18,7 +18,7 @@ import type {} from '@deepseek-ai/dsh-client-connection'
 import { readBundleDocument, readBundleImage, type BundleDetailOptions } from './bundle-detail.ts'
 import { pluginEntryId, readPluginInventory } from '@deepseek-ai/dsh-host-plugin-inventory'
 import {
-  readPluginMeta, readProfileManifest, resolveBundleDir, loadOverlayPatches, composeEntries,
+  readPluginMeta, readProfileManifest, resolveBundleDir, resolveBundleLocation, loadOverlayPatches, composeEntries,
   readProfilePatches, bundlePatchPaths,
   evaluatePluginCompatibility, readProfileCompatibility, readProfileVersionExemptions,
   setProfileVersionExemption, validatePluginVersionExemption, PROFILE_COMPATIBILITY_FILENAME,
@@ -41,7 +41,7 @@ import { installPluginReference } from './plugin-reference.ts'
 import { approveBuilds, recordPendingBuilds } from './build-approval.ts'
 import { checkGitConnection, checkGithubConnection, type GithubConnectionFailure } from './github-connection.ts'
 import { chooseGitTransport, sshGitSpec } from './git-transport.ts'
-import { newerVersions, VERSION_FIELDS, VERSION_LIST_FIELDS, versionFacts } from './versions.ts'
+import { newerVersions, VERSION_FIELDS, VERSION_LIST_FIELDS, versionDeclaresOverridableBundle, versionFacts } from './versions.ts'
 import type {
   BundleDetail, BundleInfo, BundleRowInfo, ChangeResult, InspectOptions, InstallBundleOptions, ListBundlesOptions, ListVersionsOptions,
   ManagementError,
@@ -187,9 +187,16 @@ interface UpdatePlan {
  * @param name The package name, for the refusal.
  * @returns The bundle, its installed version, and how it was installed; or the refusal's diagnostic.
  */
-function updateRefusal<B extends Pick<BundleInfo, 'name' | 'installed' | 'availability' | 'official' | 'version' | 'source' | 'readOnlyReason'>>(
+function updateRefusal<B extends Pick<BundleInfo, 'name' | 'installed' | 'availability' | 'official' | 'version' | 'source' | 'readOnlyReason' | 'overridable'>>(
   bundle: B | undefined, name: string,
 ): UpdateTarget<B> | string {
+  if (bundle !== undefined && bundle.overridable === true && bundle.availability === 'installation' && !bundle.official
+    && bundle.readOnlyReason === undefined) {
+    const installed = bundle.version
+    if (installed === undefined || semver.valid(installed) === null) return `${bundle.name} declares no semver version`
+    const spec = `${bundle.name}@${installed}`
+    return { kind: 'registry', bundle, installed, parsed: { kind: 'registry', spec, name: bundle.name, range: installed } }
+  }
   if (bundle === undefined || !bundle.installed || bundle.availability !== 'profile' || bundle.official || bundle.source === undefined) {
     return `${name} is not a third-party package installed in this profile`
   }
@@ -597,18 +604,26 @@ export class PluginManager extends TypertRemoteService {
           ...error === undefined ? {} : { error } })
         continue
       }
-      // Installation-owned copies remain protected even if a profile also declares their names.
-      const owned = installed && !shipped
+      // Installation-owned copies remain protected even if a profile also declares their names; a bundle declaring
+      // `dsh.bundle.overridable` lets its profile copy replace the installation copy.
+      let resolvedLocation: ReturnType<typeof resolveBundleLocation> | undefined
+      try {
+        resolvedLocation = resolveBundleLocation('dsh', name, this.profile.installAnchor, this.profile.dir)
+      } catch (_unresolvedBundle) {
+        // The bundle listing below reports packages that cannot be resolved.
+      }
+      const overridden = shipped && resolvedLocation?.replacesInstallation === true
+      const owned = installed && (!shipped || overridden)
       const removable = owned || (enabled && !installed && !shipped)
       const sourceOf = (packageName?: string): { source?: string } =>
         owned ? { source: dependencySpec(name, recorded[name] as string, this.profile.dir, packageName) } : {}
       const readOnlyReason = this.protectsManager(name) ? 'management-required' as const : undefined
       let availability: BundleInfo['availability'] = 'missing'
       let version: string | undefined
-      let listing: Pick<BundleInfo, 'listedByDefault'> = {}
+      let listing: Pick<BundleInfo, 'listedByDefault' | 'overridable'> = {}
       try {
         const info = bundleManifest(name, this.profile.dir, this.profile.installAnchor)
-        availability = shipped ? 'installation' : 'profile'
+        availability = shipped && !overridden ? 'installation' : 'profile'
         if (info === undefined) {
           if (enabled || offered !== undefined) bundles.push({ name, official, availability, ...catalogMeta, ...target,
             ...sourceOf(), enabled, installed, optional, removable: removable && readOnlyReason === undefined,
@@ -622,6 +637,7 @@ export class PluginManager extends TypertRemoteService {
           ? undefined
           : 'dsh.bundle.listedByDefault must be a boolean'
         if (typeof listedByDefault === 'boolean') listing = { listedByDefault }
+        if (info.dsh?.bundle?.overridable === true) listing = { ...listing, overridable: true }
         const compatibility = evaluatePluginCompatibility(info, exemptions)
         if (compatibility !== undefined && !compatibility.exempted) throw new ManagementFailure('incompatible-version', [incompatiblePlugin(compatibility)])
         const dir = resolveBundleDir('dsh', name, this.profile.installAnchor, this.profile.dir)
@@ -784,7 +800,9 @@ export class PluginManager extends TypertRemoteService {
    * `version`. With HMR the installed version is removed, so its plugins stop, and the target is installed with the same
    * selection; when that installation fails or is cancelled, the removed version is installed again: a registry copy
    * from the registry it came from, a Git copy from its saved spec. Without HMR the target is installed over the running
-   * version and the result reports the restart.
+   * version and the result reports the restart. A bundle declaring `dsh.bundle.overridable` installs its update over
+   * the installation or profile copy in place through the profile dependency, keeping the installation copy as the
+   * offline fallback; the replacement version must declare the same flag.
    * @param name Installed profile dependency name.
    * @param version Exact version newer than the installed one.
    * @param options The registry asked first, as for `listVersions`; the Git spec of `version`, required for and accepted
@@ -812,7 +830,7 @@ export class PluginManager extends TypertRemoteService {
     }
     const planned = target.kind === 'git'
       ? this.planGitUpdate(name, target.origin, options)
-      : await this.checkRegistryUpdate(name, version, options)
+      : await this.checkRegistryUpdate(name, version, options, bundle.overridable === true)
     if ('code' in planned) return refusedBefore(planned)
     const { spec, registry, saveExact } = planned
     const { enabled } = bundle
@@ -833,18 +851,21 @@ export class PluginManager extends TypertRemoteService {
     // A lock timeout or disposal rejects instead of reporting; it reads as the failed step it is.
     const settled = (stage: ChangeResult['stage'], target: string, operation: Promise<ChangeResult>): Promise<ChangeResult> =>
       operation.catch((error: unknown) => ({ changed: false, application: 'failed', stage, target, error: managementError(error) }))
-    const installTarget = async (): Promise<ChangeResult> => {
-      const result = await settled('install', spec, this.installBundle(spec, {
+    const installTarget = async (replaceExisting = false): Promise<ChangeResult> => {
+      const options = {
         saveExact, enabled, expected: { name, version },
         ...registry === undefined ? {} : { registry }, ...requestId === undefined ? {} : { requestId },
-      }))
+      }
+      const result = await settled('install', spec, replaceExisting
+        ? this.installBundleImpl(spec, options, true)
+        : this.installBundle(spec, options))
       return approved === undefined ? result : { ...result, approvedBuilds: approved }
     }
-    if (this.ownerContext.get('hmr') === undefined) {
+    if (this.ownerContext.get('hmr') === undefined || bundle.overridable === true) {
       const refusal = await approve()
       if (refusal !== undefined) return refusedBefore(refusal)
       announce('installing')
-      return { from, to: version, step: 'install', result: await installTarget() }
+      return { from, to: version, step: 'install', result: await installTarget(bundle.overridable === true) }
     }
     // A Git host that cannot be reached would fail the target and the reinstallation alike, so nothing is removed.
     const unreachable = target.kind === 'git' ? await this.gitHostUnreachable(spec) : undefined
@@ -929,7 +950,7 @@ export class PluginManager extends TypertRemoteService {
    * @returns The exact spec and the registry that answered for it, or why the target cannot replace the bundle.
    */
   private async checkRegistryUpdate(
-    name: string, version: string, options: UpdateBundleOptions | undefined,
+    name: string, version: string, options: UpdateBundleOptions | undefined, requireOverridable = false,
   ): Promise<UpdatePlan | ManagementError> {
     const spec = `${name}@${version}`
     if (options?.spec !== undefined) return { code: 'invalid-spec', diagnostic: `${name} is installed from a registry and updates only to ${spec}` }
@@ -938,6 +959,9 @@ export class PluginManager extends TypertRemoteService {
     if (checked.status === 'refused') return { code: 'operation-error', diagnostic: checked.reason }
     const facts = versionFacts(checked.answer, name, version)
     if (!facts.bundle) return { code: 'not-bundle' }
+    if (requireOverridable && !versionDeclaresOverridableBundle(checked.answer)) {
+      return { code: 'not-bundle', diagnostic: `${name}@${version} does not declare dsh.bundle.overridable` }
+    }
     let compatibility
     try { compatibility = evaluatePluginCompatibility(facts.manifest, readProfileVersionExemptions(this.profile.dir)) }
     catch (error) { return { code: 'operation-error', diagnostic: messageOf(error) } }
@@ -1046,6 +1070,17 @@ export class PluginManager extends TypertRemoteService {
    */
   @Remote
   installBundle(spec: string, options?: InstallBundleOptions): Promise<ChangeResult> {
+    return this.installBundleImpl(spec, options)
+  }
+
+  /**
+   * Install a package, allowing an overridable bundle to replace its installed profile copy when `replaceExisting` is set.
+   * @param spec - Install spec.
+   * @param options - Public installation options.
+   * @param replaceExisting - Replace an installed copy in place for an overridable bundle.
+   * @returns Package-manager diagnostics, the registries asked, and the observed activation outcome.
+   */
+  private installBundleImpl(spec: string, options: InstallBundleOptions | undefined, replaceExisting = false): Promise<ChangeResult> {
     const requestId = options?.requestId
     const control: InstallControl = { abort: new AbortController(), phase: 'installing', result: Promise.resolve(null) }
     const stopped = (): boolean => control.abort.signal.aborted || this.abort.signal.aborted
@@ -1059,7 +1094,7 @@ export class PluginManager extends TypertRemoteService {
       const before = readProfileManifest('dsh', this.profile.dir).dependencies ?? {}
       // With HMR, an installed package is removed before another version is installed, so its plugins stop first.
       const known = specPackageName(spec, before, this.profile.dir)
-      if (this.ownerContext.get('hmr') !== undefined && known !== undefined && Object.hasOwn(before, known)) {
+      if (!replaceExisting && this.ownerContext.get('hmr') !== undefined && known !== undefined && Object.hasOwn(before, known)) {
         throw new ManagementFailure('already-installed')
       }
       if (options?.approvedBuilds !== undefined) {
@@ -1159,6 +1194,12 @@ export class PluginManager extends TypertRemoteService {
         const target = installed[0]
         if (installed.length !== 1 || target === undefined) throw new ManagementFailure('ambiguous-install')
         name = target
+        if (replaceExisting) {
+          const profileManifest = readProfileManifest('dsh', join(this.profile.dir, 'node_modules', name))
+          if (profileManifest.dsh?.bundle?.overridable !== true) {
+            throw new Error(`${name}@${String(profileManifest.version)} does not declare dsh.bundle.overridable`)
+          }
+        }
         const dir = resolveBundleDir('dsh', name, this.profile.installAnchor, this.profile.dir)
         const manifest = bundleManifest(name, this.profile.dir, this.profile.installAnchor)
         if (manifest?.dsh?.bundle === undefined) throw new ManagementFailure('not-bundle')

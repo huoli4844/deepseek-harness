@@ -305,6 +305,7 @@ Every package below exports a Cordis plugin that a bundle patch can name in a Lo
 | `@deepseek-ai/dsh-yuanshu-doclib` | yes | YuanShu document library panel browsing enterprise knowledge-base documents |
 | `@deepseek-ai/dsh-yuanshu-feedback` | yes | 元枢全局问题反馈插件 |
 | `@deepseek-ai/dsh-yuanshu-platform-core` | yes | 元枢基础服务：身份、设置、业务代理与 A2UI 通用能力 |
+| `@deepseek-ai/dsh-yuanshu-plugin-updater` | yes | 元枢预制插件自动更新：按固定配置检查插件市场默认来源并更新可覆盖的预制插件 |
 | `@deepseek-ai/dsh-yuanshu-skills` | yes | YuanShu skills market panel browsing and installing enterprise skills |
 | `@deepseek-ai/dsh-yuanshu-tenant-runtime` | yes | 元枢租户运行时：登录后按租户目录挂载插件，登出或切换租户时释放 |
 | `@deepseek-ai/dsh-yuanshu-voice-runtime` | no | 元枢语音运行服务：麦克风分段采集与流式播报，供其他插件按接口调用 |

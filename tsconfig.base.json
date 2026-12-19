@@ -793,6 +793,7 @@
       "@deepseek-ai/dsh-yuanshu-avatar-3d": ["./packages/experimental/yuanshu-avatar-3d/src"],
       "@deepseek-ai/dsh-yuanshu-avatar-proactive": ["./packages/experimental/yuanshu-avatar-proactive/src"],
       "@deepseek-ai/dsh-yuanshu-avatar-voice": ["./packages/experimental/yuanshu-avatar-voice/src"],
+      "@deepseek-ai/dsh-yuanshu-config": ["./packages/yuanshu/yuanshu-config/src"],
       "@deepseek-ai/dsh-yuanshu-doclib": ["./packages/experimental/yuanshu-doclib/src"],
       "@deepseek-ai/dsh-yuanshu-engineering-calendar": ["./packages/experimental/yuanshu-engineering-calendar/src"],
       "@deepseek-ai/dsh-yuanshu-feedback": ["./packages/experimental/yuanshu-feedback/src"],
@@ -802,12 +803,13 @@
       "@deepseek-ai/dsh-yuanshu-material-center": ["./packages/experimental/yuanshu-material-center/src"],
       "@deepseek-ai/dsh-yuanshu-my-tasks": ["./packages/experimental/yuanshu-my-tasks/src"],
       "@deepseek-ai/dsh-yuanshu-platform-core": ["./packages/experimental/yuanshu-platform-core/src"],
+      "@deepseek-ai/dsh-yuanshu-plugin-updater": ["./packages/experimental/yuanshu-plugin-updater/src"],
       "@deepseek-ai/dsh-yuanshu-procurement-center": ["./packages/experimental/yuanshu-procurement-center/src"],
       "@deepseek-ai/dsh-yuanshu-project-management": ["./packages/experimental/yuanshu-project-management/src"],
       "@deepseek-ai/dsh-yuanshu-quality-center": ["./packages/experimental/yuanshu-quality-center/src"],
       "@deepseek-ai/dsh-yuanshu-skills": ["./packages/experimental/yuanshu-skills/src"],
       "@deepseek-ai/dsh-yuanshu-tenant-runtime": ["./packages/experimental/yuanshu-tenant-runtime/src"],
-      "@deepseek-ai/dsh-yuanshu-voice-runtime": ["./packages/experimental/yuanshu-voice-runtime/src"],
+      "@deepseek-ai/dsh-yuanshu-voice-runtime": ["./packages/experimental/yuanshu-voice-runtime/src"]
       "@deepseek-ai/dsh-yuanshu-work-records": ["./packages/experimental/yuanshu-work-records/src"]
       // END generated package aliases
     }

@@ -65,6 +65,8 @@ const DUPLICATE_SAFE_PACKAGES: readonly string[] = [
   '@deepseek-ai/dsh-util-crypto',
   '@deepseek-ai/dsh-util-text-search',
   '@deepseek-ai/dsh-util-values',
+  // 无共享状态：每次调用只读取并校验指定的固定配置文件。
+  '@deepseek-ai/dsh-yuanshu-config',
 ]
 
 /**

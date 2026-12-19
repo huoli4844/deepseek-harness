@@ -7,9 +7,6 @@
       name: '@deepseek-ai/dsh-plugin-market'
       disabled: !!js "!ctx.get('profileContext')"
       config:
-        indexes:
-          - https://cdn.dsh.so/market/index.json
-          - https://dshopen.org/index.json
-          - https://fastly.jsdelivr.net/npm/dsh-plugin-catalog/index.json
+        indexes: !!js "(() => { const fs = process.getBuiltinModule('node:fs'); const path = process.getBuiltinModule('node:path'); const candidates = []; if (process.env.YUANSHU_CONFIG_FILE) candidates.push(process.env.YUANSHU_CONFIG_FILE); if (process.resourcesPath) candidates.push(path.join(process.resourcesPath, 'config', 'yuanshu.json')); let current = process.cwd(); for (let depth = 0; depth < 8; depth++) { candidates.push(path.join(current, 'config', 'yuanshu.json')); const parent = path.dirname(current); if (parent === current) break; current = parent; } for (const file of candidates) { if (!fs.existsSync(file)) continue; try { const data = JSON.parse(fs.readFileSync(file, 'utf8')); if (Array.isArray(data?.pluginMarket?.defaultIndexes)) return data.pluginMarket.defaultIndexes; } catch (_invalidConfig) { /* 忽略不可读候选，继续查找下一个配置文件。 */ } } return []; })()"
     - id: ui-plugin-market
       name: '@deepseek-ai/dsh-client-ui-plugin-market'

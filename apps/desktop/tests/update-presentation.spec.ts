@@ -45,6 +45,15 @@ it('keeps raw diagnostics out of error tooltips in both locales', () => {
   }
 })
 
+it('reports the installed application version alongside update status when provided', () => {
+  expect(presentDesktopUpdate({ phase: 'idle', latestVersion: '0.3.0-rc.4' }, '0.3.0-rc.4')).toEqual({
+    phase: 'idle',
+    currentVersion: '0.3.0-rc.4',
+    latestVersion: '0.3.0-rc.4',
+  })
+  expect(presentDesktopUpdate({ phase: 'idle' }, '')).toEqual({ phase: 'idle' })
+})
+
 it('offers actionable filesystem recovery without exposing paths in the indicator', () => {
   for (const messages of [en, zh]) {
     for (const [downloadFailure, expected] of [

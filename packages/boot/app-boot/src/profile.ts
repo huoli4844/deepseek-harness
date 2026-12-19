@@ -335,10 +335,10 @@ function profileDependencyNames(manifest: ProfileManifest): string[] {
 function collectInstallationScopePackages(
   installAnchor: string, skippedBundles: ReadonlySet<string>,
 ): {
-  packageNames: ReadonlySet<string>
-  packageDirs: ReadonlyMap<string, string>
-  declarers: ReadonlyMap<string, string>
-  versions: ReadonlyMap<string, string | undefined>
+  packageNames: Set<string>
+  packageDirs: Map<string, string>
+  declarers: Map<string, string>
+  versions: Map<string, string | undefined>
 } {
   // Real declaring paths keep workspace symlinks under node_modules from disabling tsx path mappings.
   const canonicalAnchor = join(realModuleDirectory(dirname(installAnchor)), basename(installAnchor))
@@ -409,12 +409,19 @@ export async function createRuntimeResolution(
   const { packageNames, packageDirs, declarers, versions } = collectInstallationScopePackages(
     installAnchor, new Set(profile?.skippedBundles.map(skipped => skipped.packageName)),
   )
+  const overridden = profile === undefined ? new Set<string>() : overriddenBundleNames(profile, installAnchor)
+  for (const name of overridden) {
+    packageNames.delete(name)
+    packageDirs.delete(name)
+    declarers.delete(name)
+    versions.delete(name)
+  }
   const profileDeclarers = new Map<string, string>()
   const profileVersions = new Map<string, string | undefined>()
   const localPackageNames = profile === undefined ? [] : installedProfilePackageNames(profile, manifest)
   const profilePackages: ReadonlyMap<string, string> = profile === undefined
     ? new Map<string, string>()
-    : collectProfileScopePackages(profile, packageNames, profileDeclarers, profileVersions)
+    : collectProfileScopePackages(profile, packageNames, overridden, profileDeclarers, profileVersions)
   const linkedRoots = profile === undefined ? [] : linkedProfileRoots(profile, profilesDir)
   const bundlePlugins = profile === undefined ? { plugins: [], warnings: [] } : mergeBundlePlugins(profile)
   // The Promise return type is the pre-stable API; construction has no asynchronous step.
@@ -618,9 +625,26 @@ function dependencyClosure(
   return links
 }
 
+/** Selected bundle layers whose overridable profile copy replaces an installation-supplied package. */
+function overriddenBundleNames(profile: Profile, installAnchor: string): Set<string> {
+  const names = new Set<string>()
+  for (const layer of profile.layers) {
+    const installationDir = packageDirFromAnchor(installAnchor, layer.packageName)
+    if (installationDir === undefined) continue
+    try {
+      if (realModuleDirectory(installationDir) === realModuleDirectory(layer.packageDir)) continue
+    } catch (_unresolvedBundle) {
+      // An unreadable package is reported by the loader that owns it.
+      continue
+    }
+    names.add(layer.packageName)
+  }
+  return names
+}
+
 /** Collect packages carried by the profile's selected bundles that the installation does not supply. */
 function collectProfileScopePackages(
-  profile: Profile, installationPackageNames: ReadonlySet<string>,
+  profile: Profile, installationPackageNames: ReadonlySet<string>, overriddenBundles: ReadonlySet<string>,
   declarers?: Map<string, string>,
   versions?: Map<string, string | undefined>,
 ): Map<string, string> {
@@ -629,7 +653,9 @@ function collectProfileScopePackages(
     .map(layer => join(layer.packageDir, 'package.json'))
   const bundleLinks = dependencyClosure(bundleAnchors, installationPackageNames, declarers, versions)
   for (const layer of profile.layers) {
-    if (!profile.launchBundles?.includes(layer.packageName)) bundleLinks.delete(layer.packageName)
+    if (profile.launchBundles?.includes(layer.packageName)) continue
+    if (overriddenBundles.has(layer.packageName)) continue
+    bundleLinks.delete(layer.packageName)
   }
   return bundleLinks
 }
@@ -733,11 +759,63 @@ function packageDirFromAnchor(anchor: string, packageName: string): string | und
   return undefined
 }
 
+/** Whether a package manifest declares that a profile copy may replace its installation copy. */
+function bundleDeclaresOverridable(packageDir: string): boolean {
+  try {
+    const manifest = JSON.parse(readFileSync(join(packageDir, 'package.json'), 'utf8')) as ProfileManifest
+    return manifest.dsh?.bundle?.overridable === true
+  } catch (_unreadableManifest) {
+    // The caller that loads the bundle reports unreadable manifests itself.
+    return false
+  }
+}
+
+/** The package directory selected for one bundle and whether it came from the profile or installation. */
+export interface ResolvedBundleLocation {
+  /** Absolute package directory. */
+  readonly packageDir: string
+  /** `profile` for a profile copy, including an overridable copy replacing an installation package. */
+  readonly scope: 'installation' | 'profile'
+  /** Whether the installation supplies a different package directory that the selected profile copy replaces. */
+  readonly replacesInstallation: boolean
+}
+
 /**
- * Resolve one bundle package's directory: installation anchor first, then the
- * profile directory. The installation-first order is the contract that
+ * Resolve one bundle package's directory and scope. A profile copy whose manifest declares
+ * `dsh.bundle.overridable: true` replaces an installation copy of the same name; every other
+ * package keeps installation-first order so in-box bundles never load from a profile-local copy.
+ * Resolution does not require the package to export `./package.json`.
+ * @param binName - the diagnostic prefix on the thrown error.
+ * @param packageName - the bundle's package name from `dsh.profile.bundles`.
+ * @param installAnchor - absolute path of a file inside the dsh app package (its package.json).
+ * @param profileDir - the profile directory (second anchor).
+ * @returns the resolved package directory and its scope.
+ */
+export function resolveBundleLocation(
+  binName: string, packageName: string, installAnchor: string, profileDir: string,
+): ResolvedBundleLocation {
+  const installationDir = packageDirFromAnchor(installAnchor, packageName)
+  const profileCandidate = join(profileDir, 'node_modules', ...packageName.split('/'))
+  const profilePackageDir = existsSync(join(profileCandidate, 'package.json')) ? profileCandidate : undefined
+  if (profilePackageDir !== undefined && (installationDir === undefined || bundleDeclaresOverridable(profilePackageDir))) {
+    return {
+      packageDir: profilePackageDir,
+      scope: 'profile',
+      replacesInstallation: installationDir !== undefined && profilePackageDir !== installationDir,
+    }
+  }
+  if (installationDir !== undefined) return { packageDir: installationDir, scope: 'installation', replacesInstallation: false }
+  throw new Error(
+    `${binName}: cannot resolve profile bundle ${JSON.stringify(packageName)} from the dsh installation or ${profileDir}; `
+    + `run 'dsh plugin --profile ${basename(profileDir)} install' if its dependency is not installed`,
+  )
+}
+
+/**
+ * Resolve one bundle package's directory. The installation-first order is the contract that
  * `@deepseek-ai/dsh-base` (and every other in-box bundle) always comes from
- * the same installation as the running dsh, never from a profile-local copy.
+ * the same installation as the running dsh, never from a profile-local copy; only a bundle
+ * declaring `dsh.bundle.overridable` lets a profile copy replace it.
  * Resolution does not require the package to export `./package.json`.
  * @param binName - the diagnostic prefix on the thrown error.
  * @param packageName - the bundle's package name from `dsh.profile.bundles`.
@@ -748,14 +826,7 @@ function packageDirFromAnchor(anchor: string, packageName: string): string | und
 export function resolveBundleDir(
   binName: string, packageName: string, installAnchor: string, profileDir: string,
 ): string {
-  for (const anchor of [installAnchor, join(profileDir, 'package.json')]) {
-    const dir = packageDirFromAnchor(anchor, packageName)
-    if (dir !== undefined) return dir
-  }
-  throw new Error(
-    `${binName}: cannot resolve profile bundle ${JSON.stringify(packageName)} from the dsh installation or ${profileDir}; `
-    + `run 'dsh plugin --profile ${basename(profileDir)} install' if its dependency is not installed`,
-  )
+  return resolveBundleLocation(binName, packageName, installAnchor, profileDir).packageDir
 }
 
 /**

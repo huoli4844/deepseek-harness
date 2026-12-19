@@ -19,6 +19,7 @@ import { HostReleasePrompt, type HostReleasePromptInjected } from '../src/client
 import { CloseLabel, HeaderContent, TriggerContent } from '../src/client/chrome.tsx'
 import type { CurrentVersionRowInjected } from '../src/client/CurrentVersionRow.tsx'
 import type { DesktopChannelRowInjected, DesktopChannelToastInjected } from '../src/client/DesktopChannelRow.tsx'
+import type { DesktopUpdateCheckRowInjected } from '../src/client/DesktopUpdateCheckRow.tsx'
 import type { DesktopChannelBridge } from '../src/types.ts'
 import { GeneralSection } from '../src/client/GeneralSection.tsx'
 import { SettingsDocumentAction } from '../src/client/SettingsDocumentAction.tsx'
@@ -228,8 +229,9 @@ describe('ui-settings-general apply', () => {
     const channels: DesktopChannelBridge = { get: async () => state, set: save, unlockNightly: () => save('nightly'),
       subscribe: () => unsubscribe }
     const open = vi.fn(async () => {})
+    const check = vi.fn(async () => ({ phase: 'idle' as const }))
     vi.stubGlobal('dshDesktop', { protocolVersion: 1, updates: { channels,
-      status: async () => ({ phase: 'idle' }), open, subscribe: () => () => {} } })
+      status: async () => ({ phase: 'idle' }), check, open, subscribe: () => () => {} } })
     onTestFinished(() => { vi.unstubAllGlobals() })
     const { c } = await client(mock, start)
     const versionRow = c.ctx.slots.entries('settings.general.group.updates.item').find(row => row.options.id === 'current-version')!
@@ -242,6 +244,12 @@ describe('ui-settings-general apply', () => {
     expect(save).toHaveBeenCalledWith('nightly')
     const row = c.ctx.slots.entries('settings.general.group.updates.item').find(row => row.options.id === 'desktop-update-channel')!
     expect(row.options.order).toBe(100)
+    const checkRow = c.ctx.slots.entries('settings.general.group.updates.item').find(row => row.options.id === 'desktop-update-check')!
+    expect(checkRow.options.order).toBe(102)
+    const checkInjected = checkRow.inject!()
+    expect((checkInjected.hooks as DesktopUpdateCheckRowInjected['hooks']).desktopUpdate).toBeDefined()
+    await (checkInjected.check as DesktopUpdateCheckRowInjected['check'])()
+    expect(check).toHaveBeenCalledOnce()
     expect(c.ctx.slots.entries('shell.overlay').some(entry => entry.options.id === 'desktop-channel-toast')).toBe(true)
     const select = row.inject!().select as DesktopChannelRowInjected['select']
     await select('stable')

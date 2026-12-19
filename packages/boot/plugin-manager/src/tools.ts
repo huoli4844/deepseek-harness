@@ -131,7 +131,7 @@ export function apply(ctx: Context): void {
           const entries = rows.slice(offset, offset + limit).map(({ meta: _meta, ...row }) =>
             'rows' in row
               // GUI listing and update eligibility do not change the tool's management operations.
-              ? (({ update: _update, listedByDefault: _listedByDefault, ...bundle }) => ({
+              ? (({ update: _update, listedByDefault: _listedByDefault, overridable: _overridable, ...bundle }) => ({
                 ...bundle, rows: bundle.rows.map(({ meta: _rowMeta, ...declared }) => declared),
               }))(row)
               : row)

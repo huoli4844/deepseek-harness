@@ -7,7 +7,7 @@ import electronUpdater, { type AppUpdater, type ProgressInfo, type UpdateInfo, t
 import { gt, valid } from 'semver'
 import type { DesktopUpdateState } from './ipc.ts'
 import { DesktopUpdateHttpExecutor } from './updates/electron-updater/http-executor.ts'
-import { installDesktopUpdateProvider } from './updates/electron-updater/provider.ts'
+import { installDesktopUpdateProvider, type DesktopUpdateFeedConfiguration } from './updates/electron-updater/provider.ts'
 import { DesktopUpdatePreparationError, downloadFailureDetails } from './update-error.ts'
 import type { DesktopUpdateChannel } from './update-channel.ts'
 import type { DesktopUpdateConfigVersion } from './update-settings.ts'
@@ -16,10 +16,23 @@ import { discardDesktopUpdate } from './updates/electron-updater/discard.ts'
 
 const { autoUpdater } = electronUpdater
 
+function normalizeReleaseNotes(notes: UpdateInfo['releaseNotes']): string | undefined {
+  if (typeof notes === 'string') return notes.trim() === '' ? undefined : notes.trim()
+  if (!Array.isArray(notes)) return undefined
+  const sections = notes.flatMap((entry) => {
+    const body = typeof entry.note === 'string' ? entry.note.trim() : ''
+    if (body === '') return []
+    const header = typeof entry.version === 'string' && entry.version !== '' ? `## ${entry.version}\n` : ''
+    return [`${header}${body}`]
+  })
+  return sections.length === 0 ? undefined : sections.join('\n\n')
+}
+
 /** Owns one updater target until its download and installation settle. */
 export class DesktopUpdateCoordinator {
   private current: DesktopUpdateState = { phase: 'idle' }
   private release: { kind: 'none' } | { kind: 'checked' | 'downloaded' | 'handed-off'; version: string } = { kind: 'none' }
+  private releaseDetails: { readonly latestVersion: string; readonly releaseName?: string; readonly releaseNotes?: string } | undefined
   private disposed = false
   private generation = 0
   private switching = 0
@@ -59,6 +72,7 @@ export class DesktopUpdateCoordinator {
    * @param channel - Initial runtime channel; omitted test/local callers retain nightly.
    * @param discard - Clears settled library targets and platform resources before another channel is used.
    * @param feedState - Samples current settings config generation, unlock status, and bundled dsh version for feed headers.
+   * @param feedOverride - Optional fixed feed settings that replace the packaged app-update.yml URL.
    */
   constructor(
     private readonly publish: (state: DesktopUpdateState) => DesktopUpdateState,
@@ -74,6 +88,7 @@ export class DesktopUpdateCoordinator {
       readonly unlocked: boolean
       readonly bundledDshVersion?: string
     },
+    private readonly feedOverride?: DesktopUpdateFeedConfiguration,
   ) {
     if (updater === autoUpdater) {
       // electron-updater omits this internal transport property from its public declarations.
@@ -93,7 +108,7 @@ export class DesktopUpdateCoordinator {
           clientVersion,
           bundledDshVersion: state?.bundledDshVersion ?? clientVersion,
         }
-      })
+      }, this.feedOverride)
     }
     this.updater.autoDownload = false
     this.updater.autoInstallOnAppQuit = false
@@ -203,13 +218,13 @@ export class DesktopUpdateCoordinator {
       this.assertLive()
       if (this.candidate === undefined) throw new Error('desktop update: no checked update is available')
       if (version !== this.candidate) throw new Error('desktop update: download confirmation is stale')
-      this.setState({ phase: 'downloading', version, percent: 0 })
+      this.setState({ phase: 'downloading', ...this.target(), version, percent: 0 })
       try {
         await this.updater.downloadUpdate(this.cancellation)
         if (generation !== this.generation || this.disposed) return this.current
         if (!this.downloaded) throw new Error('desktop update: platform preparation did not report readiness')
         this.downloadResult?.(true)
-        return this.setState({ phase: 'ready', version })
+        return this.setState({ phase: 'ready', ...this.target(), version })
       } catch (error) {
         if (generation !== this.generation || this.disposed) return this.current
         this.release = { kind: 'checked', version }
@@ -232,9 +247,9 @@ export class DesktopUpdateCoordinator {
     if (this.configurationError !== undefined || this.switching > 0) throw new Error('desktop update: channel selection is not ready')
     if (!this.downloaded || this.downloadOperation !== undefined || version !== this.candidate) throw new Error('desktop update: confirmed target is not ready')
     this.installOperation ??= Promise.resolve().then(async () => {
-      this.setState({ phase: 'installing', version })
+      this.setState({ phase: 'installing', ...this.target(), version })
       try {
-        if (!await this.beforeRestart()) return this.setState({ phase: 'ready', version })
+        if (!await this.beforeRestart()) return this.setState({ phase: 'ready', ...this.target(), version })
         this.assertLive()
         this.release = { kind: 'handed-off', version }
         this.updater.quitAndInstall(true, true)
@@ -283,8 +298,20 @@ export class DesktopUpdateCoordinator {
       } : {}) }
   }
 
-  private target(): { version?: string } {
-    return this.candidate === undefined ? {} : { version: this.candidate }
+  private target(): {
+    version?: string
+    latestVersion?: string
+    releaseName?: string
+    releaseNotes?: string
+  } {
+    return {
+      ...(this.candidate === undefined ? {} : { version: this.candidate }),
+      ...(this.releaseDetails === undefined ? {} : {
+        latestVersion: this.releaseDetails.latestVersion,
+        ...(this.releaseDetails.releaseName === undefined ? {} : { releaseName: this.releaseDetails.releaseName }),
+        ...(this.releaseDetails.releaseNotes === undefined ? {} : { releaseNotes: this.releaseDetails.releaseNotes }),
+      }),
+    }
   }
 
   private async doCheck(): Promise<DesktopUpdateState> {
@@ -300,9 +327,22 @@ export class DesktopUpdateCoordinator {
       this.cancellation = result.cancellationToken
       const version = result.updateInfo.version
       if (valid(version) === null) throw new Error('desktop update: feed version is invalid')
+      const releaseNotes = normalizeReleaseNotes(result.updateInfo.releaseNotes)
+      const releaseName = typeof result.updateInfo.releaseName === 'string' && result.updateInfo.releaseName.trim() !== ''
+        ? result.updateInfo.releaseName.trim() : undefined
+      this.releaseDetails = releaseNotes === undefined && releaseName === undefined
+        ? undefined
+        : {
+          latestVersion: version,
+          ...(releaseName === undefined ? {} : { releaseName }),
+          ...(releaseNotes === undefined ? {} : { releaseNotes }),
+        }
       this.release = result.isUpdateAvailable && gt(version, this.currentVersion())
         ? { kind: 'checked', version } : { kind: 'none' }
-      return this.setState(this.candidate === undefined ? { phase: 'idle' } : { phase: 'available', version })
+      return this.setState({
+        phase: this.candidate === undefined ? 'idle' : 'available',
+        ...this.target(),
+      })
     } catch (error) {
       if (generation !== this.generation || this.disposed) return this.current
       return this.failure(error, error instanceof DesktopUpdateUnavailableError ? 'unavailable' : 'check')

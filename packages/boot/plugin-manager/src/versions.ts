@@ -57,6 +57,17 @@ export function newerVersions(answer: unknown, installed: string): PublishedVers
 }
 
 /**
+ * Whether one version answer declares `dsh.bundle.overridable: true`.
+ * @param answer - parsed `pnpm view <name>@<version> ... --json` output.
+ * @returns true when the bundle declaration marks the package overridable.
+ */
+export function versionDeclaresOverridableBundle(answer: unknown): boolean {
+  const fields = recordOf(answer)
+  const dsh = recordOf(fields?.dsh)
+  return recordOf(dsh?.bundle)?.overridable === true
+}
+
+/**
  * What one exact version's manifest says, from `pnpm view <name>@<version> name version engines peerDependencies deprecated dsh --json`.
  * @param answer - the parsed output.
  * @param name - the package name, used when the answer omits it.

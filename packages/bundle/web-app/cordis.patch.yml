@@ -277,11 +277,10 @@
 
     # YuanShu is the identity provider for the Shaoshi deployment. The Host
     # serves /login and redirects unauthenticated root requests there.
+    # Backend addresses come from config/yuanshu.json.
     - id: yuanshu-login-server
       name: '@deepseek-ai/dsh-yuanshu-login-server'
       inject: [webServer, connection, webApp]
-      config:
-        yuanshuApiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"
 
     # Raw Blob and ReadableStream uploads run independently of Connection's
     # RPC and generation service.
@@ -710,3 +709,6 @@
   disabled: false
   config:
     default: standard
+    aliases:
+      yuanshu: standard
+      yuanshu-hr-analysis: standard

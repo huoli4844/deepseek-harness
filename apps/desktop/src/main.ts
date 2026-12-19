@@ -8,6 +8,7 @@ import { DesktopUpdateSettings, type DesktopUpdateConfigVersion } from './update
 import { isDesktopUpdateChannel } from './settings-file.ts'
 import type { ProductEventMap, ProductEvent } from '@deepseek-ai/dsh-client-product-analytics/types'
 import { WINDOWS_TITLEBAR_HEIGHT } from './windows-layout.ts'
+import { existsSync } from 'node:fs'
 import { access, readFile, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import { adoptMovedAppImage, installLinuxAppImageEntry } from './linux-appimage-entry.ts'
@@ -90,6 +91,8 @@ import { DesktopQuitConfirmation } from './quit-confirmation.ts'
 import { hasLinuxTrayHost, hasLinuxTrayItem } from './linux-tray.ts'
 import { DesktopTray } from './tray.ts'
 import { DesktopBackgroundNotice } from './background-notice.ts'
+import { loadYuanshuConfigFile } from '@deepseek-ai/dsh-yuanshu-config'
+import { resolveYuanshuUpdateFeed } from './yuanshu-update-feed.ts'
 
 let appImageWork = Promise.resolve()
 let canMoveImage = (): boolean => true
@@ -474,6 +477,9 @@ function createWindow(preload: string, show = false, primary = false, mode: Desk
 }
 
 async function main(): Promise<void> {
+  const yuanshuConfig = loadYuanshuConfigFile()
+  const appUpdateConfig = yuanshuConfig.config.appUpdate
+  const yuanshuUpdateFeed = resolveYuanshuUpdateFeed(appUpdateConfig)
   const desktopSettings = await readDesktopSettings(app.getPath('userData'))
   void pruneCrashReports(app.getPath('logs'))
   const journalDirectory = process.env.DSH_DESKTOP_UPDATE_JOURNAL_DIR
@@ -533,7 +539,7 @@ async function main(): Promise<void> {
   let appImagePathLocked = false
   canMoveImage = () => !quitting && !shellInstallerOwnsQuit && !appImagePathLocked
   let channelState: DesktopChannelState | undefined
-  const updatePresentation = (state: DesktopUpdateState) => ({ ...presentDesktopUpdate(state),
+  const updatePresentation = (state: DesktopUpdateState) => ({ ...presentDesktopUpdate(state, app.getVersion()),
     ...(channelState?.error === undefined ? {} : { configurationError: channelState.error }) })
   const systemLanguages = app.getPreferredSystemLanguages()
   let locale = windowsLanguage === undefined
@@ -643,7 +649,7 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
       inspectPort: developmentHostInspectPort(development),
-      environment: { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion() },
+      environment: { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(), YUANSHU_CONFIG_FILE: yuanshuConfig.path },
       primaryRuntime,
       packageManager: resources,
       frameReceiverPath: resources.frameReceiverPath,
@@ -830,8 +836,9 @@ async function main(): Promise<void> {
   }
 
   const manifest: unknown = JSON.parse(await readFile(join(app.getAppPath(), 'package.json'), 'utf8'))
-  const defaultChannel = typeof manifest === 'object' && manifest !== null
+  const manifestChannel = typeof manifest === 'object' && manifest !== null
     && 'dshDesktopUpdateChannel' in manifest && manifest.dshDesktopUpdateChannel === 'develop' ? 'develop' : 'stable'
+  const defaultChannel = appUpdateConfig.channel === 'nightly' ? manifestChannel : appUpdateConfig.channel
   const channelSettings = new DesktopUpdateSettings(app.getPath('userData'), defaultChannel)
   const initialChannel = await channelSettings.load()
   let configVersion: DesktopUpdateConfigVersion = initialChannel.kind === 'ready' ? initialChannel.configVersion : '0'
@@ -904,11 +911,14 @@ async function main(): Promise<void> {
       }
       return true
     },
-    undefined, undefined, undefined,
+    undefined,
+    () => app.isPackaged && (yuanshuUpdateFeed !== undefined || existsSync(join(process.resourcesPath, 'app-update.yml'))),
+    undefined,
     (success, reason) => { void track('desktop_upgrade_download_result', { is_success: success, ...reason === undefined ? {} : { error_reason: reason } }) },
     updateChannel,
     undefined,
     () => ({ configVersion, unlocked: channelState?.unlocked ?? false, bundledDshVersion: readBundledDshVersion() }),
+    yuanshuUpdateFeed,
   )
 
   if (initialChannel.kind === 'error') updates.suspendConfiguration(initialChannel.error.path)
@@ -921,7 +931,25 @@ async function main(): Promise<void> {
     return state
   }
 
-  const updateSchedule = new DesktopUpdateSchedule(updates, resolveDesktopUpdateScheduleConfig(process.env))
+  const autoDownloadUpdate = appUpdateConfig.autoDownload && !appUpdateConfig.requireUserConfirmation && yuanshuUpdateFeed !== undefined
+  let backgroundDownload: Promise<unknown> | undefined
+  const maybeAutoDownload = (state: DesktopUpdateState): void => {
+    if (!autoDownloadUpdate || quitting || isMandatory()) return
+    if (state.phase !== 'available' || state.version === undefined || backgroundDownload !== undefined) return
+    backgroundDownload = updates.download(state.version, updates.revision).catch((error: unknown) => {
+      console.error(error)
+    }).finally(() => { backgroundDownload = undefined })
+  }
+  const updateSchedule = new DesktopUpdateSchedule(
+    updates,
+    resolveDesktopUpdateScheduleConfig(process.env, {
+      intervalMs: appUpdateConfig.checkIntervalMinutes * 60_000,
+      automatic: appUpdateConfig.autoCheck,
+    }),
+    undefined,
+    undefined,
+    maybeAutoDownload,
+  )
 
   const downloadUpdate = async (version: string, revision = updates.revision): Promise<DesktopUpdateState> => {
     void track('desktop_upgrade_click', {})
@@ -1123,6 +1151,16 @@ async function main(): Promise<void> {
   ipcMain.handle(DESKTOP_IPC.updatesStatus, (event) => {
     assertProductSender(event)
     return updatePresentation(updates.state)
+  })
+  ipcMain.handle(DESKTOP_IPC.updatesCheck, async (event) => {
+    assertProductSender(event)
+    if (channelState?.error !== undefined || isMandatory()) return updatePresentation(updates.state)
+    try {
+      return updatePresentation(await updateSchedule.check(true))
+    } catch (error) {
+      console.error('desktop update check failed', error)
+      return updatePresentation(updates.state)
+    }
   })
   ipcMain.handle(DESKTOP_IPC.deviceInfo, (event) => {
     assertProductSender(event)
@@ -1347,7 +1385,7 @@ async function main(): Promise<void> {
 
   const automaticCheck = (): void => {
     if (!quitting) void mandatoryPolicy?.check('foreground-or-resume').catch((error: unknown) => { console.error(error) })
-    if (!quitting) void updateSchedule.check().catch((error: unknown) => { console.error(error) })
+    if (!quitting && appUpdateConfig.autoCheck) void updateSchedule.check().catch((error: unknown) => { console.error(error) })
   }
   powerMonitor.on('resume', automaticCheck)
   app.on('will-quit', () => {

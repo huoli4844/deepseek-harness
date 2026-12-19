@@ -171,9 +171,25 @@ describe('ordinary update polling disposal', () => {
 
 describe('ordinary update polling configuration', () => {
   it('resolves defaults and supports an explicit interval longer than the default backoff cap', () => {
-    expect(resolveDesktopUpdateScheduleConfig({})).toEqual({ intervalMs: 600_000, maxBackoffMs: 3_600_000, jitter: 0.2 })
+    expect(resolveDesktopUpdateScheduleConfig({})).toEqual({ intervalMs: 600_000, maxBackoffMs: 3_600_000, jitter: 0.2, automatic: true })
     expect(resolveDesktopUpdateScheduleConfig({ DSH_DESKTOP_UPDATE_CHECK_INTERVAL_MS: '7200000' }))
-      .toEqual({ intervalMs: 7_200_000, maxBackoffMs: 7_200_000, jitter: 0.2 })
+      .toEqual({ intervalMs: 7_200_000, maxBackoffMs: 7_200_000, jitter: 0.2, automatic: true })
+    expect(resolveDesktopUpdateScheduleConfig({}, { intervalMs: 21_600_000, automatic: false }))
+      .toEqual({ intervalMs: 21_600_000, maxBackoffMs: 21_600_000, jitter: 0.2, automatic: false })
+    expect(resolveDesktopUpdateScheduleConfig({ DSH_DESKTOP_UPDATE_CHECK_INTERVAL_MS: '300000' }, { intervalMs: 21_600_000 }))
+      .toEqual({ intervalMs: 300_000, maxBackoffMs: 3_600_000, jitter: 0.2, automatic: true })
+  })
+
+  it('keeps manual checks working without arming a timer when automatic polling is off', async () => {
+    const f = fixture()
+    f.schedule.dispose()
+    const schedule = new DesktopUpdateSchedule(f.coordinator, { intervalMs: 10_000, maxBackoffMs: 40_000, jitter: 0, automatic: false })
+    cleanup.push(() => { schedule.dispose() })
+    await schedule.check(true)
+    expect(f.checkForUpdates).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(0)
+    await vi.advanceTimersByTimeAsync(100_000)
+    expect(f.checkForUpdates).toHaveBeenCalledOnce()
   })
 
   it.each([

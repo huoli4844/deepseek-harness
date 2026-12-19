@@ -1,6 +1,12 @@
 import { EventEmitter } from 'node:events'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ClientRequest } from 'electron'
+import { CancellationToken } from 'electron-updater'
+import { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor.js'
+import { encodeGiteeSplitUrl } from '../src/updates/gitee/provider.ts'
 import { DesktopUpdateHttpExecutor } from '../src/updates/electron-updater/http-executor.ts'
 
 beforeEach(() => { vi.useFakeTimers() })
@@ -66,5 +72,39 @@ describe('Electron updater inactivity deadline', () => {
 
   it.each([0, 999, 1.5, NaN, 2_147_483_648])('rejects invalid inactivity configuration: %s', (value) => {
     expect(() => new DesktopUpdateHttpExecutor(value)).toThrow('idle timeout')
+  })
+})
+
+describe('Gitee split download assembly', () => {
+  it('downloads parts in order, concatenates them, reports overall progress, and removes temporary parts', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'dsh-split-download-'))
+    const parts = new Map([
+      ['https://gitee.com/org/app/releases/download/v1/app.zip.001', 'first-'],
+      ['https://gitee.com/org/app/releases/download/v1/app.zip.002', 'second'],
+    ])
+    const spy = vi.spyOn(ElectronHttpExecutor.prototype, 'download').mockImplementation(async (url, destination, options) => {
+      const body = parts.get(url.href)
+      if (body === undefined) throw new Error(`unexpected part ${url.href}`)
+      options.onProgress?.({ total: body.length, delta: body.length, transferred: body.length, percent: 100, bytesPerSecond: 100 })
+      await writeFile(destination, body)
+      return destination
+    })
+    try {
+      const executor = new DesktopUpdateHttpExecutor(1000)
+      const destination = join(root, 'app.zip')
+      const progress: number[] = []
+      const url = new URL(encodeGiteeSplitUrl('app.zip', [...parts.keys()]))
+      await executor.download(url, destination, {
+        cancellationToken: new CancellationToken(),
+        onProgress: (value) => { progress.push(value.percent) },
+      })
+      expect(await readFile(destination, 'utf8')).toBe('first-second')
+      expect(progress).toEqual([50, 100])
+      await expect(readFile(`${destination}.part-1`)).rejects.toThrow()
+      await expect(readFile(`${destination}.part-2`)).rejects.toThrow()
+    } finally {
+      spy.mockRestore()
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

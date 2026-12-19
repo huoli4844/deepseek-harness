@@ -23,6 +23,7 @@ import { readFileSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
+import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 
 import type { WebEntryUrl } from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-client-connection'
@@ -35,13 +36,13 @@ export const inject = ['webServer', 'connection', 'connection.authentication', '
 export interface Config {
   /** Path to the built login dist directory. Resolved automatically if not set. */
   readonly loginDist?: string
-  /** Base URL of the YuanShu backend for the login page to call. */
-  readonly yuanshuApiUrl: string
+  /** Base URL of the YuanShu backend override; omitted values come from config/yuanshu.json. */
+  readonly yuanshuApiUrl?: string
 }
 
 export const Config: z<Config> = z.object({
   loginDist: z.string(),
-  yuanshuApiUrl: z.string().default('http://localhost:8081'),
+  yuanshuApiUrl: z.string(),
 })
 
 const LOGIN_PATH = '/login'
@@ -206,7 +207,7 @@ function serveRequest(req: IncomingMessage, res: ServerResponse, distRoot: strin
 
 export function apply(ctx: Context, config: Config): void {
   const distRoot = config.loginDist ?? resolveLoginDist()
-  const yuanshuApiUrl = config.yuanshuApiUrl
+  const yuanshuApiUrl = (config.yuanshuApiUrl ?? loadYuanshuConfig().endpoints.loginApi).replace(/\/+$/u, '')
 
   // YuanShu is the only identity in this deployment. Publishing the marker in
   // the page index lets the DeepSeek account plugin keep its settings surfaces

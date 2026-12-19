@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "endpoints": {
+    "platformApi": "https://8-148-158-251.sslip.io",
+    "mcpUrl": "https://8-148-158-251.sslip.io/api/v1/client/mcp",
+    "dataApi": "https://8-148-158-251.sslip.io",
+    "doclibApi": "https://8-148-158-251.sslip.io",
+    "skillsApi": "https://8-148-158-251.sslip.io",
+    "feedbackApi": "https://8-148-158-251.sslip.io",
+    "loginApi": "https://8-148-158-251.sslip.io",
+    "tenantApi": "https://8-148-158-251.sslip.io"
+  },
+  "runtime": {
+    "mcpClientId": "dsh-yuanshu",
+    "mcpStartupTimeoutMs": 30000,
+    "mcpRequestTimeoutMs": 90000,
+    "tenantsDir": ""
+  },
+  "appUpdate": {
+    "url": "",
+    "urls": {
+      "mac": "",
+      "win": "",
+      "linux": ""
+    },
+    "channel": "stable",
+    "autoCheck": true,
+    "checkIntervalMinutes": 360,
+    "autoDownload": true,
+    "requireUserConfirmation": true
+  },
+  "pluginMarket": {
+    "defaultIndexes": [
+      "https://cdn.dsh.so/market/index.json",
+      "https://dshopen.org/index.json",
+      "https://fastly.jsdelivr.net/npm/dsh-plugin-catalog/index.json"
+    ],
+    "allowUserIndexes": true
+  },
+  "pluginUpdates": {
+    "mode": "auto",
+    "checkIntervalMinutes": 360,
+    "applyTiming": "next-start",
+    "requireBuildScriptApproval": true
+  },
+  "presetPlugins": [
+    { "id": "yuanshu-doclib", "package": "@deepseek-ai/dsh-yuanshu-doclib", "enabled": true },
+    { "id": "yuanshu-feedback", "package": "@deepseek-ai/dsh-yuanshu-feedback", "enabled": true },
+    { "id": "yuanshu-ai-assistant", "package": "@deepseek-ai/dsh-yuanshu-ai-assistant", "enabled": true },
+    { "id": "yuanshu-voice-runtime", "package": "@deepseek-ai/dsh-yuanshu-voice-runtime", "enabled": true },
+    { "id": "yuanshu-avatar-voice", "package": "@deepseek-ai/dsh-yuanshu-avatar-voice", "enabled": true },
+    { "id": "yuanshu-avatar-proactive", "package": "@deepseek-ai/dsh-yuanshu-avatar-proactive", "enabled": true },
+    { "id": "yuanshu-avatar-3d", "package": "@deepseek-ai/dsh-yuanshu-avatar-3d", "enabled": true },
+    { "id": "yuanshu-platform-core", "package": "@deepseek-ai/dsh-yuanshu-platform-core", "enabled": true },
+    { "id": "yuanshu-tenant-runtime", "package": "@deepseek-ai/dsh-yuanshu-tenant-runtime", "enabled": true },
+    { "id": "yuanshu-skills", "package": "@deepseek-ai/dsh-yuanshu-skills", "enabled": true }
+  ]
+}

@@ -47,6 +47,8 @@ const manifest: DshPackageManifest = {
 
 `DshBundleManifest.listedByDefault` 为可选布尔值，默认为 true。false 使随安装提供的组合包在 profile 启用或安装它之前不出现在默认 GUI 列表中；管理清单仍保持完整。[插件管理页](../../client/ui-plugin-manager/README.zh.md#use-this-package)管理展示与显式启用入口。
 
+`DshBundleManifest.overridable` 为可选布尔值，默认为 false。true 允许 profile 中安装的同名副本在加载组合包层和运行时解析时替代安装包自带的副本；其他组合包仍保持安装包优先。[插件管理器](../../boot/plugin-manager/README.zh.md)把可覆盖组合包的新版本安装到 profile，并保留安装包副本作为离线种子。
+
 以下元数据字段均可选。省略时，格式版本或兼容的宿主版本保持未声明状态；读取方不推断默认值。
 
 | 字段 | 含义 |

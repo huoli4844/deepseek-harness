@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 
 /** Workspace and runtime settings captured for Launch Services cold starts. */
 export interface DevelopmentAppOptions {
@@ -21,8 +22,6 @@ function quote(value: string): string { return `'${value.replaceAll("'", "'\\''"
 
 /** Display name kept when the platform OEM config cannot be reached. */
 const FALLBACK_PRODUCT_NAME = '元枢 · AI 智慧领域大脑'
-/** Backend that serves the platform brand shown inside the workbench. */
-const OEM_API_BASE = process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'
 
 /**
  * Read the system name from the public OEM config so the Dock tooltip, the
@@ -31,14 +30,19 @@ const OEM_API_BASE = process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-25
  */
 function productName(): string {
   try {
-    const url = `${OEM_API_BASE.replace(/\/+$/u, '')}/api/v1/oem-configs/public`
-    const body = execFileSync('/usr/bin/curl', ['-fsS', '--max-time', '3', url], { encoding: 'utf8' })
-    const name = (JSON.parse(body) as { data?: { system_name?: unknown } }).data?.system_name
-    if (typeof name === 'string' && name.trim() !== '') return name.trim()
-  } catch {
-    // Keep the development name when the backend is unavailable.
+    return fetchProductName()
+  } catch (_unavailableConfigOrBackend) {
+    // Keep the development name when the config or backend is unavailable.
+    return FALLBACK_PRODUCT_NAME
   }
-  return FALLBACK_PRODUCT_NAME
+}
+
+/** Read the OEM system name from the configured background service. */
+function fetchProductName(): string {
+  const url = `${loadYuanshuConfig().endpoints.platformApi.replace(/\/+$/u, '')}/api/v1/oem-configs/public`
+  const body = execFileSync('/usr/bin/curl', ['-fsS', '--max-time', '3', url], { encoding: 'utf8' })
+  const name = (JSON.parse(body) as { data?: { system_name?: unknown } }).data?.system_name
+  return typeof name === 'string' && name.trim() !== '' ? name.trim() : FALLBACK_PRODUCT_NAME
 }
 
 /** 系统名称仅用作应用包单段文件名，过滤路径字符，不改变用户数据目录或应用标识。 */

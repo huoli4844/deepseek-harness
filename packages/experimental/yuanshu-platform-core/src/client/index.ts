@@ -56,8 +56,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 }
 
-/** 工作台会话使用的专用 Agent preset：仅它可看到元枢 MCP 工具。 */
-const WORKBENCH_AGENT_PRESET = 'yuanshu'
+/** 工作台会话使用的默认 Agent preset；元枢能力由技能和已授权的 MCP 工具提供。 */
+const WORKBENCH_AGENT_PRESET = 'standard'
 const ASSISTANT_SESSION_KEY = 'dsh.yuanshu.workbench.assistant-sessions.v2'
 const ASSISTANT_SOURCE = 'yuanshuWorkbench'
 

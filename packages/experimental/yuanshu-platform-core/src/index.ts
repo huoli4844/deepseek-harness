@@ -13,6 +13,7 @@ import { scopeOf } from '@deepseek-ai/dsh-scope'
 import { fileURLToPath } from 'node:url'
 import { registerBusinessSkill } from './plugins/yuanshu-equipment-intake/capability-skill.ts'
 import { applyDailyReport } from './daily-report-runtime.ts'
+import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 import { registerAssistantSessions } from './assistant-session-routes.ts'
 import { loadEmployee, YuanShuIdentityUnavailable, YuanShuSessionExpired } from './employee.ts'
 import { EmployeeAccessStore } from './employee-access.ts'
@@ -54,43 +55,43 @@ export const name = 'yuanshu-platform-core'
 /** Optional employee MCP connection for a single-account DSH Host. */
 export interface Config {
   /** Employee MCP authorization and request settings, or false to disable the connection. */
-  mcp: false | {
-    /** MCP endpoint. */
-    url: string
-    /** Registered OAuth client ID. */
-    clientId: string
-    /** YuanShu API base URL. */
-    apiUrl: string
+  mcp?: false | {
+    /** MCP endpoint override; omitted values come from config/yuanshu.json. */
+    url?: string
+    /** Registered OAuth client ID override; omitted values come from config/yuanshu.json. */
+    clientId?: string
+    /** YuanShu API base URL override; omitted values come from config/yuanshu.json. */
+    apiUrl?: string
     /** Deadline for MCP connection startup and initial tool discovery, in milliseconds. */
-    startupTimeoutMs: number
+    startupTimeoutMs?: number
     /** Deadline for workbench API and MCP tool requests, in milliseconds. */
-    requestTimeoutMs: number
+    requestTimeoutMs?: number
   }
   /** YuanShu business-data API configuration. */
-  data: {
-    /** Business API base URL. */
-    apiUrl: string
+  data?: {
+    /** Business API base URL override; omitted values come from config/yuanshu.json. */
+    apiUrl?: string
   }
 }
 
 /** Validation and defaults for the optional employee connection. */
 export const Config: z<Config> = z.object({
   mcp: z.union([z.const(false), z.object({
-    url: z.string().required(),
-    clientId: z.string().required(),
-    apiUrl: z.string().required(),
-    startupTimeoutMs: z.number().min(1000).max(300_000).default(30_000),
-    requestTimeoutMs: z.number().min(1000).max(300_000).default(90_000),
+    url: z.string(),
+    clientId: z.string(),
+    apiUrl: z.string(),
+    startupTimeoutMs: z.number().min(1000).max(300_000),
+    requestTimeoutMs: z.number().min(1000).max(300_000),
   })]).default(false),
   data: z.object({
-    apiUrl: z.string().default('https://8-148-158-251.sslip.io'),
+    apiUrl: z.string(),
   }).default({}),
 })
 
 const account = { en: 'YuanShu account', zh: '元枢账号' }
 const connect = { en: 'Sign in to YuanShu', zh: '登录元枢' }
-/** 工作台会话使用的专用 Agent preset；只有它的会话能看到元枢 MCP 工具。 */
-const WORKBENCH_AGENT_PRESET = 'yuanshu'
+/** 工作台会话使用的默认 Agent preset；其他 preset 会话隐藏元枢 MCP 工具。 */
+const WORKBENCH_AGENT_PRESET = 'standard'
 /** 元枢 MCP 工具的全局命名空间前缀。 */
 const YUANSHU_TOOL_PREFIX = `mcp__${name}__`
 const copy: McpAccountCopy = {
@@ -318,8 +319,8 @@ async function proxyOrganizationRequest(
 /**
  * 对非工作台会话屏蔽元枢 MCP 工具。
  *
- * 全局 MCP 注册只为登录与 OAuth 账号面板服务：默认对话不应看到或加载这些工具；
- * 工作台会话通过专用 preset 创建，保持工具可用。
+ * 全局 MCP 注册只为登录与 OAuth 账号面板服务：其他对话不应看到或加载这些工具；
+ * 工作台会话使用默认 standard preset，保持工具可用。
  * @param ctx - Workbench plugin context.
  */
 function isolateYuanShuTools(ctx: Context): void {
@@ -369,12 +370,21 @@ function isolateYuanShuTools(ctx: Context): void {
  * @param config - Employee MCP endpoint and registered OAuth client ID.
  */
 export function apply(ctx: Context, config: Config): void {
+  const yuanshuConfig = loadYuanshuConfig()
+  const dataApi = (config.data?.apiUrl ?? yuanshuConfig.endpoints.dataApi).replace(/\/+$/u, '')
+  const mcp = config.mcp === false || config.mcp === undefined ? false : {
+    url: config.mcp.url ?? yuanshuConfig.endpoints.mcpUrl,
+    clientId: config.mcp.clientId ?? yuanshuConfig.runtime.mcpClientId,
+    apiUrl: (config.mcp.apiUrl ?? yuanshuConfig.endpoints.platformApi).replace(/\/+$/u, ''),
+    startupTimeoutMs: config.mcp.startupTimeoutMs ?? yuanshuConfig.runtime.mcpStartupTimeoutMs,
+    requestTimeoutMs: config.mcp.requestTimeoutMs ?? yuanshuConfig.runtime.mcpRequestTimeoutMs,
+  }
   // MCP 服务标识延续已授权账号，包迁移不重建员工授权。
   const name = 'yuanshu-workbench'
   let catalog: ReturnType<typeof createSwaggerLookup> | undefined
   let checkCapabilities: ((req: IncomingMessage, res: ServerResponse) => void) | undefined
-  const access = config.mcp === false ? undefined : new EmployeeAccessStore(config.mcp.apiUrl.replace(/\/+$/u, ''))
-  if (config.mcp !== false) applyDailyReport(ctx, config.data.apiUrl,
+  const access = mcp === false ? undefined : new EmployeeAccessStore(mcp.apiUrl)
+  if (mcp !== false) applyDailyReport(ctx, dataApi,
     fileURLToPath(new URL('../skills/yuanshu-work-report/SKILL.md', import.meta.url)),
     {
       create: fileURLToPath(new URL('../skills/yuanshu-business-record-create/SKILL.md', import.meta.url)),
@@ -382,9 +392,9 @@ export function apply(ctx: Context, config: Config): void {
       delete: fileURLToPath(new URL('../skills/yuanshu-business-record-delete/SKILL.md', import.meta.url)),
       capabilities: fileURLToPath(new URL('../skills/yuanshu-business-capabilities/SKILL.md', import.meta.url)),
     },
-    (req, res) => { checkCapabilities?.(req, res) }, access, (lookup) => { catalog = lookup }, { server: name, api: config.mcp.apiUrl })
-  else ctx.inject(['webServer', 'sessionQuery', 'sessions'], (scope) => { registerAssistantSessions(scope, config.data.apiUrl) })
-  ctx.provide('yuanshuTodoIdentity', createTodoIdentity(config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl))
+    (req, res) => { checkCapabilities?.(req, res) }, access, (lookup) => { catalog = lookup }, { server: name, api: mcp.apiUrl })
+  else ctx.inject(['webServer', 'sessionQuery', 'sessions'], (scope) => { registerAssistantSessions(scope, dataApi) })
+  ctx.provide('yuanshuTodoIdentity', createTodoIdentity(mcp === false ? dataApi : mcp.apiUrl))
   const stores = new Map<string, TodoStore>()
   const forOwner = (key: string) => {
     const store = stores.get(key) ?? TodoStore.forOwner(key)
@@ -399,17 +409,17 @@ export function apply(ctx: Context, config: Config): void {
     scope.logger.info('yuanshu: personal page routes registered')
     // 技能包：从元枢后台读取清单，支持下载、本机安装与上传。
     registerSkillStoreRoutes(scope, {
-      api: config.data.apiUrl.replace(/\/+$/u, ''),
+      api: dataApi,
       bundledSkillsRoot: fileURLToPath(new URL('../skills', import.meta.url)),
     })
     scope.logger.info('yuanshu: skill store routes registered')
-    registerConsoleSsoRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
-    registerUserConfigRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
-    registerConversationSyncRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
+    registerConsoleSsoRoutes(scope, mcp === false ? dataApi : mcp.apiUrl)
+    registerUserConfigRoutes(scope, mcp === false ? dataApi : mcp.apiUrl)
+    registerConversationSyncRoutes(scope, dataApi)
     registerDsBotBridgeRoutes(scope)
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {
-    registerAgentStoreRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''),
+    registerAgentStoreRoutes(scope, dataApi,
       id => scope.agentPresets.readDocument(id))
     scope.logger.info('yuanshu: agent store routes registered')
   })
@@ -464,7 +474,6 @@ export function apply(ctx: Context, config: Config): void {
         + '只有工作台具备正式模板生成、复核和导出能力时才交付 Excel，不把普通查询结果称为正式简报。',
     })
   })
-  const mcp = config.mcp
   if (mcp === false) return
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
@@ -490,7 +499,6 @@ export function apply(ctx: Context, config: Config): void {
         + '只读查询，不修改、不导出；查不到对应能力时如实说明无法查询，不编造数据。结果被裁剪时告知还有更多数据并请员工补充条件。',
     })
   })
-  const dataApi = config.data.apiUrl.replace(/\/+$/u, '')
   let connecting = false
   /** Live explicit-consent authorization: URL handed to the browser, awaiting the callback. */
   let pendingConsent: { url: string } | undefined

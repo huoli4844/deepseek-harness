@@ -20,7 +20,8 @@
   "dsh": {
     "manifestVersion": 1,
     "bundle": {
-      "patch": "./dsh/cordis.patch.yml"
+      "patch": "./dsh/cordis.patch.yml",
+      "overridable": true
     },
     "client": {
       "platform": "web",
@@ -57,6 +58,7 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
+    "@deepseek-ai/dsh-yuanshu-config": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*"
   },
   "files": [

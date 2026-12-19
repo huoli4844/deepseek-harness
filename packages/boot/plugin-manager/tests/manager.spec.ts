@@ -4,7 +4,7 @@ import { realpath } from 'node:fs/promises'
 import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { Socket } from 'node:net'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { execa } from 'execa'
@@ -2200,6 +2200,75 @@ function extraPnpm(dir: string, bundle: (name: string, rows: unknown[]) => void,
   onTestFinished(() => { pnpm.mockRestore() })
   return pnpm
 }
+
+it('updates an overridable installation bundle into a profile copy without removing the installation seed', async () => {
+  const { ctx, manager, dir, profile } = await fixture()
+  const home = dirname(profile.installAnchor)
+  const installationPreset = join(home, 'node_modules', 'preset')
+  mkdirSync(installationPreset, { recursive: true })
+  writeFileSync(join(installationPreset, 'package.json'), JSON.stringify({
+    name: 'preset', version: '1.0.0', dsh: { bundle: { patch: './cordis.patch.yml', overridable: true } },
+  }))
+  writeFileSync(join(installationPreset, 'cordis.patch.yml'), JSON.stringify([{ insert: [{ id: 'preset-row', name: './plugin.mjs' }] }]))
+  writeFileSync(join(installationPreset, 'plugin.mjs'), 'export function apply(ctx) { ctx.provide("presetProbe", 1) }\n')
+  writeFileSync(join(installationPreset, 'helper.mjs'), 'export const version = 1\n')
+  writeFileSync(profile.installAnchor, JSON.stringify({ name: 'installation', dependencies: { preset: '1.0.0' } }))
+  const profileManifest = readProfileManifest('test', dir)
+  profileManifest.dsh = { profile: { bundles: ['core', 'extra', 'preset'] } }
+  writeFileSync(join(dir, 'package.json'), JSON.stringify(profileManifest))
+
+  const listed = (await manager.listBundles()).find(bundle => bundle.name === 'preset')
+  expect(listed).toMatchObject({
+    availability: 'installation', installed: false, enabled: true, overridable: true, version: '1.0.0', update: 'registry',
+  })
+
+  viewAnswers((spec) => {
+    const version = spec.slice('preset@'.length)
+    return { name: 'preset', version, dsh: { bundle: { patch: './cordis.patch.yml', overridable: true } } }
+  })
+  const pnpm = vi.spyOn(operations, 'runProfilePnpm').mockImplementation(async (_context, args) => {
+    const version = String(args[1]).slice('preset@'.length)
+    const profileCopy = join(dir, 'node_modules', 'preset')
+    mkdirSync(profileCopy, { recursive: true })
+    writeFileSync(join(profileCopy, 'package.json'), JSON.stringify({
+      name: 'preset', version, dsh: { bundle: { patch: './cordis.patch.yml', overridable: true } },
+    }))
+    writeFileSync(join(profileCopy, 'cordis.patch.yml'), JSON.stringify([{ insert: [{ id: 'preset-row', name: './plugin.mjs' }] }]))
+    writeFileSync(join(profileCopy, 'plugin.mjs'), `export function apply(ctx) { ctx.provide("presetProbe", ${version === '1.1.0' ? '2' : '3'}) }\n`)
+    const manifest = readProfileManifest('test', dir)
+    manifest.dependencies = { ...manifest.dependencies, preset: version }
+    writeFileSync(join(dir, 'package.json'), JSON.stringify(manifest))
+    return { exitCode: 0, output: '', truncated: false, logPath: '/install.log' }
+  })
+  onTestFinished(() => { pnpm.mockRestore() })
+
+  const updated = await manager.updateBundle('preset', '1.1.0')
+  expect(updated).toMatchObject({
+    from: '1.0.0', to: '1.1.0', step: 'install', result: { application: 'applied', version: '1.1.0', enabled: true },
+  })
+  expect(pnpm.mock.calls.map(call => call[1])).toEqual([['add', 'preset@1.1.0', '--save-exact']])
+  expect(pnpm.mock.calls[0]?.[2]).toMatchObject({ expected: { name: 'preset', version: '1.1.0' } })
+  expect(readProfileManifest('test', dir).dependencies?.preset).toBe('1.1.0')
+  expect((await manager.listBundles()).find(bundle => bundle.name === 'preset')).toMatchObject({
+    availability: 'profile', installed: true, overridable: true, version: '1.1.0',
+  })
+  expect(ctx.get('presetProbe')).toBe(2)
+
+  const next = await manager.updateBundle('preset', '1.2.0')
+  expect(next).toMatchObject({
+    from: '1.1.0', to: '1.2.0', step: 'install', result: { version: '1.2.0', enabled: true },
+  })
+  expect(['applied', 'restart-required']).toContain(next.result.application)
+  expect(next.result.application).toBe('applied')
+  expect(ctx.get('presetProbe')).toBe(3)
+  expect(pnpm.mock.calls.map(call => call[1])).toEqual([
+    ['add', 'preset@1.1.0', '--save-exact'],
+    ['add', 'preset@1.2.0', '--save-exact'],
+  ])
+  expect((await manager.listBundles()).find(bundle => bundle.name === 'preset')).toMatchObject({
+    availability: 'profile', installed: true, version: '1.2.0',
+  })
+})
 
 it('updates a registry bundle by removing it and installing the exact newer version with its selection', async () => {
   const { ctx, manager, dir, bundle } = await fixture()

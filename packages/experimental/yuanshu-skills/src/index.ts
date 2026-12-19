@@ -5,19 +5,20 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
 import { skillsProxyRoute } from './skills-proxy.ts'
 import z from '@deepseek-ai/schemastery'
+import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 
 /** 稳定插件名，供 Loader 与补丁文件引用。 */
 export const name = 'yuanshu-skills'
 
 /** 技能市场插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址。 */
-  apiUrl: string
+  /** 元枢后台 API 基地址覆盖；未填写时读取 config/yuanshu.json。 */
+  apiUrl?: string
 }
 
 /** 配置校验与默认值。 */
 export const Config: z<Config> = z.object({
-  apiUrl: z.string().default('http://localhost:8081'),
+  apiUrl: z.string(),
 })
 
 /** 上游查询与写请求超时（毫秒）。 */
@@ -129,7 +130,7 @@ async function proxySkillsRequest(
  * @param config - 元枢后台 API 基地址。
  */
 export function apply(ctx: Context, config: Config): void {
-  const api = config.apiUrl.replace(/\/+$/u, '')
+  const api = (config.apiUrl ?? loadYuanshuConfig().endpoints.skillsApi).replace(/\/+$/u, '')
   ctx.inject(['webServer'], (scope) => {
     scope.effect(() => scope.webServer.register({
       kind: 'prefix',
