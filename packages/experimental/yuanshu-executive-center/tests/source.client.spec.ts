@@ -1,4 +1,4 @@
-/** 总经理工作台数据层测试：同源路径、鉴权头、解析与独立降级，不访问真实网络。 */
+/** 经营工作台数据层测试：同源路径、鉴权头、解析与独立降级，不访问真实网络。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import type { ExecutiveFetch, ExecutiveFetchResponse } from '../src/client/source.ts'
 import { createLiveExecutiveSource } from '../src/client/source.ts'
@@ -33,12 +33,12 @@ function fullResponses(): Readonly<Record<string, ExecutiveFetchResponse>> {
           },
         }],
         visible_capabilities: ['workbench', { name: '项目管理' }],
-        workbench: { name: '总经理工作台' },
+        workbench: { name: '经营工作台' },
         tenant: { name: '少仕' },
       },
     }),
     '/yuanshu-workbench/home?section=dashboard': json({
-      name: '总经理工作台',
+      name: '经营工作台',
       rows: [{ title: '今日待办', detail: '3' }],
       items: [],
     }),
@@ -104,7 +104,7 @@ it('按同源路径读取并附带鉴权头，解析真实字段', async () => {
   expect(calls[0]?.headers).toEqual({ authorization: 'Bearer token-1', 'X-Active-Tenant': '100' })
   expect(snapshot.profile.state).toBe('ready')
   if (snapshot.profile.state === 'ready') {
-    expect(snapshot.profile.data.workbenchName).toBe('总经理工作台')
+    expect(snapshot.profile.data.workbenchName).toBe('经营工作台')
     expect(snapshot.profile.data.roles[0]?.projectCount).toBe(1)
     expect(snapshot.profile.data.capabilities).toEqual(['workbench', '项目管理'])
   }

@@ -1,5 +1,5 @@
 /**
- * 总经理工作台展示模型类型。
+ * 经营工作台展示模型类型。
  *
  * 仅描述视图模型层输出的只读结构，不依赖 React、网络或数据抓取实现。
  */
@@ -188,7 +188,7 @@ export interface ReportsViewModel {
   readonly assistantNote: string
 }
 
-/** 总经理工作台完整视图模型。 */
+/** 经营工作台完整视图模型。 */
 export interface ExecutiveViewModel {
   readonly home: HomeViewModel
   readonly overview: OverviewModel

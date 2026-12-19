@@ -31,8 +31,8 @@ export const MY_WORK_QUICK_ENTRIES: readonly QuickEntryModel[] = [
   { id: 'quality', label: '质量工作台', description: '检验、不合格与质量异常', panelId: 'yuanshu-quality-center' },
   { id: 'finance', label: '财务工作台', description: '单据待办、预算成本与台账', panelId: 'yuanshu-finance-center' },
   { id: 'human', label: '人力工作台', description: '员工生命周期与人力事项', panelId: 'yuanshu-human-center' },
-  { id: 'project', label: '项目管理工作台', description: '项目组合、任务与里程碑', panelId: 'yuanshu-project-management' },
-  { id: 'executive', label: '总经理工作台', description: '岗位简报、决策队列与经营总览', panelId: 'yuanshu-executive-center' },
+  { id: 'project', label: '项目工作台', description: '项目组合、任务与里程碑', panelId: 'yuanshu-project-management' },
+  { id: 'executive', label: '经营工作台', description: '岗位简报、决策队列与经营总览', panelId: 'yuanshu-executive-center' },
 ]
 
 /** 单个岗位与范围展示项。 */
@@ -152,6 +152,11 @@ function roleScope(role: RawMyWorkRole): string {
   return parts.length === 0 ? '范围待确认' : parts.join(' · ')
 }
 
+/** 旧版后台仍可能返回“项目管理工作台”名称，展示时统一使用现行的“项目工作台”。 */
+function displayWorkbenchName(name: string | undefined): string | undefined {
+  return name === '项目管理工作台' ? '项目工作台' : name
+}
+
 /** 构造页首岗位与范围模型。 */
 function buildHeader(snapshot: MyWorkSnapshot): MyWorkHeaderModel {
   const state = sectionOf(snapshot.profile)
@@ -173,7 +178,7 @@ function buildHeader(snapshot: MyWorkSnapshot): MyWorkHeaderModel {
       source: SOURCES.profile,
     })),
     rolesPlaceholder: fieldOf(undefined, SOURCES.profile),
-    workbench: fieldOf(data?.workbenchName, SOURCES.profile),
+    workbench: fieldOf(displayWorkbenchName(data?.workbenchName), SOURCES.profile),
     tenant: fieldOf(data?.tenantName, SOURCES.profile),
     capabilities: fieldOf(capabilityText, SOURCES.profile),
   }

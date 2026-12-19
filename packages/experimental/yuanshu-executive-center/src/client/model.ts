@@ -1,5 +1,5 @@
 /**
- * 总经理工作台原始领域模型。
+ * 经营工作台原始领域模型。
  *
  * 本模块只定义类型与字面量联合，不含 React、网络请求、数据映射或界面文案，
  * 供数据层、视图模型层与展示层共享。
@@ -8,7 +8,7 @@
 /** 字段成熟度档位：A 接口就绪、B 字段待定、C 待接入。 */
 export type Availability = 'ready' | 'schema-pending' | 'not-connected'
 
-/** 总经理工作台可下钻的业务主面板标识。 */
+/** 经营工作台可下钻的业务主面板标识。 */
 export type ExecutivePanelId =
   | 'yuanshu-procurement-center'
   | 'yuanshu-material-center'
@@ -171,7 +171,7 @@ export interface RawExecutiveProfile {
   readonly capabilities?: readonly string[] | undefined
 }
 
-/** 总经理工作台一次加载得到的全部原始结果。 */
+/** 经营工作台一次加载得到的全部原始结果。 */
 export interface ExecutiveSnapshot {
   readonly profile: LoadResult<RawExecutiveProfile>
   readonly briefing: LoadResult<RawHomeRows>
@@ -186,7 +186,7 @@ export interface ExecutiveSnapshot {
 /** 数据源契约；测试注入假实现，不依赖真实网络。 */
 export interface ExecutiveSource {
   /**
-   * 读取当前员工授权范围内的总经理工作台数据。
+   * 读取当前员工授权范围内的经营工作台数据。
    * @param signal - 请求取消信号。
    * @returns 各来源独立降级后的快照。
    */

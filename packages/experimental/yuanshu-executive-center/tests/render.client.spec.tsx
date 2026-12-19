@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 总经理工作台界面渲染测试：页签、筛选、跳转、助手与占位符，不调用真实后台。 */
+/** 经营工作台界面渲染测试：页签、筛选、跳转、助手与占位符，不调用真实后台。 */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { Panel } from '../src/client/Panel.tsx'

@@ -1,6 +1,6 @@
-# 平台首页与项目管理工作台
+# 平台首页与项目工作台
 
-平台首页模块同时提供原有分区投影 `PlatformHome` 与独立项目管理工作台 `ProjectWorkbench`。两者共享 `useProjectHome('project-operations')` 的登录、授权同意、连接轮询与项目分区两段读取流程，只消费宿主同源的 `/yuanshu-workbench/home` 投影数据。
+平台首页模块同时提供原有分区投影 `PlatformHome` 与独立项目工作台 `ProjectWorkbench`。两者共享 `useProjectHome('project-operations')` 的登录、授权同意、连接轮询与项目分区两段读取流程，只消费宿主同源的 `/yuanshu-workbench/home` 投影数据。
 
 ## 页面结构
 

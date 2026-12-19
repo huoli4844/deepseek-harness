@@ -1,4 +1,4 @@
-/** 项目管理工作台容器：统一加载工作台投影、切换六个一级页签并共享当前所选项目。 */
+/** 项目工作台容器：统一加载工作台投影、切换六个一级页签并共享当前所选项目。 */
 import { useCallback, useState } from 'react'
 import type { StageTemplateDraft } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
@@ -22,9 +22,9 @@ const TABS = [
 ] as const
 
 /**
- * 渲染独立的项目管理工作台面板。
+ * 渲染独立的项目工作台面板。
  * @param props - 本地化函数、项目助手回调与阶段模板草稿回调。
- * @returns 项目管理工作台页面。
+ * @returns 项目工作台页面。
  */
 export function ProjectWorkbench({ t, onAskAssistant, onTemplateDraft }: {
   readonly t: WorkbenchT
@@ -49,11 +49,11 @@ export function ProjectWorkbench({ t, onAskAssistant, onTemplateDraft }: {
   const scoped = { t, projects, project, onSelectProject: selectProject, onProjectTabChange: setProjectTab }
   return <div className={css.page}>
     <header className={css.heading}>
-      <ManagementTabs label="项目管理工作台导航" value={tab} variant="segmented" onChange={changeTab} items={TABS} />
+      <ManagementTabs label="项目工作台导航" value={tab} variant="segmented" onChange={changeTab} items={TABS} />
     </header>
     {state.kind !== 'ready' && <ProjectHomeStatus t={t} state={state} onRetry={retry} onOpenConsent={openConsent} />}
     {home !== undefined && <div className={css.content} role="tabpanel"
-      aria-label={TABS.find(item => item.id === tab)?.label ?? '项目管理工作台'} key={tab}>
+      aria-label={TABS.find(item => item.id === tab)?.label ?? '项目工作台'} key={tab}>
       {tab === 'home' && <ProjectWorkbenchHome t={t} home={home} onAskAssistant={onAskAssistant}
         onOpenTab={setTab} onSelectProject={selectProject} />}
       {tab === 'overview' && <ProjectOverviewPanel t={t} home={home} project={project}

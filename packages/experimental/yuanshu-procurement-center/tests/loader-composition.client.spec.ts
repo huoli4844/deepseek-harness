@@ -58,7 +58,7 @@ it('由真实 Loader 读取 profile 后注册采购一级面板，停用后释�
 
   expect(slots.entries('main').map(row => row.options.key)).toContain('yuanshu-procurement-center')
   expect(slots.entries('sidebar.panellist').map(row => row.options.id)).toContain('yuanshu-procurement-center')
-  expect(slots.entries('sidebar.panellist')[0]?.options.group).toEqual({ id: 'yuanshu-business-center', label: '业务工作台' })
+  expect(slots.entries('sidebar.panellist')[0]?.options.group).toBeUndefined()
   const mainEntry = slots.entries('main').find(row => row.options.key === 'yuanshu-procurement-center')
   if (!mainEntry) throw new Error('采购主面板未注册')
   renderToStaticMarkup(createElement(mainEntry.component as ComponentType))

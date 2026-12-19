@@ -99,7 +99,7 @@ export function MineView({ model, onDecisionQueryChange, onSelectDecision }: Min
     <div className={css.execDashboard}>
       <section className={css.execHero} aria-label="经营决策总览">
         <div className={css.execHeroText}>
-          <span className={css.execHeroEyebrow}>总经理工作台 · 今日概览</span>
+          <span className={css.execHeroEyebrow}>经营工作台 · 今日概览</span>
           <h2 className={css.execHeroTitle}>经营决策总览</h2>
         </div>
         {model.decisions.state === 'ready' && (

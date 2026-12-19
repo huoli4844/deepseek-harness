@@ -1,5 +1,5 @@
 /**
- * 总经理工作台页面容器：负责数据加载状态机、页签与筛选选中编排。
+ * 经营工作台页面容器：负责数据加载状态机、页签与筛选选中编排。
  *
  * 唯一持有状态与副作用的客户端模块；业务规则与档位判定集中在视图模型层，
  * 展示组件只接收视图模型与回调。
@@ -104,9 +104,9 @@ function renderTab(
 }
 
 /**
- * 渲染总经理工作台页面容器。
+ * 渲染经营工作台页面容器。
  * @param props - 注入的助手与导航回调，以及可替换数据源。
- * @returns 总经理工作台元素。
+ * @returns 经营工作台元素。
  */
 export function Panel({ onAskAssistant, onOpenWorkbench, source }: PanelProps) {
   const [tab, setTab] = useState<ExecutiveTabId>('home')
@@ -180,7 +180,7 @@ export function Panel({ onAskAssistant, onOpenWorkbench, source }: PanelProps) {
   return (
     <div className={css.root}>
       <header className={css.toolbar}>
-        <TabBar ariaLabel="总经理工作台页签" items={TAB_ITEMS} active={tab} onChange={selectTab} />
+        <TabBar ariaLabel="经营工作台页签" items={TAB_ITEMS} active={tab} onChange={selectTab} />
       </header>
       {notice !== undefined && <p className={css.notice} role="status">{notice}</p>}
       <div className={css.content}>

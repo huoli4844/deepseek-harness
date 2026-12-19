@@ -13,7 +13,7 @@ export function readyMyWorkSnapshot(): MyWorkSnapshot {
     profile: {
       state: 'ready',
       data: {
-        workbenchName: '项目管理工作台',
+        workbenchName: '项目工作台',
         tenantName: '少仕',
         roles: [{
           name: '项目经理',
@@ -29,7 +29,7 @@ export function readyMyWorkSnapshot(): MyWorkSnapshot {
     briefing: {
       state: 'ready',
       data: {
-        name: '项目管理工作台',
+        name: '项目工作台',
         rows: [
           { title: '今日待办', detail: '3' },
           { title: '风险事项', detail: '' },
@@ -39,7 +39,7 @@ export function readyMyWorkSnapshot(): MyWorkSnapshot {
     items: {
       state: 'ready',
       data: {
-        name: '项目管理工作台',
+        name: '项目工作台',
         items: [
           { kind: 'risk', id: 7, title: '交付延期风险', code: 'R-001', project: 'EP220501', owner: '张工', deadline: '2026-12-22', status: 'open' },
           { kind: 'task', id: 8, title: '确认样件评审计划', project: 'EP220501', owner: '李工' },
@@ -49,7 +49,7 @@ export function readyMyWorkSnapshot(): MyWorkSnapshot {
     milestones: {
       state: 'ready',
       data: {
-        name: '项目管理工作台',
+        name: '项目工作台',
         rows: [{ title: 'M1 样件验证', detail: '计划日期 2026-12-25 · 阶段评审' }],
       },
     },
@@ -146,7 +146,7 @@ export function readyProfileSnapshot(): ProfileSnapshot {
         employeeNo: 'SH-0052',
         supervisor: '陈经理',
         tenant: '少仕',
-        workbenchName: '项目管理工作台',
+        workbenchName: '项目工作台',
         roleNames: ['项目经理'],
       },
     },

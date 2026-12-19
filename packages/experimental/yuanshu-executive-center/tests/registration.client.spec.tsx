@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 总经理工作台注册回归：主面板、侧栏入口、助手角色、工作台跳转与租户隐藏。 */
+/** 经营工作台注册回归：主面板、一级侧栏入口、助手角色、工作台跳转与租户隐藏。 */
 import { Context } from '@deepseek-ai/cordis'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { createElement, type ComponentType } from 'react'
@@ -61,12 +61,12 @@ it('注册主面板与侧栏入口，助手使用 executive 角色且跳转失�
   const sidebar = slots.entries('sidebar.panellist')[0]
   expect(sidebar?.options.id).toBe('yuanshu-executive-center')
   expect(sidebar?.options.order).toBe(25)
-  expect(sidebar?.options.group).toEqual({ id: 'yuanshu-business-center', label: '业务工作台' })
+  expect(sidebar?.options.group).toBeUndefined()
   const label = sidebar?.options.label
-  expect(typeof label === 'function' ? label() : label).toBe('总经理工作台')
+  expect(typeof label === 'function' ? label() : label).toBe('经营工作台')
 
   const main = slots.entries('main')[0]
-  if (!main) throw new Error('总经理主面板未注册')
+  if (!main) throw new Error('经营主面板未注册')
   renderToStaticMarkup(createElement(main.component as ComponentType))
 
   expect(() => { captured.props?.onAskAssistant?.('测试问题') }).not.toThrow()
@@ -92,7 +92,7 @@ it('注册主面板与侧栏入口，助手使用 executive 角色且跳转失�
   expect(slots.entries('sidebar.panellist')).toHaveLength(0)
 })
 
-it('航宇租户不注册总经理工作台入口', async () => {
+it('航宇租户不注册经营工作台入口', async () => {
   localStorage.setItem('yuanshu-login-landing', '100:yuanshu-hangyu')
   const { slots, plugin } = await setup()
   expect(slots.entries('main')).toHaveLength(0)

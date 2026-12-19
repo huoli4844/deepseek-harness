@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 项目管理工作台渲染冒烟：页签导航、真实指标与占位、个人字段边界、复用详情与受控文档读取。 */
+/** 项目工作台渲染冒烟：页签导航、真实指标与占位、个人字段边界、复用详情与受控文档读取。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { zh } from '../src/client/core/locales/locales.ts'
@@ -72,7 +72,7 @@ it('渲染六个一级页签，工作台缺失个人字段时说明，项目分�
   mockFetch()
   const ask = vi.fn()
   render(<ProjectWorkbench t={t} onAskAssistant={ask} />)
-  const nav = await screen.findByRole('tablist', { name: '项目管理工作台导航' })
+  const nav = await screen.findByRole('tablist', { name: '项目工作台导航' })
   expect(within(nav).getAllByRole('tab').map(item => item.textContent)).toEqual([
     '工作台', '项目总览', '任务与执行', '风险与变更', '交付与验收', '文档与流程',
   ])
@@ -107,7 +107,7 @@ it('项目总览、任务门禁、工程变更边界、受控文档与 SOP 页�
   seedSession()
   const fetcher = mockFetch()
   render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
-  const nav = await screen.findByRole('tablist', { name: '项目管理工作台导航' })
+  const nav = await screen.findByRole('tablist', { name: '项目工作台导航' })
   fireEvent.click(within(nav).getByRole('tab', { name: '项目总览' }))
   expect(await screen.findByRole('button', { name: /项目甲/ })).toBeDefined()
   const details = await screen.findByRole('region', { name: '项目管理详情' })

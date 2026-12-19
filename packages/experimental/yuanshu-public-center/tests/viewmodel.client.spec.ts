@@ -22,7 +22,7 @@ describe('我的工作视图模型', () => {
     expect(role?.name).toBe('项目经理')
     expect(role?.scope).toContain('范围类型 department')
     expect(role?.scope).toContain('2 个项目')
-    expect(vm.header.workbench.value).toBe('项目管理工作台')
+    expect(vm.header.workbench.value).toBe('项目工作台')
     expect(vm.briefing.cards.map(card => card.title)).toEqual(['今日待办', '风险事项'])
     expect(vm.briefing.cards[1]?.field.value).toBeUndefined()
     expect(vm.briefing.cards[1]?.field.source).toBe('岗位简报')
@@ -38,6 +38,19 @@ describe('我的工作视图模型', () => {
     ])
     expect(vm.aggregationNote).toContain('跨工作台')
     expect(vm.aggregationNote).toContain('统一接口')
+  })
+
+  it('项目工作台名称兼容旧版后台返回的项目管理工作台文案', () => {
+    const snapshot = readyMyWorkSnapshot()
+    if (snapshot.profile.state !== 'ready') throw new Error('测试快照岗位来源应为就绪')
+    const vm = buildMyWorkViewModel({
+      ...snapshot,
+      profile: {
+        state: 'ready',
+        data: { ...snapshot.profile.data, workbenchName: '项目管理工作台' },
+      },
+    })
+    expect(vm.header.workbench.value).toBe('项目工作台')
   })
 
   it('风险任务支持按类型筛选并回退选中项，详情字段缺失保持占位', () => {

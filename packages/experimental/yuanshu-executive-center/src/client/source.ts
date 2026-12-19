@@ -1,5 +1,5 @@
 /**
- * 总经理工作台数据层：通过宿主同源只读代理读取授权数据。
+ * 经营工作台数据层：通过宿主同源只读代理读取授权数据。
  *
  * 本模块是唯一知道接口路径、鉴权头和 localStorage 的位置，不依赖 React，
  * 不包含展示文案；任何单个来源失败只降级对应区域，不补零、不伪造数据。
@@ -114,7 +114,7 @@ function deniedSnapshot(): ExecutiveSnapshot {
 /**
  * 创建线上数据源；各来源并行读取并独立降级。
  * @param options - 可替换的 fetch 与 localStorage 读取器。
- * @returns 返回当前员工授权的总经理工作台快照。
+ * @returns 返回当前员工授权的经营工作台快照。
  */
 export function createLiveExecutiveSource(options: ExecutiveSourceOptions = {}): ExecutiveSource {
   const fetchImpl = options.fetch ?? defaultFetch

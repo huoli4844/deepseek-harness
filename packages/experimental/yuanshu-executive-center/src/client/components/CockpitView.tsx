@@ -138,7 +138,7 @@ export function CockpitView({ model, onRefresh }: CockpitViewProps) {
   return <div className={css.cockpit}>
     <section className={css.cockpitHero} aria-label="经营驾驶舱">
       <div className={css.cockpitHeroText}>
-        <span className={css.cockpitHeroEyebrow}>总经理工作台 · 经营驾驶舱</span>
+        <span className={css.cockpitHeroEyebrow}>经营工作台 · 经营驾驶舱</span>
         <h2 className={css.cockpitHeroTitle}>经营驾驶舱</h2>
       </div>
       {incomplete && onRefresh !== undefined && (

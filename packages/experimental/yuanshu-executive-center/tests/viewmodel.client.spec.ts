@@ -1,13 +1,26 @@
-/** 总经理工作台视图模型纯函数测试：档位、占位、筛选与各页签映射。 */
+/** 经营工作台视图模型纯函数测试：档位、占位、筛选与各页签映射。 */
 import { describe, expect, it } from 'vitest'
 import { buildExecutiveViewModel } from '../src/client/viewmodel/index.ts'
 import type { ExecutiveSnapshot } from '../src/client/model.ts'
 import { deniedSnapshot, emptySnapshot, readySnapshot } from './fixtures.client.ts'
 
-describe('总经理工作台视图模型', () => {
+describe('经营工作台视图模型', () => {
   it('按北京时间展示数据更新时间', () => {
     const vm = buildExecutiveViewModel(readySnapshot())
     expect(vm.loadedAt).toContain('10:30')
+  })
+
+  it('经营工作台名称兼容旧版后台返回的总经理工作台文案', () => {
+    const snapshot = readySnapshot()
+    if (snapshot.profile.state !== 'ready') throw new Error('测试快照岗位来源应为就绪')
+    const vm = buildExecutiveViewModel({
+      ...snapshot,
+      profile: {
+        state: 'ready',
+        data: { ...snapshot.profile.data, workbenchName: '总经理工作台' },
+      },
+    })
+    expect(vm.home.mine.profile.workbench.value).toBe('经营工作台')
   })
 
   it('岗位范围展示真实字段，范围缺失时标记待确认而不是全公司', () => {

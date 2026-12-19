@@ -1,4 +1,4 @@
-/** 总经理工作台测试快照：仅用于单测与渲染测试，不代表真实业务数据。 */
+/** 经营工作台测试快照：仅用于单测与渲染测试，不代表真实业务数据。 */
 import type { ExecutiveSnapshot, LoadResult } from '../src/client/model.ts'
 
 /** 北京时间 2026-12-19 10:30:00 的 epoch 毫秒。 */
@@ -13,7 +13,7 @@ export function readySnapshot(): ExecutiveSnapshot {
     profile: {
       state: 'ready',
       data: {
-        workbenchName: '总经理工作台',
+        workbenchName: '经营工作台',
         tenantName: '少仕',
         roles: [{
           name: '总经理',
@@ -29,7 +29,7 @@ export function readySnapshot(): ExecutiveSnapshot {
     briefing: {
       state: 'ready',
       data: {
-        name: '总经理工作台',
+        name: '经营工作台',
         rows: [
           { title: '今日待办', detail: '3' },
           { title: '高风险事项', detail: '1' },
@@ -39,7 +39,7 @@ export function readySnapshot(): ExecutiveSnapshot {
     decisions: {
       state: 'ready',
       data: {
-        name: '总经理工作台',
+        name: '经营工作台',
         rows: [
           { title: 'PO-2026-018 交付延期可能影响样件验证', detail: '业务域：采购 · 推荐：启用备选供应商' },
           { title: 'PRJ-2026-007 项目预算超支', detail: '业务域：财务 · 推荐：提交预算调整说明' },
@@ -49,7 +49,7 @@ export function readySnapshot(): ExecutiveSnapshot {
     assistant: {
       state: 'ready',
       data: {
-        name: '总经理工作台',
+        name: '经营工作台',
         items: [
           { kind: 'risk', id: 1, title: '采购交付延期', code: 'R-001', project: 'PRJ-2026-007', owner: '采购部', deadline: '2026-12-22', status: 'open' },
           { kind: 'task', id: 2, title: '确认备选供应商计划', project: 'PRJ-2026-007', owner: '项目经理' },

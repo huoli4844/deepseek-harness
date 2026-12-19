@@ -42,16 +42,16 @@ function myWorkResponses(): Record<string, SourceFetchResponse> {
       data: {
         active_roles: [{ code: 'project_manager', name: '项目经理', data_scope: { scope_type: 'department', department: '项目管理部', focus_scope: { project_count: 2, project_codes: ['EP220501'] } } }],
         visible_capabilities: ['workbench', { name: '项目管理' }],
-        workbench: { name: '项目管理工作台' },
+        workbench: { name: '项目工作台' },
         tenant: { name: '少仕' },
       },
     }),
-    '/yuanshu-workbench/home?section=dashboard': json({ name: '项目管理工作台', rows: [{ title: '今日待办', detail: '3' }] }),
+    '/yuanshu-workbench/home?section=dashboard': json({ name: '项目工作台', rows: [{ title: '今日待办', detail: '3' }] }),
     '/yuanshu-workbench/home?section=assistant': json({
-      name: '项目管理工作台',
+      name: '项目工作台',
       items: [{ kind: 'risk', id: 7, title: '交付延期风险', code: 'R-001' }, { kind: 'task', id: 8, title: '确认计划' }],
     }),
-    '/yuanshu-workbench/home?section=calendar': json({ name: '项目管理工作台', rows: [{ title: 'M1 样机验证', detail: '2026-12-25' }] }),
+    '/yuanshu-workbench/home?section=calendar': json({ name: '项目工作台', rows: [{ title: 'M1 样机验证', detail: '2026-12-25' }] }),
   }
 }
 
@@ -229,7 +229,7 @@ describe('个人中心数据层', () => {
         data: { id: 52, username: 'zhouwei', nickname: '周伟', roles: [{ id: 1, name: '项目经理', code: 'pm' }], email: 'zhou@example.com', created_at: '2026-01-01T00:00:00Z' },
       }),
       '/yuanshu-workbench/identity/profile': json({
-        data: { department: { name: '项目管理部' }, position: '项目经理', employee_no: 'SH-0052', leader: '陈经理', tenant: { name: '少仕' }, workbench: { name: '项目管理工作台' } },
+        data: { department: { name: '项目管理部' }, position: '项目经理', employee_no: 'SH-0052', leader: '陈经理', tenant: { name: '少仕' }, workbench: { name: '项目工作台' } },
       }),
       '/yuanshu-workbench/identity/positions': json({ data: { list: [{ id: 27, name: '项目经理', description: '负责交付' }] } }),
       '/yuanshu-workbench/user-positions?user_id=52': json({

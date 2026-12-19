@@ -46,6 +46,11 @@ function roleScope(role: RawExecutiveRole): string {
   return parts.length === 0 ? '范围待确认' : parts.join(' · ')
 }
 
+/** 旧版后台仍可能返回“总经理工作台”名称，展示时统一使用现行的“经营工作台”。 */
+function displayWorkbenchName(name: string | undefined): string | undefined {
+  return name === '总经理工作台' ? '经营工作台' : name
+}
+
 /** 构造岗位与范围展示模型。 */
 function buildProfileModel(result: LoadResult<RawExecutiveProfile>): ProfileModel {
   const state = sectionOf(result)
@@ -66,7 +71,7 @@ function buildProfileModel(result: LoadResult<RawExecutiveProfile>): ProfileMode
       scope: roleScope(role),
       source: SOURCES.profile,
     })),
-    workbench: fieldOf(data?.workbenchName, SOURCES.profile),
+    workbench: fieldOf(displayWorkbenchName(data?.workbenchName), SOURCES.profile),
     tenant: fieldOf(data?.tenantName, SOURCES.profile),
     capabilities: fieldOf(capabilityText, SOURCES.profile),
     rolesPlaceholder: fieldOf(undefined, SOURCES.profile),

@@ -19,6 +19,6 @@ export function buildDrillViewModel(): DrillViewModel {
       panelId: entry.panelId,
       description: entry.description,
     })),
-    note: '只读专题下钻：点击“打开工作台”跳转到对应业务主面板；总经理工作台不复制业务工作台实现，也不替代业务岗位写操作，写操作请到对应工作台按权限办理。',
+    note: '只读专题下钻：点击“打开工作台”跳转到对应业务主面板；经营工作台不复制业务工作台实现，也不替代业务岗位写操作，写操作请到对应工作台按权限办理。',
   }
 }

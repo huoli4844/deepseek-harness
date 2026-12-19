@@ -1,4 +1,4 @@
-/** 项目管理工作台视图模型：指标、个人字段、关注事项与受控文档表格的纯函数验证。 */
+/** 项目工作台视图模型：指标、个人字段、关注事项与受控文档表格的纯函数验证。 */
 import { expect, it } from 'vitest'
 import type { ProjectHome } from '../src/client/modules/platform-home/project-home-model.ts'
 import {

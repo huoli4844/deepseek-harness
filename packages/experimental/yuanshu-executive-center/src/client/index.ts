@@ -1,5 +1,5 @@
 /**
- * 总经理工作台 Harness 面板注册。
+ * 经营工作台 Harness 面板注册。
  *
  * 主面板复用宿主插槽与布局导航服务；不新增写路由或白名单，助手请求按 executive 角色隔离会话。
  */
@@ -23,7 +23,7 @@ function Icon(props: SidebarPanelIconOwnerProps) {
 }
 
 /**
- * 注册总经理工作台一级主面板与侧栏入口，卸载时由 Cordis 释放。
+ * 注册经营工作台一级主面板与侧栏入口，卸载时由 Cordis 释放。
  * @param ctx - 提供插槽、布局与助手服务的客户端上下文。
  */
 export function apply(ctx: Context): void {
@@ -47,9 +47,8 @@ export function apply(ctx: Context): void {
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist',
       id,
-      group: { id: 'yuanshu-business-center', label: '业务工作台' },
       order: 25,
-      label: () => '总经理工作台',
+      label: () => '经营工作台',
     }, Icon))
   })
 }

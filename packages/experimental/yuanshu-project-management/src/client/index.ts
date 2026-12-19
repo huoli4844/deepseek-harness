@@ -25,9 +25,8 @@ export function apply(ctx: Context): void {
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist',
       id,
-      group: { id: 'yuanshu-business-center', label: '业务工作台' },
       order: 24,
-      label: () => '项目管理工作台',
+      label: () => '项目工作台',
     }, Icon))
   })
 }
