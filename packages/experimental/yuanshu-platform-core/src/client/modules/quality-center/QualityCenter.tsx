@@ -75,10 +75,6 @@ export function QualityCenter({ t, source = createQualitySource(), write = write
   }, [read, reloadKey])
   const model = useMemo(() => qualityBoard(snapshot, new Date(), period), [snapshot, period])
   const workspace = useMemo(() => buildQualityWorkspace(snapshot, t), [snapshot, t])
-  const overviewCharts = useMemo(() => ['conclusions', 'inspectedTrend'].flatMap((id) => {
-    const metric = model.charts.find(item => item.id === id)
-    return metric === undefined ? [] : [metric]
-  }), [model])
   const submitWrite = useCallback(async (values: BusinessWriteValues): Promise<string> => {
     if (writeAction === undefined) throw new Error('没有可执行的写操作。')
     await writeResource(writeAction.path, writeAction.method, writeAction.buildBody(values))
@@ -102,14 +98,8 @@ export function QualityCenter({ t, source = createQualitySource(), write = write
           }}><option value="year">{t('quality.year')}</option><option value="six-months">{t('quality.sixMonths')}</option></select>
         </div>}
       </div>}
-      {tab === 'workbench' && workbenchView === 'mine' && <div className={css.overviewScroll}>
-        <div className={css.overviewDash}>
-          <QualityKpis metrics={model.kpis} t={t} onDetails={setSelected} />
-          <div className={css.overviewCharts}>
-            {overviewCharts.map(metric => <QualityChartCard key={metric.id} metric={metric} t={t} onDetails={setSelected} />)}
-          </div>
-        </div>
-        <QualityWorkbench snapshot={snapshot} t={t} embedded
+      {tab === 'workbench' && workbenchView === 'mine' && <div className={css.fillScroll}>
+        <QualityWorkbench snapshot={snapshot} t={t}
           onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
       </div>}
       {tab === 'workbench' && workbenchView === 'analysis' && <>

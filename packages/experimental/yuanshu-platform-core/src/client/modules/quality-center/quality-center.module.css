@@ -50,8 +50,9 @@
 .personalGroup { display: block; }
 .personalGroupTitle { position: sticky; top: 0; z-index: 1; margin: 0; padding: 6px 12px; font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); background: var(--dsw-alias-bg-secondary); border-top: 0.5px solid var(--dsw-alias-border-l4); border-bottom: 0.5px solid var(--dsw-alias-border-l4); }
 .personalGroupTitle[data-danger='true'] { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warning-primary)); }
-.fillScroll { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); overflow: hidden; }
+.fillScroll { display: flex; flex-direction: column; flex: 1 1 auto; gap: var(--dsw-space-3, 12px); min-height: 0; overflow: hidden; }
 .fillScroll > * { flex: none; }
+.fillScroll > .personalWorkbench { flex: 1 1 0; min-height: 0; }
 .fillScroll > .workbench { flex: 1 1 0; min-height: 280px; }
 .workbench { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr); grid-auto-rows: minmax(0, 1fr); align-items: stretch; gap: var(--dsw-space-3, 12px); min-width: 0; min-height: 0; }
 .listPanel, .detailPanel { display: flex; flex-direction: column; min-width: 0; min-height: 0; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); overflow: hidden; }
@@ -112,7 +113,7 @@
 .pendingPanel p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 .pendingList { display: grid; gap: 4px; margin: 0; padding-left: 18px; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 @media (max-width: 1100px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 1180px) { .workbench { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; } .fillScroll { overflow: auto; } .fillScroll > .workbench { flex: none; min-height: 0; } .personalWorkbench > .workbench { flex: none; } .listPanel, .detailPanel { max-height: 520px; } .fields { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1180px) { .workbench { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; } .fillScroll { overflow: auto; } .fillScroll > .personalWorkbench { flex: none; min-height: 0; } .fillScroll > .workbench { flex: none; min-height: 0; } .personalWorkbench > .workbench { flex: none; } .listPanel, .detailPanel { max-height: 520px; } .fields { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 880px) { .page { height: auto; } .kpis, .personalKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid { grid-template-columns: minmax(0, 1fr); } .card[data-wide='true'], .attention { grid-column: auto; } .attention { grid-template-columns: minmax(0, 1fr); } .workbenchTab { flex: none; height: auto; } .fillScroll { overflow: visible; } .listPanel, .detailPanel { max-height: none; } }
 
 /* 质量工作台配色与响应式增强：以成功绿区分配置、状态与字段。 */
@@ -145,25 +146,6 @@
   .assistantInput { flex: 1 1 100%; }
 }
 @media (max-width: 480px) { .personalKpis { grid-template-columns: minmax(0, 1fr); } }
-
-/* 质量运营总览：指标、图表与个人待办分层滚动。 */
-.overviewScroll { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); flex: 1 1 auto; min-height: 0; overflow: auto; }
-.overviewScroll > * { flex: none; }
-.overviewDash { display: grid; gap: var(--dsw-space-3, 12px); min-width: 0; }
-.overviewCharts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--dsw-space-3, 12px); }
-.overviewCharts .card[data-wide='true'] { grid-column: auto; }
-.overviewCharts .chart { --work-chart-min-height: 165px; height: 165px; min-height: 165px; }
-.personalWorkbenchEmbedded { flex: none; }
-.personalWorkbenchEmbedded > .workbench { flex: none; min-height: 0; }
-.personalWorkbenchEmbedded .listPanel, .personalWorkbenchEmbedded .detailPanel { max-height: 520px; }
-@media (max-width: 880px) {
-  .overviewScroll { overflow: visible; }
-  .overviewCharts { grid-template-columns: minmax(0, 1fr); }
-  .personalWorkbenchEmbedded .listPanel, .personalWorkbenchEmbedded .detailPanel { max-height: none; }
-}
-@media (max-width: 480px) {
-  .overviewDash { gap: var(--dsw-space-2, 8px); }
-}
 
 /* 质量视觉强化：浅灰画布、白色卡片与更醒目的指标。 */
 .page { background: var(--dsw-alias-bg-module-platform); padding: var(--dsw-space-3, 12px); border-radius: var(--dsw-radius-md); box-sizing: border-box; }

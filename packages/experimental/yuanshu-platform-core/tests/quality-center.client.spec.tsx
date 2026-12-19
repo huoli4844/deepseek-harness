@@ -93,6 +93,18 @@ it('明细展示准确总数、完整列表分页及中文结论，排序先于�
   expect(dialog.getAllByText('不合格')).toHaveLength(3)
   expect(dialog.getByText('INSP-23')).toBeTruthy()
 })
+it('我的工作台只展示个人质量待办，质量分析独立承载统计与图表，不再重复控件', async () => {
+  render(<QualityCenter t={t} source={async () => snapshot} />)
+  expect(await screen.findByRole('heading', { name: '我的质量待办' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '检验记录数 · 查看明细' })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: '趋势统计期间' })).toBeNull()
+  expect(screen.queryByRole('img', { name: '检验数量趋势' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: '质量分析' }))
+  expect(await screen.findByRole('img', { name: '检验数量趋势' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '检验记录数 · 查看明细' })).toBeTruthy()
+  expect(screen.getByRole('combobox', { name: '趋势统计期间' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: '我的质量待办' })).toBeNull()
+})
 it('质量中心四个页签可切换，检验记录每页十条并可搜索', async () => {
   render(<QualityCenter t={t} source={async () => snapshot} />)
   fireEvent.click(screen.getByRole('tab', { name: '检验与任务' }))
