@@ -16,6 +16,11 @@ const resources: readonly HumanRecordResource[] = [
   'performance-results', 'training-records', 'payroll-runs', 'offboardings',
 ]
 
+/** 八类单据总数读取失败时的占位结果，避免界面长期停留在加载中。 */
+export function humanRecordFailureCounts(): readonly HumanRecordCount[] {
+  return resources.map(resource => ({ resource, total: undefined, state: 'failure' }))
+}
+
 /** 分页只读首条以取 total；单个资源权限不足时不影响其余数据。 */
 export async function fetchHumanRecordCounts(signal: AbortSignal,
   publish?: (data: readonly HumanRecordCount[]) => void): Promise<readonly HumanRecordCount[]> {
@@ -31,7 +36,7 @@ export async function fetchHumanRecordCounts(signal: AbortSignal,
     const result = await (async (): Promise<HumanRecordCount> => {
       try {
         const response = await fetch(`/yuanshu-workbench/organization/hr-records/${resource}?page=1&page_size=1`,
-          { headers, signal })
+          { headers, signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) })
         if (response.status === 401 || response.status === 403) return { resource, total: undefined, state: 'denied' }
         if (!response.ok) return { resource, total: undefined, state: 'failure' }
         const body: unknown = await response.json()
@@ -49,8 +54,8 @@ export async function fetchHumanRecordCounts(signal: AbortSignal,
       }
     })()
     signal.throwIfAborted()
-    if (token !== localStorage.getItem('workbench-client-token')
-      || tenant !== (localStorage.getItem('yuanshu-active-tenant') ?? '')) throw new Error('Human identity changed')
+    // 令牌可能在启动时静默刷新；只按租户判断切换，避免同账号令牌轮换导致统计被丢弃。
+    if (tenant !== (localStorage.getItem('yuanshu-active-tenant') ?? '')) throw new Error('Human tenant changed')
     completed.set(resource, result)
     publish?.(resources.flatMap((key) => { const row = completed.get(key); return row ? [row] : [] }))
     return result

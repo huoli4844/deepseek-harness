@@ -13,8 +13,12 @@ function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconChec
 export function apply(ctx: Context): void {
   if (isHangyuTenant()) return
   const id = 'yuanshu-material-center' as MainPanelId
+  // 助手请求按物资会话角色打开全局问答浮窗，不直接执行任何物资写操作。
+  const MaterialPanel = () => createElement(Panel, {
+    onAskAssistant: (prompt: string) => { ctx.get('yuanshuAssistant')?.request(prompt, 'material') },
+  })
   ctx.effect(function* () {
-    yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, Panel))
-    yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, group: { id: 'yuanshu-business-center', label: '业务中心' }, order: 20, label: () => '物资中心' }, Icon))
+    yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, MaterialPanel))
+    yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, group: { id: 'yuanshu-business-center', label: '业务工作台' }, order: 20, label: () => '物资工作台' }, Icon))
   })
 }

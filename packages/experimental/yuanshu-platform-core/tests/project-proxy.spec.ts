@@ -48,3 +48,11 @@ it('业务图谱展示代理只迁移分析入口，项目业务操作仍保留�
     .toEqual({ path: '/api/v1/apps/deepseek-harness/business-flows/engineering', methods: ['GET'] })
   expect(projectProxyRoute('/yuanshu-workbench/projects')).toEqual({ path: '/api/v1/apps/shaoshi/projects', methods: ['GET', 'POST'] })
 })
+
+
+/** 质量与门禁字典必须通过代理读取，供写操作下拉选项使用。 */
+it('allows quality and gate dictionaries through the read proxy', () => {
+  expect(projectProxyRoute('/yuanshu-workbench/dicts/shaoshi_gate_status')?.path).toBe('/api/v1/dicts/shaoshi_gate_status')
+  expect(projectProxyRoute('/yuanshu-workbench/dicts/ss_nonconformance_status')?.path).toBe('/api/v1/dicts/ss_nonconformance_status')
+  expect(projectProxyRoute('/yuanshu-workbench/dicts/unsafe-dict')).toBeUndefined()
+})

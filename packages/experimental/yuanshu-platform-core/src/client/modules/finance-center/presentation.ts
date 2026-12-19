@@ -8,6 +8,23 @@ export function financeMoney(value: bigint | number | undefined): string {
   const yuan = typeof value === 'bigint' ? Number(value) / 100 : value
   return Number.isFinite(yuan) ? yuan.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '— — —'
 }
+
+/** 财务单据状态、合同类型与付款类型的已核实中文含义；未知编码原样保留。 */
+const financeLabels: Readonly<Record<string, string>> = {
+  active: '执行中', draft: '草稿', completed: '已完成', closed: '已关闭', terminated: '已终止', void: '已作废',
+  pending: '待审批', approved: '已审批', paid: '已付款', rejected: '已驳回', unpaid: '未付款',
+  purchase: '采购', sales: '销售', service: '服务', engineering: '工程', outsourcing: '外包',
+  lease: '租赁', other: '其他', unspecified: '未填写',
+}
+
+/**
+ * 把后台枚举编码转为中文展示；未登记编码保持原值。
+ * @param key - 后台返回的状态或类型原始编码。
+ * @returns 中文含义或原始编码。
+ */
+export function financeLabel(key: string): string {
+  return financeLabels[key] ?? key
+}
 function text(value: unknown): string {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '— — —'
 }

@@ -1,0 +1,116 @@
+// @vitest-environment jsdom
+/** 财务登记付款流程验证：预填、二次确认、失败保留输入、成功刷新、权限与缺失编号边界，不联网。 */
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: () => null }))
+import { FinanceCenter } from '../src/client/modules/finance-center/FinanceCenter.tsx'
+import { FinanceScreen } from '../src/client/modules/finance-center/FinanceScreen.tsx'
+import { financeQueue } from '../src/client/modules/finance-center/finance-queue-viewmodel.ts'
+import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
+import { financeBoard } from '../src/client/modules/finance-center/viewmodel.ts'
+import { BusinessWriteError } from '../src/client/shared/business-write.ts'
+import { FINANCE_WRITE_PERMISSIONS } from '../src/client/modules/finance-center/finance-write.ts'
+import type { PersonalAccess } from '../src/client/shared/personal-identity.ts'
+import { zh } from '../src/client/core/locales/locales.ts'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
+
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = (key, params) =>
+  Object.entries(params ?? {}).reduce((value, [name, item]) => value.replaceAll(`{${name}}`, String(item)), strings[key] ?? key)
+const FULL_ACCESS: PersonalAccess = {
+  state: 'ready', userId: 7, permissions: [FINANCE_WRITE_PERMISSIONS.recordPaymentReceipt],
+}
+const DENIED_ACCESS: PersonalAccess = { state: 'ready', userId: 7, permissions: [] }
+
+function snapshot(): FinanceSnapshot {
+  return {
+    projects: { state: 'ready', rows: [] },
+    contracts: { state: 'ready', rows: [{ id: 10, code: 'CT-1', status: 'active', total_amount: '100000' }] },
+    invoices: { state: 'ready', rows: [{ id: 20, invoice_no: 'INV-1', payment_status: 'unpaid', invoice_amount: '50000' }] },
+    requests: { state: 'ready', rows: [
+      { id: 30, code: 'PR-1', status: 'pending', apply_amount: '50000', currency: 'CNY', payment_date: '2026-12-15' },
+      { id: 31, code: 'PR-2', status: 'approved', apply_amount: '20000', paid_amount: '5000', currency: 'CNY', payment_date: '2026-12-18' },
+      { id: 'PR-BAD', code: 'PR-4', status: 'approved', apply_amount: '100', payment_date: '2026-12-20' },
+      { id: 34, code: 'PR-5', apply_amount: '100', payment_date: '2026-12-21' },
+    ] },
+  }
+}
+
+afterEach(cleanup)
+
+it('登记付款经二次确认提交白名单写接口，失败保留输入、成功回执后重新读取财务数据', async () => {
+  const source = vi.fn(async () => snapshot())
+  const write = vi.fn()
+    .mockRejectedValueOnce(new BusinessWriteError(403, '当前账号没有该操作的权限'))
+    .mockResolvedValueOnce({ id: 1, request_id: 'req-1' })
+  render(<FinanceCenter t={t} source={source} access={async () => FULL_ACCESS} write={write} />)
+  fireEvent.click(await screen.findByRole('button', { name: /^付款申请 PR-2/ }))
+  fireEvent.click(await screen.findByRole('button', { name: '登记付款' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /登记付款/ }))
+  expect(dialog.getByLabelText(/付款金额/)).toHaveProperty('value', '20000')
+  fireEvent.change(dialog.getByLabelText(/付款日期/), { target: { value: '2026-12-19' } })
+  fireEvent.change(dialog.getByLabelText('银行回单号'), { target: { value: 'BANK-001' } })
+  fireEvent.change(dialog.getByLabelText('依据备注'), { target: { value: '银行流水核对一致' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  expect(dialog.getByText('2026-12-19')).toBeTruthy()
+  fireEvent.click(dialog.getByRole('button', { name: '确认登记付款' }))
+  expect((await dialog.findByRole('alert')).textContent).toContain('当前账号没有该操作的权限')
+  expect(write).toHaveBeenCalledTimes(1)
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/payment-requests/31/receipts', 'POST', {
+    amount: 20000, paid_at: '2026-12-19', bank_reference: 'BANK-001', evidence_note: '银行流水核对一致',
+  })
+  expect(source).toHaveBeenCalledTimes(1)
+  fireEvent.click(dialog.getByRole('button', { name: '返回修改' }))
+  expect(dialog.getByLabelText(/付款金额/)).toHaveProperty('value', '20000')
+  expect(dialog.getByLabelText('银行回单号')).toHaveProperty('value', 'BANK-001')
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认登记付款' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(dialog.getByText('付款回执已登记，正在重新读取财务数据。')).toBeTruthy()
+  await waitFor(() => { expect(source).toHaveBeenCalledTimes(2) })
+  fireEvent.click(dialog.getByRole('button', { name: '完成' }))
+  await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+})
+
+it('权限不足或状态不合适时不显示写按钮并说明边界', async () => {
+  render(<FinanceCenter t={t} source={async () => snapshot()} access={async () => DENIED_ACCESS} write={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: /^付款申请 PR-2/ }))
+  expect(await screen.findByText('当前账号未授予登记付款操作权限，或权限信息无法核实。')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '登记付款' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^付款申请 PR-1/ }))
+  expect(await screen.findByText('待审批的付款申请在审批通过后才能登记付款。')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '登记付款' })).toBeNull()
+})
+
+it('付款申请台账对已审批记录提供登记付款，缺失编号或状态无法确认的记录不提供入口', async () => {
+  const data = snapshot()
+  const board = financeBoard(data, new Date('2026-12-18T02:00:00+08:00'))
+  const queue = financeQueue({ board, snapshot: data, month: '2026-12', mode: 'month',
+    now: new Date('2026-12-18T02:00:00+08:00') })
+  const requestWrite = vi.fn()
+  const view = render(<FinanceScreen board={board} loading={false} onDetails={() => {}}
+    queue={queue} access={FULL_ACCESS} onRequestWrite={requestWrite} />)
+  fireEvent.click(screen.getByRole('tab', { name: '单据台账' }))
+  fireEvent.click(screen.getByRole('tab', { name: '付款申请' }))
+  fireEvent.click(screen.getByRole('button', { name: /^付款申请 PR-2/ }))
+  fireEvent.click(screen.getByRole('button', { name: '登记付款' }))
+  expect(requestWrite).toHaveBeenCalledTimes(1)
+  expect(requestWrite.mock.calls[0]?.[0]).toMatchObject({
+    path: '/api/v1/apps/shaoshi/payment-requests/31/receipts', method: 'POST',
+  })
+  fireEvent.click(screen.getByRole('button', { name: /^付款申请 PR-1/ }))
+  expect(screen.queryByRole('button', { name: '登记付款' })).toBeNull()
+  expect(screen.getByText('待审批的付款申请在审批通过后才能登记付款。')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^付款申请 PR-4/ }))
+  expect(screen.queryByRole('button', { name: '登记付款' })).toBeNull()
+  expect(screen.getByText('该付款申请记录缺少有效编号，暂不能登记付款。')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^付款申请 PR-5/ }))
+  expect(screen.queryByRole('button', { name: '登记付款' })).toBeNull()
+  expect(screen.getByText('该付款申请状态无法确认，暂不能登记付款。')).toBeTruthy()
+  view.unmount()
+  render(<FinanceScreen board={board} loading={false} onDetails={() => {}} queue={queue} access={FULL_ACCESS} />)
+  fireEvent.click(screen.getByRole('tab', { name: '单据台账' }))
+  fireEvent.click(screen.getByRole('tab', { name: '付款申请' }))
+  fireEvent.click(screen.getByRole('button', { name: /^付款申请 PR-2/ }))
+  expect(screen.queryByRole('button', { name: '登记付款' })).toBeNull()
+})

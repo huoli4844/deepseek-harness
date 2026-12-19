@@ -141,6 +141,31 @@ function conversion(data: ProcurementDashboardData | undefined): DashboardMetric
   ], pr)
 }
 
+// 未税金额直接读取订单头 total_amount，不复用含税口径 net+tax，也不补齐缺失税额。
+function netAmountMetric(result: ReadResult<readonly ProcurementRecord[]> | undefined,
+  records: readonly ProcurementRecord[] | undefined, labels: readonly string[]): DashboardMetric {
+  const base = state([result])
+  if (base !== 'ready') return { id: 'netAmount', state: base, points: undefined, rows: [], amount: true }
+  if (records === undefined || records.some(row => date(row, 'order_date') === '— — —')) {
+    return { id: 'netAmount', state: 'incomplete', points: undefined, rows: [], amount: true }
+  }
+  const allowed = new Set(labels)
+  const selected = records.filter(row => allowed.has(date(row, 'order_date').slice(0, 7)))
+  const total = sum(selected.map(row => moneyCents(row.total_amount)))
+  if (total === undefined) return { id: 'netAmount', state: 'incomplete', points: undefined, rows: [], amount: true }
+  return { id: 'netAmount', state: 'ready', points: [], rows: selected, value: total / 100, amount: true }
+}
+
+// 待审批为 pending，待转订单按已批准 approved 统计；草稿不混入该项。
+function toBeConvertedMetric(result: ReadResult<readonly ProcurementRecord[]> | undefined,
+  records: readonly ProcurementRecord[] | undefined): DashboardMetric {
+  const base = state([result])
+  if (base !== 'ready') return { id: 'toBeConverted', state: base, points: undefined, rows: [] }
+  if (records === undefined) return { id: 'toBeConverted', state: 'incomplete', points: undefined, rows: [] }
+  const selected = records.filter(row => row.status === 'pending' || row.status === 'approved')
+  return { id: 'toBeConverted', state: 'ready', points: [], rows: selected, value: selected.length }
+}
+
 function delivery(result: ReadResult<readonly ProcurementRecord[]> | undefined): DashboardMetric {
   const completed = rows(result)?.filter(row => valid(row) && row.status === 'completed')
   if (!completed) return metric('delivery', [result], undefined)
@@ -168,7 +193,16 @@ export function procurementDashboard(data: ProcurementDashboardData | undefined,
     && date(row, 'promised_date') !== '— — —' && day(date(row, 'promised_date')) >= day(today)
     && day(date(row, 'promised_date')) <= day(today) + 7 * 86400000)
   const overdue = po?.filter(row => row.is_overdue === true)
+  const deliveryMetric = delivery(data?.details)
+  const pendingSupplier = countRisk('pendingSupplier', data?.suppliers,
+    suppliers?.filter(row => row.admission_status === 'pending' && row.status === 1))
   return {
+    kpis: [
+      netAmountMetric(data?.details, details, procurementMonths(now, period)),
+      toBeConvertedMetric(data?.requisitions, pr),
+      deliveryMetric,
+      pendingSupplier,
+    ],
     metrics: [
       metric('monthlyAmount', [data?.details], details ? months(details, procurementMonths(now, period), true) : undefined, details, true),
       metric('orderStatus', [data?.orders], po ? groups(po, 'status') : undefined, po),
@@ -176,7 +210,7 @@ export function procurementDashboard(data: ProcurementDashboardData | undefined,
       metric('approval', [data?.requisitions], pr ? groups(pr, 'status') : undefined, pr),
       conversion(data),
       metric('supplierTop', [data?.details], details ? supplierRanking(details) : undefined, details, true),
-      delivery(data?.details),
+      deliveryMetric,
       metric('materialTop', [data?.details], details ? materials(details) : undefined, details, true),
       metric('urgency', [data?.requisitions], pr ? groups(pr, 'urgency') : undefined, pr),
     ],
@@ -184,7 +218,7 @@ export function procurementDashboard(data: ProcurementDashboardData | undefined,
       countRisk('approvalAging', data?.requisitions, pending?.some(row => date(row, 'created_at') === '— — —') ? undefined : overdueApproval),
       countRisk('draftAging', data?.requisitions, pr?.some(row => row.status === 'draft' && date(row, 'created_at') === '— — —') ? undefined : oldDrafts),
       countRisk('dueSoon', data?.details, due), countRisk('overdueRisk', data?.orders, po?.some(row => typeof row.is_overdue !== 'boolean') ? undefined : overdue),
-      countRisk('pendingSupplier', data?.suppliers, suppliers?.filter(row => row.admission_status === 'pending' && row.status === 1)),
+      pendingSupplier,
       { id: 'expiring', state: 'unsupported', rows: [], points: undefined },
       countRisk('unawarded', data?.comparisons, cp?.filter(row => ['draft', 'completed'].includes(text(row, 'status')) && !id(row.selected_supplier_id))),
     ],

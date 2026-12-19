@@ -1,5 +1,9 @@
-/** 采购中心容器：编排综合面板读取、期间切换与只读弹窗，不计算采购业务规则。 */
+/** 采购中心容器：编排综合数据、身份权限、四页签导航、写操作确认与明细下钻，不计算采购业务规则。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { BusinessWriteModal } from '../../shared/BusinessWriteModal.tsx'
+import { writeBusinessResource, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
+import { createAccessRead, type PersonalAccess } from '../../shared/personal-identity.ts'
+import { SegmentedTabs } from '../../shared/SegmentedTabs.tsx'
 import type { ProcurementT, ProcurementSnapshot } from './model.ts'
 import { createProcurementSource } from './source.ts'
 import { ProcurementOverview } from './ProcurementOverview.tsx'
@@ -8,50 +12,109 @@ import { procurementDashboard } from './dashboard-viewmodel.ts'
 import type { ProcurementDashboardData, ProcurementRecord } from './dashboard-model.ts'
 import { ProcurementDashboard } from './ProcurementDashboard.tsx'
 import { DashboardDetails } from './DashboardDetails.tsx'
-import { SupplierInsights } from './SupplierInsights.tsx'
-import { supplierInsights } from './supplier-insights-viewmodel.ts'
-import { supplierInsightRecords } from './supplier-insights-source.ts'
-import { emptyScoreFilter, type SupplierScoreFilter } from '../business-modules/supplier-viewmodel.ts'
+import { buildProcurementWorkspace } from './procurement-workspace.ts'
+import { ProcurementWorkbench } from './ProcurementWorkbench.tsx'
+import { ProcurementOrdersTab, ProcurementSourcingTab, ProcurementSuppliersTab } from './ProcurementTabs.tsx'
 import css from './procurement.module.css'
+import wcss from './procurement-workspace.module.css'
 
-/** 在业务应用中展示采购主管的真实数据概览，来源可注入以验证降级与异步竞态。 */
-export function ProcurementCenter({ t, source = createProcurementSource(), dashboardSource = createDashboardSource() }: {
+const TABS = [
+  { id: 'workbench', label: '采购工作台' },
+  { id: 'sourcing', label: '请购与寻源' },
+  { id: 'orders', label: '订单与交付' },
+  { id: 'suppliers', label: '供应商' },
+] as const
+type ProcurementTab = typeof TABS[number]['id']
+const WORKBENCH_VIEWS = [
+  { id: 'mine', label: '我的工作台' },
+  { id: 'analysis', label: '采购分析' },
+] as const
+type WorkbenchView = typeof WORKBENCH_VIEWS[number]['id']
+
+/** 采购中心：默认展示当前员工待办，采购分析、请购与寻源、订单与交付、供应商按权限读取。 */
+export function ProcurementCenter({ t, source = createProcurementSource(), dashboardSource = createDashboardSource(),
+  access = createAccessRead(undefined, 'procurement access'), write = writeBusinessResource, onAskAssistant }: {
   readonly t: ProcurementT
   readonly dashboardSource?: ReturnType<typeof createDashboardSource>
   readonly source?: ReturnType<typeof createProcurementSource>
+  readonly access?: (signal: AbortSignal) => Promise<PersonalAccess>
+  readonly write?: typeof writeBusinessResource
+  readonly onAskAssistant?: ((prompt: string) => void) | undefined
 }) {
   const [reader] = useState(source)
   const [boardReader] = useState(() => dashboardSource)
+  const [readAccess] = useState(() => access)
+  const [writeResource] = useState(() => write)
   const [board, setBoard] = useState<ProcurementDashboardData>()
+  const [ledger, setLedger] = useState<ProcurementSnapshot['ledger']>()
+  const [accessState, setAccessState] = useState<PersonalAccess>({ state: 'loading' })
+  const [reloadKey, setReloadKey] = useState(0)
+  const [tab, setTab] = useState<ProcurementTab>('workbench')
+  const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('mine')
   const [drill, setDrill] = useState<{ readonly title: string; readonly rows: readonly ProcurementRecord[] }>()
-  const [supplierFilter, setSupplierFilter] = useState<SupplierScoreFilter>(emptyScoreFilter)
+  const [writeAction, setWriteAction] = useState<BusinessWriteAction>()
+  const closeDrill = useCallback(() => { setDrill(undefined) }, [])
+  const changeTab = useCallback((value: string) => {
+    if (TABS.some(item => item.id === value)) { setTab(value as ProcurementTab); setDrill(undefined) }
+  }, [])
+  const changeWorkbenchView = useCallback((value: string) => {
+    if (WORKBENCH_VIEWS.some(item => item.id === value)) { setWorkbenchView(value as WorkbenchView); setDrill(undefined) }
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
-    setBoard(undefined); setDrill(undefined)
-    void boardReader(controller.signal, setBoard).catch(() => {
+    if (reloadKey === 0) { setBoard(undefined); setDrill(undefined) }
+    void boardReader(controller.signal, (value) => { if (!controller.signal.aborted) setBoard(value) }).catch(() => {
       if (!controller.signal.aborted) setBoard(undefined)
     })
-    return () => { controller.abort() }
-  }, [boardReader])
-  const [ledger, setLedger] = useState<ProcurementSnapshot['ledger']>()
-  useEffect(() => {
-    const controller = new AbortController()
-    setLedger(undefined)
     void reader.ledger(controller.signal).then((result) => { if (!controller.signal.aborted) setLedger(result) })
+    void readAccess(controller.signal).then((state) => { if (!controller.signal.aborted) setAccessState(state) })
     return () => { controller.abort() }
-  }, [reader])
+  }, [boardReader, reader, readAccess, reloadKey])
   const dashboard = useMemo(() => procurementDashboard(board, new Date(), 'year'), [board])
-  const supplierRecords = useMemo(() => supplierInsightRecords(board?.suppliers), [board])
-  const suppliers = useMemo(() => supplierInsights(supplierRecords, supplierFilter), [supplierRecords, supplierFilter])
+  const workspace = useMemo(() => buildProcurementWorkspace(board, t), [board, t])
   const openDetails = useCallback((title: string, rows: readonly ProcurementRecord[]) => { setDrill({ title, rows }) }, [])
-  const closeDrill = useCallback(() => { setDrill(undefined) }, [])
+  const submitWrite = useCallback(async (values: BusinessWriteValues): Promise<string> => {
+    if (writeAction === undefined) throw new Error('没有可执行的写操作。')
+    await writeResource(writeAction.path, writeAction.method, writeAction.buildBody(values))
+    setReloadKey(key => key + 1)
+    return writeAction.successText
+  }, [writeAction, writeResource])
+  const closeWrite = useCallback(() => { setWriteAction(undefined) }, [])
   return <div className={css.page}>
-    <ProcurementOverview ledger={ledger} loading={!ledger} t={t} />
-    <div className={css.boardScroll}>
-      <ProcurementDashboard model={dashboard} period="year" t={t}
-        onDetails={openDetails} />
-      <SupplierInsights model={suppliers} filter={supplierFilter} onFilter={setSupplierFilter} />
+    <div className={wcss.heading}>
+      <SegmentedTabs label="采购工作台信息范围" value={tab} onChange={changeTab} items={TABS} />
+    </div>
+    <div className={wcss.workbenchTab} role="tabpanel" aria-label={TABS.find(item => item.id === tab)?.label ?? '采购工作台'} key={tab}>
+      {tab === 'workbench' && <>
+        <div className={wcss.subTabsRow}>
+          <SegmentedTabs label="采购工作台视图" value={workbenchView}
+            onChange={changeWorkbenchView} items={WORKBENCH_VIEWS} />
+        </div>
+        {workbenchView === 'mine' && <div className={wcss.overviewScroll}>
+          <ProcurementWorkbench data={board} access={accessState} t={t} embedded
+            onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+        </div>}
+        {workbenchView === 'analysis' && <>
+          <ProcurementOverview ledger={ledger} loading={!ledger} t={t} />
+          <div className={css.boardScroll}>
+            <ProcurementDashboard model={dashboard} period="year" t={t} onDetails={openDetails} />
+          </div>
+        </>}
+      </>}
+      {tab === 'sourcing' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
+        <ProcurementSourcingTab data={board} workspace={workspace} access={accessState}
+          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+      </div>}
+      {tab === 'orders' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
+        <ProcurementOrdersTab data={board} workspace={workspace} access={accessState}
+          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+      </div>}
+      {tab === 'suppliers' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
+        <ProcurementSuppliersTab data={board} workspace={workspace} onAskAssistant={onAskAssistant} />
+      </div>}
     </div>
     {drill && <DashboardDetails title={drill.title} records={drill.rows} t={t} onClose={closeDrill} />}
+    {writeAction && <BusinessWriteModal key={writeAction.id} action={writeAction} onClose={closeWrite}
+      onSubmit={submitWrite} />}
   </div>
 }

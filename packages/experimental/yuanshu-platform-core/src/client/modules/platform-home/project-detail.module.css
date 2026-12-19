@@ -36,3 +36,14 @@
 @container project-content (max-width: 360px) {
   .metrics { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 项目详情配色与响应式增强。 */
+.page { --pd-accent: var(--dsw-alias-state-business-primary); }
+.metric { border-inline-start: 3px solid var(--dsw-alias-border-l4); }
+@media (hover: hover) { .metric:hover { border-color: var(--pd-accent); } }
+.metric strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.templates > div:hover { border-color: var(--pd-accent); }
+@media (max-width: 480px) {
+  .metrics { grid-template-columns: minmax(0, 1fr); }
+  .table th, .table td { padding: 6px 8px; }
+}

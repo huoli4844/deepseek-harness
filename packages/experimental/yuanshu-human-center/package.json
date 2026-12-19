@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-human-center",
   "version": "0.2.3-alpha.4",
-  "description": "元枢人力中心独立插件",
+  "description": "元枢人力工作台独立插件",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",

@@ -92,7 +92,11 @@ function flow(snapshot: QualitySnapshot | undefined): QualityMetric {
       records: related.filter(row => lifecycle(row) === 'done') },
   ] }
 }
-/** 从完整集合生成面板；不支持的独立检验任务、CAPA 和让步批次不填零。 */
+/** C 类关注项没有正式接口，只给出待接入状态，不填零也不发布数量。 */
+function unsupported(id: MetricId): QualityMetric {
+  return metric(id, 'unsupported')
+}
+/** 从完整集合生成面板；CAPA 与让步接收批次作为 C 类关注项占位，不填零。 */
 export function qualityBoard(snapshot: QualitySnapshot | undefined, now: Date, period: QualityPeriod): QualityBoard {
   const inspections = snapshot?.inspections, ncm = snapshot?.['ncm-orders'], exceptions = snapshot?.['quality-exceptions']
   const rows = details(inspections, 'inspections'), ncms = details(ncm, 'ncm-orders'), issues = details(exceptions, 'quality-exceptions')
@@ -110,6 +114,6 @@ export function qualityBoard(snapshot: QualitySnapshot | undefined, now: Date, p
       attention('dueExceptions', exceptions, 'quality-exceptions', now, 'due'),
       attention('overdueExceptions', exceptions, 'quality-exceptions', now, 'overdue'),
       attention('overdueNcm', ncm, 'ncm-orders', now, 'overdue'),
-      metric('capa', 'unsupported'), metric('concession', 'unsupported'), metric('tasks', 'unsupported')],
+      unsupported('capa'), unsupported('concession')],
   }
 }

@@ -47,8 +47,8 @@ export async function completeBusinessRows(resource: string, signal: AbortSignal
     append(await load(1))
     const pages = Math.ceil((expected ?? 0) / pageSize)
     if (pages > 200) throw new Error('Business collection limit exceeded')
-    for (let page = 2; page <= pages; page += 2) {
-      const batch = await Promise.all(Array.from({ length: Math.min(2, pages - page + 1) }, (_, i) => load(page + i)))
+    for (let page = 2; page <= pages; page += 4) {
+      const batch = await Promise.all(Array.from({ length: Math.min(4, pages - page + 1) }, (_, i) => load(page + i)))
       batch.forEach(append)
     }
     combined.throwIfAborted()

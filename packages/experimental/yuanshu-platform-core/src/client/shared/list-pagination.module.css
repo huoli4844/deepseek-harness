@@ -1,0 +1,8 @@
+/** 列表分页条：与业务面板的紧凑边框和字号保持一致。 */
+.pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-top: 0.5px solid var(--dsw-alias-border-l4); color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.pagination > span { margin-right: auto; font-variant-numeric: tabular-nums; }
+.pagination button { padding: 3px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer; }
+.pagination button:disabled { opacity: 0.5; cursor: default; }
+.pagination form { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.pagination input { width: 52px; padding: 3px 6px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; }
+.pagination button:focus-visible, .pagination input:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }

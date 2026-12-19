@@ -1,4 +1,4 @@
-/** 采购插件真实 Loader 组合：通过 profile 配置加载插件并检查 Harness 主面板及侧栏入口。 */
+/** 采购插件真实 Loader 组合：通过 profile 配置加载插件并检查 Harness 主面板、侧栏入口与采购助手回调。 */
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,10 +7,16 @@ import { Context } from '@deepseek-ai/cordis'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+import { createElement, type ComponentType } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, expect, it, vi } from 'vitest'
 import { apply, inject } from '../src/client/index.ts'
 
-vi.mock('../src/client/Panel.tsx', () => ({ Panel: () => null }))
+type PanelProps = { readonly onAskAssistant?: (prompt: string) => void } | undefined
+const captured = vi.hoisted(() => ({ props: undefined as PanelProps }))
+vi.mock('../src/client/Panel.tsx', () => ({
+  Panel: (props: PanelProps) => { captured.props = props; return null },
+}))
 
 let rootDir: string | undefined
 let context: Context | undefined
@@ -50,12 +56,25 @@ it('由真实 Loader 读取 profile 后注册采购一级面板，停用后释�
   await context.loader.create({ name: 'cordis:include', config: { path: pathToFileURL(configPath).href } })
   await context.loader.await()
 
-  expect(slots.entries('main').map(entry => entry.options.key)).toContain('yuanshu-procurement-center')
-  expect(slots.entries('sidebar.panellist').map(entry => entry.options.id)).toContain('yuanshu-procurement-center')
-  expect(slots.entries('sidebar.panellist')[0]?.options.group).toEqual({ id: 'yuanshu-business-center', label: '业务中心' })
+  expect(slots.entries('main').map(row => row.options.key)).toContain('yuanshu-procurement-center')
+  expect(slots.entries('sidebar.panellist').map(row => row.options.id)).toContain('yuanshu-procurement-center')
+  expect(slots.entries('sidebar.panellist')[0]?.options.group).toEqual({ id: 'yuanshu-business-center', label: '业务工作台' })
+  const mainEntry = slots.entries('main').find(row => row.options.key === 'yuanshu-procurement-center')
+  if (!mainEntry) throw new Error('采购主面板未注册')
+  renderToStaticMarkup(createElement(mainEntry.component as ComponentType))
+  // 未挂载采购助手时点击回调应保持静默，不影响其他主面板渲染。
+  expect(() => { captured.props?.onAskAssistant?.('测试问题') }).not.toThrow()
+  const requests: { readonly prompt?: string; readonly role?: string }[] = []
+  context.provide('yuanshuAssistant', {
+    request: (prompt?: string, role?: string) => {
+      requests.push({ ...(prompt === undefined ? {} : { prompt }), ...(role === undefined ? {} : { role }) })
+    },
+  } as never)
+  captured.props?.onAskAssistant?.('汇总当前订单交付进展')
+  expect(requests).toEqual([{ prompt: '汇总当前订单交付进展', role: 'procurement' }])
   const entry = [...context.loader.entries()].find(row => row.options.name === '@deepseek-ai/dsh-yuanshu-procurement-center')
   if (!entry?.fiber) throw new Error('采购插件未由 Loader 启动')
   await entry.fiber.dispose()
-  expect(slots.entries('main').map(entry => entry.options.key)).not.toContain('yuanshu-procurement-center')
-  expect(slots.entries('sidebar.panellist').map(entry => entry.options.id)).not.toContain('yuanshu-procurement-center')
+  expect(slots.entries('main').map(row => row.options.key)).not.toContain('yuanshu-procurement-center')
+  expect(slots.entries('sidebar.panellist').map(row => row.options.id)).not.toContain('yuanshu-procurement-center')
 })

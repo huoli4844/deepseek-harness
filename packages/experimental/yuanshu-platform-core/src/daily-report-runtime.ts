@@ -11,6 +11,7 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import { readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { registerDataQueryRoute } from './business-data/register-data-query-route.ts'
+import { registerBusinessWriteRoute } from './business-data/register-business-write-route.ts'
 import { PersonalPageDrafts } from './personal-page-drafts.ts'
 import { registerProjectDocuments } from './plugins/yuanshu-project-document/index.ts'
 import { registerDailyTools } from './daily-report-tools.ts'
@@ -51,6 +52,7 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
     bindCatalog?.(lookup)
     scope.effect(() => () => { bindCatalog?.(undefined) }, 'yuanshu: unbind sync catalog')
     registerDataQueryRoute(scope, api, lookup, access)
+    registerBusinessWriteRoute(scope, api, lookup, access)
     const projectReports = registerProjectReports(scope, forms, records, api, access, lookup)
     registerDailyRoutes(scope, records, forms, equipment, onApiError, personalPages, projectReports)
     registerDailyTools(scope, forms, journal)

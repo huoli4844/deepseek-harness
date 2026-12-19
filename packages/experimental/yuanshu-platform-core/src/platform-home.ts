@@ -21,6 +21,13 @@ interface PlatformHome {
   readonly employee: Employee
   readonly items: readonly WorkItem[]
   readonly rows: readonly { title: string; detail: string }[]
+  /** 项目工作台个人投影字段；仅在工作台投影实际返回时转发，缺失不补造。 */
+  readonly my_tasks?: unknown
+  readonly my_task_stats?: unknown
+  readonly risks?: unknown
+  readonly gates?: unknown
+  readonly milestones?: unknown
+  readonly data_scope?: unknown
 }
 
 type ReadProjection = (tool: 'workbench_profile' | 'workbench_home' | 'workbench_briefing' | 'workbench_decisions' | 'workbench_position', signal: AbortSignal) => Promise<unknown>
@@ -144,6 +151,14 @@ export class PlatformHomeLoader {
               : []
     const risks = section === 'assistant' ? items(home.risks, 'risk', 'title') : []
     const tasks = section === 'assistant' || section === 'tasks' ? items(home.my_tasks, 'task', 'name') : []
-    return { name: typeof name === 'string' ? name : '', employee, items: [...risks, ...tasks], rows }
+    const personal = section === 'project-operations' ? {
+      ...(home.my_tasks !== undefined ? { my_tasks: home.my_tasks } : {}),
+      ...(home.my_task_stats !== undefined ? { my_task_stats: home.my_task_stats } : {}),
+      ...(home.risks !== undefined ? { risks: home.risks } : {}),
+      ...(home.gates !== undefined ? { gates: home.gates } : {}),
+      ...(home.milestones !== undefined ? { milestones: home.milestones } : {}),
+      ...(home.data_scope !== undefined ? { data_scope: home.data_scope } : {}),
+    } : {}
+    return { name: typeof name === 'string' ? name : '', employee, items: [...risks, ...tasks], rows, ...personal }
   }
 }

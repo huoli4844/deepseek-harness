@@ -24,3 +24,14 @@
 .templateDetail > .heading, .templateDetail > .tabs { flex: none; }
 .templatePanel { display: flex; flex-direction: column; flex: none; min-height: 0; }
 @container project-content (max-width: 480px) { .templatePanel { overflow: auto; } }
+
+/* 项目详情页签配色与字段增强。 */
+.detail { border-top: 2px solid var(--dsw-alias-state-business-primary); }
+.tabs button:hover { border-color: var(--dsw-alias-state-business-primary); color: var(--dsw-alias-state-business-primary); }
+.fields > div { padding: 7px 9px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); }
+.fields dt { color: var(--dsw-alias-label-tertiary); }
+.fields dd { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) {
+  .tabs { gap: 6px; }
+  .tabs button { padding: 4px 6px; }
+}

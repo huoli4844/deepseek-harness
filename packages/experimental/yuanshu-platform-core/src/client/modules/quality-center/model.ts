@@ -2,13 +2,16 @@
 import type { BusinessRecord } from '../../shared/business-collection.ts'
 
 /** 当前可用的全租户质量集合。 */
-export const QUALITY_RESOURCES = ['inspections', 'ncm-orders', 'quality-exceptions', 'arrivals'] as const
+export const QUALITY_RESOURCES = ['inspections', 'ncm-orders', 'quality-exceptions', 'inspection-plans', 'arrivals'] as const
 export type QualityResource = typeof QUALITY_RESOURCES[number]
 export type QualityRecord = BusinessRecord
 export type QualityPeriod = 'year' | 'six-months'
 export type QualityRead = { readonly state: 'ready'; readonly rows: readonly QualityRecord[] }
   | { readonly state: 'loading' | 'denied' | 'failure' }
-export type QualitySnapshot = Readonly<Record<QualityResource, QualityRead>>
+/** 当前登录员工身份；个人工作台据此匹配负责人和检验人。 */
+export type QualityIdentity = { readonly state: 'ready'; readonly userId: number }
+  | { readonly state: 'loading' | 'denied' | 'failure' }
+export type QualitySnapshot = Readonly<Record<QualityResource, QualityRead>> & { readonly identity: QualityIdentity }
 export type QualityState = 'loading' | 'ready' | 'denied' | 'failure' | 'missing' | 'unsupported' | 'empty'
 export type MetricId = 'records' | 'inspected' | 'defective' | 'exceptions' | 'inspectedTrend' | 'defectiveTrend'
   | 'conclusions' | 'dispositions' | 'flow' | 'completion' | 'categories' | 'severity'

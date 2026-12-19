@@ -1,0 +1,158 @@
+/** 个人物资工作台：按当前员工汇总待收货与待盘点事项，提供详情、写操作入口和对象级物资助手。 */
+import { useCallback, useMemo, useState } from 'react'
+import type { WorkbenchT } from '../../app/page-api.ts'
+import type { BusinessWriteAction } from '../../shared/business-write.ts'
+import type { PersonalAccess } from '../../shared/personal-identity.ts'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
+import type { MaterialPersonalFilter, MaterialPersonalItem } from './material-personal.ts'
+import { personalMaterialWorkbench, personalMaterialAssistantPrompt } from './material-personal.ts'
+import type { MaterialSnapshot } from './model.ts'
+import { materialActionView } from './material-write.ts'
+import css from './material-workbench.module.css'
+
+const FILTERS: readonly { readonly key: MaterialPersonalFilter; readonly label: string }[] = [
+  { key: 'all', label: '全部' }, { key: 'arrival', label: '到货收货' }, { key: 'stock-check', label: '盘点' },
+]
+const FILTER_SOURCE: Readonly<Record<Exclude<MaterialPersonalFilter, 'all'>, string>> = {
+  arrival: 'arrivals', 'stock-check': 'stock-checks',
+}
+
+function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
+  return state === 'denied' ? '无法读取当前员工身份或权限，个人物资待办暂不可用。'
+    : state === 'failure' ? '当前员工身份读取失败，请稍后重试或检查登录状态。' : '正在读取当前员工身份…'
+}
+
+/** 渲染个人物资工作台：概览、筛选、分页队列、详情与写操作入口。 */
+export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onRequestWrite, embedded = false }: {
+  readonly snapshot: MaterialSnapshot | undefined
+  readonly access: PersonalAccess | undefined
+  readonly t: WorkbenchT
+  readonly onAskAssistant?: ((prompt: string) => void) | undefined
+  readonly onRequestWrite?: (action: BusinessWriteAction) => void
+  /** 运营总览页嵌入时不再占满整页高度，由外层滚动承载。 */
+  readonly embedded?: boolean | undefined
+}) {
+  const queue = useMemo(() => personalMaterialWorkbench(snapshot, access, t), [snapshot, access, t])
+  const [filter, setFilter] = useState<MaterialPersonalFilter>('all')
+  const [page, setPage] = useState(1)
+  const [selectedId, setSelectedId] = useState('')
+  const [question, setQuestion] = useState('')
+  const noticeStates = useMemo(() => new Map(queue.notices.map(notice => [notice.key, notice.state])), [queue.notices])
+  const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
+  if (queue.state !== 'ready') {
+    return <section className={css.personalState} role={queue.state === 'failure' || queue.state === 'denied' ? 'alert' : 'status'}>
+      <h2>我的物资工作台</h2>
+      <p>{identityStateText(queue.state)}</p>
+      <p className={css.detailNote}>个人物资待办只显示分配给当前员工的事项，不读取或展示其他员工的待办。</p>
+    </section>
+  }
+  const filteredGroups = queue.groups.map(group => ({
+    ...group, items: group.items.filter(item => filter === 'all' || item.filter === filter),
+  })).filter(group => group.items.length > 0)
+  const flat = filteredGroups.flatMap(group => group.items.map(item => ({ group, item })))
+  const range = pageWindow(flat.length, page)
+  const pageEntries = flat.slice(range.start, range.end)
+  const pageGroups: { key: string; label: string; total: number; items: MaterialPersonalItem[] }[] = []
+  for (const entry of pageEntries) {
+    const last = pageGroups.at(-1)
+    if (last?.key === entry.group.key) last.items.push(entry.item)
+    else pageGroups.push({ key: entry.group.key, label: entry.group.label, total: entry.group.items.length, items: [entry.item] })
+  }
+  const selected = pageEntries.find(entry => entry.item.id === selectedId)?.item ?? pageEntries[0]?.item
+  const actions = selected === undefined ? undefined : materialActionView(selected.source, access, selected.kind)
+  const changeFilter = (next: MaterialPersonalFilter): void => {
+    setFilter(next); setPage(1); setSelectedId(''); setQuestion('')
+  }
+  const ask = (prompt: string): void => {
+    if (selected === undefined || onAskAssistant === undefined) return
+    onAskAssistant(personalMaterialAssistantPrompt(selected, prompt))
+  }
+  const countLabel = (key: MaterialPersonalFilter): string => {
+    if (key === 'all') return String(queue.items.length)
+    return noticeStates.has(FILTER_SOURCE[key]) ? '—' : String(queue.counts[key])
+  }
+  return <div className={`${css.personalWorkbench}${embedded ? ` ${css.personalWorkbenchEmbedded}` : ''}`}>
+    <div className={css.personalKpis} aria-label="我的物资待办概览">
+      {queue.kpis.map(kpi => <button type="button" key={kpi.key} className={css.personalKpi} data-tone={kpi.tone}
+        aria-pressed={filter === kpi.key} onClick={() => { changeFilter(kpi.key) }}>
+        <span>{kpi.label}</span><strong>{kpi.value}</strong><small>{kpi.detail}</small>
+      </button>)}
+    </div>
+    {queue.notices.length > 0 && <div className={css.personalNotices} role="status">
+      {queue.notices.map(notice => <span key={notice.key}>{notice.label}：{notice.state === 'denied' ? '权限受限' : notice.state === 'failure' ? '读取失败' : '正在读取'}</span>)}
+    </div>}
+    <p className={css.riskNote}>{queue.riskNote}</p>
+    <div className={css.workbench}>
+      <section className={css.listPanel} aria-label="我的物资待办队列">
+        <header className={css.listHeader}><div><h2>我的物资待办</h2><span>共 {queue.items.length} 项</span></div></header>
+        <div className={css.personalFilters} role="group" aria-label="个人物资待办筛选">
+          {FILTERS.map(item => <button type="button" key={item.key} className={css.personalFilter}
+            aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
+            {item.label} ({countLabel(item.key)})
+          </button>)}
+        </div>
+        {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的物资待办事项。' : '当前筛选下没有待处理事项。'}</p>
+          : <div className={css.listRows}>
+            {pageGroups.map(group => <section key={group.key} className={css.personalGroup}>
+              <h3 className={css.personalGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>{group.label} · {group.total}</h3>
+              {group.items.map(item => <button type="button" key={item.id} className={css.listRow}
+                aria-current={selected?.id === item.id ? 'true' : undefined} onClick={() => { setSelectedId(item.id); setQuestion('') }}>
+                <span className={css.rowMain}>
+                  <span className={css.rowTitle}>{item.title}
+                    <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
+                    {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+                  </span>
+                  <span className={css.rowSummary}>{item.summary}</span>
+                  <span className={css.rowMeta}>{item.meta}</span>
+                </span>
+                {item.side !== undefined && <span className={css.rowSide}>{item.side}</span>}
+              </button>)}
+            </section>)}
+          </div>}
+        {flat.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
+          onPage={changePage} ariaLabel="个人物资待办分页" />}
+      </section>
+      <aside className={css.detailPanel} aria-label="我的物资待办详情">
+        {selected === undefined ? <p className={css.listState}>选择左侧我的物资待办查看字段与操作。</p> : <>
+          <header className={css.detailHeader}>
+            <div className={css.detailTitleRow}>
+              <h2>{selected.title}</h2>
+              <span className={css.rowTag} data-tone={selected.statusTone}>{selected.status}</span>
+              {selected.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+            </div>
+            <p className={css.detailMeta}>{selected.meta}</p>
+          </header>
+          <div className={css.detailBody}>
+            <dl className={css.fields}>{selected.fields.map(field =>
+              <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
+            {onRequestWrite !== undefined && <section className={css.writeActions} aria-label="可执行操作">
+              {actions?.action !== undefined && <button type="button" className={css.actionButton} data-primary="true"
+                onClick={() => { onRequestWrite(actions.action as BusinessWriteAction) }}>{selected.kind === 'arrival' ? '确认收货' : '完成盘点'}</button>}
+              {actions?.hint !== undefined && <p className={css.actionHint}>{actions.hint}</p>}
+            </section>}
+            <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取数据；当前仅提供到货收货与盘点完成入口，其他处置请回到业务单据流程。</p>
+            <section className={css.assistant} aria-label="物资助手">
+              <header className={css.assistantHead}><strong>物资助手 · 已带入当前待办</strong><span>我的物资待办</span></header>
+              <div className={css.assistantPrompts}>
+                {selected.assistantPrompts.map(prompt => <button type="button" key={prompt} className={css.assistantPrompt}
+                  disabled={onAskAssistant === undefined} onClick={() => { ask(prompt) }}>{prompt}</button>)}
+              </div>
+              <form className={css.assistantForm} onSubmit={(event) => {
+                event.preventDefault()
+                const value = question.trim()
+                if (value === '' || onAskAssistant === undefined) return
+                ask(value); setQuestion('')
+              }}>
+                <input className={css.assistantInput} aria-label="物资助手提问" placeholder="向物资助手提问，或描述要核对的材料…"
+                  value={question} disabled={onAskAssistant === undefined} onChange={(event) => { setQuestion(event.target.value) }} />
+                <button type="submit" className={css.assistantSend}
+                  disabled={onAskAssistant === undefined || question.trim() === ''}>发送</button>
+              </form>
+              {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接物资助手，可先查看字段。</p>}
+            </section>
+          </div>
+        </>}
+      </aside>
+    </div>
+  </div>
+}

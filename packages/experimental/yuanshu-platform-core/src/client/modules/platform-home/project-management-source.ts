@@ -8,6 +8,7 @@ const dictionaries: Readonly<Record<ManagementResource, readonly string[]>> = {
   risks: ['ss_project_risk_status', 'ss_project_risk_level'],
   changes: ['ss_project_change_status'], deliveries: ['ss_project_delivery_status'],
   acceptances: ['ss_project_acceptance_status', 'ss_project_acceptance_result'],
+  milestones: [], gates: ['shaoshi_gate_status'],
 }
 
 /** 安全缩窄后台的对象，拒绝数组与空值。 */
@@ -15,10 +16,16 @@ export function projectRecord(value: unknown): value is ProjectRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-async function request(path: string, signal: AbortSignal): Promise<unknown> {
+/**
+ * 读取同源业务代理返回的 { code, data } 信封，区分登录/权限与业务失败。
+ * @param url - 同源代理完整请求路径，包含查询参数。
+ * @param signal - 请求取消信号。
+ * @returns 信封中的 data 字段；不对 data 内部结构做猜测。
+ */
+export async function projectEnvelope(url: string, signal: AbortSignal): Promise<unknown> {
   const token = localStorage.getItem('workbench-client-token')
   if (!token) throw new Error('登录已失效，请重新登录。')
-  const response = await fetch(`/yuanshu-workbench/${path}`, { signal, headers: {
+  const response = await fetch(url, { signal, headers: {
     authorization: `Bearer ${token}`, 'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
   } })
   if (response.status === 401 || response.status === 403) throw new Error('当前账号无权查看此项数据。')
@@ -29,6 +36,10 @@ async function request(path: string, signal: AbortSignal): Promise<unknown> {
     throw new Error('后台未能完成查询，请稍后重试。')
   }
   return envelope.data
+}
+
+async function request(path: string, signal: AbortSignal): Promise<unknown> {
+  return projectEnvelope(`/yuanshu-workbench/${path}`, signal)
 }
 
 /** 将后台字典响应转成原值到中文标签的映射，不自行补充枚举。 */

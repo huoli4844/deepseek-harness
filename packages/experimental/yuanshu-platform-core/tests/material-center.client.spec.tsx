@@ -2,7 +2,7 @@
 /** 物资中心渲染验证菜单、单位分组、真实空态、受限、期间与分页，不依赖真实后台和画布。 */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-vi.mock('../../yuanshu-doclib/src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
+vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
 import { MaterialCenter } from '../src/client/modules/material-center/index.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
 import type { WorkbenchT } from '../src/client/app/page-api.ts'
@@ -12,6 +12,7 @@ import type { MaterialSnapshot } from '../src/client/modules/material-center/mod
 const strings: Readonly<Record<string, string>> = zh
 const t: WorkbenchT = (key, params) =>
   Object.entries(params ?? {}).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), strings[key] ?? key)
+const access = async () => ({ state: 'ready' as const, userId: 7, permissions: [] })
 const snapshot: MaterialSnapshot = {
   materials: { state: 'ready', rows: Array.from({ length: 23 }, (_, i) => ({ id: i + 1, code: `MAT-${String(i + 1).padStart(2, '0')}`,
     name: `物料${i + 1}`, status: 1, unit: '件', material_type: 'assembly', critical_level: 'normal',
@@ -25,11 +26,12 @@ it('业务应用展示物资中心且不再展示物料管理入口', () => {
   const entries = flattenEntries(menuForRole('project').find(section => section.id === 'business')?.entries ?? [])
   expect(entries.map(item => item.id)).toContain('material-center')
   expect(entries.map(item => item.id)).not.toContain('material-management')
-  expect(zh['materialCenter.nav']).toBe('物资中心')
+  expect(zh['materialCenter.nav']).toBe('物资工作台')
 })
 it('按真实数据显示单位和分类，受限与待接入不显示零；期间切换且重新进入页面会自动加载', async () => {
   const source = vi.fn(async () => snapshot)
-  const view = render(<MaterialCenter t={t} source={source} />)
+  const view = render(<MaterialCenter t={t} source={source} access={access} />)
+  fireEvent.click(screen.getByRole('tab', { name: '库存分析' }))
   await screen.findByRole('img', { name: '到货业务趋势' })
   expect(screen.getAllByText('权限受限').length).toBeGreaterThan(0)
   expect(screen.getAllByText('统计口径待接入')).toHaveLength(3)
@@ -38,14 +40,15 @@ it('按真实数据显示单位和分类，受限与待接入不显示零；期�
   expect(screen.getByRole('combobox', { name: '到货趋势期间' })).toHaveProperty('value', 'six-months')
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'year' } })
   expect(screen.getByRole('combobox')).toHaveProperty('value', 'year')
-  expect(screen.queryByRole('heading', { name: '物资中心' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '物资工作台' })).toBeNull()
   expect(screen.queryByRole('button', { name: '刷新' })).toBeNull()
   view.unmount()
-  render(<MaterialCenter t={t} source={source} />)
+  render(<MaterialCenter t={t} source={source} access={access} />)
   await waitFor(() => { expect(source).toHaveBeenCalledTimes(2) })
 })
 it('档案下钻支持排序后分页，显示业务中文和结果总数', async () => {
-  render(<MaterialCenter t={t} source={async () => snapshot} />)
+  render(<MaterialCenter t={t} source={async () => snapshot} access={access} />)
+  fireEvent.click(screen.getByRole('tab', { name: '库存分析' }))
   const button = await screen.findByRole('button', { name: /物料档案数/u })
   await waitFor(() => { expect(button.hasAttribute('disabled')).toBe(false) })
   fireEvent.click(button)
@@ -58,4 +61,31 @@ it('档案下钻支持排序后分页，显示业务中文和结果总数', asyn
   fireEvent.click(dialog.getByRole('button', { name: '转到第 2 页' }))
   expect(dialog.getByText('MAT-23')).toBeTruthy()
   expect(dialog.getAllByText('有效')).toHaveLength(3)
+})
+it('库存分析关注项显示逾期盘点单，来源失败不填零也不冒充真实数量', async () => {
+  const overdue: MaterialSnapshot = { ...snapshot, 'stock-checks': { state: 'ready', rows: [
+    { id: 31, status: 'pending', planned_date: '2000-01-01' },
+    { id: 32, status: 'completed', planned_date: '2000-01-01' },
+  ] } }
+  const view = render(<MaterialCenter t={t} source={async () => overdue} access={access} />)
+  fireEvent.click(screen.getByRole('tab', { name: '库存分析' }))
+  const heading = await screen.findByRole('heading', { name: '逾期盘点单' })
+  expect(heading.parentElement?.parentElement?.querySelector('strong')?.textContent).toBe('1')
+  expect(screen.getByRole('button', { name: '逾期盘点单 · 查看明细' }).hasAttribute('disabled')).toBe(false)
+  view.unmount()
+  render(<MaterialCenter t={t} source={async () => ({ ...snapshot, 'stock-checks': { state: 'failure' } })} access={access} />)
+  fireEvent.click(screen.getByRole('tab', { name: '库存分析' }))
+  const failed = await screen.findByRole('heading', { name: '逾期盘点单' })
+  const failedRow = failed.parentElement?.parentElement
+  expect(failedRow?.querySelector('strong')?.textContent).toBe('— — —')
+  expect(failedRow?.textContent).toContain('读取失败')
+})
+it('库存台账与物料档案页签分页展示、可搜索，受限来源不冒充空集合', async () => {
+  render(<MaterialCenter t={t} source={async () => snapshot} access={access} />)
+  fireEvent.click(screen.getByRole('tab', { name: '库存台账' }))
+  await waitFor(() => { expect(screen.getByRole('alert').textContent).toContain('当前账号没有该业务数据的读取权限') })
+  fireEvent.click(screen.getByRole('tab', { name: '物料档案' }))
+  expect(screen.getAllByRole('button', { name: /物料\d+/u })).toHaveLength(10)
+  fireEvent.change(screen.getByLabelText('搜索物料档案'), { target: { value: '物料23' } })
+  expect(screen.getAllByRole('button', { name: /物料23/u })).toHaveLength(1)
 })

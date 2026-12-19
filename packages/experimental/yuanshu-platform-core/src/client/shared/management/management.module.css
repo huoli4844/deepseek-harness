@@ -30,9 +30,17 @@
 .tabs button { flex: none; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 13px; cursor: pointer; }
 .tabs button[aria-selected='true'] { color: var(--dsw-alias-label-primary); font-weight: 600; border-bottom-color: var(--dsw-alias-brand-primary); }
 .tabs button:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: -2px; }
+.tabsSegmented { display: flex; flex: none; align-items: center; gap: 2px; max-width: 100%; padding: 3px; overflow-x: auto; scrollbar-width: none; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-lg); background: var(--dsw-alias-bg-module-platform); }
+.tabsSegmented::-webkit-scrollbar { display: none; }
+.tabsSegmented button { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: var(--dsw-radius-md); background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 12px; line-height: 20px; white-space: nowrap; cursor: pointer; transition: color 160ms ease, background 160ms ease, box-shadow 160ms ease; }
+.tabsSegmented button[aria-selected='true'] { background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font-weight: 600; box-shadow: 0 0 0 0.5px var(--dsw-alias-border-l3), 0 1px 3px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent); }
+@media (hover: hover) { .tabsSegmented button:hover:not([aria-selected='true']) { color: var(--dsw-alias-label-primary); background: color-mix(in srgb, var(--dsw-alias-bg-primary) 60%, transparent); } }
+.tabsSegmented button:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+@media (prefers-reduced-motion: reduce) { .tabsSegmented button { transition: none; } }
 
-.heading { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
+.heading { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
 .heading > [role='tablist'] { flex: 1 1 auto; min-width: 0; }
+.heading > .tabsSegmented[role='tablist'] { flex: 0 1 auto; }
 .periodControls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--dsw-space-2, 8px); margin-inline-start: auto; font-size: 12px; }
 .periodControls label { display: flex; align-items: center; gap: var(--dsw-space-2, 8px); }
 .periodControls input, .periodControls select { font: inherit; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); padding: var(--dsw-space-1, 4px); }

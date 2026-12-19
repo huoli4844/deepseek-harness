@@ -50,6 +50,12 @@ function distribution(value: unknown, labels: Readonly<Record<string, string>>):
 }
 
 function events(value: unknown): readonly HumanEvent[] | undefined {
+  const parsed = parseEvents(value)
+  if (parsed === undefined) return undefined
+  return parsed.slice(0, 6)
+}
+
+function parseEvents(value: unknown): readonly HumanEvent[] | undefined {
   const items = array(value)
   if (items === undefined) return undefined
   const parsed = new Map<string, HumanEvent & { readonly rank: number }>()
@@ -71,17 +77,31 @@ function events(value: unknown): readonly HumanEvent[] | undefined {
         date: date.slice(0, 16), rank })
     }
   }
-  return [...parsed.values()].sort((left, right) => right.date.localeCompare(left.date)).slice(0, 6)
+  return [...parsed.values()].sort((left, right) => right.date.localeCompare(left.date))
+}
+
+function eventTrend(value: unknown): readonly { readonly date: string; readonly count: number }[] | undefined {
+  const parsed = parseEvents(value)
+  if (parsed === undefined) return undefined
+  const counts = new Map<string, number>()
+  for (const event of parsed) {
+    const date = event.date.slice(0, 10)
+    counts.set(date, (counts.get(date) ?? 0) + 1)
+  }
+  return [...counts.entries()].sort(([left], [right]) => left.localeCompare(right))
+    .map(([date, count]) => ({ date, count }))
 }
 
 /** 采用后台看板的阶段和司龄口径，不能从账号创建时间推断司龄。 */
 export function humanBoard(raw: HrLifecycleOverview): HumanBoard {
   const overview = object(raw)
   const lifecycle = overview === undefined ? undefined : object(field(overview, 'lifecycle'))
+  const rawEvents = lifecycle === undefined ? undefined : field(lifecycle, 'events')
   return {
     cards: buildHrMetricCards(raw),
     workforce: overview === undefined ? undefined : distribution(field(overview, 'stages'), workforceLabels),
     tenure: lifecycle === undefined ? undefined : distribution(field(lifecycle, 'tenure'), tenureLabels),
-    events: lifecycle === undefined ? undefined : events(field(lifecycle, 'events')),
+    events: lifecycle === undefined ? undefined : events(rawEvents),
+    eventTrend: lifecycle === undefined ? undefined : eventTrend(rawEvents),
   }
 }

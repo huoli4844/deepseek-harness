@@ -14,11 +14,14 @@ import {
   parsePlanRows,
   parseRiskRows,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { registrationStyles as css } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { reportCalendarStyles as dailyCss } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { ReportOverview } from './ReportOverview.tsx'
+import { weeklyReportStats } from './report-stats.ts'
+import overviewCss from './report-overview.module.css'
 
 /** 一周从周一开始，与后台自然周保持一致。 */
 const WEEKDAYS = ['week.0', 'week.1', 'week.2', 'week.3', 'week.4', 'week.5', 'week.6'] as const
@@ -207,73 +210,84 @@ export function WeeklyReportCalendar({ t, month, date, onMonth, onDate, modeSwit
     return () => { controller.abort() }
   }, [loads, selected])
   const goMonth = onMonth
+  const goPreviousMonth = useCallback(() => { goMonth(moveMonth(month, -1)) }, [goMonth, month])
+  const goNextMonth = useCallback(() => { goMonth(moveMonth(month, 1)) }, [goMonth, month])
+  const todayMonth = today.slice(0, 7)
+  const goCurrentMonth = useCallback(() => { goMonth(todayMonth) }, [goMonth, todayMonth])
+  const statsState: 'loading' | 'error' | 'ready' = weeks.some((week) => {
+    const load = loads[week]
+    return load === undefined || load.state === 'loading'
+  })
+    ? 'loading'
+    : weeks.some(week => loads[week]?.state === 'error') ? 'error' : 'ready'
+  const counts = { submitted: 0, draft: 0, missing: 0 }
+  if (statsState === 'ready') {
+    for (const week of weeks) counts[weekStatus(loads[week]?.snapshot)] += 1
+  }
+  const monthLabel = t('weekly.monthLabel', { year: month.slice(0, 4), month: String(Number(month.slice(5))) })
+  const statCards = weeklyReportStats({ state: statsState, totalWeeks: weeks.length, counts, monthLabel, t })
   return <div className={`${css.screen} ${css.weeklyScreen}`}>
-    <header className={`${css.weeklyTopbar} ${dailyCss.topbarTop}`}>
-      <div className={css.weeklyHeaderLeft}>
-        <div className={css.weeklyTitleRow}>
-          <h1 className={css.weeklyTitle}>{t('weekly.calendarTitle')}</h1>
-        </div>
-        <p className={css.weeklySubtitle}>{t('weekly.calendarSubtitle')}</p>
-      </div>
-      {modeSwitcher !== undefined && <div className={css.weeklyHeaderRight}>{modeSwitcher}</div>}
-    </header>
+    <ReportOverview eyebrow={t('reportCalendar.eyebrow')} title={t('weekly.calendarTitle')}
+      modeSwitcher={modeSwitcher} stats={statCards} />
     <div className={css.weeklyToolbar}>
       <div className={css.weeklyWeekBar}>
         <Button size="sm" variant="toolbar" icon={<IconChevronLeftOutlineRegular size={16} />}
-          aria-label={t('weekly.previousMonth')} onClick={() => { goMonth(moveMonth(month, -1)) }} />
-        <span className={css.weeklyMonthLabel}>
-          {t('weekly.monthLabel', { year: month.slice(0, 4), month: String(Number(month.slice(5))) })}
-        </span>
+          aria-label={t('weekly.previousMonth')} onClick={goPreviousMonth} />
+        <span className={css.weeklyMonthLabel}>{monthLabel}</span>
         <Button size="sm" variant="toolbar" icon={<IconChevronRightOutlineRegular size={16} />}
-          aria-label={t('weekly.nextMonth')} onClick={() => { goMonth(moveMonth(month, 1)) }} />
+          aria-label={t('weekly.nextMonth')} onClick={goNextMonth} />
       </div>
       <div className={css.weeklyLegend}>
         <span data-status="submitted"><i aria-hidden="true" />{t('registration.submitted')}</span>
         <span data-status="draft"><i aria-hidden="true" />{t('registration.draft')}</span>
         <span data-status="missing"><i aria-hidden="true" />{t('weekly.statusMissing')}</span>
-        <Button size="sm" variant="toolbar" onClick={() => { goMonth(today.slice(0, 7)) }}>{t('weekly.today')}</Button>
+        <Button size="sm" variant="toolbar" onClick={goCurrentMonth}>{t('weekly.today')}</Button>
       </div>
     </div>
-    <div className={css.weeklyCalendar}>
-      <div className={css.weeklyWeekdays}>
-        {WEEKDAYS.map(key => <span key={key}>{t(key)}</span>)}
-      </div>
-      {rows.map((days, index) => {
-        const week = weeks[index] ?? weekStart(days[0] ?? today)
-        const load = loads[week]
-        const status = load?.state === 'ready' ? weekStatus(load.snapshot) : undefined
-        const tooltip = weekTooltip(week, load, t)
-        return <div
-          key={week}
-          className={css.weeklyCalendarRow}
-          role="button"
-          tabIndex={0}
-          aria-pressed={week === selected}
-          data-selected={week === selected}
-          onClick={() => { onDate(week) }}
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter' && event.key !== ' ') return
-            event.preventDefault()
-            onDate(week)
-          }}
-        >
-          {days.map((day, column) => <div
-            key={day}
-            className={css.weeklyCalendarCell}
-            data-outside={day.slice(0, 7) !== month}
-            data-today={day === today}
-          >
-            <span className={css.weeklyCalendarDay}>{String(Number(day.slice(8, 10)))}</span>
-            <span className={css.weeklyCalendarLunar}>{isoLunarLabel(day)}</span>
-            {column === 0 && status !== undefined && <span className={css.weeklyStatusTag} data-status={status}>
-              {statusLabel(status, t)}
-            </span>}
-          </div>)}
-          {/* 悬停卡片在日历行内部渲染，继承工作台当前主题，而不是全局弹层主题。 */}
-          <div className={css.weeklyRowTooltip} aria-hidden="true">{tooltip}</div>
+    <div className={overviewCss.layout}>
+      <div className={`${css.weeklyCalendar} ${overviewCss.calendarCard}`}>
+        <div className={css.weeklyWeekdays}>
+          {WEEKDAYS.map(key => <span key={key}>{t(key)}</span>)}
         </div>
-      })}
+        {rows.map((days, index) => {
+          const week = weeks[index] ?? weekStart(days[0] ?? today)
+          const load = loads[week]
+          const status = load?.state === 'ready' ? weekStatus(load.snapshot) : undefined
+          const tooltip = weekTooltip(week, load, t)
+          return <div
+            key={week}
+            className={css.weeklyCalendarRow}
+            role="button"
+            tabIndex={0}
+            aria-pressed={week === selected}
+            data-selected={week === selected}
+            onClick={() => { onDate(week) }}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== ' ') return
+              event.preventDefault()
+              onDate(week)
+            }}
+          >
+            {days.map((day, column) => <div
+              key={day}
+              className={css.weeklyCalendarCell}
+              data-outside={day.slice(0, 7) !== month}
+              data-today={day === today}
+            >
+              <span className={css.weeklyCalendarDay}>{String(Number(day.slice(8, 10)))}</span>
+              <span className={css.weeklyCalendarLunar}>{isoLunarLabel(day)}</span>
+              {column === 0 && status !== undefined && <span className={css.weeklyStatusTag} data-status={status}>
+                {statusLabel(status, t)}
+              </span>}
+            </div>)}
+            {/* 悬停卡片在日历行内部渲染，继承工作台当前主题，而不是全局弹层主题。 */}
+            <div className={css.weeklyRowTooltip} aria-hidden="true">{tooltip}</div>
+          </div>
+        })}
+      </div>
+      <div className={overviewCss.side}>
+        <WeekPanel week={selected} load={loads[selected]} t={t} />
+      </div>
     </div>
-    <WeekPanel week={selected} load={loads[selected]} t={t} />
   </div>
 }

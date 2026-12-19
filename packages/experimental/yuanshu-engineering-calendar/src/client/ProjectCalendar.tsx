@@ -12,6 +12,7 @@ import {
 import { useCallback, useMemo, useState } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { engineeringCalendarStyles as css } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import layoutCss from './panel.module.css'
 
 
 /** 星期文案 key（周一开头，与 `week.*` 文案对应）。 */
@@ -98,7 +99,34 @@ export function ProjectCalendar({ t }: { readonly t: WorkbenchT }) {
     </>
   }
 
+  const monthPrefix = `${anchor.getFullYear()}-${String(anchor.getMonth() + 1).padStart(2, '0')}`
+  const monthItems = allItems.filter(item => item.date.startsWith(monthPrefix)).length
+  const todayItems = allItems.filter(item => item.date === todayIso).length
+  const statValue = (value: number) => loading ? '— — —' : String(value)
   return <div className={css.screen}>
+    <section className={layoutCss.calendarHero} aria-label="日程概览">
+      <div className={layoutCss.calendarHeroText}>
+        <span className={layoutCss.calendarHeroEyebrow}>日历 · 个人日程</span>
+        <h1 className={layoutCss.calendarHeroTitle}>个人日程概览</h1>
+      </div>
+      <div className={layoutCss.calendarStats}>
+        <article className={layoutCss.calendarStat}>
+          <span>本月日程</span>
+          <strong>{statValue(monthItems)}</strong>
+          <small>{periodTitle}</small>
+        </article>
+        <article className={layoutCss.calendarStat}>
+          <span>今日安排</span>
+          <strong>{statValue(todayItems)}</strong>
+          <small>{todayIso}</small>
+        </article>
+        <article className={layoutCss.calendarStat}>
+          <span>我的日历</span>
+          <strong>{statValue(calendars.length)}</strong>
+          <small>可编辑与只读日历</small>
+        </article>
+      </div>
+    </section>
     {loading && <p role="status">正在加载日程…</p>}
     {error && !form && <p role="alert">{error}</p>}
     {notice && <p role="status">{notice}</p>}

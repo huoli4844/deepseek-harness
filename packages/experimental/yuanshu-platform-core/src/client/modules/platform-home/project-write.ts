@@ -1,0 +1,270 @@
+/**
+ * 项目专题写操作入口：为任务、风险、变更与门禁构造已确认字段、二次确认动作和请求体。
+ * 只读取传入的后台记录与字典，不发起请求、不依赖 React 或展示组件。
+ */
+import { compactWriteBody, type BusinessWriteAction, type BusinessWriteField, type BusinessWriteValues } from '../../shared/business-write.ts'
+import type { ProjectRecord } from './project-detail-model.ts'
+import type { ManagementResource, ProjectDictionaries } from './project-management-model.ts'
+import { field } from './project-detail-viewmodel.ts'
+
+/** 可提交更新的项目资源及对应后台权限编码。 */
+export const PROJECT_WRITE_PERMISSIONS = {
+  tasks: 'shaoshi.business.project.tasks:update',
+  risks: 'shaoshi.business.project.risks:update',
+  changes: 'shaoshi.business.project.changes:update',
+  gates: 'shaoshi.business.project.gates:update',
+} as const
+
+/** 支持写入的项目资源。 */
+export type ProjectWriteResource = keyof typeof PROJECT_WRITE_PERMISSIONS
+
+/** 项目记录行内更新按钮文案。 */
+export const PROJECT_WRITE_LABELS: Readonly<Record<ProjectWriteResource, string>> = {
+  tasks: '更新任务', risks: '更新风险', changes: '处理变更', gates: '更新门禁',
+}
+
+/** 单条记录能否更新：可执行动作或不可更新的具体原因。 */
+export type ProjectWriteAvailability =
+  | { readonly action: BusinessWriteAction }
+  | { readonly reason: string }
+
+interface RequiredRule {
+  readonly key: string
+  readonly label: string
+}
+
+interface NumericRule {
+  readonly key: string
+  readonly label: string
+  readonly integer?: boolean
+  readonly minimum?: number
+}
+
+// 与宿主写代理白名单的项目编码约束保持一致，避免拼出会被拒绝的路径。
+const PROJECT_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u
+
+/**
+ * 判断资源是否具有当前已确认的更新接口。
+ * @param resource - 项目专题资源。
+ * @returns 属于任务、风险、变更或门禁时返回 true。
+ */
+export function isProjectWriteResource(resource: ManagementResource): resource is ProjectWriteResource {
+  return resource in PROJECT_WRITE_PERMISSIONS
+}
+
+function positiveId(value: unknown): string | undefined {
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) return String(value)
+  return typeof value === 'string' && /^[1-9]\d*$/u.test(value) ? value : undefined
+}
+
+function text(record: ProjectRecord, ...keys: readonly string[]): string | undefined {
+  const value = field(record, ...keys)
+  return value === undefined ? undefined : String(value)
+}
+
+function initialText(record: ProjectRecord, ...keys: readonly string[]): string {
+  return text(record, ...keys) ?? ''
+}
+
+function integerText(value: unknown): string | undefined {
+  if (typeof value === 'number' && Number.isSafeInteger(value)) return String(value)
+  if (typeof value !== 'string' || !/^-?\d+$/u.test(value.trim())) return undefined
+  const parsed = Number(value.trim())
+  return Number.isSafeInteger(parsed) ? String(parsed) : undefined
+}
+
+/**
+ * 生成字典下拉字段；字典不可用时降级为保留当前原值的文本输入，不编造枚举。
+ */
+function dictionaryField(name: string, label: string, dictionary: Readonly<Record<string, string>> | undefined,
+  original: string | undefined): BusinessWriteField {
+  const options = Object.entries(dictionary ?? {}).map(([value, text]) => ({ value, label: text }))
+  if (options.length === 0) {
+    return { name, label: `${label}（字典暂不可用）`, type: 'text',
+      placeholder: original === undefined ? '字典暂不可用，留空则不修改' : `当前原值：${original}` }
+  }
+  if (original !== undefined && !options.some(option => option.value === original)) {
+    options.push({ value: original, label: `未定义标签（${original}）` })
+  }
+  return { name, label, type: 'select', options }
+}
+
+/** 校验必填文本与数值，再交给共享精简逻辑跳过未填写字段。 */
+function buildBody(values: BusinessWriteValues, required: readonly RequiredRule[],
+  numeric: readonly NumericRule[]): Readonly<Record<string, unknown>> {
+  for (const rule of required) {
+    const value = values[rule.key]
+    if (typeof value !== 'string' || value.trim() === '') throw new Error(`${rule.label}不能为空。`)
+  }
+  for (const rule of numeric) {
+    const value = values[rule.key]
+    if (typeof value !== 'string' || value.trim() === '') continue
+    const number = Number(value.trim())
+    if (!Number.isFinite(number)) throw new Error(`${rule.label}需填写数字。`)
+    if (rule.integer === true && !Number.isInteger(number)) throw new Error(`${rule.label}需填写整数。`)
+    if (rule.minimum !== undefined && number < rule.minimum) throw new Error(`${rule.label}不能小于 ${rule.minimum}。`)
+  }
+  return compactWriteBody(values, numeric.map(rule => rule.key))
+}
+
+function taskAvailability(projectCode: string, id: string, record: ProjectRecord,
+  dictionaries: ProjectDictionaries): ProjectWriteAvailability {
+  const name = text(record, 'name')
+  if (name === undefined) return { reason: '任务记录缺少任务名称，无法满足更新必填字段。' }
+  const status = text(record, 'status')
+  const riskLevel = text(record, 'risk_level')
+  return { action: {
+    id: `project-task:${projectCode}:${id}`,
+    title: `更新任务 · ${name}`,
+    description: '更新任务名称、状态、进度与说明；提交后由后台更新任务记录。',
+    submitLabel: '确认更新任务',
+    successText: '任务已更新，正在重新读取当前项目数据。',
+    note: '仅提交已填写的字段；任务名称与选项来自后台任务更新接口契约和状态字典。',
+    permission: PROJECT_WRITE_PERMISSIONS.tasks,
+    path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/tasks/${id}`,
+    method: 'PUT',
+    fields: [
+      { name: 'name', label: '任务名称', type: 'text', required: true },
+      dictionaryField('status', '状态', dictionaries.ss_project_task_status, status),
+      { name: 'progress_percent', label: '进度（%）', type: 'number', min: 0, step: 'any' },
+      { name: 'description', label: '说明', type: 'textarea' },
+      { name: 'plan_start', label: '计划开始', type: 'text' },
+      { name: 'plan_end', label: '计划完成', type: 'text' },
+      dictionaryField('risk_level', '风险等级', dictionaries.ss_project_risk_level, riskLevel),
+    ],
+    initialValues: {
+      name, status: status ?? '', progress_percent: initialText(record, 'progress_percent'),
+      description: initialText(record, 'description'), plan_start: initialText(record, 'plan_start'),
+      plan_end: initialText(record, 'plan_end'), risk_level: riskLevel ?? '',
+    },
+    buildBody: values => buildBody(values, [{ key: 'name', label: '任务名称' }],
+      [{ key: 'progress_percent', label: '进度（%）', minimum: 0 }]),
+  } }
+}
+
+function riskAvailability(projectCode: string, id: string, record: ProjectRecord,
+  dictionaries: ProjectDictionaries): ProjectWriteAvailability {
+  const title = text(record, 'title')
+  if (title === undefined) return { reason: '风险记录缺少标题，无法满足更新必填字段。' }
+  const status = text(record, 'status')
+  const riskLevel = text(record, 'risk_level')
+  return { action: {
+    id: `project-risk:${projectCode}:${id}`,
+    title: `更新风险 · ${title}`,
+    description: '更新风险标题、状态、等级、应对措施与处理期限；提交后由后台更新风险记录。',
+    submitLabel: '确认更新风险',
+    successText: '风险信息已更新，正在重新读取当前项目数据。',
+    note: '仅提交已填写的字段；标题与选项来自后台风险更新接口契约和状态字典。',
+    permission: PROJECT_WRITE_PERMISSIONS.risks,
+    path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/risks/${id}`,
+    method: 'PUT',
+    fields: [
+      { name: 'title', label: '风险事项', type: 'text', required: true },
+      dictionaryField('status', '状态', dictionaries.ss_project_risk_status, status),
+      dictionaryField('risk_level', '风险等级', dictionaries.ss_project_risk_level, riskLevel),
+      { name: 'mitigation_plan', label: '应对措施', type: 'textarea' },
+      { name: 'deadline', label: '处理期限', type: 'text' },
+      { name: 'description', label: '说明', type: 'textarea' },
+      { name: 'impact', label: '影响', type: 'text' },
+    ],
+    initialValues: {
+      title, status: status ?? '', risk_level: riskLevel ?? '',
+      mitigation_plan: initialText(record, 'mitigation_plan'), deadline: initialText(record, 'deadline'),
+      description: initialText(record, 'description'), impact: initialText(record, 'impact'),
+    },
+    buildBody: values => buildBody(values, [{ key: 'title', label: '风险事项' }], []),
+  } }
+}
+
+function changeAvailability(projectCode: string, id: string, record: ProjectRecord,
+  dictionaries: ProjectDictionaries): ProjectWriteAvailability {
+  const title = text(record, 'title')
+  if (title === undefined) return { reason: '变更记录缺少标题，无法满足更新必填字段。' }
+  const status = text(record, 'status')
+  return { action: {
+    id: `project-change:${projectCode}:${id}`,
+    title: `处理变更 · ${title}`,
+    description: '更新项目变更标题、状态、原因与影响范围；提交后由后台更新变更记录。',
+    submitLabel: '确认变更处理',
+    successText: '项目变更已更新，正在重新读取当前项目数据。',
+    note: '仅提交已填写的字段；标题与选项来自后台项目变更更新接口契约和状态字典。',
+    permission: PROJECT_WRITE_PERMISSIONS.changes,
+    path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/changes/${id}`,
+    method: 'PUT',
+    fields: [
+      { name: 'title', label: '变更事项', type: 'text', required: true },
+      dictionaryField('status', '状态', dictionaries.ss_project_change_status, status),
+      { name: 'description', label: '说明', type: 'textarea' },
+      { name: 'reason', label: '变更原因', type: 'textarea' },
+      { name: 'impact_scope', label: '影响范围', type: 'textarea' },
+      { name: 'impact_schedule_days', label: '影响工期（天）', type: 'number', min: 0, step: '1' },
+    ],
+    initialValues: {
+      title, status: status ?? '', description: initialText(record, 'description'),
+      reason: initialText(record, 'reason'), impact_scope: initialText(record, 'impact_scope'),
+      impact_schedule_days: initialText(record, 'impact_schedule_days'),
+    },
+    buildBody: values => buildBody(values, [{ key: 'title', label: '变更事项' }],
+      [{ key: 'impact_schedule_days', label: '影响工期（天）', integer: true, minimum: 0 }]),
+  } }
+}
+
+function gateAvailability(projectCode: string, id: string, record: ProjectRecord,
+  dictionaries: ProjectDictionaries): ProjectWriteAvailability {
+  const gateCode = text(record, 'gate_code')
+  const gateName = text(record, 'gate_name', 'name')
+  const gateSeq = integerText(record.gate_seq)
+  if (gateCode === undefined || gateName === undefined || gateSeq === undefined) {
+    return { reason: '门禁记录缺少 gate_code、gate_name 或 gate_seq，无法满足更新必填字段。' }
+  }
+  const gateStatus = text(record, 'gate_status', 'status')
+  return { action: {
+    id: `project-gate:${projectCode}:${id}`,
+    title: `更新门禁 · ${gateName}`,
+    description: '更新门禁状态、评审决策与评审纪要；提交后由后台更新门禁记录。',
+    submitLabel: '确认更新门禁',
+    successText: '门禁信息已更新，正在重新读取当前项目数据。',
+    note: '仅提交已填写的字段；门禁编码、名称与序号为后台必填项，已按当前记录预填。',
+    permission: PROJECT_WRITE_PERMISSIONS.gates,
+    path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/gates/${id}`,
+    method: 'PUT',
+    fields: [
+      { name: 'gate_code', label: '门禁编码', type: 'text', required: true },
+      { name: 'gate_name', label: '门禁名称', type: 'text', required: true },
+      { name: 'gate_seq', label: '门禁序号', type: 'number', required: true, step: '1' },
+      dictionaryField('gate_status', '门禁状态', dictionaries.shaoshi_gate_status, gateStatus),
+      { name: 'review_decision', label: '评审决策', type: 'text' },
+      { name: 'review_minutes', label: '评审纪要', type: 'textarea' },
+      { name: 'actual_date', label: '实际日期', type: 'text' },
+    ],
+    initialValues: {
+      gate_code: gateCode, gate_name: gateName, gate_seq: gateSeq, gate_status: gateStatus ?? '',
+      review_decision: initialText(record, 'review_decision'), review_minutes: initialText(record, 'review_minutes'),
+      actual_date: initialText(record, 'actual_date'),
+    },
+    buildBody: values => buildBody(values, [
+      { key: 'gate_code', label: '门禁编码' }, { key: 'gate_name', label: '门禁名称' }, { key: 'gate_seq', label: '门禁序号' },
+    ], [{ key: 'gate_seq', label: '门禁序号', integer: true }]),
+  } }
+}
+
+/**
+ * 根据项目资源、当前项目编码与原始记录生成更新入口；缺少标识或必填字段时返回原因。
+ * @param resource - 项目专题资源。
+ * @param projectCode - 当前所选项目编码，用于拼接白名单路径。
+ * @param record - 表格行对应的后台原始记录。
+ * @param dictionaries - 当前专题已加载的正式字典。
+ * @returns 可执行动作、不可更新原因；资源不支持更新时返回 undefined。
+ */
+export function projectWriteAvailability(resource: ManagementResource, projectCode: string,
+  record: ProjectRecord | undefined, dictionaries: ProjectDictionaries): ProjectWriteAvailability | undefined {
+  if (!isProjectWriteResource(resource)) return undefined
+  if (!PROJECT_CODE_PATTERN.test(projectCode)) return { reason: '项目编码不符合后台写接口要求，未提供写入口。' }
+  if (record === undefined) return { reason: '记录缺少原始字段，无法核对更新必填项。' }
+  const id = positiveId(record.id)
+  if (id === undefined) return { reason: '记录缺少有效标识，无法对应后台更新接口。' }
+  if (resource === 'tasks') return taskAvailability(projectCode, id, record, dictionaries)
+  if (resource === 'risks') return riskAvailability(projectCode, id, record, dictionaries)
+  if (resource === 'changes') return changeAvailability(projectCode, id, record, dictionaries)
+  return gateAvailability(projectCode, id, record, dictionaries)
+}

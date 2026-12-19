@@ -4,7 +4,7 @@ import { NavigationStore } from '../src/navigation/store.ts'
 import { navigationRequestSchema } from '../src/navigation/model.ts'
 
 const snapshot = { current: 'dashboard', blocked: false, targets: [
-  { id: 'procurement-center', title: '采购中心' },
+  { id: 'procurement-center', title: '采购工作台' },
   { id: 'project-operations', title: '项目管理', tabs: [{ id: 'documents', title: '文档生成' }] },
 ] }
 it('只接受当前可见入口及声明的页签，任意URL和越权目标被拒绝', () => {

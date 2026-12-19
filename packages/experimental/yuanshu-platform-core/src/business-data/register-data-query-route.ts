@@ -8,6 +8,7 @@ import type { createSwaggerLookup } from '../plugins/yuanshu-equipment-intake/sw
 import type { EmployeeAccessStore } from '../employee-access.ts'
 import { field } from '../business-forms/model.ts'
 import { buildApiUrl, ApiQueryError } from '../api-catalog/query.ts'
+import { cachedProxyResponse, makeProxyCacheKey } from '../proxy-response-cache.ts'
 
 /** 共享只读业务查询的同源路由地址。 */
 const BASE = '/yuanshu-workbench/data-query'
@@ -15,6 +16,8 @@ const BASE = '/yuanshu-workbench/data-query'
 const MAX_LIMIT = 50
 /** 响应体字符上限，防止超大对象拖垮工作台。 */
 const MAX_RESPONSE_CHARS = 200_000
+/** 只读列表短时缓存时长：减少页面切换和重复面板读取的上游请求。 */
+const DATA_QUERY_CACHE_TTL_MS = 15_000
 
 /**
  * 将集合结果裁剪为受控分页形状，详情对象及其子表保持完整。
@@ -39,7 +42,14 @@ function shapeData(data: unknown, limit: number): unknown {
  * @param json - 后台响应体。
  * @returns 不含 HTML 或链接的错误说明。
  */
-function upstreamError(status: number, json: unknown): string {
+/**
+ * 从后台响应提取安全的用户可读错误说明。
+ * @param status - 后台 HTTP 状态码。
+ * @param json - 后台响应体。
+ * @returns 不含 HTML、链接或内部诊断的错误文本。
+ */
+export function upstreamError(status: number, json: unknown): string {
+  // 仅保留后台给出的短文本错误，避免把 HTML 或内部诊断透传到页面。
   const detail = typeof json === 'object' && json !== null
     ? (json as { message?: unknown; error?: unknown }).message ?? (json as { error?: unknown }).error : undefined
   if (typeof detail === 'string' && detail.trim() !== '' && detail.length <= 200
@@ -94,15 +104,30 @@ export function registerDataQueryRoute(scope: Context, api: string,
       const built = buildApiUrl(entry, params)
       const remote = new URL(built.path, api)
       for (const [name, value] of built.query) remote.searchParams.append(name, value)
-      const response = await fetch(remote, { method: 'GET', headers: {
-        authorization, accept: 'application/json', 'X-Active-Tenant': tenant,
-      }, redirect: 'error', signal: AbortSignal.timeout(20_000) })
-      const json: unknown = await response.json().catch(() => undefined)
+      const cacheKey = makeProxyCacheKey('data-query', `${remote.href}|${limit}`, authorization, tenant)
+      const cached = await cachedProxyResponse(cacheKey, DATA_QUERY_CACHE_TTL_MS, async () => {
+        const response = await fetch(remote, { method: 'GET', headers: {
+          authorization, accept: 'application/json', 'X-Active-Tenant': tenant,
+        }, redirect: 'error', signal: AbortSignal.timeout(20_000) })
+        const body = new Uint8Array(await response.arrayBuffer())
+        return {
+          status: response.status,
+          headers: { 'content-type': response.headers.get('content-type') ?? 'application/json; charset=utf-8' },
+          body,
+        }
+      })
+      let json: unknown
+      try {
+        json = JSON.parse(new TextDecoder().decode(cached.body)) as unknown
+      } catch {
+        json = undefined
+      }
+      const ok = cached.status >= 200 && cached.status < 300
       const code = field(json, 'code')
-      if (!response.ok || code !== undefined && code !== 0 && code !== 200 && code !== 201
+      if (!ok || code !== undefined && code !== 0 && code !== 200 && code !== 201
         && code !== '0' && code !== '200' && code !== '201'
         || typeof json === 'object' && json !== null && (json as { success?: unknown }).success === false) {
-        send(response.ok ? 502 : response.status, { error: upstreamError(response.status, json) }); return
+        send(ok ? 502 : cached.status, { error: upstreamError(cached.status, json) }); return
       }
       const data = typeof json === 'object' && json !== null && 'data' in json ? (json as { data?: unknown }).data : json
       const labels = Object.fromEntries(entry.fields.map(item => [item.name, item.description]))

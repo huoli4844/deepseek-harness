@@ -58,6 +58,8 @@
     "packages/client/*/tests/**/*.host.ts"
   ],
   "references": [
+    { "path": "./packages/experimental/yuanshu-executive-center/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-public-center/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-finance-center/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-human-center/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-my-tasks/tsconfig.client.json" },

@@ -1,5 +1,6 @@
 /** 物资看板纯展示：消费已计算的统计与受控图表，继承系统样式，不请求数据或管理业务状态。 */
 import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useCallback } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ChartView } from '../../charts/ChartView.tsx'
 import { ChartHover } from '../../shared/ChartHover.tsx'
@@ -20,9 +21,10 @@ function ReadState({ metric, t }: { readonly metric: MaterialMetric; readonly t:
 }
 /** 标准图标按钮保留完整业务名称、可访问名和提示。 */
 function DetailButton({ metric, t, onDetails }: ViewProps & { readonly metric: MaterialMetric }) {
+  const open = useCallback(() => { onDetails(metric) }, [metric, onDetails])
   return <Button size="sm" variant="toolbar" disabled={metric.state !== 'ready'}
     aria-label={`${t(`materialCenter.${metric.id}`)} · ${t('materialCenter.details')}`} title={t('materialCenter.details')}
-    icon={<IconChevronRightOutlineRegular size={14} />} onClick={() => { onDetails(metric) }} />
+    icon={<IconChevronRightOutlineRegular size={14} />} onClick={open} />
 }
 /** 顶部统计只显示业务数量，点击可核对相应台账条目。 */
 export function MaterialKpis({ metrics, t, onDetails }: ViewProps & { readonly metrics: readonly MaterialMetric[] }) {
@@ -60,19 +62,21 @@ function MaterialChartCard({ metric, data, t, onDetails }: ViewProps & {
   </section>
 }
 /** 统计图与关注事项分区排列；高度紧凑，风险区不拉高同行图表。 */
-export function MaterialBoardView({ model, data, t, onDetails }: ViewProps & {
+export function MaterialBoardView({ model, data, t, onDetails, compact = false }: ViewProps & {
   readonly model: MaterialBoard
   readonly data: MaterialSnapshot | undefined
+  readonly compact?: boolean | undefined
 }) {
-  return <div className={css.board}>
-    {model.charts.map(metric => <MaterialChartCard key={metric.id} metric={metric} data={data} t={t} onDetails={onDetails} />)}
-    <section className={`${css.card} ${css.attention}`}><h2>{t('materialCenter.attention')}</h2>
+  const charts = compact ? model.charts.slice(0, 3) : model.charts
+  return <div className={`${css.board}${compact ? ` ${css.boardCompact}` : ''}`}>
+    {charts.map(metric => <MaterialChartCard key={metric.id} metric={metric} data={data} t={t} onDetails={onDetails} />)}
+    {!compact && <section className={`${css.card} ${css.attention}`}><h2>{t('materialCenter.attention')}</h2>
       {model.attention.map(metric => <div key={metric.id} className={css.risk}>
         <div><h3>{t(`materialCenter.${metric.id}`)}</h3><p>{t(`materialCenter.hint.${metric.id}`)}</p>
           {metric.state !== 'ready' && <small>{t(`materialCenter.state.${metric.state}`)}</small>}</div>
         <strong>{metric.state === 'ready' ? materialValue(metric.value) : '— — —'}</strong>
         <DetailButton metric={metric} t={t} onDetails={onDetails} />
       </div>)}
-    </section>
+    </section>}
   </div>
 }

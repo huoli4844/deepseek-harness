@@ -20,6 +20,15 @@ const KIND_ICONS: Record<MarketItemKind, (props: { readonly size: number }) => R
   plugin: ({ size }) => createElement(IconCordisPluginOutlineRegular, { size }),
 }
 
+/** 市场概览分类图标：区分在线技能、智能体、插件与两类本机条目。 */
+const SECTION_ICONS: Record<MarketSection, (props: { readonly size: number }) => ReactNode> = {
+  skills: KIND_ICONS.skill,
+  agents: KIND_ICONS.agent,
+  plugins: KIND_ICONS.plugin,
+  localSkills: ({ size }) => createElement(IconUploadOutlineRegular, { size }),
+  localAgents: KIND_ICONS.agent,
+}
+
 /** 请求超时：列表读取与写操作使用同一预算。 */
 const REQUEST_TIMEOUT_MS = 60_000
 
@@ -225,12 +234,17 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const cards = visibleBySection[section] ?? []
   const error = errorsBySection[section]
   const countOf = (target: MarketSection): number => (visibleBySection[target] ?? []).length
+  const statOf = (target: MarketSection): string => {
+    if (cardsBySection[target] === undefined) {
+      return loading || errorsBySection[target] !== undefined ? '— — —' : '0'
+    }
+    return String(countOf(target))
+  }
 
   return <div className={css.shell}>
     <header className={css.head} data-window-drag>
       <div>
         <h1 className={css.title}>{t('skills.title')}</h1>
-        <p className={css.subtitle}>{t('skills.subtitle')}</p>
       </div>
       <div className={css.actions}>
         <Input className={css.search as string} type="search" icon={<IconSearchOutlineRegular size={14} />}
@@ -243,6 +257,17 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         </>}
       </div>
     </header>
+
+    <section className={css.overview} aria-label={t('skills.title')}>
+      {SECTIONS.map(target => <article key={target} className={css.stat}
+        data-section={target} data-active={target === section ? 'true' : undefined}>
+        <span className={css.statIcon} aria-hidden="true">{SECTION_ICONS[target]({ size: 18 })}</span>
+        <div className={css.statBody}>
+          <span className={css.statLabel}>{t(`skills.tab.${target}`)}</span>
+          <strong className={css.statValue}>{statOf(target)}</strong>
+        </div>
+      </article>)}
+    </section>
 
     <nav className={css.tabs} aria-label={t('skills.title')}>
       {SECTIONS.map(item => <button key={item} type="button" data-section={item}

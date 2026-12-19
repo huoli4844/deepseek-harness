@@ -29,6 +29,9 @@
     },
     {
       "path": "../yuanshu-doclib/tsconfig.client.json"
+    },
+    {
+      "path": "../yuanshu-platform-core/tsconfig.client.json"
     }
   ]
 }

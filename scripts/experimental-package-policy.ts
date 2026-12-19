@@ -12,6 +12,8 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/yuanshu-project-management': '@deepseek-ai/dsh-yuanshu-project-management',
   'packages/experimental/yuanshu-material-center': '@deepseek-ai/dsh-yuanshu-material-center',
   'packages/experimental/yuanshu-quality-center': '@deepseek-ai/dsh-yuanshu-quality-center',
+  'packages/experimental/yuanshu-executive-center': '@deepseek-ai/dsh-yuanshu-executive-center',
+  'packages/experimental/yuanshu-public-center': '@deepseek-ai/dsh-yuanshu-public-center',
   'packages/experimental/yuanshu-finance-center': '@deepseek-ai/dsh-yuanshu-finance-center',
   'packages/experimental/yuanshu-human-center': '@deepseek-ai/dsh-yuanshu-human-center',
   'packages/experimental/yuanshu-my-tasks': '@deepseek-ai/dsh-yuanshu-my-tasks',

@@ -83,10 +83,11 @@ function LegacyProjectDetails({ t, card, tab, onTabChange }: {
       {view === undefined ? <p role="status">{t('prj.detail.loading')}</p>
         : fullyUnavailable && tab !== 'cost' ? <p role="alert">{t(errorKey ?? 'prj.detail.unavailable')}</p>
           : <>{errorKey !== undefined && <p role="alert">{t(errorKey)}</p>}
-            <ProjectDetailScreens t={t} tab={tab === 'overview' || tab === 'tasks' || tab === 'governance' || tab === 'delivery' ? 'cost' : tab} view={view} sortColumn={sortColumn} descending={descending}
-              widths={columnWidths[tab] ?? Array.from({ length: tab === 'procurement' ? 6 : tab === 'relations' || tab === 'documents' ? 4 : 5 }, () => 160)}
-              onResizeStart={resizeColumn}
-              onSort={sortColumnBy} /></>}
+            <ProjectDetailScreens t={t} tab={tab === 'overview' || tab === 'milestones' || tab === 'tasks'
+              || tab === 'governance' || tab === 'delivery' ? 'cost' : tab} view={view} sortColumn={sortColumn} descending={descending}
+            widths={columnWidths[tab] ?? Array.from({ length: tab === 'procurement' ? 6 : tab === 'relations' || tab === 'documents' ? 4 : 5 }, () => 160)}
+            onResizeStart={resizeColumn}
+            onSort={sortColumnBy} /></>}
     </div>
   </section>
 }
@@ -94,7 +95,8 @@ function LegacyProjectDetails({ t, card, tab, onTabChange }: {
 /** 共用详情导航，管理专题与原有业务列表分别按需加载。 */
 export function ProjectSelectionDetails(props: Parameters<typeof LegacyProjectDetails>[0]) {
   const { tab, card, t, onTabChange } = props
-  if (tab !== 'overview' && tab !== 'tasks' && tab !== 'governance' && tab !== 'delivery' && tab !== 'documents') return <LegacyProjectDetails {...props} />
+  if (tab !== 'overview' && tab !== 'milestones' && tab !== 'tasks' && tab !== 'governance'
+    && tab !== 'delivery' && tab !== 'documents') return <LegacyProjectDetails {...props} />
   return <section className={`${css.detail}${tab === 'documents' ? ` ${css.templateDetail}` : ''}`} aria-label="项目管理详情">
     <div className={css.heading}><strong>{card.name}</strong><span>{card.code}</span></div>
     <div className={css.tabs} role="tablist" aria-label="项目管理详情">

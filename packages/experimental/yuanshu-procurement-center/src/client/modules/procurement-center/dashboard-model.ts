@@ -10,6 +10,7 @@ export interface ProcurementDashboardData {
   readonly details?: ReadResult<readonly ProcurementRecord[]>
   readonly requisitions?: ReadResult<readonly ProcurementRecord[]>
   readonly comparisons?: ReadResult<readonly ProcurementRecord[]>
+  readonly quotations?: ReadResult<readonly ProcurementRecord[]>
   readonly arrivals?: ReadResult<readonly ProcurementRecord[]>
   readonly suppliers?: ReadResult<readonly ProcurementRecord[]>
 }
@@ -34,8 +35,9 @@ export interface DashboardMetric {
   readonly state: 'ready' | 'loading' | 'denied' | 'failure' | 'incomplete' | 'unsupported'
 }
 
-/** 近六个月趋势共用月份坐标。 */
+/** 近六个月趋势共用月份坐标；kpis 为顶部结论指标，与图表面板共用同一全量口径。 */
 export interface DashboardModel {
+  readonly kpis: readonly DashboardMetric[]
   readonly metrics: readonly DashboardMetric[]
   readonly risks: readonly DashboardMetric[]
 }

@@ -1,6 +1,6 @@
 /** 采购中心中英文文案：只描述管理口径，不包含请求或凭据逻辑。 */
 export const procurementEn = {
-  'purchase.nav': 'Procurement Center',
+  'purchase.nav': 'Procurement workbench',
   'purchase.overview': 'Procurement overview',
   'purchase.orders': 'Purchase orders',
   'purchase.amount': 'Order amount (net)',
@@ -49,7 +49,7 @@ export const procurementEn = {
 
 /** 中文标签与英文键逐项配对，枚举仅展示后台明确提供的交付布尔含义。 */
 export const procurementZh: Record<keyof typeof procurementEn, string> = {
-  'purchase.nav': '采购中心',
+  'purchase.nav': '采购工作台',
   'purchase.overview': '采购全局概览',
   'purchase.orders': '采购订单总数',
   'purchase.amount': '采购订单金额（未税）',

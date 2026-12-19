@@ -15,6 +15,7 @@
 /* 线上项目管理卡片横向排列，选中卡片驱动上方指标和下方详情。 */
 .homeProjectCards {
   display: flex;
+  flex: none;
   gap: var(--dsw-space-3, 12px);
   margin-block: 0;
   padding: 0;
@@ -161,3 +162,15 @@
 .projectPage > * { flex-shrink: 0; }
 /* 模板目录保留自身阅读高度，超出部分由项目内容区滚动。 */
 .templateProjectPage > ul { flex: none; }
+
+/* 项目卡配色与窄屏自适应增强。 */
+.homeProjectCard { transition: border-color 0.15s ease; }
+@media (hover: hover) { .homeProjectCard:hover { border-color: var(--dsw-alias-brand-primary); } }
+.homeProjectCardSelect[aria-pressed='true'] .homeProjectCardHead strong { color: var(--dsw-alias-brand-primary); }
+.homeProjectCardFields dt { color: var(--dsw-alias-label-tertiary); }
+.homeProjectCardFields dd { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
+@media (max-width: 680px) {
+  .homeProjectCards { gap: var(--dsw-space-2, 8px); }
+  .homeProjectCard { flex-basis: min(86%, 288px); min-width: 240px; }
+  .homeProjectCardSelect { padding: var(--dsw-space-2, 8px); }
+}

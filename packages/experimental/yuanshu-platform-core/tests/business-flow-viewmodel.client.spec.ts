@@ -1,6 +1,8 @@
 /** 验证大图谱与回环关系的自动排布；不依赖网络或界面。 */
 import { describe, expect, it } from 'vitest'
 import type { FlowCatalog } from '../../yuanshu-doclib/src/client/business-flow/model.ts'
+import type { ChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
+import { chartOptions } from '../../yuanshu-doclib/src/client/charts/viewmodel.ts'
 import { layoutFlow, selectFlowGroup, showAdjacentEdgeLabel } from '../../yuanshu-doclib/src/client/business-flow/viewmodel.ts'
 
 describe('业务流程图谱自动排布', () => {
@@ -46,5 +48,18 @@ describe('业务流程图谱自动排布', () => {
     expect(main.nodes.map(node => node.key)).toEqual(['a', 'b', 'c'])
     expect(layoutFlow(main).edges).toHaveLength(2)
     expect(selectFlowGroup(catalog, '')).toBe(catalog)
+  })
+  it('业务图谱按布局像素坐标直接映射画布，不做默认缩放居中', () => {
+    const spec: ChartSpec = {
+      kind: 'business-flow', title: '测试', zoom: 1,
+      nodes: [
+        { key: 'a', label: 'a', x: 160, y: 100, selected: false },
+        { key: 'b', label: 'b', x: 510, y: 238, selected: false },
+      ],
+      edges: [{ key: 'ab', source: 'a', target: 'b' }],
+    }
+    expect(chartOptions(spec, ['#000000']).series).toEqual([
+      expect.objectContaining({ left: 160, top: 100, width: 350, height: 138, preserveAspect: false }),
+    ])
   })
 })

@@ -59,6 +59,22 @@ it('财务拒绝与字典失败不抹去项目档案，主接口权限拒绝可�
   expect(denied.error).toContain('无权')
 })
 
+it('门禁专题读取 shaoshi_gate_status 字典并用正式标签展示门禁状态', async () => {
+  localStorage.setItem('workbench-client-token', 'test-token')
+  localStorage.setItem('yuanshu-active-tenant', 'tenant')
+  const fetcher = vi.fn(async (url: string) => Response.json({ code: 200, data: url.includes('dicts')
+    ? [{ value: 'pending', label: '待评审' }]
+    : { items: [{ id: 11, gate_code: 'G-03', gate_name: '样件评审门禁', gate_seq: 3, gate_status: 'pending' }], total: 1 } }))
+  vi.stubGlobal('fetch', fetcher)
+  const result = await loadProjectManagement('P001', 'gates', 1, new AbortController().signal)
+  expect(fetcher.mock.calls.map(call => call[0])).toEqual([
+    '/yuanshu-workbench/projects/P001/gates', '/yuanshu-workbench/dicts/shaoshi_gate_status',
+  ])
+  expect(result.dictionaries.shaoshi_gate_status?.pending).toBe('待评审')
+  expect(managementRows('gates', result)[0]?.cells.status).toBe('待评审')
+  expect(managementRows('gates', result)[0]?.record).toMatchObject({ id: 11, gate_code: 'G-03' })
+})
+
 it('数值排序不改动原有记录顺序', () => {
   const rows = [{ key: 'a', cells: { hours: 10 } }, { key: 'b', cells: { hours: 2 } }]
   expect(managementSort(rows, 'hours', false).map(row => row.key)).toEqual(['b', 'a'])

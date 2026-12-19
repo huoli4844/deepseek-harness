@@ -80,7 +80,38 @@ it('全局源完整读取后按ID取详情，不传入列表搜索条件，保�
   let result: ProcurementDashboardData | undefined
   await createDashboardSource(read)(new AbortController().signal, (value) => { result = value })
   expect(requests).toContain('purchase-orders/{id}')
+  expect(requests).toContain('quotations')
   expect(result?.details?.state).toBe('ready')
+  expect(result?.quotations?.state).toBe('ready')
+})
+
+it('采购 KPI 采用订单头未税金额与待审批/待转订单口径，含税趋势口径保持不变', () => {
+  const model = procurementDashboard(data(), now, 'year')
+  const net = model.kpis.find(metric => metric.id === 'netAmount')
+  expect(net).toMatchObject({ state: 'ready', value: 1900, amount: true })
+  expect(net?.rows.map(row => row.id)).toEqual([1, 2])
+  const gross = model.metrics.find(metric => metric.id === 'monthlyAmount')?.points?.reduce((total, point) => total + point.value, 0)
+  expect(gross).toBe(2147)
+  expect(model.kpis.find(metric => metric.id === 'delivery')).toMatchObject({ state: 'ready', value: undefined, denominator: 0 })
+  expect(model.kpis.find(metric => metric.id === 'pendingSupplier')).toMatchObject({ state: 'ready', value: 0 })
+})
+
+it('采购 KPI 把已批准请购计入待转订单，排除草稿；缺少未税金额时不发布部分合计', () => {
+  const base = data()
+  const requisitions = {
+    ...base,
+    requisitions: ready([
+      { id: 1, status: 'pending', urgency: 'high', created_at: '2026-11-01T10:00:00Z' },
+      { id: 2, status: 'draft', urgency: 'normal', created_at: '2026-11-01T10:00:00Z' },
+      { id: 3, status: 'approved', urgency: 'normal', created_at: '2026-11-02T10:00:00Z' },
+    ]),
+  }
+  expect(procurementDashboard(requisitions, now, 'year').kpis.find(metric => metric.id === 'toBeConverted'))
+    .toMatchObject({ state: 'ready', value: 2 })
+  const missingNet = { ...base, details: ready([{ id: 1, status: 'confirmed', order_date: '2026-11-08', tax_amount: 13 }]) }
+  const net = procurementDashboard(missingNet, now, 'year').kpis.find(metric => metric.id === 'netAmount')
+  expect(net?.state).toBe('incomplete')
+  expect(net?.value).toBeUndefined()
 })
 
 it('本年度从北京年初统计至本月，近六个月跨年且两种视角保持独立', () => {

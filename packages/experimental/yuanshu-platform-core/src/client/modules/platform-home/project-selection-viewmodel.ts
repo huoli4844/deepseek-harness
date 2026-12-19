@@ -5,9 +5,9 @@ import type { ProjectCardData } from './ProjectCardList.tsx'
 export type LegacyProjectDetailTab = 'cost' | 'procurement' | 'progress' | 'relations' | 'documents'
 
 /** 面向项目经理的详情入口，默认先看概览。 */
-export type ProjectDetailTab = LegacyProjectDetailTab | 'overview' | 'tasks' | 'governance' | 'delivery'
+export type ProjectDetailTab = LegacyProjectDetailTab | 'overview' | 'milestones' | 'tasks' | 'governance' | 'delivery'
 const detailTabKeys: Record<ProjectDetailTab, true> = {
-  overview: true, tasks: true, governance: true, delivery: true,
+  overview: true, milestones: true, tasks: true, governance: true, delivery: true,
   cost: true, procurement: true, progress: true, relations: true, documents: true,
 }
 export const projectDetailTabs: readonly ProjectDetailTab[] = Object.keys(detailTabKeys)
@@ -35,6 +35,7 @@ export function costExecutionRate(card: ProjectCardData): number | undefined {
 export function projectDetailTabLabel(tab: ProjectDetailTab, t: WorkbenchT): string {
   switch (tab) {
     case 'overview': return '项目概览'
+    case 'milestones': return '项目里程碑'
     case 'tasks': return '任务执行'
     case 'governance': return '风险与变更'
     case 'delivery': return '交付与验收'

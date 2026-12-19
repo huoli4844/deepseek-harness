@@ -1,14 +1,21 @@
 /** 物资中心领域模型：描述授权集合、统计与下钻，不依赖 React、网络或界面文案。 */
 import type { BusinessRecord } from '../../shared/business-collection.ts'
+import type { PersonalAccess } from '../../shared/personal-identity.ts'
 
 /** 由云端 Swagger 核实的独立查询集合；采购申请不当作领料出库。 */
 export const MATERIAL_RESOURCES = ['materials', 'material-categories', 'inventory', 'arrivals', 'stock-checks'] as const
+/** 物资中心读取的业务资源标识。 */
 export type MaterialResource = typeof MATERIAL_RESOURCES[number]
+/** 物资统计期间：本年度截至本月或近六个自然月。 */
 export type MaterialPeriod = 'year' | 'six-months'
+/** 单个物资来源的读取状态；失败与权限受限不冒充空集合。 */
 export type MaterialRead = { readonly state: 'ready'; readonly rows: readonly BusinessRecord[] }
   | { readonly state: 'loading' | 'failure' | 'denied' }
-export type MaterialSnapshot = Readonly<Record<MaterialResource, MaterialRead>>
+/** 物资中心完整快照，可附带当前员工身份与权限。 */
+export type MaterialSnapshot = Readonly<Record<MaterialResource, MaterialRead>> & { readonly identity?: PersonalAccess }
+/** 物资指标状态，包含字段缺失与口径待接入。 */
 export type MaterialState = 'loading' | 'ready' | 'failure' | 'denied' | 'missing' | 'unsupported'
+/** 物资看板指标标识。 */
 export type MaterialMetricId = 'archives' | 'stockMaterials' | 'stockEntries' | 'warehouses' | 'arrivals' | 'stockChecks'
   | 'arrivalTrend' | 'arrivalUnits' | 'types' | 'levels' | 'categories' | 'warehouseEntries' | 'stockUnits' | 'checkStates'
   | 'lowStock' | 'negativeStock' | 'uncategorized' | 'missingUnits' | 'missingSafetyStock' | 'overdueChecks'

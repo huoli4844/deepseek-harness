@@ -11,11 +11,14 @@ import {
   moveMonth,
   formatBeijingDateTime,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { registrationStyles as css } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { reportCalendarStyles as dailyCss } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { ReportOverview } from './ReportOverview.tsx'
+import { dailyReportStats } from './report-stats.ts'
+import overviewCss from './report-overview.module.css'
 
 /** 一周从周一开始，与周报日历保持一致。 */
 const WEEKDAYS = ['week.0', 'week.1', 'week.2', 'week.3', 'week.4', 'week.5', 'week.6'] as const
@@ -149,68 +152,80 @@ export function DailyReportCalendar({ t, month, date, onMonth, onDate, modeSwitc
   }, [hover])
   const status = (day: string): DayStatus => days?.[day] ?? 'missing'
   const hoverReport = hover === undefined ? undefined : cache.current.get(hover) ?? undefined
+  const goPreviousMonth = useCallback(() => { onMonth(moveMonth(month, -1)) }, [onMonth, month])
+  const goNextMonth = useCallback(() => { onMonth(moveMonth(month, 1)) }, [onMonth, month])
+  const todayMonth = today.slice(0, 7)
+  const goCurrentMonth = useCallback(() => { onMonth(todayMonth) }, [onMonth, todayMonth])
+  const monthLabel = t('weekly.monthLabel', { year: month.slice(0, 4), month: String(Number(month.slice(5))) })
+  const monthDays = rows.flat().filter(day => day.startsWith(month))
+  const statsState: 'loading' | 'error' | 'ready' = days !== undefined ? 'ready' : monthError ? 'error' : 'loading'
+  const counts = { submitted: 0, draft: 0, missing: 0 }
+  if (days !== undefined) {
+    for (const day of monthDays) {
+      const value = days[day]
+      if (value === 'submitted') counts.submitted += 1
+      else if (value === 'draft') counts.draft += 1
+      else counts.missing += 1
+    }
+  }
+  const statCards = dailyReportStats({ state: statsState, totalDays: monthDays.length, counts, monthLabel, t })
   return <div className={`${css.screen} ${css.weeklyScreen}`}>
-    <header className={`${css.weeklyTopbar} ${dailyCss.topbarTop}`}>
-      <div className={css.weeklyHeaderLeft}>
-        <div className={css.weeklyTitleRow}>
-          <h1 className={css.weeklyTitle}>{t('dailyCalendar.title')}</h1>
-        </div>
-        <p className={css.weeklySubtitle}>{t('dailyCalendar.subtitle')}</p>
-      </div>
-      {modeSwitcher !== undefined && <div className={css.weeklyHeaderRight}>{modeSwitcher}</div>}
-    </header>
+    <ReportOverview eyebrow={t('reportCalendar.eyebrow')} title={t('dailyCalendar.title')}
+      modeSwitcher={modeSwitcher} stats={statCards} />
     <div className={css.weeklyToolbar}>
       <div className={css.weeklyWeekBar}>
         <Button size="sm" variant="toolbar" icon={<IconChevronLeftOutlineRegular size={16} />}
-          aria-label={t('weekly.previousMonth')} onClick={() => { onMonth(moveMonth(month, -1)) }} />
-        <span className={css.weeklyMonthLabel}>
-          {t('weekly.monthLabel', { year: month.slice(0, 4), month: String(Number(month.slice(5))) })}
-        </span>
+          aria-label={t('weekly.previousMonth')} onClick={goPreviousMonth} />
+        <span className={css.weeklyMonthLabel}>{monthLabel}</span>
         <Button size="sm" variant="toolbar" icon={<IconChevronRightOutlineRegular size={16} />}
-          aria-label={t('weekly.nextMonth')} onClick={() => { onMonth(moveMonth(month, 1)) }} />
+          aria-label={t('weekly.nextMonth')} onClick={goNextMonth} />
       </div>
       <div className={css.weeklyLegend}>
         <span data-status="submitted"><i aria-hidden="true" />{t('registration.submitted')}</span>
         <span data-status="draft"><i aria-hidden="true" />{t('registration.draft')}</span>
         <span data-status="missing"><i aria-hidden="true" />{t('weekly.statusMissing')}</span>
-        <Button size="sm" variant="toolbar" onClick={() => { onMonth(today.slice(0, 7)) }}>{t('weekly.today')}</Button>
+        <Button size="sm" variant="toolbar" onClick={goCurrentMonth}>{t('weekly.today')}</Button>
       </div>
     </div>
     {monthError && <p className={dailyCss.dailyState} data-tone="error" role="alert">{t('dailyCalendar.loadError')}</p>}
-    <div className={`${css.weeklyCalendar} ${dailyCss.dailyCalendar}`}>
-      <div className={css.weeklyWeekdays}>
-        {WEEKDAYS.map(key => <span key={key}>{t(key)}</span>)}
-      </div>
-      {rows.map(row => <div key={row[0] ?? month} className={css.weeklyCalendarRow}>
-        {row.map(day => <div key={day} className={dailyCss.dailyCell}
-          onMouseEnter={() => { setHover(day) }} onMouseLeave={() => { setHover(undefined) }}>
-          <div
-            className={`${css.weeklyCalendarCell} ${day === date ? dailyCss.dailyCellSelected : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={day === date}
-            data-outside={day.slice(0, 7) !== month}
-            data-today={day === today}
-            data-selected={day === date}
-            onClick={() => { onDate(day) }}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter' && event.key !== ' ') return
-              event.preventDefault()
-              onDate(day)
-            }}
-          >
-            <span className={css.weeklyCalendarDay}>{String(Number(day.slice(8, 10)))}</span>
-            <span className={css.weeklyCalendarLunar}>{isoLunarLabel(day)}</span>
-            {status(day) !== 'missing' && <span className={css.weeklyStatusTag} data-status={status(day)}>
-              {statusLabel(status(day), t)}
-            </span>}
-          </div>
-          {hover === day && <div className={dailyCss.dailyCellTooltip} aria-hidden="true">
-            {dayTooltip(day, status(day), hoverReport, t)}
-          </div>}
+    <div className={overviewCss.layout}>
+      <div className={`${css.weeklyCalendar} ${dailyCss.dailyCalendar} ${overviewCss.calendarCard}`}>
+        <div className={css.weeklyWeekdays}>
+          {WEEKDAYS.map(key => <span key={key}>{t(key)}</span>)}
+        </div>
+        {rows.map(row => <div key={row[0] ?? month} className={css.weeklyCalendarRow}>
+          {row.map(day => <div key={day} className={dailyCss.dailyCell}
+            onMouseEnter={() => { setHover(day) }} onMouseLeave={() => { setHover(undefined) }}>
+            <div
+              className={`${css.weeklyCalendarCell} ${day === date ? dailyCss.dailyCellSelected : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={day === date}
+              data-outside={day.slice(0, 7) !== month}
+              data-today={day === today}
+              data-selected={day === date}
+              onClick={() => { onDate(day) }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' && event.key !== ' ') return
+                event.preventDefault()
+                onDate(day)
+              }}
+            >
+              <span className={css.weeklyCalendarDay}>{String(Number(day.slice(8, 10)))}</span>
+              <span className={css.weeklyCalendarLunar}>{isoLunarLabel(day)}</span>
+              {status(day) !== 'missing' && <span className={css.weeklyStatusTag} data-status={status(day)}>
+                {statusLabel(status(day), t)}
+              </span>}
+            </div>
+            {hover === day && <div className={dailyCss.dailyCellTooltip} aria-hidden="true">
+              {dayTooltip(day, status(day), hoverReport, t)}
+            </div>}
+          </div>)}
         </div>)}
-      </div>)}
+      </div>
+      <div className={overviewCss.side}>
+        <ReportPanel date={date} load={load} t={t} />
+      </div>
     </div>
-    <ReportPanel date={date} load={load} t={t} />
   </div>
 }

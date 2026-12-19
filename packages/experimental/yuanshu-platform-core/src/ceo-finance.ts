@@ -77,8 +77,8 @@ export async function loadCeoFinance(api: string, headers: Readonly<Record<strin
   try {
     const list = await projects(api, headers, signal, request)
     const finance: (FinanceRow | undefined)[] = []
-    for (let index = 0; index < list.length; index += 4) {
-      const batch = list.slice(index, index + 4)
+    for (let index = 0; index < list.length; index += 8) {
+      const batch = list.slice(index, index + 8)
       const results = await Promise.all(batch.map(async ({ code }) => {
         try {
           return record(await read(api, `/api/v1/apps/shaoshi/projects/${encodeURIComponent(code)}/finance-summary`,

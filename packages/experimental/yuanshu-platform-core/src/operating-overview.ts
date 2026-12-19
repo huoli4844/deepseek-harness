@@ -63,8 +63,8 @@ async function projectRecordCounts(api: string, headers: Readonly<Record<string,
   signal: AbortSignal, request: Request): Promise<{ tasks: number; risks: number }> {
   const codes = await projectCodes(api, headers, signal, request)
   let tasks = 0, risks = 0
-  for (let index = 0; index < codes.length; index += 4) {
-    const batch = codes.slice(index, index + 4)
+  for (let index = 0; index < codes.length; index += 8) {
+    const batch = codes.slice(index, index + 8)
     const rows = await Promise.all(batch.map(async (code) => {
       const path = `/api/v1/apps/shaoshi/projects/${encodeURIComponent(code)}`
       const [taskData, riskData] = await Promise.all([

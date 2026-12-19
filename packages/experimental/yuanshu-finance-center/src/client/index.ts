@@ -13,8 +13,11 @@ function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconComp
 export function apply(ctx: Context): void {
   if (isHangyuTenant()) return
   const id = 'yuanshu-finance-center' as MainPanelId
+  const FinancePanel = () => createElement(Panel, {
+    onAskAssistant: (prompt: string) => { ctx.get('yuanshuAssistant')?.request(prompt, 'finance') },
+  })
   ctx.effect(function* () {
-    yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, Panel))
-    yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, group: { id: 'yuanshu-business-center', label: '业务中心' }, order: 22, label: () => '财务中心' }, Icon))
+    yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, FinancePanel))
+    yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, group: { id: 'yuanshu-business-center', label: '业务工作台' }, order: 22, label: () => '财务工作台' }, Icon))
   })
 }

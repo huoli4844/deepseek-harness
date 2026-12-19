@@ -8,7 +8,7 @@ import type { WorkbenchT } from '../app/page-api.ts'
 export function navigationTargets(sections: readonly MenuSection[], t: WorkbenchT): readonly NavigationTarget[] {
   const targets: NavigationTarget[] = sections.flatMap(section => section.entries.flatMap(entry =>
     [entry, ...(entry.children ?? [])].map(item => ({ id: item.id, title: t(item.label) }))))
-  return [...targets, { id: 'procurement-center', title: '采购中心' },
+  return [...targets, { id: 'procurement-center', title: '采购工作台' },
     { id: 'doclib', title: '资料中心' }, { id: 'personal-pages', title: '个人页' },
     { id: 'project-operations', title: '项目管理',
       tabs: projectDetailTabs.map(id => ({ id, title: projectDetailTabLabel(id, t) })) }]

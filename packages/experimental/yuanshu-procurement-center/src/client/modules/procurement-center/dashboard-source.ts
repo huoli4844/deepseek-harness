@@ -14,10 +14,10 @@ export async function procurementResult<T>(work: () => Promise<T>): Promise<Read
   }
 }
 
-/** 四路并行读取订单详情；限定总调用数，拒绝发布部分明细统计。 */
+/** 八路并行读取订单详情；限定总调用数，拒绝发布部分明细统计。 */
 async function orderDetails(rows: readonly ProcurementRecord[], signal: AbortSignal, read: typeof queryProcurement) {
   if (rows.length > 500) throw new Error('Procurement detail limit exceeded')
-  return boundedRead(rows, 4, signal, async (row, _index, taskSignal) => {
+  return boundedRead(rows, 8, signal, async (row, _index, taskSignal) => {
     const raw = await read('purchase-orders/{id}', { id: String(row.id) }, taskSignal)
     if (!procurementObject(raw) || String(raw.id) !== String(row.id) || !Array.isArray(raw.items)) {
       throw new Error('Invalid purchase order detail')
@@ -43,7 +43,8 @@ export function createDashboardSource(read = queryProcurement) {
           ? await procurementResult(() => orderDetails(result.data, signal, scopedRead)) : result
         update('details', details)
       })
-    await Promise.all([orders, ...(['requisitions', 'comparisons', 'arrivals', 'suppliers'] as const).map(async (resource) => {
+    // 报价单与请购、比价同属寻源集合，接口目录已声明分页参数，读失败按区域独立降级。
+    await Promise.all([orders, ...(['requisitions', 'comparisons', 'quotations', 'arrivals', 'suppliers'] as const).map(async (resource) => {
       const result = await procurementResult(() => completeProcurementRows(resource, signal, scopedRead))
       update(resource, result)
     })])

@@ -19,6 +19,7 @@ it('从同一概览生成统计、结构、司龄及最近事件', () => {
   expect(board.tenure?.find(point => point.label === '不足 1 年')?.count).toBe(9)
   expect(board.events).toHaveLength(1)
   expect(board.events?.[0]?.status).toBe('正式在职')
+  expect(board.eventTrend).toEqual([{ date: '2026-12-01', count: 1 }])
 })
 
 it('概览缺失时不给出编造的人员数值和图表', () => {
@@ -27,4 +28,5 @@ it('概览缺失时不给出编造的人员数值和图表', () => {
   expect(board.workforce).toBeUndefined()
   expect(board.tenure).toBeUndefined()
   expect(board.events).toBeUndefined()
+  expect(board.eventTrend).toBeUndefined()
 })

@@ -1,0 +1,130 @@
+// @vitest-environment jsdom
+/** 项目专题写入口渲染验证：预填、二次确认、提交回执刷新、权限失败保留输入与缺字段边界。 */
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+import { zh } from '../src/client/core/locales/locales.ts'
+import { ProjectManagementDetails } from '../src/client/modules/platform-home/ProjectManagementDetails.tsx'
+import { BusinessWriteError } from '../src/client/shared/business-write.ts'
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear() })
+
+const t = ((key: string, params?: Record<string, string>) => {
+  const template = zh[key as keyof typeof zh] ?? key
+  return params === undefined ? template : template.replace(/\{(\w+)\}/gu, (match: string, name: string) => params[name] ?? match)
+}) as never
+
+const card = { code: 'A', name: '项目甲', stage: 'execution', status: 'active' }
+
+function seedSession(): void {
+  localStorage.setItem('workbench-client-token', 'employee')
+  localStorage.setItem('yuanshu-active-tenant', 'shaoshi')
+}
+
+function mockFetch() {
+  const fetcher = vi.fn(async (url: string) => {
+    if (url === '/yuanshu-workbench/projects/A/tasks') {
+      return Response.json({ code: 200, data: { items: [
+        { id: 3, name: '电机样机装配', status: 'in_progress', progress_percent: 60, description: '装配中' },
+      ], total: 1 } })
+    }
+    if (url === '/yuanshu-workbench/projects/A/gates') {
+      return Response.json({ code: 200, data: { items: [
+        { id: 11, gate_code: 'G-03', gate_name: '样件评审门禁', gate_seq: 3, gate_status: 'pending',
+          review_decision: '通过', review_minutes: '纪要先记', actual_date: '2026-12-22' },
+        { id: 12, gate_name: '缺编码门禁' },
+      ], total: 2 } })
+    }
+    if (url.startsWith('/yuanshu-workbench/projects/A/risks')) {
+      return Response.json({ code: 200, data: { items: [
+        { id: 7, title: '交付风险', status: 'open', risk_level: 'high' },
+      ], total: 1 } })
+    }
+    if (url.startsWith('/yuanshu-workbench/projects/A/changes')) {
+      return Response.json({ code: 200, data: { items: [
+        { id: 9, title: '交付节点调整', status: 'pending' },
+      ], total: 1 } })
+    }
+    const dictionaries: Readonly<Record<string, readonly { value: string; label: string }[]>> = {
+      ss_project_task_status: [{ value: 'in_progress', label: '进行中' }, { value: 'done', label: '已完成' }],
+      ss_project_risk_level: [{ value: 'low', label: '低' }, { value: 'high', label: '高' }],
+      ss_project_risk_status: [{ value: 'open', label: '待处理' }, { value: 'closed', label: '已关闭' }],
+      ss_project_change_status: [{ value: 'pending', label: '待审批' }, { value: 'approved', label: '已批准' }],
+      shaoshi_gate_status: [{ value: 'pending', label: '待评审' }, { value: 'passed', label: '通过' }],
+    }
+    const name = url.replace('/yuanshu-workbench/dicts/', '')
+    if (url.startsWith('/yuanshu-workbench/dicts/')) return Response.json({ code: 200, data: dictionaries[name] ?? [] })
+    return Response.json({ code: 200, data: { items: [], total: 0 } })
+  })
+  vi.stubGlobal('fetch', fetcher)
+  return fetcher
+}
+
+it('项目任务经二次确认更新，权限不足保留输入，成功回执后重新读取当前任务', async () => {
+  seedSession()
+  const fetcher = mockFetch()
+  const write = vi.fn()
+    .mockRejectedValueOnce(new BusinessWriteError(403, '当前账号没有该操作的权限，或权限信息无法核实。'))
+    .mockResolvedValueOnce(undefined)
+  render(<ProjectManagementDetails card={card} tab="tasks" t={t} onTabChange={() => { }} write={write} />)
+  fireEvent.click(await screen.findByRole('button', { name: '更新任务' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /更新任务/ }))
+  expect(dialog.getByLabelText(/任务名称/).value).toBe('电机样机装配')
+  fireEvent.change(dialog.getByLabelText(/状态/), { target: { value: 'done' } })
+  fireEvent.change(dialog.getByLabelText(/进度/), { target: { value: '80' } })
+  fireEvent.change(dialog.getByLabelText(/说明/), { target: { value: '完成装配' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  expect(dialog.getByText('已完成')).toBeTruthy()
+  fireEvent.click(dialog.getByRole('button', { name: '确认更新任务' }))
+  expect((await dialog.findByRole('alert')).textContent).toContain('当前账号没有该操作的权限')
+  const body = { name: '电机样机装配', status: 'done', progress_percent: 80, description: '完成装配' }
+  expect(write).toHaveBeenNthCalledWith(1, '/api/v1/apps/shaoshi/projects/A/tasks/3', 'PUT', body)
+  fireEvent.click(dialog.getByRole('button', { name: '返回修改' }))
+  expect(dialog.getByLabelText(/状态/).value).toBe('done')
+  expect(dialog.getByLabelText(/进度/).value).toBe('80')
+  expect(dialog.getByLabelText(/说明/).value).toBe('完成装配')
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认更新任务' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenNthCalledWith(2, '/api/v1/apps/shaoshi/projects/A/tasks/3', 'PUT', body)
+  await waitFor(() => {
+    expect(fetcher.mock.calls.filter(call => call[0] === '/yuanshu-workbench/projects/A/tasks')).toHaveLength(2)
+  })
+  fireEvent.click(dialog.getByRole('button', { name: '完成' }))
+  await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+})
+
+it('项目门禁预填必填项并使用门禁状态字典，缺必填字段的行不提供可点击按钮', async () => {
+  seedSession()
+  mockFetch()
+  const write = vi.fn(async () => undefined)
+  render(<ProjectManagementDetails card={card} tab="gates" t={t} onTabChange={() => { }} write={write} />)
+  expect(await screen.findByText('样件评审门禁')).toBeTruthy()
+  expect(await screen.findByText('待评审')).toBeTruthy()
+  expect(screen.getByText('部分记录缺少更新所需的记录标识或必填字段，未提供写入口；悬停“缺少字段”可查看原因。')).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: '更新门禁' })).toHaveLength(1)
+  expect(screen.getByText('缺少字段')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '更新门禁' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /更新门禁/ }))
+  expect(dialog.getByLabelText(/门禁编码/).value).toBe('G-03')
+  expect(dialog.getByLabelText(/门禁名称/).value).toBe('样件评审门禁')
+  expect(dialog.getByLabelText(/门禁序号/).value).toBe('3')
+  fireEvent.change(dialog.getByLabelText(/门禁状态/), { target: { value: 'passed' } })
+  fireEvent.change(dialog.getByLabelText(/评审决策/), { target: { value: '通过' } })
+  fireEvent.change(dialog.getByLabelText(/评审纪要/), { target: { value: '评审通过' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认更新门禁' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/projects/A/gates/11', 'PUT', {
+    gate_code: 'G-03', gate_name: '样件评审门禁', gate_seq: 3, gate_status: 'passed',
+    review_decision: '通过', review_minutes: '评审通过', actual_date: '2026-12-22',
+  })
+})
+
+it('风险与变更子页签分别提供对应更新入口', async () => {
+  seedSession()
+  mockFetch()
+  render(<ProjectManagementDetails card={card} tab="governance" t={t} onTabChange={() => { }} />)
+  expect(await screen.findByRole('button', { name: '更新风险' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '项目变更' }))
+  expect(await screen.findByRole('button', { name: '处理变更' })).toBeTruthy()
+})

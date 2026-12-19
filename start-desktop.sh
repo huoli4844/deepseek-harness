@@ -70,9 +70,11 @@ build_workbench() {
     exit 1
   fi
   mkdir -p "$(dirname "$BUILD_LOG")"
-  # 老版本的语音契约会过滤本地识别标记，首次升级先同步宿主与客户端的声明。
+  # 老版本的语音契约会遗漏本地识别与 CUA 远程声明，先同步宿主和客户端类型。
   if ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.remote-client.js" 2>/dev/null ||
-     ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.host.js" 2>/dev/null; then
+     ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.host.js" 2>/dev/null ||
+     ! grep -q 'cuaAccess/animationsAvailable' "$ROOT/packages/computer-use/cua/lib/typert.remote-client.d.ts" 2>/dev/null ||
+     ! grep -q 'watchTimeout' "$ROOT/packages/interaction/user-questions/lib/typert.remote-client.d.ts" 2>/dev/null; then
     if ! "$TSX_BIN" "$ROOT/scripts/generate-typert.ts" >> "$BUILD_LOG" 2>&1; then
       tail -20 "$BUILD_LOG" >&2
       exit 1
@@ -85,8 +87,10 @@ build_workbench() {
     "$ROOT/packages/host/directory-picker-auto/tsconfig.json" "$ROOT/packages/client/ui-workspace/tsconfig.json" \
     "$ROOT/packages/client/ui-settings-models/tsconfig.json" "$ROOT/packages/client/ui-settings-subagent/tsconfig.json" \
     "$ROOT/packages/client/ui-settings-general/tsconfig.json" \
-    "$ROOT/packages/experimental/api-speech-to-text/tsconfig.json" "$ROOT/packages/experimental/client-ui-voice-input/tsconfig.json" \
-    "$ROOT/packages/experimental/liveshare/tsconfig.json" >> "$BUILD_LOG" 2>&1; then
+    "$ROOT/packages/client/ui-settings-account/tsconfig.json" \
+    "$ROOT/packages/client/audio-runtime/tsconfig.json" "$ROOT/packages/experimental/api-speech-to-text/tsconfig.json" \
+    "$ROOT/packages/experimental/client-ui-voice-input/tsconfig.json" \
+    "$ROOT/packages/computer-use/cua/tsconfig.json" "$ROOT/packages/experimental/liveshare/tsconfig.json" >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
     exit 1
   fi
@@ -96,7 +100,10 @@ build_workbench() {
     "$ROOT/packages/host/directory-picker-auto" "$ROOT/packages/client/ui-workspace" \
     "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" \
     "$ROOT/packages/client/ui-settings-general" \
-    "$ROOT/packages/experimental/api-speech-to-text" "$ROOT/packages/experimental/client-ui-voice-input" "$ROOT/packages/experimental/liveshare"; do
+    "$ROOT/packages/client/ui-settings-account" \
+    "$ROOT/packages/client/audio-runtime" "$ROOT/packages/experimental/api-speech-to-text" \
+    "$ROOT/packages/experimental/client-ui-voice-input" \
+    "$ROOT/packages/computer-use/cua" "$ROOT/packages/experimental/liveshare"; do
     if ! ( cd "$pkg" && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       tail -20 "$BUILD_LOG" >&2
       exit 1
@@ -105,7 +112,7 @@ build_workbench() {
   for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$CLIENT_PKG" "$ROOT/packages/experimental/yuanshu-work-records" "$ROOT/packages/experimental/yuanshu-engineering-calendar" "$ROOT/packages/experimental/yuanshu-procurement-center" \
     "$ROOT/packages/experimental/yuanshu-project-management" "$ROOT/packages/experimental/yuanshu-material-center" \
     "$ROOT/packages/experimental/yuanshu-quality-center" "$ROOT/packages/experimental/yuanshu-finance-center" \
-    "$ROOT/packages/experimental/yuanshu-human-center" "$ROOT/packages/experimental/yuanshu-my-tasks" \
+    "$ROOT/packages/experimental/yuanshu-human-center" "$ROOT/packages/experimental/yuanshu-executive-center" "$ROOT/packages/experimental/yuanshu-public-center" "$ROOT/packages/experimental/yuanshu-my-tasks" \
     "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-voice-runtime" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback" \
     "$ROOT/packages/experimental/yuanshu-skills"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"
@@ -129,6 +136,18 @@ build_workbench() {
   echo "编译元枢固定配置库 ……"
   if ! ( cd "$ROOT/packages/yuanshu/yuanshu-config" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译元枢登录服务 ……"
+  if ! ( cd "$ROOT/packages/yuanshu/yuanshu-login-server" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译桌面宿主代码 ……"
+  if ! ( cd "$ROOT/apps/desktop-host" && "$TSC_BIN" -b && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    echo "错误：桌面宿主编译失败，最后 20 行日志：" >&2
+    tail -20 "$BUILD_LOG" >&2
+    echo "完整编译日志：$BUILD_LOG" >&2
     exit 1
   fi
   echo "编译桌面宿主和预加载桥 ……"

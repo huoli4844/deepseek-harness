@@ -1,37 +1,61 @@
-/** 财务中心容器：独立加载并下钻已授权的数据快照。 */
+/** 财务中心容器：独立加载已授权的数据快照，并按卡片查看统计明细与登记付款回执。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
-import type { ArchiveSort } from '../../shared/ArchiveTable.tsx'
-import { SummaryDetails } from '../../shared/SummaryDetails.tsx'
 import { createFinanceSource } from './source.ts'
 import { financeBoard } from './viewmodel.ts'
-import { documentDetailRows, projectDetailRows } from './presentation.ts'
+import { financeQueue } from './finance-queue-viewmodel.ts'
 import type { FinanceDetailId, FinanceSnapshot } from './model.ts'
 import { financeMonths } from './dates.ts'
-import { financeDecisionBoard } from './decision-viewmodel.ts'
+import { BusinessWriteModal } from '../../shared/BusinessWriteModal.tsx'
+import { writeBusinessResource, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
+import { createAccessRead, type PersonalAccess } from '../../shared/personal-identity.ts'
 import { ManagementPeriodControls } from '../../shared/management/ManagementPeriodControls.tsx'
 import type { ManagementPeriod } from '../../shared/management/period-model.ts'
 import { periodMonths } from '../../shared/management/period-viewmodel.ts'
 import { expenditureBoard } from './expenditure-viewmodel.ts'
+import { financePayrollView } from './finance-payroll-viewmodel.ts'
 import { FinanceScreen } from './FinanceScreen.tsx'
+import { FinanceDetailCards } from './FinanceDetailCards.tsx'
+import { financeDetailCards } from './finance-cards-viewmodel.ts'
 import css from './finance-center.module.css'
 
-/** 通过真实项目及财务单据接口显示本人可查看的财务信息。 */
-export function FinanceCenter({ t, source = createFinanceSource() }: {
+function detailTitle(detail: FinanceDetailId): string {
+  if (detail === 'budget') return '项目预算明细'
+  if (detail === 'cost') return '项目成本明细'
+  if (detail === 'projectComparison') return '项目预算与成本明细'
+  if (detail === 'contractAmount' || detail === 'contracts' || detail === 'contractTrend'
+    || detail === 'contractStatuses' || detail === 'contractTypes') return '合同明细'
+  if (detail === 'invoices' || detail === 'invoiceTrend' || detail === 'invoiceStatuses') return '发票明细'
+  return '付款申请明细'
+}
+
+/** 通过真实项目及财务单据接口显示本人可查看的财务信息，并承载登记付款回执的确认弹窗。 */
+export function FinanceCenter({ source = createFinanceSource(), onAskAssistant, access = createAccessRead(undefined, 'finance access'),
+  write = writeBusinessResource }: {
   readonly t: WorkbenchT
   readonly source?: ReturnType<typeof createFinanceSource>
+  readonly onAskAssistant?: ((prompt: string) => void) | undefined
+  readonly access?: (signal: AbortSignal) => Promise<PersonalAccess>
+  readonly write?: typeof writeBusinessResource
 }) {
   const [mode, setMode] = useState<ManagementPeriod>('month')
   const [month, setMonth] = useState(() => financeMonths(new Date()).at(-1) ?? '')
   const [updated, setUpdated] = useState('')
   const [read] = useState(() => source)
+  const [readAccess] = useState(() => access)
+  const [writeResource] = useState(() => write)
   const [snapshot, setSnapshot] = useState<FinanceSnapshot>()
+  const [accessState, setAccessState] = useState<PersonalAccess>({ state: 'loading' })
   const [loading, setLoading] = useState(true)
+  const [reloadKey, setReloadKey] = useState(0)
   const [detail, setDetail] = useState<FinanceDetailId>()
+  const [writeAction, setWriteAction] = useState<BusinessWriteAction>()
   const closeDetails = useCallback(() => { setDetail(undefined) }, [])
+  const closeWrite = useCallback(() => { setWriteAction(undefined) }, [])
   useEffect(() => {
     const controller = new AbortController()
-    setSnapshot(undefined); setDetail(undefined); setUpdated(''); setLoading(true)
+    if (reloadKey === 0) { setSnapshot(undefined); setDetail(undefined); setUpdated('') }
+    setLoading(true)
     void read(controller.signal, (value) => { if (!controller.signal.aborted) { setSnapshot(value); setUpdated(new Date().toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai' })) } })
       .then((result) => { if (!controller.signal.aborted) { setSnapshot(result); setUpdated(new Date().toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai' })) } })
       .catch((error: unknown) => { if (!controller.signal.aborted) {
@@ -40,37 +64,30 @@ export function FinanceCenter({ t, source = createFinanceSource() }: {
         setSnapshot({ projects: failure, contracts: failure, invoices: failure, requests: failure })
       } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false) })
+    void readAccess(controller.signal).then((state) => { if (!controller.signal.aborted) setAccessState(state) })
     return () => { controller.abort() }
-  }, [read])
+  }, [read, readAccess, reloadKey])
+  const submitWrite = useCallback(async (values: BusinessWriteValues): Promise<string> => {
+    if (writeAction === undefined) throw new Error('没有可执行的写操作。')
+    await writeResource(writeAction.path, writeAction.method, writeAction.buildBody(values))
+    setReloadKey(key => key + 1)
+    return writeAction.successText
+  }, [writeAction, writeResource])
   const board = useMemo(() => financeBoard(snapshot, new Date(), periodMonths(month, mode)), [snapshot, month, mode])
-  const decision = useMemo(() => financeDecisionBoard(board, month, mode), [board, month, mode])
   const expenditure = useMemo(() => expenditureBoard(snapshot?.requests, snapshot?.expenditure, month, mode), [snapshot, month, mode])
-  const isProject = detail === 'budget' || detail === 'cost' || detail === 'projectComparison'
-  const isContract = detail === 'contractAmount' || detail === 'contracts' || detail === 'contractTrend'
-    || detail === 'contractStatuses' || detail === 'contractTypes'
-  const isInvoice = detail === 'invoices' || detail === 'invoiceTrend' || detail === 'invoiceStatuses'
-  const columns = isProject ? [
-    { key: 'code', label: '项目编码', width: 160 }, { key: 'name', label: '项目名称', width: 240 },
-    { key: 'budget', label: '预算（元）', width: 140 }, { key: 'cost', label: '成本（元）', width: 140 },
-    { key: 'manager', label: '负责人', width: 140 },
-  ] : isContract ? [{ key: 'code', label: '合同编号', width: 180 }, { key: 'name', label: '合同名称', width: 240 },
-    { key: 'status', label: '状态', width: 140 }, { key: 'category', label: '合同类型', width: 140 },
-    { key: 'amount', label: '合同金额', width: 140 }, { key: 'created', label: '创建时间', width: 160 }]
-    : [{ key: 'code', label: '单据编号', width: 180 }, { key: 'name', label: '说明', width: 240 },
-      { key: 'status', label: '状态', width: 140 }, { key: 'amount', label: isInvoice ? '发票金额' : '申请金额', width: 140 },
-      { key: 'created', label: isInvoice ? '发票日期' : '创建时间', width: 160 }]
-  const detailRows = useCallback((sort: ArchiveSort) => isProject ? projectDetailRows(board.projects, sort)
-    : isContract ? documentDetailRows(board.contracts, 'contract', sort)
-      : documentDetailRows(isInvoice ? board.invoices : board.requests, isInvoice ? 'invoice' : 'request', sort),
-  [board, isProject, isContract, isInvoice])
+  const payroll = useMemo(() => financePayrollView(snapshot?.expenditure), [snapshot])
+  const queue = useMemo(() => financeQueue({ board, snapshot, month, mode, now: new Date() }),
+    [board, snapshot, month, mode])
+  const detailCards = useMemo(() => detail === undefined ? [] : financeDetailCards(board, detail), [board, detail])
   return <div className={css.page}>
-    <FinanceScreen expenditure={expenditure} toolbar={<ManagementPeriodControls month={month} mode={mode}
+    <FinanceScreen expenditure={expenditure} payroll={payroll} toolbar={<ManagementPeriodControls month={month} mode={mode}
       onMonth={setMonth} onMode={setMode} updated={updated} />}
-    decision={decision} board={board} loading={loading} onDetails={setDetail}
+    board={board} loading={loading} onDetails={setDetail} queue={queue} onAskAssistant={onAskAssistant}
+    access={accessState} onRequestWrite={setWriteAction}
     />
-    {detail && <SummaryDetails title={isProject ? '项目预算与成本明细' : isContract ? '合同明细'
-      : isInvoice ? '发票明细' : '付款申请明细'}
-    closeLabel="关闭" totalLabel="当前结果总数" emptyLabel="暂无记录" t={t} onClose={closeDetails}
-    columns={columns} getRows={detailRows} />}
+    {detail !== undefined && <FinanceDetailCards title={detailTitle(detail)} closeLabel="关闭"
+      emptyLabel="暂无记录" cards={detailCards} onClose={closeDetails} />}
+    {writeAction !== undefined && <BusinessWriteModal key={writeAction.id} action={writeAction} onClose={closeWrite}
+      onSubmit={submitWrite} />}
   </div>
 }

@@ -9,8 +9,9 @@
   min-height: 0;
   min-width: 0;
   overflow: auto;
-  padding: var(--dsw-space-3, 12px);
+  padding: 0;
   color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-base);
+  background: var(--dsw-alias-bg-module-platform);
+  border-radius: var(--dsw-radius-md);
   font-size: 13px;
 }

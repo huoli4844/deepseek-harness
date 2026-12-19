@@ -88,6 +88,19 @@
 .records table th, .records table th button { text-align: center; justify-content: center; }
 .footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dsw-space-2, 8px); }
 .empty { margin: 0; padding: var(--dsw-space-4, 16px); text-align: center; color: var(--dsw-alias-label-secondary); }
+.noticeLine { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.rowAction {
+  box-sizing: border-box;
+  font: inherit;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-primary);
+  border: 0.5px solid var(--dsw-alias-border-l3);
+  border-radius: var(--dsw-radius-sm);
+  padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px);
+  cursor: pointer;
+}
+.rowAction:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.actionUnavailable { color: var(--dsw-alias-label-secondary); font-size: 11px; }
 @container project-content (max-width: 700px) {
   .metrics, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .columns { grid-template-columns: minmax(0, 1fr); }
@@ -99,3 +112,28 @@
   .metrics, .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .columns { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* 项目专题配色与响应式增强：指标卡、字段与操作按钮承接品牌蓝语义。 */
+.container {
+  --pm-accent: var(--dsw-alias-state-business-primary);
+  --pm-accent-soft: var(--dsw-alias-bg-brand-subtlest);
+}
+.metrics > div { border-inline-start: 3px solid var(--dsw-alias-border-l4); }
+.metrics > div:first-child { border-inline-start-color: var(--pm-accent); }
+.metrics > div strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+.facts { background: var(--dsw-alias-bg-secondary); }
+.facts > div { padding: 7px 9px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
+.facts dt { color: var(--dsw-alias-label-tertiary); }
+.facts dd { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
+.links button:hover, .switcher button:hover { border-color: var(--pm-accent); background: var(--pm-accent-soft); }
+.switcher button[aria-pressed='true'] { border-color: var(--pm-accent); background: var(--pm-accent-soft); color: var(--pm-accent); }
+.records th { background: var(--dsw-alias-bg-secondary); }
+@media (max-width: 480px) {
+  .metrics, .facts { grid-template-columns: minmax(0, 1fr); }
+  .section { padding: var(--dsw-space-2, 8px); }
+}
+
+/* 项目专题视觉强化：卡片层次与指标字号。 */
+.metrics > div, .section { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
+.metrics > div strong { font-size: 16px; font-weight: 650; }
+.section h3 { font-size: 14px; }

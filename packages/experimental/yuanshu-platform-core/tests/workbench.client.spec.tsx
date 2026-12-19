@@ -129,10 +129,10 @@ it('shows every business module in the project position view', async () => {
   expect(within(navigation).queryByRole('button', { name: '岗位运营' })).toBeNull()
 
   expect(within(navigation).queryByRole('button', { name: '合同管理' })).toBeNull()
-  for (const label of ['客户资源', '设备台账', '财务中心', '工时填报', '工作记录']) {
+  for (const label of ['客户资源', '设备台账', '财务工作台', '工时填报', '工作记录']) {
     expect(within(navigation).getByText(label)).toBeDefined()
     fireEvent.click(within(navigation).getByRole('button', { name: label }))
-    const search = new Map([['客户资源', '搜索客户'], ['财务中心', '合同筛选']]).get(label)
+    const search = new Map([['客户资源', '搜索客户'], ['财务工作台', '合同筛选']]).get(label)
     if (search !== undefined) {
       expect(within(dialog).getByRole('form', { name: search })).toBeDefined()
       expect(within(dialog).queryByRole('heading', { name: label })).toBeNull()

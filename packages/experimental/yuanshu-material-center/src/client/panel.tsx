@@ -2,4 +2,6 @@
 import { MaterialCenter } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { workbenchChinese, type WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>((value, [name, item]) => value.replaceAll('{' + name + '}', String(item)), String(workbenchChinese[key]))
-export function Panel() { return <MaterialCenter t={t} /> }
+export function Panel({ onAskAssistant }: { readonly onAskAssistant?: ((prompt: string) => void) | undefined }) {
+  return <MaterialCenter t={t} onAskAssistant={onAskAssistant} />
+}

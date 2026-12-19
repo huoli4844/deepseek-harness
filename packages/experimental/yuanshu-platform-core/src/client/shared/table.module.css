@@ -157,3 +157,16 @@
 @media (hover: hover) {
   .archiveResize:hover::after {background: var(--dsw-alias-label-secondary);}
 }
+
+/* 表格语义色补充与窄屏紧凑化。 */
+.archiveTag[data-tone='muted'] {
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-layer-2);
+}
+.table td {
+  color: var(--dsw-alias-label-primary);
+}
+@media (max-width: 680px) {
+  .table { font-size: 12px; }
+  .table th, .table td { padding: 7px 8px; }
+}

@@ -31,6 +31,31 @@ describe('employee MCP home projection', () => {
     expect(read.mock.calls).toEqual([['workbench_profile', signal], ['workbench_home', signal]])
   })
 
+  it('forwards project personal projection fields without inventing missing values', async () => {
+    const read = vi.fn<ReadProjection>()
+      .mockResolvedValueOnce(result({ tenant_id: '3', user_id: 42, expires_at: new Date(Date.now() + 60_000).toISOString() }))
+      .mockResolvedValueOnce(result({
+        tenant: { id: '3' },
+        workbench: { name: '项目管理' },
+        my_tasks: [{ id: 17, name: '核实到货日期' }],
+        my_task_stats: { total: 1 },
+        risks: [{ id: 11, title: '样机联调延期' }],
+        gates: [{ id: 3, gate_name: '样件评审门禁' }],
+        milestones: [{ id: 4, name: '样件验证' }],
+        data_scope: { scope_type: 'personal' },
+      }))
+    const signal = new AbortController().signal
+    await expect(new PlatformHomeLoader().load(read, Promise.resolve(employee), 1, signal, 'project-operations')).resolves.toMatchObject({
+      name: '项目管理',
+      my_tasks: [{ id: 17, name: '核实到货日期' }],
+      my_task_stats: { total: 1 },
+      risks: [{ id: 11, title: '样机联调延期' }],
+      gates: [{ id: 3, gate_name: '样件评审门禁' }],
+      milestones: [{ id: 4, name: '样件验证' }],
+      data_scope: { scope_type: 'personal' },
+    })
+  })
+
   it('reuses the verified identity until the profile expires or the MCP connection changes', async () => {
     const expiresAt = new Date(Date.now() + 60_000).toISOString()
     const read = vi.fn<ReadProjection>()

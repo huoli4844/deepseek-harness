@@ -67,8 +67,8 @@ export async function loadAllBriefingMetrics(api: string, headers: Readonly<Reco
   const positions = await loadPositions(api, headers, signal)
   if (positions === undefined) return undefined
   const metrics: PositionedBriefingMetric[] = []
-  for (let index = 0; index < positions.length; index += 4) {
-    const batch = positions.slice(index, index + 4)
+  for (let index = 0; index < positions.length; index += 8) {
+    const batch = positions.slice(index, index + 8)
     const results = await Promise.all(batch.map(position => loadBriefingMetrics(api, headers, signal, position.code)))
     if (results.some(items => items === undefined)) return undefined
     results.forEach((items, batchIndex) => {

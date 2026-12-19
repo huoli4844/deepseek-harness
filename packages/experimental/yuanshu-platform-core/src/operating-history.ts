@@ -54,8 +54,8 @@ export async function loadOperatingHistory(api: string, headers: Readonly<Record
   const projects = all('projects')
   async function details(resource: string) {
     const rows: Row[] = [], list = await projects
-    for (let i = 0; i < list.length; i += 4) {
-      const batch = await Promise.all(list.slice(i, i + 4).map((row) => {
+    for (let i = 0; i < list.length; i += 8) {
+      const batch = await Promise.all(list.slice(i, i + 8).map((row) => {
         if (typeof row.code !== 'string' || !row.code) throw new Error('Missing project')
         return all(`projects/${encodeURIComponent(row.code)}/${resource}`)
       }))

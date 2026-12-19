@@ -9,21 +9,24 @@ import type { WorkbenchT } from '../src/client/app/page-api.ts'
 
 const now = new Date('2026-12-04T12:00:00+08:00')
 const ready = (...rows: QualityRecord[]): QualityRead => ({ state: 'ready', rows })
-const empty: QualitySnapshot = { inspections: ready(), 'ncm-orders': ready(), 'quality-exceptions': ready(), arrivals: ready() }
+const empty: QualitySnapshot = { inspections: ready(), 'ncm-orders': ready(), 'quality-exceptions': ready(),
+  'inspection-plans': ready(), arrivals: ready(), identity: { state: 'ready', userId: 7 } }
 const strings: Readonly<Record<string, string>> = zh
 const t: WorkbenchT = key => strings[key] ?? key
 const find = (snapshot: QualitySnapshot | undefined, id: string) => {
   const board = qualityBoard(snapshot, now, 'six-months')
   return [...board.kpis, ...board.charts, ...board.risks].find(item => item.id === id)!
 }
-it('真实空集合显示零，比例无样本；缺少接口不能显示为零', () => {
+it('真实空集合显示零，比例无样本；C 类关注项待接入而不是零', () => {
   expect(find(empty, 'records').value).toBe(0)
   expect(find(empty, 'inspected').value).toBe(0)
   expect(find(empty, 'completion').state).toBe('empty')
-  for (const id of ['tasks', 'capa', 'concession']) {
+  expect(find(empty, 'openExceptions').value).toBe(0)
+  for (const id of ['capa', 'concession']) {
     expect(find(empty, id).state).toBe('unsupported')
     expect(find(empty, id).value).toBeUndefined()
   }
+  expect(find(empty, 'tasks')).toBeUndefined()
   expect(find(undefined, 'records').state).toBe('loading')
 })
 it('记录数、检验件数和不合格件数口径分离，北京月份跨日正确', () => {
@@ -72,6 +75,18 @@ it('风险按北京日期判断，今天不计逾期，已结束记录排除', (
   expect(find(data, 'openExceptions').value).toBe(4)
   expect(find(data, 'dueExceptions').value).toBe(2)
   expect(find(data, 'overdueExceptions').records.map(item => item.record.id)).toEqual([2])
+})
+it('未关闭质量异常只统计状态可确认未关闭的记录，未知或缺失状态返回口径待核实', () => {
+  for (const row of [{ id: 1, status: 'new_future_status', deadline: '2026-12-04' }, { id: 1, deadline: '2026-12-04' }]) {
+    const data = { ...empty, 'quality-exceptions': ready(row) }
+    expect(find(data, 'openExceptions').state).toBe('missing')
+    expect(find(data, 'openExceptions').value).toBeUndefined()
+  }
+  const mixed = { ...empty, 'quality-exceptions': ready(
+    { id: 1, status: 'open', deadline: '2026-12-04' }, { id: 2, status: 'unknown_status', deadline: '2026-12-04' },
+  ) }
+  expect(find(mixed, 'openExceptions').state).toBe('missing')
+  expect(find(mixed, 'openExceptions').value).toBeUndefined()
 })
 it('关联概览不把其他到货和其他检验的异常混入；不生成虚假漏斗百分比', () => {
   const data = { ...empty, arrivals: ready({ id: 1 }), inspections: ready(

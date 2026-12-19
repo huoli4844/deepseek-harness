@@ -1,6 +1,6 @@
 /** 物资中心文案；中英成对，明确到货、库存和档案口径，不暴露技术诊断。 */
 export const materialCenterEn = {
-  'materialCenter.nav': 'Materials center',
+  'materialCenter.nav': 'Materials workbench',
   'materialCenter.period': 'Arrival trend period', 'materialCenter.year': 'This year', 'materialCenter.sixMonths': 'Last six months',
   'materialCenter.refresh': 'Refresh', 'materialCenter.details': 'View details', 'materialCenter.close': 'Close',
   'materialCenter.total': 'Records in this result', 'materialCenter.empty': 'No records', 'materialCenter.attention': 'Needs attention',
@@ -55,7 +55,7 @@ export const materialCenterEn = {
 }
 /** 中文键与英文一一对应。 */
 export const materialCenterZh: Record<keyof typeof materialCenterEn, string> = {
-  'materialCenter.nav': '物资中心',
+  'materialCenter.nav': '物资工作台',
   'materialCenter.period': '到货趋势期间', 'materialCenter.year': '本年度', 'materialCenter.sixMonths': '近六个月',
   'materialCenter.refresh': '刷新', 'materialCenter.details': '查看明细', 'materialCenter.close': '关闭',
   'materialCenter.total': '当前结果总数', 'materialCenter.empty': '暂无记录', 'materialCenter.attention': '需要关注',

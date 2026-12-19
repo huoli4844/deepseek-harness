@@ -4,6 +4,7 @@ import type { ProcurementT } from './model.ts'
 
 /** 指标标识到界面文案键，模型输出无任意文案执行能力。 */
 export const DASHBOARD_TITLES: Readonly<Record<string, string>> = {
+  netAmount: 'purchaseBoard.netAmount', toBeConverted: 'purchaseBoard.toBeConverted',
   monthlyAmount: 'purchaseBoard.monthlyAmount', monthlyCount: 'purchaseBoard.monthlyCount', orderStatus: 'purchaseBoard.orderStatus',
   approval: 'purchaseBoard.approval', conversion: 'purchaseBoard.conversion', supplierTop: 'purchaseBoard.supplierTop',
   delivery: 'purchaseBoard.delivery', materialTop: 'purchaseBoard.materialTop', urgency: 'purchaseBoard.urgency',

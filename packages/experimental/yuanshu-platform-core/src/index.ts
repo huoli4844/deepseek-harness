@@ -33,6 +33,7 @@ import { proxyContractList } from './contract-proxy.ts'
 import { organizationProxyRoute, ORGANIZATION_ROUTES as ORGANIZATION_PROXY_ROUTES } from './organization-proxy.ts'
 import { shaoshiMasterMethodAllowed } from './master-data-proxy.ts'
 import { projectProxyRoute } from './project-proxy.ts'
+import { cachedProxyResponse, invalidateProxyCache, makeProxyCacheKey, peekProxyCache, storeProxyCache } from './proxy-response-cache.ts'
 import { PlatformHomeLoader, YuanShuGrantMismatch } from './platform-home.ts'
 import { registerMcpCapabilities } from './mcp-capabilities.ts'
 import { registerTodoRoutes } from './todos/routes.ts'
@@ -125,6 +126,8 @@ function field(value: unknown, key: string): unknown {
   return (value as Record<string, unknown>)[key]
 }
 
+/** 工作台首页投影缓存时长：短期内重复进入面板直接使用缓存，写操作后失效。 */
+const HOME_CACHE_TTL_MS = 15_000
 const PERSONAL_ROUTE = /^\/yuanshu-workbench\/personal\/(calendars|calendar-events|tasks)(?:\/([1-9]\d*))?$/u
 /** 主数据代理放行的资源集合，只保留云端仍在服务的少仕主数据。 */
 const MASTER_RESOURCES = 'customers|suppliers|supplier-categories|materials|material-categories|equipments|onboarding-tasks|user-positions'
@@ -242,8 +245,27 @@ async function proxyShaoshiMasterRequest(
     body = payload
     headers['content-type'] = 'application/json'
   }
+  if (method === 'GET') {
+    const cacheKey = makeProxyCacheKey('master', remote.href, authorization, activeTenant)
+    const cached = await cachedProxyResponse(cacheKey, 20_000, async () => {
+      const response = await fetch(remote, { method, headers, signal, redirect: 'error' })
+      return {
+        status: response.status,
+        headers: { 'content-type': 'application/json; charset=utf-8' },
+        body: new Uint8Array(await response.arrayBuffer()),
+      }
+    })
+    res.writeHead(cached.status, {
+      'cache-control': 'no-store',
+      'content-type': cached.headers['content-type'] ?? 'application/json; charset=utf-8',
+      'x-content-type-options': 'nosniff',
+    })
+    res.end(cached.body)
+    return
+  }
   const response = await fetch(remote, { method, headers, body, signal, redirect: 'error' })
   const result = new Uint8Array(await response.arrayBuffer())
+  if (response.ok) invalidateProxyCache()
   res.writeHead(response.status, {
     'cache-control': 'no-store',
     'content-type': 'application/json; charset=utf-8',
@@ -310,10 +332,67 @@ async function proxyOrganizationRequest(
       return
     }
     headers['content-type'] = 'application/json'
-    await respond(await fetch(remote, { method, headers, body, signal, redirect: 'error' }))
+    const response = await fetch(remote, { method, headers, body, signal, redirect: 'error' })
+    if (response.ok) invalidateProxyCache()
+    await respond(response)
     return
   }
-  await respond(await fetch(remote, { method, headers, signal, redirect: 'error' }))
+  const cacheKey = makeProxyCacheKey('organization', remote.href, authorization, activeTenant)
+  const cached = await cachedProxyResponse(cacheKey, 20_000, async () => {
+    const response = await fetch(remote, { method, headers, signal, redirect: 'error' })
+    return {
+      status: response.status,
+      headers: { 'content-type': response.headers.get('content-type') ?? 'application/json; charset=utf-8' },
+      body: new Uint8Array(await response.arrayBuffer()),
+    }
+  })
+  res.writeHead(cached.status, {
+    'cache-control': 'no-store',
+    'content-type': cached.headers['content-type'] ?? 'application/json; charset=utf-8',
+    'x-content-type-options': 'nosniff',
+  })
+  res.end(cached.body)
+}
+
+/** 注册组织架构转发路由：统一鉴权、超时、能力检查与错误回包。 */
+function registerOrganizationRoute(scope: Context, dataApi: string, timeoutMs: number,
+  path: string, kind: 'exact' | 'prefix', unavailable: string,
+  checkCapabilities: ((req: IncomingMessage, res: ServerResponse) => void) | undefined): void {
+  scope.effect(() => scope.webServer.register({
+    kind,
+    path,
+    auth: 'required',
+    async handler(req, res) {
+      const authorization = req.headers.authorization
+      if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) {
+        res.writeHead(401, { 'cache-control': 'no-store' })
+        res.end()
+        return
+      }
+      const lifetime = new AbortController()
+      const close = () => { lifetime.abort() }
+      res.once('close', close)
+      try {
+        await proxyOrganizationRequest(
+          req,
+          res,
+          dataApi,
+          authorization,
+          typeof req.headers['x-active-tenant'] === 'string' ? req.headers['x-active-tenant'] : undefined,
+          AbortSignal.any([lifetime.signal, AbortSignal.timeout(timeoutMs)]),
+        )
+      } catch (error) {
+        if (!lifetime.signal.aborted && !res.headersSent) {
+          scope.logger.warn(unavailable, error instanceof Error ? error.name : 'unknown error')
+          res.writeHead(502, { 'cache-control': 'no-store', 'content-type': 'application/json' })
+          res.end(JSON.stringify({ error: unavailable }))
+        }
+      } finally {
+        checkCapabilities?.(req, res)
+        res.off('close', close)
+      }
+    },
+  }), `yuanshu: organization ${path}`)
 }
 
 /**
@@ -660,9 +739,18 @@ export function apply(ctx: Context, config: Config): void {
       path: '/yuanshu-workbench/home',
       auth: 'required',
       async handler(req, res) {
+        let responseCacheKey: string | undefined
         const send = (status: number, payload?: object): void => {
+          const body = payload === undefined ? undefined : JSON.stringify(payload)
+          if (status === 200 && body !== undefined && responseCacheKey !== undefined) {
+            storeProxyCache(responseCacheKey, {
+              status,
+              headers: { 'content-type': 'application/json' },
+              body: new TextEncoder().encode(body),
+            }, HOME_CACHE_TTL_MS)
+          }
           res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' })
-          res.end(payload === undefined ? undefined : JSON.stringify(payload))
+          res.end(body)
         }
         if (req.method !== 'GET' && req.method !== 'POST') {
           send(405)
@@ -672,7 +760,8 @@ export function apply(ctx: Context, config: Config): void {
           send(403)
           return
         }
-        const section = new URL(req.url ?? '/', 'http://localhost').searchParams.get('section') ?? 'assistant'
+        const requestUrl = new URL(req.url ?? '/', 'http://localhost')
+        const section = requestUrl.searchParams.get('section') ?? 'assistant'
         if (!['assistant', 'tasks', 'dashboard', 'priorities', 'methods', 'position-operations', 'project-operations', 'calendar'].includes(section)) {
           send(400)
           return
@@ -681,6 +770,20 @@ export function apply(ctx: Context, config: Config): void {
         if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) {
           send(401)
           return
+        }
+        if (req.method === 'GET') {
+          const activeTenant = req.headers['x-active-tenant']
+          responseCacheKey = makeProxyCacheKey('home', `${requestUrl.pathname}${requestUrl.search}`, authorization,
+            typeof activeTenant === 'string' ? activeTenant : undefined)
+          const cached = peekProxyCache(responseCacheKey)
+          if (cached !== undefined) {
+            res.writeHead(cached.status, {
+              'cache-control': 'no-store',
+              'content-type': cached.headers['content-type'] ?? 'application/json',
+            })
+            res.end(cached.body)
+            return
+          }
         }
         const lifetime = new AbortController()
         const close = () => { lifetime.abort() }
@@ -691,7 +794,7 @@ export function apply(ctx: Context, config: Config): void {
           const headers = { authorization, ...(typeof activeTenant === 'string' && activeTenant !== '' ? { 'X-Active-Tenant': activeTenant } : {}) }
           const api = mcp.apiUrl.replace(/\/+$/u, '')
           if (req.method === 'GET' && section === 'project-operations' &&
-              new URL(req.url ?? '/', 'http://localhost').searchParams.get('count') === '1') {
+              requestUrl.searchParams.get('count') === '1') {
             // 轻量计数：单条请求读取项目列表 total，供左轨「项目管理」徽标统计实际在管项目数。
             const total = await loadProjectTotal(api, headers, signal)
             if (total === undefined) {
@@ -703,7 +806,7 @@ export function apply(ctx: Context, config: Config): void {
           }
           // 项目基础卡片不依赖MCP投影和逐项目汇总，先提供首屏，再由客户端后台补全。
           if (req.method === 'GET' && section === 'project-operations' &&
-            new URL(req.url ?? '/', 'http://localhost').searchParams.get('basic') === '1') {
+            requestUrl.searchParams.get('basic') === '1') {
             const [employee, cards] = await Promise.all([
               loadEmployee(api, headers, signal), loadProjectCards(api, headers, signal, 20, false),
             ])
@@ -869,12 +972,24 @@ export function apply(ctx: Context, config: Config): void {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(mcp.requestTimeoutMs)])
         const api = mcp.apiUrl.replace(/\/+$/u, '')
         const financeSection = new URL(req.url ?? '/', 'http://localhost').searchParams.get('section') === 'finance'
-        const result = financeSection
-          ? await loadCeoFinance(api, headers, signal)
-          : await loadAllBriefingMetrics(api, headers, signal)
-        res.writeHead(result === undefined ? 502 : 200,
-          { 'cache-control': 'no-store', 'content-type': 'application/json' })
-        res.end(result === undefined ? undefined : JSON.stringify(financeSection ? { finance: result } : { kpis: result }))
+        const cacheKey = makeProxyCacheKey('header-metrics', financeSection ? 'finance' : 'all', authorization,
+          typeof tenant === 'string' ? tenant : undefined)
+        const cached = await cachedProxyResponse(cacheKey, 30_000, async () => {
+          const result = financeSection
+            ? await loadCeoFinance(api, headers, signal)
+            : await loadAllBriefingMetrics(api, headers, signal)
+          if (result === undefined) return { status: 502, headers: {}, body: new Uint8Array() }
+          return {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+            body: new TextEncoder().encode(JSON.stringify(financeSection ? { finance: result } : { kpis: result })),
+          }
+        })
+        res.writeHead(cached.status, {
+          'cache-control': 'no-store',
+          'content-type': cached.headers['content-type'] ?? 'application/json',
+        })
+        res.end(cached.body)
       },
     }), 'yuanshu: header metrics')
 
@@ -894,9 +1009,22 @@ export function apply(ctx: Context, config: Config): void {
           ...(typeof tenant === 'string' && tenant !== '' ? { 'X-Active-Tenant': tenant } : {}) }
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(mcp.requestTimeoutMs)])
         const history = new URL(req.url ?? '/', 'http://localhost').searchParams.get('section') === 'history'
-        const result = await (history ? loadOperatingHistory : loadOperatingOverview)(mcp.apiUrl.replace(/\/+$/u, ''), headers, signal)
-        res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json' })
-        res.end(JSON.stringify(result))
+        const cacheKey = makeProxyCacheKey('business-analysis', history ? 'history' : 'overview', authorization,
+          typeof tenant === 'string' ? tenant : undefined)
+        const cached = await cachedProxyResponse(cacheKey, 30_000, async () => {
+          const result = await (history ? loadOperatingHistory : loadOperatingOverview)(
+            mcp.apiUrl.replace(/\/+$/u, ''), headers, signal)
+          return {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+            body: new TextEncoder().encode(JSON.stringify(result)),
+          }
+        })
+        res.writeHead(cached.status, {
+          'cache-control': 'no-store',
+          'content-type': cached.headers['content-type'] ?? 'application/json',
+        })
+        res.end(cached.body)
       },
     }), 'yuanshu: business analysis')
 
@@ -1139,80 +1267,18 @@ export function apply(ctx: Context, config: Config): void {
       }), `yuanshu: ${resource} API`)
     }
     for (const path of Object.keys(ORGANIZATION_PROXY_ROUTES)) {
-      const unavailable = 'YuanShu organization API unavailable'
-      scope.effect(() => scope.webServer.register({
-        kind: 'exact',
-        path,
-        auth: 'required',
-        async handler(req, res) {
-          const authorization = req.headers.authorization
-          if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) {
-            res.writeHead(401, { 'cache-control': 'no-store' })
-            res.end()
-            return
-          }
-          const lifetime = new AbortController()
-          const close = () => { lifetime.abort() }
-          res.once('close', close)
-          try {
-            await proxyOrganizationRequest(
-              req,
-              res,
-              dataApi,
-              authorization,
-              typeof req.headers['x-active-tenant'] === 'string' ? req.headers['x-active-tenant'] : undefined,
-              AbortSignal.any([lifetime.signal, AbortSignal.timeout(mcp.requestTimeoutMs)]),
-            )
-          } catch (error) {
-            if (!lifetime.signal.aborted && !res.headersSent) {
-              scope.logger.warn(unavailable, error instanceof Error ? error.name : 'unknown error')
-              res.writeHead(502, { 'cache-control': 'no-store', 'content-type': 'application/json' })
-              res.end(JSON.stringify({ error: unavailable }))
-            }
-          } finally {
-            checkCapabilities?.(req, res)
-            res.off('close', close)
-          }
-        },
-      }), `yuanshu: organization ${path}`)
+      registerOrganizationRoute(scope, dataApi, mcp.requestTimeoutMs, path, 'exact',
+        'YuanShu organization API unavailable', checkCapabilities)
     }
+    // 人力单据资源：按前缀注册，固定路由表之外的人力资源一并转发，由后台校验资源枚举与权限。
+    registerOrganizationRoute(scope, dataApi, mcp.requestTimeoutMs,
+      '/yuanshu-workbench/organization/hr-records', 'prefix',
+      'YuanShu organization API unavailable', checkCapabilities)
     // 成员编辑与删除：按 ID 前缀注册，PUT/DELETE 转发到本地后台 /api/v1/users/{id}。
     // 注意路由表匹配规则是 startsWith(`${prefix}/`)，前缀不能带尾部斜杠。
-    scope.effect(() => scope.webServer.register({
-      kind: 'prefix',
-      path: '/yuanshu-workbench/organization/users',
-      auth: 'required',
-      async handler(req, res) {
-        const authorization = req.headers.authorization
-        if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) {
-          res.writeHead(401, { 'cache-control': 'no-store' })
-          res.end()
-          return
-        }
-        const lifetime = new AbortController()
-        const close = () => { lifetime.abort() }
-        res.once('close', close)
-        try {
-          await proxyOrganizationRequest(
-            req,
-            res,
-            dataApi,
-            authorization,
-            typeof req.headers['x-active-tenant'] === 'string' ? req.headers['x-active-tenant'] : undefined,
-            AbortSignal.any([lifetime.signal, AbortSignal.timeout(mcp.requestTimeoutMs)]),
-          )
-        } catch (error) {
-          if (!lifetime.signal.aborted && !res.headersSent) {
-            scope.logger.warn('YuanShu organization write API unavailable', error instanceof Error ? error.name : 'unknown error')
-            res.writeHead(502, { 'cache-control': 'no-store', 'content-type': 'application/json' })
-            res.end(JSON.stringify({ error: 'YuanShu organization write API unavailable' }))
-          }
-        } finally {
-          checkCapabilities?.(req, res)
-          res.off('close', close)
-        }
-      },
-    }), 'yuanshu: organization user writes')
+    registerOrganizationRoute(scope, dataApi, mcp.requestTimeoutMs,
+      '/yuanshu-workbench/organization/users', 'prefix',
+      'YuanShu organization write API unavailable', checkCapabilities)
   })
   ctx.inject(['mcpManager', 'mcpAccounts'], (scope) => {
     scope.mcpManager.register(name, {

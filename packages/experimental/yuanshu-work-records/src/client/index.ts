@@ -17,7 +17,7 @@ export function apply(ctx: Context): void {
   ctx.effect(function* () {
     yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, Panel))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-      name: 'sidebar.panellist', id, order: 18, label: () => '工作记录',
+      name: 'sidebar.panellist', id, order: 18, label: () => '周报与日报',
     }, Icon))
   })
 }

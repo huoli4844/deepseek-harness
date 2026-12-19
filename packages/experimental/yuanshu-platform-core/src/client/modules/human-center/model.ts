@@ -15,12 +15,19 @@ export interface HumanEvent {
   readonly date: string
 }
 
+/** 按生命周期最近变更日期聚合的人员变更数量。 */
+export interface HumanEventTrendPoint {
+  readonly date: string
+  readonly count: number
+}
+
 /** 人力中心完整视图模型。 */
 export interface HumanBoard {
   readonly cards: readonly HrMetricCard[]
   readonly workforce: readonly HumanDistributionPoint[] | undefined
   readonly tenure: readonly HumanDistributionPoint[] | undefined
   readonly events: readonly HumanEvent[] | undefined
+  readonly eventTrend: readonly HumanEventTrendPoint[] | undefined
 }
 
 /** 单据概览行：总数是记录数，不用于推算人员人数。 */

@@ -10,7 +10,7 @@ import type { WorkbenchT } from '../src/client/app/page-api.ts'
 
 const strings: Readonly<Record<string, string>> = zh
 const t: WorkbenchT = key => strings[key] ?? key
-const targets = [{ id: 'procurement-center', title: '采购中心' },
+const targets = [{ id: 'procurement-center', title: '采购工作台' },
   { id: 'project-operations', title: '项目管理', tabs: [{ id: 'documents', title: '文档生成' }] }]
 beforeEach(() => { localStorage.setItem('workbench-client-token', 'token'); localStorage.setItem('yuanshu-active-tenant', '1') })
 afterEach(() => { localStorage.clear(); cleanup(); vi.unstubAllGlobals(); vi.restoreAllMocks() })
@@ -74,5 +74,5 @@ it('普通页面要实际切换视图后才回传成功', async () => {
     { initialProps: { current: 'dashboard' } })
   await waitFor(() => { expect(open).toHaveBeenCalledWith('procurement-center') })
   hook.rerender({ current: 'procurement-center' })
-  await waitFor(() => { expect(posts).toContainEqual({ id: 'n3', state: 'completed', message: '已打开采购中心' }) })
+  await waitFor(() => { expect(posts).toContainEqual({ id: 'n3', state: 'completed', message: '已打开采购工作台' }) })
 })

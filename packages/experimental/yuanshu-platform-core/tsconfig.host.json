@@ -38,6 +38,7 @@
     "src/personal-pages/**/*.ts",
     "src/permission-catalog.ts",
     "src/project-cards.ts",
+    "src/proxy-response-cache.ts",
     "src/data-query-proxy.ts",
     "src/business-data/**/*.ts",
     "src/drive-tools.ts",

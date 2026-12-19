@@ -141,6 +141,12 @@ export function chartOptions(spec: ChartSpec, palette: readonly string[], theme?
   if (spec.kind === 'business-flow') {
     const flow = { ...DEFAULT_FLOW_COLORS, ...theme }
     const scale = Math.min(1, spec.zoom)
+    const xs = spec.nodes.map(node => node.x)
+    const ys = spec.nodes.map(node => node.y)
+    const minX = Math.min(...xs)
+    const maxX = Math.max(...xs)
+    const minY = Math.min(...ys)
+    const maxY = Math.max(...ys)
     return {
       animation: false,
       tooltip: { trigger: 'item', confine: true, formatter: (params: { dataType?: string; dataIndex?: number }) => {
@@ -149,8 +155,10 @@ export function chartOptions(spec: ChartSpec, palette: readonly string[], theme?
         return String(value && 'label' in value ? value.label : '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
         + (detail ? `<br/>${detail.replaceAll('&', '&amp;').replaceAll('<', '&lt;')}` : '')
       } },
-      series: [{ type: 'graph', layout: 'none', roam: false, draggable: true, zoom: spec.zoom,
-        nodeScaleRatio: 0,
+      // ECharts 默认会按节点包围盒缩放居中；把视图区与节点坐标范围对齐，保持布局给定的像素位置。
+      series: [{ type: 'graph', layout: 'none', left: minX, top: minY,
+        width: Math.max(1, maxX - minX), height: Math.max(1, maxY - minY), preserveAspect: false,
+        roam: false, draggable: true, zoom: spec.zoom, nodeScaleRatio: 0,
         edgeSymbol: ['none', 'arrow'], edgeSymbolSize: [0, 8],
         lineStyle: { color: flow.line, width: 1.5, opacity: 1, curveness: 0.03 },
         emphasis: { focus: 'adjacency', itemStyle: { borderColor: palette[0], borderWidth: 2.5 } },

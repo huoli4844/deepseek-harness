@@ -10,11 +10,24 @@ import { Panel } from './panel.tsx'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 export const inject = ['slots', 'layout']
 function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconBranchOutlineRegular, { size: props.size }) }
+/**
+ * 注册项目管理主面板与侧栏入口，并把项目助手请求接到工作台助手会话。
+ * @param ctx - 面板注册所用 Cordis 上下文。
+ */
 export function apply(ctx: Context): void {
   if (isHangyuTenant()) return
   const id = 'yuanshu-project-management' as MainPanelId
+  const ProjectPanel = () => createElement(Panel, {
+    onAskAssistant: (prompt: string) => { ctx.get('yuanshuAssistant')?.request(prompt, 'project') },
+  })
   ctx.effect(function* () {
-    yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, Panel))
-    yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, order: 16, label: () => '项目管理' }, Icon))
+    yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, ProjectPanel))
+    yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
+      name: 'sidebar.panellist',
+      id,
+      group: { id: 'yuanshu-business-center', label: '业务工作台' },
+      order: 24,
+      label: () => '项目管理工作台',
+    }, Icon))
   })
 }

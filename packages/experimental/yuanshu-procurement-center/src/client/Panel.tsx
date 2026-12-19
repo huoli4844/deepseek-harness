@@ -11,5 +11,7 @@ const t: ProcurementT = (key, params) => {
   for (const [name, item] of Object.entries(params ?? {})) value = value.replaceAll(`{${name}}`, String(item))
   return value
 }
-/** 渲染采购综合看板。 */
-export function Panel() { return <div className={css.root}><ProcurementCenter t={t} /></div> }
+/** 渲染采购中心工作台、业务台账与写操作入口。 */
+export function Panel({ onAskAssistant }: { readonly onAskAssistant?: ((prompt: string) => void) | undefined }) {
+  return <div className={css.root}><ProcurementCenter t={t} onAskAssistant={onAskAssistant} /></div>
+}

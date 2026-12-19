@@ -651,6 +651,12 @@ importers:
       '@deepseek-ai/dsh-yuanshu-avatar-voice':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-avatar-voice
+      '@deepseek-ai/dsh-yuanshu-engineering-calendar':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-engineering-calendar
+      '@deepseek-ai/dsh-yuanshu-executive-center':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-executive-center
       '@deepseek-ai/dsh-yuanshu-feedback':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-feedback
@@ -669,6 +675,9 @@ importers:
       '@deepseek-ai/dsh-yuanshu-project-management':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-project-management
+      '@deepseek-ai/dsh-yuanshu-public-center':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-public-center
       '@deepseek-ai/dsh-yuanshu-quality-center':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-quality-center
@@ -16773,6 +16782,62 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
+  packages/experimental/yuanshu-engineering-calendar:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../yuanshu-platform-core
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:*
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+
+  packages/experimental/yuanshu-executive-center:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../yuanshu-platform-core
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
   packages/experimental/yuanshu-feedback:
     dependencies:
       '@deepseek-ai/dsh-yuanshu-config':
@@ -17086,6 +17151,118 @@ importers:
         specifier: ^7.8.0
         version: 7.8.0
 
+  packages/experimental/yuanshu-procurement-center:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-doclib':
+        specifier: workspace:*
+        version: link:../yuanshu-doclib
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../yuanshu-platform-core
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:*
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
+  packages/experimental/yuanshu-project-management:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../yuanshu-platform-core
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
+  packages/experimental/yuanshu-public-center:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../yuanshu-platform-core
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      '@deepseek-ai/dsh-client-ui-slots':
+        specifier: workspace:*
+        version: link:../../client/ui-slots
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
+  packages/experimental/yuanshu-quality-center:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../yuanshu-platform-core
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:~
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
+
   packages/experimental/yuanshu-skills:
     dependencies:
       '@deepseek-ai/dsh-yuanshu-config':
@@ -17159,6 +17336,31 @@ importers:
       '@deepseek-ai/dsh-client-audio-runtime':
         specifier: workspace:*
         version: link:../../client/audio-runtime
+
+  packages/experimental/yuanshu-work-records:
+    dependencies:
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../yuanshu-platform-core
+    devDependencies:
+      '@deepseek-ai/cordis':
+        specifier: workspace:*
+        version: link:../../../vendor/cordis
+      '@deepseek-ai/dsh-client-ui-layout':
+        specifier: workspace:*
+        version: link:../../client/ui-layout
+      '@deepseek-ai/dsh-client-ui-primitives':
+        specifier: workspace:*
+        version: link:../../client/ui-primitives
+      '@deepseek-ai/dsh-client-ui-renderer':
+        specifier: workspace:*
+        version: link:../../client/ui-renderer
+      '@deepseek-ai/dsh-client-ui-sidebar':
+        specifier: workspace:*
+        version: link:../../client/ui-sidebar
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
 
   packages/extensions/cordis-client-runner:
     devDependencies:

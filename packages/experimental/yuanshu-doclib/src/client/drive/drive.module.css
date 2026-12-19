@@ -1,6 +1,6 @@
 /** 个人和公共网盘与资料中心共享面板、表格及操作控件的视觉层级。 */
-.panel { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-.toolbar { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-2, 8px) 0 var(--dsw-space-3, 12px); border-bottom: 1px solid var(--dsw-alias-border-l4); }
+.panel { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dsw-space-2, 8px); min-height: 0; }
+.toolbar { display: flex; flex: none; align-items: center; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); padding: 10px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
 .crumb { display: flex; flex: 1 1 auto; gap: var(--dsw-space-1, 4px); min-width: 0; overflow-x: auto; white-space: nowrap; }
 .toolbar button, .message button { min-height: 28px; padding: 4px 8px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); cursor: pointer; font: inherit; font-size: 12px; }
 .toolbar button:focus-visible, .pagination button:focus-visible, .jump:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }

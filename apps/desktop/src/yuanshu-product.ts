@@ -11,6 +11,8 @@ export const YUANSHU_DESKTOP_BUNDLES = [
   '@deepseek-ai/dsh-yuanshu-quality-center',
   '@deepseek-ai/dsh-yuanshu-finance-center',
   '@deepseek-ai/dsh-yuanshu-human-center',
+  '@deepseek-ai/dsh-yuanshu-executive-center',
+  '@deepseek-ai/dsh-yuanshu-public-center',
   '@deepseek-ai/dsh-yuanshu-my-tasks',
   '@deepseek-ai/dsh-yuanshu-feedback',
   '@deepseek-ai/dsh-yuanshu-ai-assistant',

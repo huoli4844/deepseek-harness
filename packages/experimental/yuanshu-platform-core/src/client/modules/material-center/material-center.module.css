@@ -36,3 +36,34 @@
 .risk small { color: var(--dsw-alias-label-secondary); font-size: 11px; }
 @media (max-width: 1100px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 880px) { .page { height: auto; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .board { grid-template-columns: minmax(0, 1fr); } .card[data-wide='true'], .attention { grid-column: auto; } .attention { grid-template-columns: minmax(0, 1fr); } }
+
+/* 物资看板配色增强：指标卡、图例与关注项使用信息蓝语义色。 */
+.page {
+  --mc-accent: var(--dsw-alias-state-info-primary);
+  --mc-accent-soft: color-mix(in srgb, var(--dsw-alias-state-info-primary) 10%, var(--dsw-alias-bg-primary));
+}
+.kpi { border-inline-start: 3px solid var(--mc-accent-soft); }
+@media (hover: hover) { .kpi:hover:not(:disabled) { border-color: var(--mc-accent); background: var(--mc-accent-soft); } }
+.kpi > strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+@media (hover: hover) { .legend button:hover { border-color: var(--mc-accent); color: var(--mc-accent); } }
+.risk strong { color: var(--mc-accent); }
+.unitTile strong { color: var(--dsw-alias-label-primary); font-weight: 600; }
+@media (max-width: 480px) {
+  .legend { flex-direction: column; align-items: flex-start; }
+  .unitGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 物资运营总览：紧凑看板与个人待办分层。 */
+.overviewDash { display: grid; gap: var(--dsw-space-3, 12px); min-width: 0; }
+.boardCompact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.boardCompact .card[data-wide='true'] { grid-column: 1 / -1; }
+@media (max-width: 880px) {
+  .boardCompact { grid-template-columns: minmax(0, 1fr); }
+  .boardCompact .card[data-wide='true'] { grid-column: auto; }
+}
+
+/* 物资卡片视觉强化：指标更醒目、卡片增加轻量层次。 */
+.kpi, .card { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
+.kpi { border-radius: var(--dsw-radius-md); padding: var(--dsw-space-3, 12px) var(--dsw-space-2, 8px); }
+.kpi > strong { font-size: 16px; font-weight: 650; }
+.card h2, .card h3 { font-size: 14px; }
