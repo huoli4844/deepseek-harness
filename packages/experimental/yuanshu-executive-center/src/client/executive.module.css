@@ -52,6 +52,18 @@
 .domainWorkbench { font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .domainDescription { margin: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .domainCard .actionButton { align-self: flex-start; margin-top: auto; }
+.domainList { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; }
+.domainRow { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.domainRowHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
+.domainRowTitle { display: flex; align-items: baseline; gap: var(--dsw-space-2, 8px); min-width: 0; }
+.domainMetrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--dsw-space-2, 8px); min-width: 0; }
+.singleMetric { max-width: 260px; min-width: 0; }
+@media (max-width: 900px) {
+  .domainMetrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .domainMetrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .riskList { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); margin: 0; padding: 0; list-style: none; }
 .riskItem { display: grid; gap: var(--dsw-space-1, 4px); padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
 .riskItem strong { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }

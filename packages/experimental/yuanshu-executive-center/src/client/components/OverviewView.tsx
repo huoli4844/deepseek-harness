@@ -23,37 +23,38 @@ export interface OverviewViewProps {
 export function OverviewView({ model, onOpenWorkbench }: OverviewViewProps) {
   return (
     <div className={css.stack}>
-      <SectionCard title="业务域总览" note="只读汇总；点击按钮打开对应业务工作台，跳转后按该工作台权限展示。">
-        <div className={css.domainGrid}>
+      <SectionCard title="业务域总览">
+        <div className={css.domainList}>
           {model.domains.map(domain => (
-            <article key={domain.id} className={css.domainCard} aria-label={`${domain.title}业务域`}>
-              <header className={css.domainHeader}>
-                <h3 className={css.domainTitle}>{domain.title}</h3>
-                <span className={css.domainWorkbench}>{domain.workbenchLabel}</span>
+            <article key={domain.id} className={css.domainRow} aria-label={`${domain.title}业务域`}>
+              <header className={css.domainRowHead}>
+                <div className={css.domainRowTitle}>
+                  <h3 className={css.domainTitle}>{domain.title}</h3>
+                  <span className={css.domainWorkbench}>{domain.workbenchLabel}</span>
+                </div>
+                <button
+                  type="button"
+                  className={css.actionButton}
+                  onClick={() => { onOpenWorkbench(domain.panelId, domain.workbenchLabel) }}
+                >
+                  打开{domain.workbenchLabel}
+                </button>
               </header>
-              <p className={css.domainDescription}>{domain.description}</p>
               {domain.state !== 'ready'
                 ? <SectionNotice state={domain.state} what={`${domain.title}指标`} />
                 : (
-                  <div className={css.metricGrid}>
+                  <div className={css.domainMetrics}>
                     {domain.metrics.map(metric => <MetricCard key={metric.id} metric={metric} />)}
                   </div>
                 )}
-              <p className={css.hint}>{domain.note}</p>
-              <button
-                type="button"
-                className={css.actionButton}
-                onClick={() => { onOpenWorkbench(domain.panelId, domain.workbenchLabel) }}
-              >
-                打开{domain.workbenchLabel}
-              </button>
             </article>
           ))}
         </div>
       </SectionCard>
-      <SectionCard title="业务流程计数" note="业务流程计数当前没有宿主同源代理或字段契约，不伪造数量。">
-        <FieldCard label="业务流程计数" field={model.flowPlaceholder} />
-        <p className={css.hint}>{model.flowNote}</p>
+      <SectionCard title="业务流程计数">
+        <div className={css.singleMetric}>
+          <FieldCard label="业务流程计数" field={model.flowPlaceholder} />
+        </div>
       </SectionCard>
       <SectionCard title="经营分析汇总" note={model.operatingNote}>
         {model.operatingState !== 'ready'
