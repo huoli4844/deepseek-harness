@@ -7,7 +7,7 @@
 .controls { display: flex; align-items: center; margin-inline-start: auto; gap: var(--dsw-space-1, 4px); }
 .controls select { font: inherit; font-size: 12px; padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); }
 .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; }
-.fillScroll { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); overflow: hidden; }
+.fillScroll { display: flex; flex-direction: column; flex: 1 1 auto; gap: var(--dsw-space-3, 12px); min-height: 0; overflow: hidden; }
 .fillScroll > * { flex: none; }
 .fillScroll > *:last-child { flex: 1 1 0; min-height: 0; }
 .fillScroll > .analysisScroll { overflow: auto; }
@@ -124,17 +124,6 @@
 }
 @media (max-width: 480px) {
   .personalKpis { grid-template-columns: minmax(0, 1fr); }
-}
-
-/* 物资运营总览：看板与个人待办纵向滚动，嵌入态不占满整页。 */
-.overviewScroll { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); flex: 1 1 auto; min-height: 0; overflow: auto; }
-.overviewScroll > * { flex: none; }
-.personalWorkbenchEmbedded { flex: none; }
-.personalWorkbenchEmbedded > .workbench { flex: none; min-height: 0; }
-.personalWorkbenchEmbedded .listPanel, .personalWorkbenchEmbedded .detailPanel { max-height: 520px; }
-@media (max-width: 880px) {
-  .overviewScroll { overflow: visible; }
-  .personalWorkbenchEmbedded .listPanel, .personalWorkbenchEmbedded .detailPanel { max-height: none; }
 }
 
 /* 物资视觉强化：浅灰画布、白色卡片与更醒目的指标。 */

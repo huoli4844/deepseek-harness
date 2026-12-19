@@ -103,12 +103,8 @@ export function MaterialCenter({ t, source = createMaterialCenterSource(),
             }}><option value="year">{t('materialCenter.year')}</option><option value="six-months">{t('materialCenter.sixMonths')}</option></select>
           </div>}
         </div>
-        {workbenchView === 'mine' && <div className={wcss.overviewScroll}>
-          <div className={mcss.overviewDash}>
-            <MaterialKpis metrics={model.kpis} t={t} onDetails={setSelected} />
-            <MaterialBoardView model={model} data={snapshot} t={t} onDetails={setSelected} compact />
-          </div>
-          <MaterialWorkbench snapshot={snapshot} access={accessState} t={t} embedded
+        {workbenchView === 'mine' && <div className={wcss.fillScroll}>
+          <MaterialWorkbench snapshot={snapshot} access={accessState} t={t}
             onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
         </div>}
         {workbenchView === 'analysis' && <>

@@ -61,22 +61,20 @@ function MaterialChartCard({ metric, data, t, onDetails }: ViewProps & {
     </ChartHover>}
   </section>
 }
-/** 统计图与关注事项分区排列；高度紧凑，风险区不拉高同行图表。 */
-export function MaterialBoardView({ model, data, t, onDetails, compact = false }: ViewProps & {
+/** 统计图与关注事项分区排列；风险区不拉高同行图表。 */
+export function MaterialBoardView({ model, data, t, onDetails }: ViewProps & {
   readonly model: MaterialBoard
   readonly data: MaterialSnapshot | undefined
-  readonly compact?: boolean | undefined
 }) {
-  const charts = compact ? model.charts.slice(0, 3) : model.charts
-  return <div className={`${css.board}${compact ? ` ${css.boardCompact}` : ''}`}>
-    {charts.map(metric => <MaterialChartCard key={metric.id} metric={metric} data={data} t={t} onDetails={onDetails} />)}
-    {!compact && <section className={`${css.card} ${css.attention}`}><h2>{t('materialCenter.attention')}</h2>
+  return <div className={css.board}>
+    {model.charts.map(metric => <MaterialChartCard key={metric.id} metric={metric} data={data} t={t} onDetails={onDetails} />)}
+    <section className={`${css.card} ${css.attention}`}><h2>{t('materialCenter.attention')}</h2>
       {model.attention.map(metric => <div key={metric.id} className={css.risk}>
         <div><h3>{t(`materialCenter.${metric.id}`)}</h3><p>{t(`materialCenter.hint.${metric.id}`)}</p>
           {metric.state !== 'ready' && <small>{t(`materialCenter.state.${metric.state}`)}</small>}</div>
         <strong>{metric.state === 'ready' ? materialValue(metric.value) : '— — —'}</strong>
         <DetailButton metric={metric} t={t} onDetails={onDetails} />
       </div>)}
-    </section>}
+    </section>
   </div>
 }

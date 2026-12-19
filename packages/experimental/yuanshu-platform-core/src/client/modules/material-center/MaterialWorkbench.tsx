@@ -23,14 +23,12 @@ function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
 }
 
 /** 渲染个人物资工作台：概览、筛选、分页队列、详情与写操作入口。 */
-export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onRequestWrite, embedded = false }: {
+export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onRequestWrite }: {
   readonly snapshot: MaterialSnapshot | undefined
   readonly access: PersonalAccess | undefined
   readonly t: WorkbenchT
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly onRequestWrite?: (action: BusinessWriteAction) => void
-  /** 运营总览页嵌入时不再占满整页高度，由外层滚动承载。 */
-  readonly embedded?: boolean | undefined
 }) {
   const queue = useMemo(() => personalMaterialWorkbench(snapshot, access, t), [snapshot, access, t])
   const [filter, setFilter] = useState<MaterialPersonalFilter>('all')
@@ -71,7 +69,7 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
     if (key === 'all') return String(queue.items.length)
     return noticeStates.has(FILTER_SOURCE[key]) ? '—' : String(queue.counts[key])
   }
-  return <div className={`${css.personalWorkbench}${embedded ? ` ${css.personalWorkbenchEmbedded}` : ''}`}>
+  return <div className={css.personalWorkbench}>
     <div className={css.personalKpis} aria-label="我的物资待办概览">
       {queue.kpis.map(kpi => <button type="button" key={kpi.key} className={css.personalKpi} data-tone={kpi.tone}
         aria-pressed={filter === kpi.key} onClick={() => { changeFilter(kpi.key) }}>

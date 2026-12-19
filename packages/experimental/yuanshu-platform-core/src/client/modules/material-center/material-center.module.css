@@ -53,15 +53,6 @@
   .unitGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-/* 物资运营总览：紧凑看板与个人待办分层。 */
-.overviewDash { display: grid; gap: var(--dsw-space-3, 12px); min-width: 0; }
-.boardCompact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.boardCompact .card[data-wide='true'] { grid-column: 1 / -1; }
-@media (max-width: 880px) {
-  .boardCompact { grid-template-columns: minmax(0, 1fr); }
-  .boardCompact .card[data-wide='true'] { grid-column: auto; }
-}
-
 /* 物资卡片视觉强化：指标更醒目、卡片增加轻量层次。 */
 .kpi, .card { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
 .kpi { border-radius: var(--dsw-radius-md); padding: var(--dsw-space-3, 12px) var(--dsw-space-2, 8px); }

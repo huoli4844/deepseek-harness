@@ -80,6 +80,18 @@ it('库存分析关注项显示逾期盘点单，来源失败不填零也不冒�
   expect(failedRow?.querySelector('strong')?.textContent).toBe('— — —')
   expect(failedRow?.textContent).toContain('读取失败')
 })
+it('我的工作台只展示个人物资待办，库存分析独立承载综合统计与图表，不再重复控件', async () => {
+  render(<MaterialCenter t={t} source={async () => snapshot} access={access} />)
+  expect(await screen.findByRole('heading', { name: '我的物资待办' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /物料档案数/u })).toBeNull()
+  expect(screen.queryByRole('combobox', { name: '到货趋势期间' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '到货业务趋势' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: '库存分析' }))
+  expect(await screen.findByRole('img', { name: '到货业务趋势' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /物料档案数/u })).toBeTruthy()
+  expect(screen.getByRole('combobox', { name: '到货趋势期间' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: '我的物资待办' })).toBeNull()
+})
 it('库存台账与物料档案页签分页展示、可搜索，受限来源不冒充空集合', async () => {
   render(<MaterialCenter t={t} source={async () => snapshot} access={access} />)
   fireEvent.click(screen.getByRole('tab', { name: '库存台账' }))
