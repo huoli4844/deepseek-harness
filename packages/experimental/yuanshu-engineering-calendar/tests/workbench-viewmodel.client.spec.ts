@@ -1,7 +1,12 @@
 /** 工作台日程视图模型测试：月份分组、日期确认边界、原始 detail 保留、占位符与分区提示。 */
 import { expect, it } from 'vitest'
 import type { WorkbenchCalendarSnapshot } from '../src/client/model.ts'
-import { buildWorkbenchCalendarViewModel } from '../src/client/viewmodel.ts'
+import {
+  buildWorkbenchCalendarAgenda,
+  buildWorkbenchCalendarViewModel,
+  defaultWorkbenchCalendarMonth,
+  shiftMonthKey,
+} from '../src/client/viewmodel.ts'
 
 const READY_SNAPSHOT: WorkbenchCalendarSnapshot = {
   calendar: {
@@ -122,4 +127,42 @@ it('已就绪分区为空时给出真实空态，区分全部就绪与存在未�
     { key: 'assistant', text: '当前账号无权读取风险与任务，请联系管理员开通权限。' },
   ])
   expect(partial.emptyText).toBe('当前已读取的投影未返回任何事项；未就绪来源见上方提示，不补造日程。')
+})
+
+it('条目按类型带语义色调，月历按周一开头补齐整周并只把已确认日期放入对应日期格', () => {
+  const model = buildWorkbenchCalendarViewModel(READY_SNAPSHOT)
+  expect(model.entries.find(entry => entry.kind === 'risk')?.tone).toBe('danger')
+  expect(model.entries.find(entry => entry.kind === 'task')?.tone).toBe('warn')
+  expect(model.entries.find(entry => entry.kind === 'milestone')?.tone).toBe('accent')
+
+  const agenda = buildWorkbenchCalendarAgenda(model, '2026-12', '2026-12-19')
+  expect(agenda.month.title).toBe('2026 年 12 月')
+  expect(agenda.month.cells.length % 7).toBe(0)
+  const dec22 = agenda.month.cells.find(cell => cell?.iso === '2026-12-22')
+  expect(dec22?.entries.map(entry => entry.title)).toEqual(['采购交付延期', '准备评审材料'])
+  const dec25 = agenda.month.cells.find(cell => cell?.iso === '2026-12-25')
+  expect(dec25?.entries.map(entry => entry.title)).toEqual(['M1 样机验证'])
+  expect(agenda.month.cells.find(cell => cell?.iso === '2026-11-03')).toBeUndefined()
+  expect(agenda.todayEntries).toEqual([])
+  expect(agenda.upcomingEntries.map(entry => entry.title)).toEqual(['采购交付延期', '准备评审材料', 'M1 样机验证'])
+  expect(agenda.undatedEntries.map(entry => entry.title)).toEqual(['M3 待定里程碑', 'M4 非法日期', '确认备选供应商计划'])
+  expect(agenda.selected).toBeUndefined()
+
+  const dayAgenda = buildWorkbenchCalendarAgenda(model, '2026-12', '2026-12-22', 'assistant:risk:1')
+  expect(dayAgenda.todayEntries.map(entry => entry.title)).toEqual(['采购交付延期', '准备评审材料'])
+  expect(dayAgenda.selected?.title).toBe('采购交付延期')
+  expect(dayAgenda.month.cells.find(cell => cell?.iso === '2026-12-22')?.isToday).toBe(true)
+})
+
+it('默认月份优先今日月份，否则取距今日最近的已确认日期月份；月份键可跨年平移', () => {
+  const model = buildWorkbenchCalendarViewModel(READY_SNAPSHOT)
+  expect(defaultWorkbenchCalendarMonth(model, '2026-12-19')).toBe('2026-12')
+  expect(defaultWorkbenchCalendarMonth(model, '2027-03-05')).toBe('2026-12')
+  expect(defaultWorkbenchCalendarMonth(buildWorkbenchCalendarViewModel({
+    calendar: { state: 'ready', data: [] },
+    assistant: { state: 'ready', data: [] },
+  }), '2026-12-19')).toBe('2026-12')
+  expect(shiftMonthKey('2026-12', 1)).toBe('2027-01')
+  expect(shiftMonthKey('2026-01', -1)).toBe('2025-12')
+  expect(shiftMonthKey('bad', 1)).toBe('bad')
 })

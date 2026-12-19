@@ -23,6 +23,12 @@ const UNDATED_LABEL = '日期待确认'
 /** 条目类型；与字段投影一致，不扩展未确认类别。 */
 export type WorkbenchCalendarKind = 'milestone' | 'risk' | 'task'
 
+/** 日历着色语义：风险、任务与里程碑分别使用危险、提醒与主色。 */
+export type WorkbenchCalendarTone = 'danger' | 'warn' | 'accent'
+
+/** 工作台日程视图模式：月历网格或按月分组列表。 */
+export type WorkbenchCalendarViewMode = 'calendar' | 'list'
+
 /** 展示字段：标签与值均保留接口原始含义。 */
 export interface WorkbenchCalendarFieldView {
   readonly label: string
@@ -34,11 +40,37 @@ export interface WorkbenchCalendarEntryView {
   readonly key: string
   readonly kind: WorkbenchCalendarKind
   readonly kindLabel: string
+  readonly tone: WorkbenchCalendarTone
   readonly title: string
   readonly date: string | undefined
   readonly dateText: string
   readonly sourceText: string
   readonly fields: readonly WorkbenchCalendarFieldView[]
+}
+
+/** 日历月视图中的单个日期格；前后补齐的占位格为 null。 */
+export interface WorkbenchCalendarDayCell {
+  readonly iso: string
+  readonly day: number
+  readonly isToday: boolean
+  readonly entries: readonly WorkbenchCalendarEntryView[]
+}
+
+/** 日历月视图：标题与按周补齐的日期格。 */
+export interface WorkbenchCalendarMonthView {
+  readonly monthKey: string
+  readonly title: string
+  readonly cells: readonly (WorkbenchCalendarDayCell | null)[]
+}
+
+/** 工作台日程月历展示模型：当前月份、选中详情、今日安排、近期事项与待确认日期条目。 */
+export interface WorkbenchCalendarAgendaView {
+  readonly todayIso: string
+  readonly month: WorkbenchCalendarMonthView
+  readonly selected: WorkbenchCalendarEntryView | undefined
+  readonly todayEntries: readonly WorkbenchCalendarEntryView[]
+  readonly upcomingEntries: readonly WorkbenchCalendarEntryView[]
+  readonly undatedEntries: readonly WorkbenchCalendarEntryView[]
 }
 
 /** 按月份或「日期待确认」分组后的条目列表。 */
@@ -58,6 +90,8 @@ export interface WorkbenchCalendarNotice {
 export interface WorkbenchCalendarModel {
   readonly sourceText: string
   readonly groups: readonly WorkbenchCalendarGroupView[]
+  /** 全部条目按确认日期升序排列，日期待确认条目位于末尾。 */
+  readonly entries: readonly WorkbenchCalendarEntryView[]
   readonly totalCount: number
   readonly milestoneCount: number | undefined
   readonly assistantCount: number | undefined
@@ -103,6 +137,7 @@ function milestoneEntry(row: WorkbenchCalendarMilestone, index: number): Workben
     key: `milestone:${index}`,
     kind: 'milestone',
     kindLabel: '里程碑',
+    tone: 'accent',
     title: row.title,
     date,
     dateText: date ?? UNDATED_LABEL,
@@ -119,6 +154,7 @@ function assistantEntry(item: WorkbenchCalendarItem): WorkbenchCalendarEntryView
     key: `assistant:${item.kind}:${item.id}`,
     kind: item.kind,
     kindLabel,
+    tone: item.kind === 'risk' ? 'danger' : 'warn',
     title: item.title,
     date,
     dateText: date ?? UNDATED_LABEL,
@@ -195,13 +231,122 @@ export function buildWorkbenchCalendarViewModel(snapshot: WorkbenchCalendarSnaps
     : notices.length > 0
       ? '当前已读取的投影未返回任何事项；未就绪来源见上方提示，不补造日程。'
       : '宿主岗位工作台投影未返回里程碑或任务/风险截止事项；此处只展示投影实际返回的数据，不补造日程。'
+  const groups = groupEntries(entries)
   return {
     sourceText: SOURCE_TEXT,
-    groups: groupEntries(entries),
+    groups,
+    entries: groups.flatMap(group => group.entries),
     totalCount,
     milestoneCount: calendar.count,
     assistantCount: assistant.count,
     notices,
     emptyText,
+  }
+}
+
+/** 两位数字补零。 */
+function pad2(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+/** 解析 YYYY-MM 月份键。 */
+function parseMonthKey(monthKey: string): { readonly year: number; readonly month: number } | undefined {
+  const match = /^(\d{4})-(\d{2})$/u.exec(monthKey)
+  if (match === null) return undefined
+  const year = Number(match[1])
+  const month = Number(match[2])
+  if (month < 1 || month > 12) return undefined
+  return { year, month }
+}
+
+/**
+ * 按偏移月数平移月份键。
+ * @param monthKey - YYYY-MM 月份键。
+ * @param delta - 偏移月数，正数向后、负数向前。
+ * @returns 平移后的 YYYY-MM 月份键；输入非法时原样返回。
+ */
+export function shiftMonthKey(monthKey: string, delta: number): string {
+  const parsed = parseMonthKey(monthKey)
+  if (parsed === undefined) return monthKey
+  const date = new Date(parsed.year, parsed.month - 1 + delta, 1)
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}`
+}
+
+/**
+ * 选择默认展示月份：今日所在月有事项或全部条目均无日期时取今日月份，否则取距今日最近的已确认日期所在月份。
+ * @param model - 工作台日程视图模型。
+ * @param todayIso - 今日日期 YYYY-MM-DD。
+ * @returns 默认展示的 YYYY-MM 月份键。
+ */
+export function defaultWorkbenchCalendarMonth(model: WorkbenchCalendarModel, todayIso: string): string {
+  const todayMonth = todayIso.slice(0, 7)
+  const dated = model.entries.filter((entry): entry is WorkbenchCalendarEntryView & { readonly date: string } => entry.date !== undefined)
+  if (dated.length === 0 || dated.some(entry => entry.date.slice(0, 7) === todayMonth)) return todayMonth
+  const todayTime = Date.parse(`${todayIso}T00:00:00Z`)
+  let bestMonth = dated[0]?.date.slice(0, 7) ?? todayMonth
+  let bestDiff = Number.POSITIVE_INFINITY
+  for (const entry of dated) {
+    const diff = Math.abs(Date.parse(`${entry.date}T00:00:00Z`) - todayTime)
+    if (diff < bestDiff) {
+      bestDiff = diff
+      bestMonth = entry.date.slice(0, 7)
+    }
+  }
+  return bestMonth
+}
+
+/** 构造指定月份的月视图，周一为一周开头，前后以占位格补齐整周。 */
+function buildMonthView(model: WorkbenchCalendarModel, monthKey: string, todayIso: string): WorkbenchCalendarMonthView {
+  const parsed = parseMonthKey(monthKey) ?? parseMonthKey(todayIso.slice(0, 7))
+  if (parsed === undefined) return { monthKey, title: monthKey, cells: [] }
+  const normalizedKey = `${parsed.year}-${pad2(parsed.month)}`
+  const first = new Date(parsed.year, parsed.month - 1, 1)
+  const offset = (first.getDay() + 6) % 7
+  const dayCount = new Date(parsed.year, parsed.month, 0).getDate()
+  const totalCells = Math.ceil((offset + dayCount) / 7) * 7
+  const byDate = new Map<string, WorkbenchCalendarEntryView[]>()
+  for (const entry of model.entries) {
+    if (entry.date === undefined) continue
+    const list = byDate.get(entry.date)
+    if (list === undefined) byDate.set(entry.date, [entry])
+    else list.push(entry)
+  }
+  const cells: (WorkbenchCalendarDayCell | null)[] = []
+  for (let index = 0; index < totalCells; index++) {
+    if (index < offset || index >= offset + dayCount) {
+      cells.push(null)
+      continue
+    }
+    const day = index - offset + 1
+    const iso = `${normalizedKey}-${pad2(day)}`
+    cells.push({ iso, day, isToday: iso === todayIso, entries: byDate.get(iso) ?? [] })
+  }
+  return { monthKey: normalizedKey, title: monthLabel(normalizedKey), cells }
+}
+
+/**
+ * 构造工作台日程月历展示模型。
+ * @param model - 工作台日程基础视图模型。
+ * @param monthKey - 当前展示的 YYYY-MM 月份键。
+ * @param todayIso - 今日日期 YYYY-MM-DD。
+ * @param selectedKey - 当前选中事项键，未选中时省略。
+ * @returns 月视图、选中详情、今日安排、近期事项与日期待确认条目。
+ */
+export function buildWorkbenchCalendarAgenda(
+  model: WorkbenchCalendarModel,
+  monthKey: string,
+  todayIso: string,
+  selectedKey?: string,
+): WorkbenchCalendarAgendaView {
+  const entryByKey = new Map(model.entries.map(entry => [entry.key, entry]))
+  const selected = selectedKey === undefined ? undefined : entryByKey.get(selectedKey)
+  const dated = model.entries.filter((entry): entry is WorkbenchCalendarEntryView & { readonly date: string } => entry.date !== undefined)
+  return {
+    todayIso,
+    month: buildMonthView(model, monthKey, todayIso),
+    selected,
+    todayEntries: dated.filter(entry => entry.date === todayIso),
+    upcomingEntries: dated.filter(entry => entry.date > todayIso).slice(0, 8),
+    undatedEntries: model.entries.filter(entry => entry.date === undefined),
   }
 }

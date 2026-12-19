@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 工程日历面板渲染测试：双视图切换、既有个人日历不退化与工作台日程只读加载，不访问真实网络。 */
 import type { ReactNode } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { WorkbenchCalendarSource } from '../src/client/model.ts'
 
@@ -140,14 +140,20 @@ it('默认展示个人日历月视图，保留月/年切换与日程渲染，并
   expect(screen.getByRole('heading', { name: '2026 年 12 月' })).toBeTruthy()
 
   fireEvent.click(screen.getByRole('tab', { name: '工作台日程' }))
-  expect(await screen.findByText('M1 样机验证')).toBeTruthy()
-  expect(screen.getByText('详情：计划日期 · 2026-12-25 · 责任人 张工')).toBeTruthy()
-  expect(screen.getByText('采购交付延期')).toBeTruthy()
+  expect(await screen.findByText('M1 样机验证', { selector: 'button' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '2026 年 12 月' })).toBeTruthy()
+  expect(screen.getAllByText('采购交付延期').length).toBeGreaterThan(0)
   expect(screen.getByText('共 2 条')).toBeTruthy()
   expect(screen.getAllByText('来源：岗位工作台投影 A').length).toBeGreaterThan(0)
   expect(screen.getByRole('tab', { name: '工作台日程' }).getAttribute('aria-selected')).toBe('true')
   expect(source.load).toHaveBeenCalledTimes(1)
 
+  fireEvent.click(screen.getByRole('button', { name: 'M1 样机验证' }))
+  const detail = within(screen.getByRole('complementary', { name: '事项详情' }))
+  expect(detail.getByText('计划日期 · 2026-12-25 · 责任人 张工')).toBeTruthy()
+
+  fireEvent.click(screen.getByRole('button', { name: '列表视图' }))
+  expect(screen.getByText('详情：计划日期 · 2026-12-25 · 责任人 张工')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '刷新' }))
   await vi.waitFor(() => { expect(source.load).toHaveBeenCalledTimes(2) })
 

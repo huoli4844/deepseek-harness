@@ -1,12 +1,20 @@
 /**
- * 工作台日程容器：编排只读投影的加载、刷新与身份切换丢弃。
+ * 工作台日程容器：编排只读投影的加载、刷新、身份切换丢弃，以及月历导航与事项选中。
  *
- * 唯一持有工作台日程加载状态与副作用的客户端模块；不提供任何写操作。
+ * 唯一持有工作台日程加载与页面交互状态的客户端模块；不提供任何写操作。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { calendarToday, isoOf } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { WorkbenchCalendarSnapshot, WorkbenchCalendarSource } from './model.ts'
 import { createLiveWorkbenchCalendarSource } from './source.ts'
-import { buildWorkbenchCalendarViewModel, type WorkbenchCalendarViewState } from './viewmodel.ts'
+import {
+  buildWorkbenchCalendarAgenda,
+  buildWorkbenchCalendarViewModel,
+  defaultWorkbenchCalendarMonth,
+  shiftMonthKey,
+  type WorkbenchCalendarViewMode,
+  type WorkbenchCalendarViewState,
+} from './viewmodel.ts'
 import { WorkbenchCalendarView } from './components/WorkbenchCalendarView.tsx'
 
 type LoadState =
@@ -34,11 +42,17 @@ function toViewState(load: LoadState): WorkbenchCalendarViewState {
 export function WorkbenchCalendar({ source }: WorkbenchCalendarProps = {}) {
   const [reloadToken, setReloadToken] = useState(0)
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' })
+  const [viewMode, setViewMode] = useState<WorkbenchCalendarViewMode>('calendar')
+  const [monthAnchor, setMonthAnchor] = useState<string | undefined>(undefined)
+  const [selectedKey, setSelectedKey] = useState<string | undefined>(undefined)
+  const today = useMemo(() => calendarToday(), [])
+  const todayIso = isoOf(today)
 
   useEffect(() => {
     const controller = new AbortController()
     const runner = source ?? createLiveWorkbenchCalendarSource()
     setLoad({ kind: 'loading' })
+    setSelectedKey(undefined)
     void runner.load(controller.signal).then((result) => {
       // 取消或身份/租户切换后返回的迟到响应一律丢弃，不覆盖当前页面。
       if (controller.signal.aborted || result.state === 'stale') return
@@ -57,5 +71,37 @@ export function WorkbenchCalendar({ source }: WorkbenchCalendarProps = {}) {
 
   const refresh = useCallback(() => { setReloadToken(value => value + 1) }, [])
   const state = useMemo(() => toViewState(load), [load])
-  return <WorkbenchCalendarView state={state} onRefresh={refresh} />
+  const model = state.kind === 'ready' ? state.model : undefined
+  const monthKey = model === undefined
+    ? todayIso.slice(0, 7)
+    : (monthAnchor ?? defaultWorkbenchCalendarMonth(model, todayIso))
+  const agenda = useMemo(
+    () => model === undefined ? undefined : buildWorkbenchCalendarAgenda(model, monthKey, todayIso, selectedKey),
+    [model, monthKey, todayIso, selectedKey],
+  )
+  const changeViewMode = useCallback((mode: WorkbenchCalendarViewMode) => { setViewMode(mode) }, [])
+  const shiftMonth = useCallback((direction: 1 | -1) => {
+    setMonthAnchor(shiftMonthKey(monthKey, direction))
+    setSelectedKey(undefined)
+  }, [monthKey])
+  const showToday = useCallback(() => {
+    setMonthAnchor(todayIso.slice(0, 7))
+    setSelectedKey(undefined)
+  }, [todayIso])
+  const selectEntry = useCallback((key: string | undefined) => {
+    setSelectedKey(current => current === key ? undefined : key)
+  }, [])
+  return (
+    <WorkbenchCalendarView
+      state={state}
+      agenda={agenda}
+      viewMode={viewMode}
+      selectedKey={selectedKey}
+      onViewModeChange={changeViewMode}
+      onShiftMonth={shiftMonth}
+      onToday={showToday}
+      onSelectEntry={selectEntry}
+      onRefresh={refresh}
+    />
+  )
 }
