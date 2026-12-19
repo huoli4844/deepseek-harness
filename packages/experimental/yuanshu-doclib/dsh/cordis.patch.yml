@@ -1,5 +1,3 @@
 - insert:
     - id: yuanshu-doclib
       name: '@deepseek-ai/dsh-yuanshu-doclib'
-      config:
-        apiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"

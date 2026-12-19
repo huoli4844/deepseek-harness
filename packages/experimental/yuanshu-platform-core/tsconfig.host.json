@@ -51,6 +51,8 @@
     "src/plugins/**/*.ts"
   ],
   "references": [
+    { "path": "../../yuanshu/yuanshu-config" },
+    { "path": "../yuanshu-plugin-updater" },
     { "path": "../../core/agent" },
     { "path": "../../core/scope" },
     { "path": "../../core/session" },

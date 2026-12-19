@@ -41,6 +41,19 @@ describe('declarative preset revisions', () => {
     expect(ctx.agentPresets.inspectCompositions()).toHaveLength(2)
   })
 
+  it('resolves retired preset aliases to the current definition without listing them', async () => {
+    const ctx = await harness({ aliases: { legacy: 'standard' } })
+    contexts.push(ctx)
+    await declare(ctx, contribution('standard'))
+    expect((await ctx.agentPresets.list()).map(row => row.id)).toEqual(['standard'])
+    expect(await ctx.agentPresets.resolve('legacy')).toEqual({ id: 'standard' })
+    const agent = await agentOn(ctx, 'aliased', 'legacy')
+    expect(ctx.agentPresets.composedPreset(agent.ctx)).toBe('standard')
+    expect(ctx.tools.getAll(agent).map(row => row.name)).toEqual(['standard'])
+    expect((await ctx.agentPresets.readDocument('legacy')).agentPreset).toBe('standard')
+    expect(ctx.agentPresets.defaultId).toBe('standard')
+  })
+
   it('retains a replaced revision for existing scopes and their children, then releases it', async () => {
     const ctx = await setup()
     const old = await declare(ctx, contribution('standard'))

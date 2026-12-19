@@ -11,14 +11,14 @@ kind: "package-bundle"
 
 ## 配置与兼容
 
-桌面发行配置使用 `YUANSHU_REMOTE_API_URL` 与 `YUANSHU_REMOTE_MCP_URL` 指定元枢服务。后台请求沿用当前员工身份和租户，由后台判定操作权限；插件不直连业务数据库。MCP 授权仍通过既有员工账号和 OAuth 客户端完成。
+元枢服务地址由固定配置 `config/yuanshu.json` 的 `endpoints.platformApi`、`endpoints.mcpUrl` 和 `endpoints.dataApi` 统一提供；插件配置仍可显式覆盖。后台请求沿用当前员工身份和租户，由后台判定操作权限；插件不直连业务数据库。MCP 授权仍通过既有员工账号和 OAuth 客户端完成。
 
 保留 `/yuanshu-workbench/*` 同源路由、MCP 服务标识、文案命名空间和本地存储键，避免已有登录、授权、个人设置及待提交记录失效。这些兼容标识不再对应岗位工作台页面。桌面启动时自动将旧 profile 中的包名、菜单补丁迁至本基础服务，并保留云端连接配置。
 
 ## 使用入口
 
 - 基础分支默认提供资料库、技能与通用交互插件。项目管理、工作记录、工程日历以及采购、物资、质量、财务、人力中心由对应业务分支维护。
-- 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供。
+- 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供；预制插件更新检查由[插件更新器](../yuanshu-plugin-updater/README.zh.md)提供。
 - 工作模式、个人配置和数据同步显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.zh.md)提供，设置页不再重复这些列表。
 - 登录后进入原生对话。基础服务不选择或替换租户页面。
 

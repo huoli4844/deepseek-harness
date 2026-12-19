@@ -1,6 +1,6 @@
 /** Client-owned observation of the optional Desktop preload. */
 import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
-import type { DesktopUpdateBridge, DesktopUpdateView } from '../types.ts'
+import type { DesktopUpdateBridge, DesktopUpdatePresentation, DesktopUpdateView } from '../types.ts'
 
 /** Owns one preload subscription across both sidebar locations. */
 export class DesktopUpdateSource {
@@ -9,6 +9,7 @@ export class DesktopUpdateSource {
   private live = true
   private received = false
   private openingOperation: symbol | undefined
+  private checkingOperation: Promise<DesktopUpdatePresentation | undefined> | undefined
   private readonly unsubscribe: (() => void) | undefined
 
   /** @param bridge - Optional isolated Electron API, absent in ordinary browsers. */
@@ -45,6 +46,30 @@ export class DesktopUpdateSource {
         this.store.set({ ...this.store.getSnapshot(), opening: false })
       }
     })
+  }
+
+  /**
+   * Trigger one manual update check and publish its resulting presentation.
+   * @returns The resulting presentation, or undefined when the bridge cannot check updates.
+   */
+  check(): Promise<DesktopUpdatePresentation | undefined> {
+    const bridge = this.bridge
+    if (!this.live || bridge?.check === undefined) return Promise.resolve(undefined)
+    if (this.checkingOperation !== undefined) return this.checkingOperation
+    const operation = bridge.check().then((presentation) => {
+      if (this.live) {
+        this.received = true
+        this.store.set({ ...this.store.getSnapshot(), presentation, failed: false })
+      }
+      return presentation
+    }, (error: unknown) => {
+      if (this.live) this.store.set({ ...this.store.getSnapshot(), failed: true })
+      throw error
+    }).finally(() => {
+      if (this.checkingOperation === operation) this.checkingOperation = undefined
+    })
+    this.checkingOperation = operation
+    return operation
   }
 
   /** Detach the carrier and ignore any pending status or action completion. */

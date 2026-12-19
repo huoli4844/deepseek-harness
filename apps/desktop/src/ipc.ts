@@ -45,6 +45,7 @@ export const DESKTOP_IPC = {
   updatesChannelUnlock: 'dsh-desktop:updates-channel-unlock',
   updatesChannelChanged: 'dsh-desktop:updates-channel-changed',
   updatesStatus: 'dsh-desktop:updates-status',
+  updatesCheck: 'dsh-desktop:updates-check',
   updatesOpen: 'dsh-desktop:updates-open',
   updatesPresentation: 'dsh-desktop:updates-presentation',
   nativeThemeSet: 'dsh-desktop:native-theme-set',
@@ -82,6 +83,12 @@ export type DesktopUpdatePreparationFailureKind = 'stop-failed' | 'tasks-changed
 export interface DesktopUpdateState {
   readonly phase: 'idle' | 'checking' | 'available' | 'downloading' | 'verifying' | 'installing' | 'ready' | 'error'
   readonly version?: string
+  /** Highest release version reported by the update source for this check, even when not newer. */
+  readonly latestVersion?: string
+  /** Release title reported by the update source. */
+  readonly releaseName?: string
+  /** Release description reported by the update source. */
+  readonly releaseNotes?: string
   readonly message?: string
   /** Main-owned diagnostics without subprocess output or credentials; hidden until expanded. */
   readonly technicalDetails?: string
@@ -114,7 +121,15 @@ export type DesktopUpdateFailureKind =
 /** Semantic status content; actions open main-process confirmation dialogs only. */
 export interface DesktopUpdatePresentation {
   readonly phase: DesktopUpdateState['phase']
+  /** Installed Desktop application version, independent of the update target. */
+  readonly currentVersion?: string
   readonly version?: string
+  /** Highest release version reported by the update source for this check, even when not newer. */
+  readonly latestVersion?: string
+  /** Release title reported by the update source. */
+  readonly releaseName?: string
+  /** Release description reported by the update source. */
+  readonly releaseNotes?: string
   readonly percent?: number
   readonly failure?: DesktopUpdateFailureKind
   readonly configurationError?: DesktopChannelState['error']
@@ -155,6 +170,7 @@ export interface DshDesktopProductApi {
   readonly updates: {
     readonly channels: DesktopChannelBridge
     status(): Promise<DesktopUpdatePresentation>
+    check(): Promise<DesktopUpdatePresentation>
     open(): Promise<void>
     subscribe(listener: (state: DesktopUpdatePresentation) => void): () => void
   }

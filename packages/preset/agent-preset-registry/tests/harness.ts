@@ -20,7 +20,7 @@ export const liveRegistries = new WeakMap<Context, Awaited<ReturnType<typeof liv
 
 export const plugin = (name: string): string => new URL(`./fixtures/plugins/${name}.js`, import.meta.url).href
 export const contribution = (tool: string): PresetDefinition => ({ id: tool, plugins: [{ name: plugin('contribute'), config: { tool } }] })
-export async function harness(options: { live?: boolean } = {}): Promise<Context> {
+export async function harness(options: { live?: boolean; aliases?: Readonly<Record<string, string>> } = {}): Promise<Context> {
   const ctx = new Context()
   ctx.baseUrl = new URL('./fixtures/', import.meta.url).href
   await ctx.plugin(Loader)
@@ -34,8 +34,9 @@ export async function harness(options: { live?: boolean } = {}): Promise<Context
   await ctx.plugin(NativeToolRegistry)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(AgentLoop, {})
-  if (options.live) liveRegistries.set(ctx, await liveConfig(ctx, AgentPresets, { default: 'standard' }))
-  else await ctx.plugin(AgentPresets, { default: 'standard' })
+  const config = { default: 'standard', ...options.aliases === undefined ? {} : { aliases: options.aliases } }
+  if (options.live) liveRegistries.set(ctx, await liveConfig(ctx, AgentPresets, config))
+  else await ctx.plugin(AgentPresets, config)
   return ctx
 }
 export async function declare(ctx: Context, config: PresetDefinition) {

@@ -84,6 +84,7 @@ build_workbench() {
     "$ROOT/packages/client/ui-directory-picker-browse/tsconfig.json" "$ROOT/packages/client/ui-directory-picker-native/tsconfig.json" \
     "$ROOT/packages/host/directory-picker-auto/tsconfig.json" "$ROOT/packages/client/ui-workspace/tsconfig.json" \
     "$ROOT/packages/client/ui-settings-models/tsconfig.json" "$ROOT/packages/client/ui-settings-subagent/tsconfig.json" \
+    "$ROOT/packages/client/ui-settings-general/tsconfig.json" \
     "$ROOT/packages/experimental/api-speech-to-text/tsconfig.json" "$ROOT/packages/experimental/client-ui-voice-input/tsconfig.json" \
     "$ROOT/packages/experimental/liveshare/tsconfig.json" >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
@@ -94,6 +95,7 @@ build_workbench() {
     "$ROOT/packages/client/ui-directory-picker-browse" "$ROOT/packages/client/ui-directory-picker-native" \
     "$ROOT/packages/host/directory-picker-auto" "$ROOT/packages/client/ui-workspace" \
     "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" \
+    "$ROOT/packages/client/ui-settings-general" \
     "$ROOT/packages/experimental/api-speech-to-text" "$ROOT/packages/experimental/client-ui-voice-input" "$ROOT/packages/experimental/liveshare"; do
     if ! ( cd "$pkg" && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       tail -20 "$BUILD_LOG" >&2
@@ -113,6 +115,16 @@ build_workbench() {
   done
   echo "编译元枢租户运行时 ……"
   if ! ( cd "$ROOT/packages/experimental/yuanshu-tenant-runtime" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译元枢预制插件更新器 ……"
+  if ! ( cd "$ROOT/packages/experimental/yuanshu-plugin-updater" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译元枢固定配置库 ……"
+  if ! ( cd "$ROOT/packages/yuanshu/yuanshu-config" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
     exit 1
   fi

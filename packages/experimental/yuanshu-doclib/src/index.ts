@@ -10,19 +10,20 @@ import { handleOfficePreview, OFFICE_PREVIEW_PATH } from './office-preview.ts'
 import { handlePreviewWindow, PREVIEW_WINDOW_PATH } from './preview-window.ts'
 import { handleWorkspaceRequest } from './workspace-handler.ts'
 import z from '@deepseek-ai/schemastery'
+import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 
 /** 稳定插件名，供 Loader 与补丁文件引用。 */
 export const name = 'yuanshu-doclib'
 
 /** 资料库插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址，默认使用基础分支配置的远端服务。 */
-  apiUrl: string
+  /** 元枢后台 API 基地址覆盖；未填写时读取 config/yuanshu.json。 */
+  apiUrl?: string
 }
 
 /** 配置校验与默认值。 */
 export const Config: z<Config> = z.object({
-  apiUrl: z.string().default('https://8-148-158-251.sslip.io'),
+  apiUrl: z.string(),
 })
 
 /** 上游查询与写请求超时（毫秒）。 */
@@ -165,7 +166,7 @@ async function proxyDoclibRequest(
  * @param config - 元枢后台 API 基地址。
  */
 export function apply(ctx: Context, config: Config): void {
-  const api = config.apiUrl.replace(/\/+$/u, '')
+  const api = (config.apiUrl ?? loadYuanshuConfig().endpoints.doclibApi).replace(/\/+$/u, '')
   ctx.inject(['webServer'], (scope) => {
     scope.effect(() => scope.webServer.register({
       kind: 'prefix',

@@ -166,6 +166,8 @@ export type Config = PresetDefinition
 export interface Config {
   /** Deployment default when the caller omits a preset. Without one, such a caller fails. */
   default?: string
+  /** Retired preset IDs mapped to current preset IDs for resumed Sessions. */
+  aliases?: Readonly<Record<string, string>>
   /** User-selected default; edited through Settings. */
   selectedDefault: Volatile<string | undefined>
 }
@@ -6594,8 +6596,8 @@ export interface Config {
 ```ts config-catalog
 /** 资料库插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址，默认使用基础分支配置的远端服务。 */
-  apiUrl: string
+  /** 元枢后台 API 基地址覆盖；未填写时读取 config/yuanshu.json。 */
+  apiUrl?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-doclib -->
@@ -6611,8 +6613,8 @@ export interface Config {
 ```ts config-catalog
 /** 反馈后台配置，不接收浏览器提供的服务地址。 */
 export interface Config {
-  /** 反馈后台的基础地址。 */
-  readonly apiUrl: string
+  /** 反馈后台的基础地址覆盖；未填写时读取 config/yuanshu.json。 */
+  readonly apiUrl?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-feedback -->
@@ -6630,8 +6632,8 @@ export interface Config {
 export interface Config {
   /** Path to the built login dist directory. Resolved automatically if not set. */
   readonly loginDist?: string
-  /** Base URL of the YuanShu backend for the login page to call. */
-  readonly yuanshuApiUrl: string
+  /** Base URL of the YuanShu backend override; omitted values come from config/yuanshu.json. */
+  readonly yuanshuApiUrl?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-login-server -->
@@ -6647,26 +6649,40 @@ export interface Config {
 /** Optional employee MCP connection for a single-account DSH Host. */
 export interface Config {
   /** Employee MCP authorization and request settings, or false to disable the connection. */
-  mcp: false | {
-    /** MCP endpoint. */
-    url: string
-    /** Registered OAuth client ID. */
-    clientId: string
-    /** YuanShu API base URL. */
-    apiUrl: string
+  mcp?: false | {
+    /** MCP endpoint override; omitted values come from config/yuanshu.json. */
+    url?: string
+    /** Registered OAuth client ID override; omitted values come from config/yuanshu.json. */
+    clientId?: string
+    /** YuanShu API base URL override; omitted values come from config/yuanshu.json. */
+    apiUrl?: string
     /** Deadline for MCP connection startup and initial tool discovery, in milliseconds. */
-    startupTimeoutMs: number
+    startupTimeoutMs?: number
     /** Deadline for workbench API and MCP tool requests, in milliseconds. */
-    requestTimeoutMs: number
+    requestTimeoutMs?: number
   }
   /** YuanShu business-data API configuration. */
-  data: {
-    /** Business API base URL. */
-    apiUrl: string
+  data?: {
+    /** Business API base URL override; omitted values come from config/yuanshu.json. */
+    apiUrl?: string
   }
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-platform-core -->
+
+<!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-plugin-updater -->
+<a id="deepseek-aidsh-yuanshu-plugin-updater"></a>
+
+## `@deepseek-ai/dsh-yuanshu-plugin-updater`
+
+- `inject`: `pluginManager`
+- `source`: [`packages/experimental/yuanshu-plugin-updater/src/index.ts`](../packages/experimental/yuanshu-plugin-updater/src/index.ts)
+
+```ts config-catalog
+/** 插件不接收额外配置；更新策略统一读取 config/yuanshu.json。 */
+export interface Config {}
+```
+<!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-plugin-updater -->
 
 <!-- BEGIN GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
 <a id="deepseek-aidsh-yuanshu-skills"></a>
@@ -6678,8 +6694,8 @@ export interface Config {
 ```ts config-catalog
 /** 技能市场插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址。 */
-  apiUrl: string
+  /** 元枢后台 API 基地址覆盖；未填写时读取 config/yuanshu.json。 */
+  apiUrl?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-skills -->
@@ -6694,10 +6710,10 @@ export interface Config {
 ```ts config-catalog
 /** 租户运行时配置。 */
 export interface Config {
-  /** 元枢业务 API 前缀，用于校验员工与租户归属。 */
-  api: string
-  /** 存放各租户目录的根目录；留空时不挂载任何租户插件。 */
-  dir: string
+  /** 元枢业务 API 前缀覆盖；未填写时读取 config/yuanshu.json。 */
+  api?: string
+  /** 存放各租户目录的根目录覆盖；未填写时读取 config/yuanshu.json。 */
+  dir?: string
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-tenant-runtime -->
@@ -6968,4 +6984,5 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 | `@deepseek-ai/dsh-util-values` | — | [`packages/util/values/src/index.ts`](../packages/util/values/src/index.ts) |
 | `@deepseek-ai/dsh-util-workspace-path` | — | [`packages/util/workspace-path/src/index.ts`](../packages/util/workspace-path/src/index.ts) |
 | `@deepseek-ai/dsh-win32-process` | — | [`packages/subprocess/win32-process/src/index.ts`](../packages/subprocess/win32-process/src/index.ts) |
+| `@deepseek-ai/dsh-yuanshu-config` | — | [`packages/yuanshu/yuanshu-config/src/index.ts`](../packages/yuanshu/yuanshu-config/src/index.ts) |
 <!-- END GENERATED config-catalog:library -->

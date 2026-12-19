@@ -21,7 +21,15 @@ export type DesktopUpdateFailureKind =
 /** Public semantic preload fields consumed by the settings row. */
 export interface DesktopUpdatePresentation {
   readonly phase: 'idle' | 'checking' | 'available' | 'downloading' | 'verifying' | 'installing' | 'ready' | 'error'
+  /** Installed Desktop application version, independent of the update target. */
+  readonly currentVersion?: string
   readonly version?: string
+  /** Highest release version reported by the update source for this check, even when not newer. */
+  readonly latestVersion?: string
+  /** Release title reported by the update source. */
+  readonly releaseName?: string
+  /** Release description reported by the update source. */
+  readonly releaseNotes?: string
   readonly percent?: number
   readonly failure?: DesktopUpdateFailureKind
   readonly configurationError?: DesktopChannelState['error']
@@ -31,6 +39,8 @@ export interface DesktopUpdatePresentation {
 export interface DesktopUpdateBridge {
   readonly channels?: DesktopChannelBridge
   status(): Promise<DesktopUpdatePresentation>
+  /** Optional on older shells; triggers one manual check and returns the resulting presentation. */
+  check?(): Promise<DesktopUpdatePresentation>
   open(): Promise<void>
   subscribe(listener: (state: DesktopUpdatePresentation) => void): () => void
 }

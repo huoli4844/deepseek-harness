@@ -6,6 +6,8 @@ import { GenericProvider } from 'electron-updater/out/providers/GenericProvider.
 import type { ProviderRuntimeOptions } from 'electron-updater/out/providers/Provider.js'
 import type { DesktopUpdateChannel } from '../../update-channel.ts'
 import type { DesktopUpdateConfigVersion } from '../../update-settings.ts'
+import { GiteeReleaseProvider, type GiteeFeedConfig } from '../gitee/provider.ts'
+
 
 /** Nightly unlock eligibility: `default` before unlock, `explicit` afterward, regardless of selected channel. */
 export type DesktopChannelSource = 'default' | 'explicit'
@@ -15,6 +17,32 @@ export type DesktopFeedPlatform = 'desktop-mac' | 'desktop-win' | 'desktop-linux
 export type DesktopFeedArch = 'arm64' | 'x64'
 /** Generic server options consumed by electron-updater's GenericProvider. */
 export type GenericProviderConfiguration = ConstructorParameters<typeof GenericProvider>[0]
+
+/** Fixed generic feed settings that replace app-update.yml's provider URL when present. */
+export interface DesktopUpdateFeedOverride {
+  readonly kind?: 'generic'
+  readonly url: string
+  readonly channel: DesktopUpdateChannel
+  readonly updaterCacheDirName: string
+}
+
+/** Fixed Gitee public repository release settings that replace app-update.yml. */
+export interface DesktopGiteeFeedOverride extends GiteeFeedConfig {
+  readonly kind: 'gitee'
+  readonly updaterCacheDirName: string
+}
+
+/** Fixed update source settings resolved from config/yuanshu.json. */
+export type DesktopUpdateFeedConfiguration = DesktopUpdateFeedOverride | DesktopGiteeFeedOverride
+
+/**
+ * Whether a fixed feed configuration points at a Gitee public repository.
+ * @param feed - Fixed feed settings.
+ * @returns true for the Gitee release source.
+ */
+export function isGiteeFeed(feed: DesktopUpdateFeedConfiguration): feed is DesktopGiteeFeedOverride {
+  return feed.kind === 'gitee'
+}
 
 /** Runtime metadata sampled for each feed YAML request. */
 export interface DesktopFeedMetadata {
@@ -29,13 +57,41 @@ export interface DesktopFeedMetadata {
 
 type DiskPublishConfiguration = GenericProviderConfiguration | { readonly provider?: string } | null
 
+type ConfigOnDisk = { readonly value: Promise<DiskPublishConfiguration> }
+
 type DesktopProviderUpdater = {
   readonly app: { whenReady(): Promise<void> }
-  clientPromise: Promise<GenericProvider> | null
-  readonly configOnDisk: { readonly value: Promise<DiskPublishConfiguration> }
+  clientPromise: Promise<GenericProvider | GiteeReleaseProvider> | null
+  readonly configOnDisk: ConfigOnDisk
   readonly stagingUserIdPromise: { readonly value: Promise<string> }
   createProviderRuntimeOptions(): ProviderRuntimeOptions
   getUpdateInfoAndProvider(): Promise<{ info: unknown; provider: unknown }>
+}
+
+function diskGenericConfiguration(disk: DiskPublishConfiguration): GenericProviderConfiguration | undefined {
+  if (disk === null || typeof disk !== 'object' || disk.provider !== 'generic' || !('url' in disk)) return undefined
+  return disk
+}
+
+async function resolveFeedOverride(
+  disk: Promise<DiskPublishConfiguration>,
+  override: DesktopUpdateFeedConfiguration,
+): Promise<GenericProviderConfiguration> {
+  let onDisk: DiskPublishConfiguration = null
+  try {
+    onDisk = await disk
+  } catch (_missingAppUpdateConfig) {
+    // A business branch can enable updates from config/yuanshu.json without packaging app-update.yml.
+  }
+  const diskConfiguration = diskGenericConfiguration(onDisk)
+  const url = isGiteeFeed(override) ? `https://gitee.com/${override.owner}/${override.repo}/` : override.url
+  return {
+    ...diskConfiguration,
+    provider: 'generic',
+    url,
+    channel: override.channel,
+    updaterCacheDirName: diskConfiguration?.updaterCacheDirName ?? override.updaterCacheDirName,
+  }
 }
 
 /**
@@ -116,13 +172,26 @@ export class DesktopUpdateProvider extends GenericProvider {
  * Install DesktopUpdateProvider on an AppUpdater without reading app-update.yml until an active check runs.
  * @param updater - Target AppUpdater whose httpExecutor is already configured.
  * @param readMetadata - Samples current channel, unlock source, and config generation per check.
+ * @param feedOverride - Optional fixed feed settings that replace the packaged app-update.yml URL.
  */
 export function installDesktopUpdateProvider(
   updater: AppUpdater,
   readMetadata: () => DesktopFeedMetadata,
+  feedOverride?: DesktopUpdateFeedConfiguration,
 ): void {
   // electron-updater declares clientPromise and runtime option construction private on AppUpdater.
   const owner = updater as object as DesktopProviderUpdater
+  if (feedOverride !== undefined) {
+    const original = owner.configOnDisk
+    let resolved: Promise<DiskPublishConfiguration> | undefined
+    const configOnDisk: ConfigOnDisk = {
+      get value() {
+        resolved ??= resolveFeedOverride(original.value, feedOverride)
+        return resolved
+      },
+    }
+    Object.defineProperty(owner, 'configOnDisk', { configurable: true, value: configOnDisk })
+  }
   const create = (configuration: DiskPublishConfiguration): DesktopUpdateProvider => {
     if (configuration === null || configuration.provider !== 'generic' || !('url' in configuration)) {
       throw new Error(`desktop update: expected generic provider, got ${String(configuration?.provider)}`)
@@ -138,10 +207,14 @@ export function installDesktopUpdateProvider(
   const baseGetUpdateInfoAndProvider = owner.getUpdateInfoAndProvider.bind(owner)
   owner.getUpdateInfoAndProvider = async () => {
     await owner.app.whenReady()
-    owner.clientPromise ??= owner.configOnDisk.value.then(create, (error: unknown) => {
-      owner.clientPromise = null
-      throw error
-    })
+    if (owner.clientPromise === null) {
+      owner.clientPromise = feedOverride !== undefined && isGiteeFeed(feedOverride)
+        ? Promise.resolve(new GiteeReleaseProvider(feedOverride, owner.createProviderRuntimeOptions()))
+        : owner.configOnDisk.value.then(create, (error: unknown) => {
+          owner.clientPromise = null
+          throw error
+        })
+    }
     return baseGetUpdateInfoAndProvider()
   }
 }

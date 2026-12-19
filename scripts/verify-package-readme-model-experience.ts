@@ -53,6 +53,8 @@ const NO_MODEL_EXPERIENCE_SECTION: Readonly<Record<string, string>> = {
 const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/client/audio-runtime': { kind: 'none', reason: 'Browser-side audio primitives; register nothing model-facing.' },
   'packages/yuanshu/yuanshu-login-server': { kind: 'none', reason: 'Browser sign-in routes and static assets add no model input.' },
+  'packages/yuanshu/yuanshu-config': { kind: 'none', reason: 'Fixed configuration validation contributes no tools, prompts, or Session events.' },
+  'packages/experimental/yuanshu-plugin-updater': { kind: 'none', reason: 'Preset plugin update checks register no model-facing tools or Session events.' },
   'packages/experimental/yuanshu-skills': { kind: 'none', reason: 'The browser-only skills market renders Host data and forwards explicit user actions without contributing model input.' },
   'packages/experimental/yuanshu-doclib': { kind: 'none', reason: 'The browser-only library panel renders Host data and performs explicit user file actions without contributing model input.' },
   'packages/boot/remote-config': { kind: 'none', reason: 'Configuration retrieval contributes no model context or tools.' },

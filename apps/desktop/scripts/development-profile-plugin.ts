@@ -12,10 +12,13 @@ export function ensureDevelopmentProfilePlugin(profileDir: string, name: string,
     dsh?: { profile?: { bundles?: string[] } }
   }
   const destination = join(profileDir, 'node_modules', ...name.split('/'))
+  const sourceManifestPath = join(sourceDir, 'package.json')
   manifest.dependencies ??= {}
-  if (!existsSync(destination) && !existsSync(join(sourceDir, 'package.json'))) {
+  if (!existsSync(sourceManifestPath)) {
     throw new Error(`desktop development: bundled plugin ${name} is missing from ${sourceDir}`)
   }
+  const sourceManifest = JSON.parse(readFileSync(sourceManifestPath, 'utf8')) as { dsh?: { bundle?: unknown } }
+  const declaresBundle = sourceManifest.dsh?.bundle !== undefined
   let changed = false
   if (!existsSync(destination)) {
     mkdirSync(dirname(destination), { recursive: true })
@@ -29,9 +32,19 @@ export function ensureDevelopmentProfilePlugin(profileDir: string, name: string,
   manifest.dsh ??= {}
   manifest.dsh.profile ??= {}
   manifest.dsh.profile.bundles ??= []
-  if (!manifest.dsh.profile.bundles.includes(name)) {
-    manifest.dsh.profile.bundles.push(name)
-    changed = true
+  const bundles = manifest.dsh.profile.bundles
+  if (declaresBundle) {
+    if (!bundles.includes(name)) {
+      bundles.push(name)
+      changed = true
+    }
+  } else {
+    // 普通插件由所属组合包的 patch 挂载；留在 bundles 里会被插件管理误判为缺少组合包。
+    const index = bundles.indexOf(name)
+    if (index >= 0) {
+      bundles.splice(index, 1)
+      changed = true
+    }
   }
   if (changed) writeFileSync(manifestPath, `${JSON.stringify(manifest, undefined, 2)}\n`)
 }

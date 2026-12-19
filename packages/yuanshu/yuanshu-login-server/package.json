@@ -26,6 +26,7 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
+    "@deepseek-ai/dsh-yuanshu-config": "workspace:*",
     "@deepseek-ai/yuanshu-login": "workspace:~"
   },
   "peerDependencies": {

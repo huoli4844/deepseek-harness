@@ -26,6 +26,7 @@ import {
   removeLinkProjections,
   reportSkippedBundles,
   resolveBundleDir,
+  resolveBundleLocation,
   resolveProfileDir,
   writeProfileManifest,
   type Profile,
@@ -337,6 +338,28 @@ describe('resolveBundleDir', () => {
     writeFileSync(join(dir, 'index.js'), '')
     writeFileSync(join(dir, 'cordis.patch.yml'), '[]\n')
     expect(resolveBundleDir('t', 'sealed-bundle', anchor, profileDir)).toBe(dir)
+  })
+
+  it('lets an overridable profile bundle replace its installation copy', () => {
+    const anchor = stageInstallation({ 'preset': { patch: '[]\n' } })
+    const profileDir = tmp()
+    writeFileSync(join(profileDir, 'package.json'), JSON.stringify({
+      name: 'profile', dependencies: { preset: '2.0.0' }, dsh: { profile: { bundles: ['preset'] } },
+    }))
+    const installedCopy = join(profileDir, 'node_modules', 'preset')
+    mkdirSync(installedCopy, { recursive: true })
+    writeFileSync(join(installedCopy, 'package.json'), JSON.stringify({
+      name: 'preset', version: '2.0.0', dsh: { bundle: { patch: './cordis.patch.yml', overridable: true } },
+    }))
+    writeFileSync(join(installedCopy, 'cordis.patch.yml'), '[]\n')
+    expect(resolveBundleLocation('t', 'preset', anchor, profileDir)).toEqual({
+      packageDir: installedCopy, scope: 'profile', replacesInstallation: true,
+    })
+    // A profile copy that cannot be overridden leaves installation-first resolution intact.
+    writeFileSync(join(installedCopy, 'package.json'), JSON.stringify({
+      name: 'preset', version: '2.0.0', dsh: { bundle: { patch: './cordis.patch.yml' } },
+    }))
+    expect(resolveBundleLocation('t', 'preset', anchor, profileDir).scope).toBe('installation')
   })
 })
 

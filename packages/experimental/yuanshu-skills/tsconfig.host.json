@@ -12,6 +12,9 @@
   ],
   "references": [
     {
+      "path": "../../yuanshu/yuanshu-config"
+    },
+    {
       "path": "../../../vendor/cordis"
     },
     {

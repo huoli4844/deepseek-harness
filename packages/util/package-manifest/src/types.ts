@@ -75,6 +75,11 @@ export interface DshBundleManifest {
   patch: string | string[]
   /** Show the bundle in GUI lists before the profile enables or installs it; omission means true. */
   listedByDefault?: boolean
+  /**
+   * Whether a profile-installed copy of this package replaces an installation-supplied copy of the same name.
+   * Omission or false keeps installation-first resolution, so the installation copy always loads.
+   */
+  overridable?: boolean
 }
 
 /** The bundle composition declared by a profile directory. */

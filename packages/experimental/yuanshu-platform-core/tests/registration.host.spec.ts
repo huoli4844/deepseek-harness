@@ -6,7 +6,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { expect, it, onTestFinished, vi } from 'vitest'
 import { Config, apply } from '../src/index.ts'
 
-it('defaults MCP startup separately from API and tool-call requests', async () => {
+it('leaves omitted endpoint defaults to config/yuanshu.json', async () => {
   const result = await Config['~standard'].validate({ mcp: {
     url: 'http://localhost:8081/api/v1/client/mcp',
     clientId: 'dsh-yuanshu',
@@ -14,8 +14,8 @@ it('defaults MCP startup separately from API and tool-call requests', async () =
     requestTimeoutMs: 90_000,
   } })
   expect(result).toMatchObject({ value: {
-    mcp: { startupTimeoutMs: 30_000, requestTimeoutMs: 90_000 },
-    data: { apiUrl: 'https://8-148-158-251.sslip.io' },
+    mcp: { requestTimeoutMs: 90_000 },
+    data: {},
   } })
 })
 
