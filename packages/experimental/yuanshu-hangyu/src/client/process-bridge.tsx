@@ -188,7 +188,8 @@ export function ComposerHandoff({ inputActions }: { readonly inputActions?: Comp
   }
 
   useEffect(() => {
-    const whenFrame = (): HTMLIFrameElement | null => document.querySelector<HTMLIFrameElement>('iframe[title="元枢智慧脑"]')
+    const whenFrame = (): HTMLIFrameElement | null =>
+      document.querySelector<HTMLIFrameElement>('iframe[data-hangyu-brain], iframe[title="元枢智慧脑"]')
     const receive = (event: MessageEvent<unknown>): void => {
       if (event.origin !== window.location.origin) return
       const frame = whenFrame()

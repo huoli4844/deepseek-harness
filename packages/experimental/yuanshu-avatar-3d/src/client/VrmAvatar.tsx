@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
 import {
-  movePetWindow, switchWindowMode, type AssistantService,
+  movePetWindow, switchWindowMode, useLocaleText, type AssistantService, type AvatarVoice,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import {
   AVATAR_SELECTION_EVENT, AVATAR_SELECTION_KEY, DEFAULT_AVATAR_SELECTION, isClickMovement, isPetWindowMode, mouthOpenFromRms,
@@ -20,6 +20,13 @@ const inactive = () => () => {}
 const unavailable = () => undefined
 const idle = () => ''
 const off = () => false
+
+/** 判断语音是否处于待唤醒：优先读取阶段标识，兼容只有文本状态的历史实现。 */
+function isWaitingVoice(voice: AvatarVoice | undefined, status: string): boolean {
+  const read = voice !== undefined && 'phase' in voice ? voice.phase : undefined
+  if (typeof read === 'function') return (read as () => string | undefined)() === 'waiting'
+  return status.startsWith('待唤醒')
+}
 
 /** 拖动过程中的指针起点与浮层基准位置快照。 */
 interface DragState {
@@ -39,6 +46,7 @@ type OverlayPosition = { readonly left: number; readonly top: number } | null
 
 /** 形象浮层：右下角展示 3D 模型或 2D 立绘；数字人小窗内整体接管窗口并支持系统级拖动。 */
 export function AvatarOverlay({ assistant }: OverlayProps) {
+  const t = useLocaleText()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const sceneRef = useRef<AvatarScene | undefined>(undefined)
   const sectionRef = useRef<HTMLElement>(null)
@@ -185,7 +193,7 @@ export function AvatarOverlay({ assistant }: OverlayProps) {
 
   /** 只有明确点击文字入口才打开问答浮窗。 */
   const openAssistant = useCallback(() => {
-    if (!voice?.getSnapshot().startsWith('待唤醒')) { voice?.stop(); voice?.resumeWake?.() }
+    if (!isWaitingVoice(voice, voice?.getSnapshot() ?? '')) { voice?.stop(); voice?.resumeWake?.() }
     assistant?.request()
   }, [assistant, voice])
   const onPointerDown = useCallback((event: React.PointerEvent<HTMLElement>) => {
@@ -240,14 +248,14 @@ export function AvatarOverlay({ assistant }: OverlayProps) {
     void switchWindowMode('pet').catch(() => {})
   }, [voice])
   if (hidden) return null
-  const view = avatarOverlayView({ webgl, load, hasModel, kind })
+  const view = avatarOverlayView({ webgl, load, hasModel, kind }, t)
   const positionStyle = position === null ? undefined
     : { left: position.left, top: position.top, right: 'auto' as const, bottom: 'auto' as const }
   return <section
     ref={sectionRef}
     className={dragging ? `${css.overlay} ${css.overlayDragging}` : css.overlay}
     style={positionStyle}
-    aria-label="数字人形象"
+    aria-label={t('appearance.aria')}
     onPointerDown={onPointerDown}
     onPointerMove={onPointerMove}
     onPointerUp={onPointerUp}
@@ -255,26 +263,26 @@ export function AvatarOverlay({ assistant }: OverlayProps) {
   >
     <div className={kind === 'image' ? `${css.stage} ${css.stageImage}` : css.stage}>
       {view.showCanvas && <canvas ref={canvasRef} className={css.canvas} aria-hidden="true" />}
-      {view.showImage && imageUrl !== undefined && <img src={imageUrl} className={css.image} alt="数字人形象" draggable={false} />}
+      {view.showImage && imageUrl !== undefined && <img src={imageUrl} className={css.image} alt={t('appearance.aria')} draggable={false} />}
       {view.statusText !== '' && <p className={css.status} role="status">{view.statusText}</p>}
-      {notice && (!status || status.startsWith('待唤醒')) ? <span role="status" className={css.voiceStatus}>{notice}</span>
+      {notice && (!status || isWaitingVoice(voice, status)) ? <span role="status" className={css.voiceStatus}>{notice}</span>
         : (status || (missing && !voice)) && <span role="status" className={caption ? css.caption : css.voiceStatus}>
-          {caption || status || '请先启用数字人语音和语音输入'}
+          {caption || status || t('overlay.voiceDisabled')}
         </span>}
     </div>
     {view.showActions && <div className={css.actions} onPointerDown={(event) => { event.stopPropagation() }}>
-      <button type="button" className={css.action} disabled={!pet && !source?.open} onClick={openTodos}>待办</button>
-      <button type="button" className={css.action} onClick={toggleVoice} title="单击形象开始或结束语音对话">语音</button>
+      <button type="button" className={css.action} disabled={!pet && !source?.open} onClick={openTodos}>{t('overlay.todos')}</button>
+      <button type="button" className={css.action} onClick={toggleVoice} title={t('overlay.voiceTitle')}>{t('overlay.voice')}</button>
       {voice?.toggleWake && <button type="button" className={css.action} aria-pressed={wake} onClick={voice.toggleWake}
-        title={wake ? '关闭唤醒并释放麦克风' : `持续使用麦克风在本机听取“${phrase}”，唤醒后可连续提问`}>
-        {wake ? '关闭唤醒' : '语音唤醒'}
+        title={wake ? t('overlay.wakeOffTitle') : t('overlay.wakeOnTitle', { phrase })}>
+        {wake ? t('overlay.wakeOff') : t('overlay.wakeOn')}
       </button>}
       {voice?.caption && <button type="button" className={css.action} aria-pressed={subtitles}
-        title={subtitles ? '关闭回答字幕' : '显示当前播报的句子'} onClick={() => { setSubtitles(value => !value) }}>字幕</button>}
-      <button type="button" className={css.action} onClick={openAssistant}>文字问答</button>
-      {pet && <button type="button" className={css.action} onClick={backToWorkbench}>回工作台</button>}
-      {!pet && <button type="button" className={css.action} onClick={switchToPet}>数字人小窗</button>}
-      {!pet && <button type="button" className={css.action} onClick={() => { setHidden(true) }}>隐藏</button>}
+        title={subtitles ? t('overlay.subtitlesOffTitle') : t('overlay.subtitlesOnTitle')} onClick={() => { setSubtitles(value => !value) }}>{t('overlay.subtitles')}</button>}
+      <button type="button" className={css.action} onClick={openAssistant}>{t('overlay.text')}</button>
+      {pet && <button type="button" className={css.action} onClick={backToWorkbench}>{t('overlay.back')}</button>}
+      {!pet && <button type="button" className={css.action} onClick={switchToPet}>{t('overlay.pet')}</button>}
+      {!pet && <button type="button" className={css.action} onClick={() => { setHidden(true) }}>{t('overlay.hide')}</button>}
     </div>}
   </section>
 }

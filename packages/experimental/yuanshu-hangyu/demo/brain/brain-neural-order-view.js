@@ -2,8 +2,8 @@
 (function () {
   'use strict';
   function summary(vm, esc) {
-    return '<i class="nn-order-pulse"></i><span><b>模拟订单 · ' + esc(vm.order.id) + '</b><small>'
-      + esc(vm.stage ? vm.stage.name : '排单 → 生产 → 交付') + ' <em>' + vm.progress + '%</em></small></span><span aria-hidden="true">⌄</span>';
+    return '<i class="nn-order-pulse"></i><span><b>模拟订单 · ' + esc(vm.order.id) + '</b><small><span class="nn-order-stage">'
+      + esc(vm.stage ? vm.stage.name : '排单 → 生产 → 交付') + '</span><em>' + vm.progress + '%</em></small></span><span aria-hidden="true">⌄</span>';
   }
   function panel(vm, esc) {
     function metric(name, value) { return '<div><small>' + name + '</small><b>' + value + '</b></div>'; }

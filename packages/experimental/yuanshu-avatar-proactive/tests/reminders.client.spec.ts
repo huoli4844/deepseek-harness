@@ -6,6 +6,10 @@ import { start } from '../src/client/index.ts'
 import { storageFor } from '../src/client/source.ts'
 import { muted, select } from '../src/client/viewmodel.ts'
 
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
+  return await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')
+})
+
 const now = Date.parse('2026-12-13T10:00:00+08:00')
 const item = { id: 'a', title: '内部合同', dueAt: null, createdAt: new Date(now + 1).toISOString(),
   updatedAt: '', note: null, done: false, remindedAt: null }

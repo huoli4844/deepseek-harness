@@ -1,10 +1,12 @@
 /** 本体决策流程对话视图：加载插件内置本体流程并以业务流程图谱展示；只读，不写入业务数据。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChartView } from '@deepseek-ai/dsh-yuanshu-doclib/client'
+import { useLocaleId, useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ConversationSnapshot, ConversationViewRequest } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { OntologyFlow } from './model.ts'
-import { loadOntologyFlows } from './source.ts'
+import { loadOntologyFlows, ontologyFlowErrorMessage } from './source.ts'
+import { ontologyTextTranslator } from './ontology-i18n.ts'
 import { ONTOLOGY_FLOW_VIEW_ID, ONTOLOGY_NODE_FOCUS_KIND, type OntologyNodeFocus } from './focus.ts'
 import { resolveOntologyFocus } from './mentions.ts'
 import { useChatTurnMessages } from './use-chat-turn-messages.ts'
@@ -21,10 +23,10 @@ const MAX_ZOOM = 1.5
 type LoadState =
   | { readonly kind: 'loading' }
   | { readonly kind: 'ready'; readonly flows: readonly OntologyFlow[] }
-  | { readonly kind: 'error'; readonly message: string }
+  | { readonly kind: 'error'; readonly cause: unknown }
 
 function preferredFlow(flows: readonly OntologyFlow[]): OntologyFlow | undefined {
-  return flows.find(flow => flow.title.includes('采购业务链路')) ?? flows[0]
+  return flows.find(flow => flow.title.includes('采购业务链路') || /procurement/i.test(flow.title)) ?? flows[0]
 }
 
 function focusOf(flow: OntologyFlow): string {
@@ -81,6 +83,8 @@ function PathIcon() {
 export function OntologyFlowView({
   useConversation, useTrajectory, viewRequest = null, completeViewRequest,
 }: OntologyFlowViewProps = {}) {
+  const t = useLocaleText()
+  const localeId = useLocaleId()
   const turnMessages = useChatTurnMessages(useConversation)
   const [state, setState] = useState<LoadState>({ kind: 'loading' })
   const [title, setTitle] = useState('')
@@ -103,7 +107,7 @@ export function OntologyFlowView({
     const controller = new AbortController()
     let mounted = true
     setState({ kind: 'loading' })
-    void loadOntologyFlows(controller.signal).then((flows) => {
+    void loadOntologyFlows(controller.signal, t, ontologyTextTranslator(localeId)).then((flows) => {
       if (!mounted) return
       const request = requestRef.current
       const pending = focusTarget(request)
@@ -119,10 +123,10 @@ export function OntologyFlowView({
       setState({ kind: 'ready', flows })
     }, (cause: unknown) => {
       if (!mounted || controller.signal.aborted) return
-      setState({ kind: 'error', message: cause instanceof Error ? cause.message : '本体流程加载失败' })
+      setState({ kind: 'error', cause })
     })
     return () => { mounted = false; controller.abort() }
-  }, [revision])
+  }, [revision, t, localeId])
   useEffect(() => {
     if (state.kind !== 'ready' || viewRequest === null || activeFocus === null) return
     if (handledFocus.current === viewRequest) return
@@ -201,40 +205,40 @@ export function OntologyFlowView({
   const graphKey = `${flow?.title ?? ''}:${query}:${layoutRevision}`
   const canZoomOut = scale > MIN_ZOOM + 0.001
   const canZoomIn = scale < MAX_ZOOM - 0.001
-  return <section className={`${css.root} ${full ? css.full : ''}`} aria-label="本体决策流程">
+  return <section className={`${css.root} ${full ? css.full : ''}`} aria-label={t('ontologyFlow.ariaLabel')}>
     <div className={css.toolbar}>
       <div className={css.filters}>
-        {flows.length > 0 && <select aria-label="选择本体流程" value={flow?.title ?? ''}
+        {flows.length > 0 && <select aria-label={t('ontologyFlow.selectFlow')} value={flow?.title ?? ''}
           onChange={(event) => { chooseFlow(event.currentTarget.value) }}>
           {flows.map(item => <option key={item.title} value={item.title}>{item.title}</option>)}
         </select>}
-        <input aria-label="搜索并定位单据" placeholder="搜索并定位单据" value={query}
+        <input aria-label={t('ontologyFlow.searchPlaceholder')} placeholder={t('ontologyFlow.searchPlaceholder')} value={query}
           onChange={(event) => { setQuery(event.currentTarget.value); setSelected('') }} />
       </div>
       <div className={css.actions}>
         <EvidenceChainButton flows={flows} useTrajectory={useTrajectory} />
-        <span className={css.count}><EntryIcon /><b>{shownFlow?.nodes.length ?? 0}</b> 个入口</span>
-        <span className={css.count}><PathIcon /><b>{shownFlow?.edges.length ?? 0}</b> 条业务路径</span>
-        <button type="button" onClick={resetLayout}>自动排列</button>
-        <select aria-label="显示大小" value={zoomScale === null ? 'fit' : String(zoomScale)}
+        <span className={css.count}><EntryIcon /><b>{shownFlow?.nodes.length ?? 0}</b> {t('ontologyFlow.entriesUnit')}</span>
+        <span className={css.count}><PathIcon /><b>{shownFlow?.edges.length ?? 0}</b> {t('ontologyFlow.pathsUnit')}</span>
+        <button type="button" onClick={resetLayout}>{t('ontologyFlow.autoLayout')}</button>
+        <select aria-label={t('ontologyFlow.displaySize')} value={zoomScale === null ? 'fit' : String(zoomScale)}
           onChange={(event) => { setZoomScale(event.currentTarget.value === 'fit' ? null : Number(event.currentTarget.value)) }}>
-          <option value="fit">显示大小</option>
+          <option value="fit">{t('ontologyFlow.fit')}</option>
           {ZOOM_LEVELS.map(level => <option key={level} value={level}>{Math.round(level * 100)}%</option>)}
         </select>
         <button type="button" onClick={() => { setFull(value => !value) }}>
-          <ExpandIcon />{full ? '退出全屏' : '全屏'}
+          <ExpandIcon />{full ? t('ontologyFlow.exitFullscreen') : t('ontologyFlow.fullscreen')}
         </button>
         <button type="button" onClick={() => { setExportRequest(value => value + 1) }}>
-          <DownloadIcon />导出
+          <DownloadIcon />{t('ontologyFlow.export')}
         </button>
       </div>
     </div>
-    {state.kind === 'loading' ? <p className={css.message} role="status">正在加载本体流程…</p>
+    {state.kind === 'loading' ? <p className={css.message} role="status">{t('ontologyFlow.loading')}</p>
       : state.kind === 'error' ? <div className={css.message} role="alert">
-        <p>{state.message}</p>
-        <button type="button" onClick={() => { setRevision(value => value + 1) }}>重新加载</button>
+        <p>{ontologyFlowErrorMessage(state.cause, t)}</p>
+        <button type="button" onClick={() => { setRevision(value => value + 1) }}>{t('ontologyFlow.reload')}</button>
       </div>
-        : spec === null || shownFlow === undefined ? <p className={css.message} role="status">暂无可展示的本体流程</p>
+        : spec === null || shownFlow === undefined ? <p className={css.message} role="status">{t('ontologyFlow.emptyFlows')}</p>
           : <div ref={canvasRef} className={css.canvas}>
             <div className={css.viewport} style={{
               width: size.width, height: size.height,
@@ -245,11 +249,11 @@ export function OntologyFlowView({
                   exportRequest={exportRequest} />
               </div>
             </div>
-            {spec.nodes.length === 0 && <p className={css.empty}>未找到匹配的单据节点</p>}
-            <div className={css.zoom} role="group" aria-label="图谱缩放">
-              <button type="button" aria-label="缩小" disabled={!canZoomOut}
+            {spec.nodes.length === 0 && <p className={css.empty}>{t('ontologyFlow.emptyNodes')}</p>}
+            <div className={css.zoom} role="group" aria-label={t('ontologyFlow.zoomLabel')}>
+              <button type="button" aria-label={t('ontology.zoomOut')} disabled={!canZoomOut}
                 onClick={() => { changeZoom(-1) }}>−</button>
-              <button type="button" aria-label="放大" disabled={!canZoomIn}
+              <button type="button" aria-label={t('ontology.zoomIn')} disabled={!canZoomIn}
                 onClick={() => { changeZoom(1) }}>+</button>
             </div>
           </div>}

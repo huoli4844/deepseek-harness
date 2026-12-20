@@ -1,4 +1,6 @@
 import { registerWorkbenchNavigation } from './navigation/index.ts'
+import { hostLanguage, localized, localizedSkillPath } from './host-locale.ts'
+import { WORK_REPORT_LABELS, WORK_REPORT_SECTION, WORK_REPORT_SKILL_DESCRIPTION } from './locale-prompts.ts'
 /** 日报场景组装：连接真实后台、会话归属、场景工具和技能；不包含 JSX 或 SQL。 */
 import { registerFlowGuide } from './plugins/yuanshu-business-flow-guide/index.ts'
 import { registerMcpCatalogTools } from './capability-catalog/mcp-tools.ts'
@@ -64,20 +66,23 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
   })
 }
 
-/** 注册同一个工作报告技能，按报告周期绑定宿主工具。 */
+/** 注册同一个工作报告技能，按报告周期绑定宿主工具；每次读取按当前 Host 语言选择技能文件与文案。 */
 export function registerWorkReportSkill(ctx: Context, skillPath: string): void {
   const name = 'yuanshu-work-report'
-  const description = '写个人日报、个人周报或项目周报，汇总工作依据并由本人复核。'
   ctx.skills.registerProvider(() => ({
     name,
     async list() {
-      await readFile(skillPath, 'utf8')
+      const language = hostLanguage(ctx)
+      await readFile(localizedSkillPath(language, skillPath), 'utf8')
+      const description = localized(language, WORK_REPORT_SKILL_DESCRIPTION.zh, WORK_REPORT_SKILL_DESCRIPTION.en)
       return { complete: true, candidates: [{ name, description, provider: name, source: 'bundled',
         rank: 600, locator: skillPath, invocation: { userInvocable: true, modelInvocable: true } }] }
     },
     async get(candidate, options) {
-      const raw = await readFile(skillPath, { encoding: 'utf8', signal: options.signal })
+      const language = hostLanguage(ctx)
+      const raw = await readFile(localizedSkillPath(language, skillPath), { encoding: 'utf8', signal: options.signal })
       const { rank: _rank, locator: _locator, ...summary } = candidate
+      const description = localized(language, WORK_REPORT_SKILL_DESCRIPTION.zh, WORK_REPORT_SKILL_DESCRIPTION.en)
       const workflow = raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '')
       const daily = 'Host capability binding: first call work_records_existing_daily_report using the verified conversation. Only when the lookup confirms no record or the employee explicitly asks to resume a saved draft, check work_records_daily_report_availability. '
         + 'Show the status, available timestamps in Asia/Shanghai and saved content for today when a report exists. Stop for submitted reports or draft lookups. An explicit request to continue a saved draft can use its existing form. If lookup fails, stop. '
@@ -98,7 +103,9 @@ export function registerWorkReportSkill(ctx: Context, skillPath: string): void {
         + 'List the projects found in this week’s reports and conversations, then ask whether to write only the employee-named projects or every involved project; do not infer scope. '
         + 'Draft the content using report_field_definitions and fill only editable fields; period, report type and status are filled by the workbench, and key_metrics is declared but not collected. Show the draft content and ask Excel or one-by-one review. '
         + 'Excel only exports and submits nothing; review opens A2UI forms one project at a time. Then call work_records_prepare_project_reports with the chosen mode and projects. Report already_exists separately. Opening a batch does not establish submission.'
-      return { ...summary, content: [workflow, '按用户指定的报告类型只执行一个分支。写周报默认指个人周报。', '日报：' + daily, '个人周报：' + weekly, '项目周报：' + project].join('\n\n') }
+      const text = (value: { readonly zh: string; readonly en: string }): string => localized(language, value.zh, value.en)
+      return { ...summary, description, content: [workflow, text(WORK_REPORT_SECTION), text(WORK_REPORT_LABELS.daily) + daily,
+        text(WORK_REPORT_LABELS.weekly) + weekly, text(WORK_REPORT_LABELS.project) + project].join('\n\n') }
     },
   }))
 }

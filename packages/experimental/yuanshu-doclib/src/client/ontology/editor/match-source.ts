@@ -3,6 +3,7 @@ import { formContract } from './form-source.ts'
 import operations from './read-operations.json'
 import type { Binding } from './operations.ts'
 import { fetchDocumentDetail } from '../../source.ts'
+import { translateOntologyText } from '../ontology-i18n.ts'
 
 import { verifyClause } from './evidence-source.ts'
 
@@ -10,7 +11,8 @@ export function matchOperations(keyword: string) {
   const query = keyword.trim().toLowerCase()
   if (query.length < 2) return []
   const pairs = new Set(Array.from({ length: query.length - 1 }, (_, i) => query.slice(i, i + 2)))
-  return operations.map(([id = '', title = '']) => {
+  return operations.map(([id = '', rawTitle = '']) => {
+    const title = translateOntologyText(rawTitle)
     const value = title.toLowerCase()
     const score = value.includes(query) || id.toLowerCase().includes(query) ? query.length + 1
       : [...pairs].filter(pair => value.includes(pair)).length

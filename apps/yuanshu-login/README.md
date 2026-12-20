@@ -21,6 +21,10 @@ The workspace Web build also builds this app. Both commands write `dist/`, which
 
 If the handoff fails, the page shows an error and keeps the sign-in page open. Browser credentials stay in the browser; signing in does not configure CLI tools.
 
+## Language
+
+The login page is available in Chinese and English. The login server reads the Host `locale.preference` setting and injects it into the page before authentication, so browser and Desktop sign-in follow the application language setting. Without a stored preference the page follows `navigator.language` and keeps Chinese when neither Chinese nor English matches.
+
 ## Browser storage
 
 - `yuanshu-token` — bearer token used by browser requests.

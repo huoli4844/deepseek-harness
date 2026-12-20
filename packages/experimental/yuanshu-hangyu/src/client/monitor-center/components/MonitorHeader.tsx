@@ -2,6 +2,7 @@
 
 import type { ReactNode } from 'react'
 import { IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MonitorMeta } from '../model.ts'
 import css from '../monitor-center.module.css'
 
@@ -16,11 +17,12 @@ export interface MonitorHeaderProps {
 
 /** 渲染全局范围、搜索框和演示数据标识。 */
 export function MonitorHeader({ meta, query, pendingCount, leading, onQueryChange }: MonitorHeaderProps) {
+  const t = useLocaleText()
   return (
     <header className={css.header}>
       {leading}
       <div className={css.headerScope}>
-        <span className={css.scopeLabel}>运营范围</span>
+        <span className={css.scopeLabel}>{t('monitor.header.scope')}</span>
         <strong className={css.scopeValue}>{meta.scopeLabel}</strong>
         <span className={css.shift}>{meta.shiftLabel}</span>
       </div>
@@ -30,14 +32,14 @@ export function MonitorHeader({ meta, query, pendingCount, leading, onQueryChang
           className={css.searchInput}
           type="search"
           value={query}
-          placeholder="搜索订单、工单、设备或人员"
-          aria-label="搜索订单、工单、设备或人员"
+          placeholder={t('monitor.header.search')}
+          aria-label={t('monitor.header.search')}
           onChange={(event) => { onQueryChange(event.target.value) }}
         />
       </label>
       <div className={css.headerMeta}>
-        <span className={css.demoBadge} title={meta.snapshotLabel}>演示场景</span>
-        <span className={css.pendingBadge}>{pendingCount} 项待处理</span>
+        <span className={css.demoBadge} title={meta.snapshotLabel}>{t('monitor.header.demo')}</span>
+        <span className={css.pendingBadge}>{t('monitor.header.pending', { count: pendingCount })}</span>
       </div>
     </header>
   )

@@ -1,7 +1,7 @@
 /** 知识中心的本体浏览器，加载随包模型或用户选择的 RDF/XML 文件。 */
 import { createPortal } from 'react-dom'
 import { IconPlusOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { DoclibT } from '../model.ts'
 import type { Ontology } from './model.ts'
 import { parseOntology } from './source.ts'
@@ -20,6 +20,7 @@ import { find, xmlDocument } from './editor/xml.ts'
 import { bindings, type Edit } from './editor/operations.ts'
 import { bundledSession } from './editor/bundled-session.ts'
 import bundled from './default-model.json'
+import { localizeOntologyData, setOntologyLocale } from './ontology-i18n.ts'
 import css from './ontology.module.css'
 
 interface ExplorerProps {
@@ -83,7 +84,7 @@ function Explorer({ model, flows, t, session, save, prepare, treeHost, toolbar }
       area.scrollLeft = 0
     }
   }
-  const select = (next: number[]) => {
+  const select = useCallback((next: number[]) => {
     pan.reset()
     inspect(undefined)
     showTreeDetail(true)
@@ -91,7 +92,25 @@ function Explorer({ model, flows, t, session, save, prepare, treeHost, toolbar }
     setPath(next)
     setZoom(1)
     setExpanded(prev => new Set([...prev, ...next.slice(0, -1).map((_, i) => next.slice(0, i + 1).join('/'))]))
-  }
+  }, [pan, flows, session, prepare])
+  const toggle = useCallback((key: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(key)) next.delete(key)
+      else next.add(key)
+      return next
+    })
+  }, [])
+  const selectControl = useCallback((id: number) => { select(pathTo(nodes, roots, id)) }, [select, nodes, roots])
+  const selectDetail = useCallback((id: number) => {
+    setInitialTarget(undefined)
+    inspect(id)
+    if (!session) prepare()
+  }, [session, prepare])
+  const saveNode = useCallback((edit: Edit) => save(iri, edit), [save, iri])
+  const closeEditor = useCallback(() => { setTab(undefined) }, [])
+  const openBinding = useCallback((target: ParameterTarget) => { setInitialTarget(target); setTab('binding') }, [])
+  const closeDetail = useCallback(() => { inspect(undefined); showTreeDetail(false) }, [])
   const tree = <>{toolbar}
     {!flows && <label className={css.search}>{t('doclib.owl.search')}<input type="search" value={query}
       placeholder={t('doclib.owl.searchHint')} onChange={(e) => { search(e.currentTarget.value) }} /></label>}
@@ -99,12 +118,7 @@ function Explorer({ model, flows, t, session, save, prepare, treeHost, toolbar }
     {query.trim() && !flows ? <div className={css.matches}>{nodes.map((n, i) =>
       (n.label + ' ' + (n.iri ?? '')).toLowerCase().includes(query.trim().toLowerCase()) && <button key={i} title={n.iri}
         onClick={() => { search(''); select(pathTo(nodes, roots, i)) }}>{n.label}</button>)}</div> : <OntologyTree nodes={nodes} roots={roots} selected={path.join('/')} expanded={expanded} select={select} t={t}
-      toggle={(key) => { setExpanded((prev) => {
-        const next = new Set(prev)
-        if (next.has(key)) next.delete(key)
-        else next.add(key)
-        return next
-      }) }} />}
+      toggle={toggle} />}
   </>
   return <div className={css.body}>
     {treeHost === undefined ? <><aside className={css.sidebar} style={{ flexBasis: `${percent}%` }}>{tree}</aside>
@@ -127,22 +141,18 @@ function Explorer({ model, flows, t, session, save, prepare, treeHost, toolbar }
         {node && <div key={path.join('/')} className={css.canvas} ref={canvas} {...pan.handlers}>
           <div className={css.drawing} style={{ zoom, translate: `${pan.offset.x / zoom}px ${pan.offset.y / zoom}px` }}>
             {layout ? <ControlDiagram layout={layout} nodes={nodes} selected={focus}
-              select={(id) => { select(pathTo(nodes, roots, id)) }} />
-              : <ProcessDetail node={node} nodes={nodes} t={t} selected={selected} select={(id) => {
-                setInitialTarget(undefined)
-                inspect(id)
-                if (!session) prepare()
-              }} current={focus} />}</div></div>}
+              select={selectControl} />
+              : <ProcessDetail node={node} nodes={nodes} t={t} selected={selected} select={selectDetail} current={focus} />}</div></div>}
         {tab && !element ? <aside className={css.parameters} aria-live="polite"><strong>{t(`owlEdit.${tab}`)}</strong>
           <p>{t('owlEdit.preparing')}</p><button onClick={prepare}>{t('doclib.retry')}</button></aside>
           : tab && element && editNode ? <EditorPanel key={iri + tab} node={element} modelNode={editNode} classes={model.classes}
             initialTarget={initialTarget} before={nodes[neighbours?.before ?? -1]?.label} after={nodes[neighbours?.after ?? -1]?.label}
-            t={t} tab={tab} save={edit => save(iri, edit)} close={() => { setTab(undefined) }} />
+            t={t} tab={tab} save={saveNode} close={closeEditor} />
             : (detail || (flows && treeDetail)) && editNode && <ParameterPanel node={editNode} t={t}
               targets={element && parameterTargets(element, key => model.classes.find(c => c.iri === key)?.label ?? key)}
               links={element ? bindings(element) : []}
-              open={(target) => { setInitialTarget(target); setTab('binding') }}
-              close={() => { inspect(undefined); showTreeDetail(false) }} />}
+              open={openBinding}
+              close={closeDetail} />}
       </div><div className={css.tools}>{(['in', 'out', 'reset'] as const).map((action, i) =>
         <button key={action} title={t(`doclib.owl.${action}`)} aria-label={t(`doclib.owl.${action}`)}
           onClick={() => { if (action === 'reset') fit(); else setZoom(value => Math.min(2, i ? value / 1.2 : value * 1.2)) }}>
@@ -151,8 +161,15 @@ function Explorer({ model, flows, t, session, save, prepare, treeHost, toolbar }
 }
 
 /** 视图和统计使用同一份索引，切换文件后重置树的选中状态。 */
-export function OntologyWorkbench({ t, treeHost }: { readonly t: DoclibT; readonly treeHost?: HTMLElement | null }) {
-  const [model, setModel] = useState<Ontology>(bundled)
+export function OntologyWorkbench({ t, treeHost, locale = 'zh' }: {
+  readonly t: DoclibT
+  readonly treeHost?: HTMLElement | null
+  readonly locale?: string
+}) {
+  setOntologyLocale(locale)
+  const localizedBundled = useMemo(() => localizeOntologyData<Ontology>(bundled), [locale])
+  const [model, setModel] = useState<Ontology>(() => localizeOntologyData<Ontology>(bundled))
+  const usingBundled = useRef(true)
   const [flows, setFlows] = useState(true)
   const [revision, setRevision] = useState(0)
   const [error, setError] = useState(false)
@@ -161,12 +178,16 @@ export function OntologyWorkbench({ t, treeHost }: { readonly t: DoclibT; readon
   const saving = useRef(false)
   const input = useRef<HTMLInputElement>(null)
   const request = useRef(0)
+  useEffect(() => {
+    if (usingBundled.current) setModel(localizedBundled)
+  }, [localizedBundled])
   const open = async (file: File, handle?: WritableHandle) => {
     const id = ++request.current
     try {
       const xml = await file.text()
       const next = parseOntology(xml)
       if (id !== request.current) return
+      usingBundled.current = false
       setSession({ xml, doc: xmlDocument(xml), name: file.name, handle })
       setSaved(false)
       setModel(next)
@@ -175,20 +196,20 @@ export function OntologyWorkbench({ t, treeHost }: { readonly t: DoclibT; readon
       setError(false)
     } catch { if (id === request.current) setError(true) }
   }
-  const prepare = async () => {
+  const prepare = useCallback(async () => {
     const id = request.current
     try {
       const source = await bundledSession()
       if (id === request.current) setSession(source)
     } catch { if (id === request.current) setError(true) }
-  }
-  const pick = async () => {
+  }, [])
+  const pick = useCallback(async () => {
     if (!window.showOpenFilePicker) throw new Error('readonly')
     const [handle] = await window.showOpenFilePicker({ multiple: false,
       types: [{ description: t('doclib.owl.open'), accept: { 'application/xml': ['.owl', '.rdf', '.xml'] } }] })
     if (!handle) throw new DOMException('', 'AbortError')
     return handle
-  }
+  }, [t])
   const choose = async () => {
     if (!window.showOpenFilePicker) { input.current?.click(); return }
     try {
@@ -196,7 +217,7 @@ export function OntologyWorkbench({ t, treeHost }: { readonly t: DoclibT; readon
       await open(await handle.getFile(), handle)
     } catch (err) { if (!(err instanceof DOMException && err.name === 'AbortError')) setError(true) }
   }
-  const save = async (iri: string, edit: Edit) => {
+  const save = useCallback(async (iri: string, edit: Edit) => {
     if (!session || saving.current) throw new Error('busy')
     saving.current = true
     const id = request.current
@@ -209,7 +230,8 @@ export function OntologyWorkbench({ t, treeHost }: { readonly t: DoclibT; readon
         setSaved(true)
       }
     } finally { saving.current = false }
-  }
+  }, [session, pick])
+  const prepareExplorer = useCallback(() => { void prepare() }, [prepare])
   const stats = { count: model.classes.length + model.flows.length + model.objects + model.data,
     class: model.classes.length, objects: model.objects, data: model.data }
   const toolbar = <div className={css.toolbar}>
@@ -229,5 +251,5 @@ export function OntologyWorkbench({ t, treeHost }: { readonly t: DoclibT; readon
   return <div className={css.shell}>
     <div className={css.stats}>{(Object.keys(stats) as (keyof typeof stats)[]).map(key =>
       <span key={key}>{t(`doclib.owl.${key}`)} <b>{stats[key].toLocaleString()}</b></span>)}</div>
-    <Explorer toolbar={toolbar} treeHost={treeHost} prepare={() => { void prepare() }} key={`${revision}/${flows}`} flows={flows} model={model} t={t} session={session} save={save} /></div>
+    <Explorer toolbar={toolbar} treeHost={treeHost} prepare={prepareExplorer} key={`${revision}/${flows}`} flows={flows} model={model} t={t} session={session} save={save} /></div>
 }

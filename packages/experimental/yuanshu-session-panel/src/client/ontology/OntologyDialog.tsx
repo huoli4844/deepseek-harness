@@ -1,9 +1,11 @@
 /** 管理弹窗的数据加载和图谱交互，不负责布局计算或绘图。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useLocaleId, useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { Category, EnterpriseGraph, FlowSubgraph } from './model.ts'
 import { loadEnterpriseGraph } from './source.ts'
-import { activateFlowNodes, categories, defaultSeed, graphSpec, simulateActivation } from './viewmodel.ts'
+import { ontologyTextTranslator } from '../ontology-flow/ontology-i18n.ts'
+import { activateFlowNodes, categoriesFor, defaultSeed, graphSpec, simulateActivation } from './viewmodel.ts'
 import { matchEnterpriseNodeHits } from './turn-hits.ts'
 import type { MentionMessage } from '../ontology-flow/mentions.ts'
 import { GraphContent } from './components/GraphContent.tsx'
@@ -19,6 +21,9 @@ function Graph({ graph, mode, activeNodes, activeNames, flowGraph, messages }: {
   readonly flowGraph?: FlowSubgraph | undefined
   readonly messages?: readonly MentionMessage[] | undefined
 }) {
+  const t = useLocaleText()
+  const localeId = useLocaleId()
+  const categories = categoriesFor(t)
   const [seed, setSeed] = useState(() => mode === 'simulation' ? defaultSeed(graph) : undefined)
   const [selected, setSelected] = useState<number>()
   const [query, setQuery] = useState('')
@@ -42,8 +47,8 @@ function Graph({ graph, mode, activeNodes, activeNames, flowGraph, messages }: {
     for (const id of flowActive.ids) merged.add(id)
     return merged
   }, [conversationHits, baseActive, flowActive])
-  const spec = useMemo(() => graphSpec(displayGraph, active, visible, query, showLabels, zoom, autoRotate),
-    [displayGraph, active, visible, query, showLabels, zoom, autoRotate])
+  const spec = useMemo(() => graphSpec(displayGraph, active, visible, query, showLabels, zoom, autoRotate, t),
+    [displayGraph, active, visible, query, showLabels, zoom, autoRotate, t, localeId])
   const select = useCallback((index: number) => { setSelected(spec.nodes[index]?.id) }, [spec])
   const hitLabels = conversationHits
     .map(id => graph.nodes[id]?.label)
@@ -54,8 +59,10 @@ function Graph({ graph, mode, activeNodes, activeNames, flowGraph, messages }: {
     ...(hitLabels.length > 0 ? hitLabels : baseLabels),
     ...flowActive.labels,
   ]))
-  const activeLabels = labelNames.join('、')
-  const activeTitle = hitLabels.length > 0 || flowActive.labels.length > 0 ? '对话命中' : '模拟激活'
+  const activeLabels = labelNames.join(t('ontology.listSeparator'))
+  const activeTitle = hitLabels.length > 0 || flowActive.labels.length > 0
+    ? t('ontology.dialog.hitTitle')
+    : t('ontology.dialog.simulatedTitle')
   const current = spec.nodes.find(node => node.id === selected)
   const toggleCategory = useCallback((category: Category) => {
     setVisible((previous) => {
@@ -88,19 +95,23 @@ export function OntologyDialog({ onClose, mode = 'simulation', activeNodes, acti
   readonly flowGraph?: FlowSubgraph | undefined
   readonly messages?: readonly MentionMessage[] | undefined
 }) {
+  const t = useLocaleText()
+  const localeId = useLocaleId()
   const [state, setState] = useState<
     { readonly kind: 'loading' | 'error' } | { readonly kind: 'ready'; readonly graph: EnterpriseGraph }
   >({ kind: 'loading' })
   useEffect(() => {
     let mounted = true
-    void loadEnterpriseGraph().then((graph) => {
+    void loadEnterpriseGraph(t, ontologyTextTranslator(localeId)).then((graph) => {
       if (mounted) setState({ kind: 'ready', graph })
     }, () => {
       if (mounted) setState({ kind: 'error' })
     })
     return () => { mounted = false }
-  }, [])
-  return <Modal open maxWidth={1140} title={mode === 'browse' ? '企业本体图谱' : '实时本体 · 企业图谱'} closeLabel="关闭企业本体图谱"
+  }, [localeId, t])
+  return <Modal open maxWidth={1140}
+    title={mode === 'browse' ? t('ontology.dialog.browseTitle') : t('ontology.dialog.liveTitle')}
+    closeLabel={t('ontology.dialog.closeLabel')}
     onClose={onClose} className={css.dialog ?? ''} contentClassName={css.content ?? ''}>
     {state.kind === 'ready'
       ? <>
@@ -108,6 +119,8 @@ export function OntologyDialog({ onClose, mode = 'simulation', activeNodes, acti
         <Graph graph={state.graph} mode={mode} activeNodes={activeNodes} activeNames={activeNames}
           flowGraph={flowGraph} messages={messages} />
       </>
-      : <p className={css.version} role="status">{state.kind === 'loading' ? '正在加载企业本体…' : '企业本体加载失败'}</p>}
+      : <p className={css.version} role="status">
+        {state.kind === 'loading' ? t('ontology.loading') : t('ontology.loadError')}
+      </p>}
   </Modal>
 }

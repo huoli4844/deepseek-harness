@@ -4,11 +4,24 @@
 
     <div class="login-topbar">
       <div class="login-topbar__brand">
-        <span class="login-topbar__mark">元</span>
-        <span class="login-topbar__name">元枢业务工作台</span>
+        <span class="login-topbar__mark">{{ t('brand.mark') }}</span>
+        <span class="login-topbar__name">{{ t('brand.name') }}</span>
       </div>
       <div class="login-topbar__actions">
-        <t-button theme="default" shape="square" variant="text" :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme">
+        <label class="login-locale">
+          <span class="login-locale__label">{{ t('locale.label') }}</span>
+          <select
+            class="login-locale__select"
+            :value="loginLocale"
+            :aria-label="t('locale.label')"
+            :disabled="localeSaving"
+            @change="onLocaleChange"
+          >
+            <option value="zh">{{ t('locale.zh') }}</option>
+            <option value="en">{{ t('locale.en') }}</option>
+          </select>
+        </label>
+        <t-button theme="default" shape="square" variant="text" :aria-label="isDark ? t('theme.toLight') : t('theme.toDark')" @click="toggleTheme">
           <template #icon><t-icon :name="isDark ? 'sunny' : 'moon'" /></template>
         </t-button>
       </div>
@@ -16,29 +29,29 @@
 
     <main class="login-main">
       <div class="login-hero">
-        <p class="login-hero__tag">数据 · 知识 · Agent · 流程协同</p>
-        <h2>智能业务协作平台</h2>
+        <p class="login-hero__tag">{{ t('hero.tag') }}</p>
+        <h2>{{ t('hero.title') }}</h2>
       </div>
 
       <div class="login-card">
         <div class="login-card__visual">
-          <div class="login-card__visual-label">元枢 · YUANSHU</div>
+          <div class="login-card__visual-label">{{ t('visual.label') }}</div>
           <div class="login-visual">
-            <p class="login-visual__title">让业务角色<br />带着证据完成工作</p>
-            <p class="login-visual__desc">项目、采购与客户关系共用一套工作台，每一次结论都能追溯到知识来源。</p>
+            <p class="login-visual__title">{{ t('visual.titleLine1') }}<br />{{ t('visual.titleLine2') }}</p>
+            <p class="login-visual__desc">{{ t('visual.desc') }}</p>
             <ul class="login-visual__list">
-              <li>项目 · 采购 · 客户关系一体协同</li>
-              <li>知识引用与执行留痕可审计</li>
-              <li>Agent、算法与流程按角色编排</li>
+              <li>{{ t('visual.point1') }}</li>
+              <li>{{ t('visual.point2') }}</li>
+              <li>{{ t('visual.point3') }}</li>
             </ul>
           </div>
-          <div class="login-visual__foot">少仕科技 · 元枢平台</div>
+          <div class="login-visual__foot">{{ t('visual.foot') }}</div>
         </div>
 
         <section class="login-panel" aria-labelledby="login-title">
           <div class="title-container">
-            <p id="login-title" class="title-container__eyebrow">登录</p>
-            <div class="sub-title">使用元枢账号进入业务工作台</div>
+            <p id="login-title" class="title-container__eyebrow">{{ t('panel.eyebrow') }}</p>
+            <div class="sub-title">{{ t('panel.subtitle') }}</div>
           </div>
 
           <login-form />
@@ -47,18 +60,21 @@
     </main>
 
     <footer class="login-footer">
-      <div class="copyright">© 元枢平台</div>
+      <div class="copyright">{{ t('footer.copyright') }}</div>
     </footer>
   </main>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { MessagePlugin } from 'tdesign-vue-next'
+import { changeLoginLocale, loginLocale, t, type LoginLocale } from '@/i18n'
 
 import LoginForm from './login/components/LoginForm.vue'
 import LoginStarField from './login/components/LoginStarField.vue'
 
 const THEME_KEY = 'yuanshu-login-theme-mode'
+const localeSaving = ref(false)
 
 const themeMode = ref<'light' | 'dark'>(
   localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light',
@@ -72,6 +88,21 @@ function toggleTheme() {
   themeMode.value = themeMode.value === 'dark' ? 'light' : 'dark'
   localStorage.setItem(THEME_KEY, themeMode.value)
   document.documentElement.setAttribute('theme-mode', themeMode.value === 'dark' ? 'dark' : '')
+}
+
+async function onLocaleChange(event: Event) {
+  const target = event.currentTarget as HTMLSelectElement
+  const next: LoginLocale = target.value === 'en' ? 'en' : 'zh'
+  if (next === loginLocale.value) return
+  localeSaving.value = true
+  try {
+    await changeLoginLocale(next)
+  } catch {
+    target.value = loginLocale.value
+    MessagePlugin.error(t('locale.saveFailed'))
+  } finally {
+    localeSaving.value = false
+  }
 }
 </script>
 
@@ -180,6 +211,39 @@ function toggleTheme() {
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.login-locale {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--td-component-border, rgb(0 0 0 / 12%));
+  border-radius: 8px;
+  background: var(--td-bg-color-container, transparent);
+  color: var(--td-text-color-primary);
+  font-size: 13px;
+  -webkit-app-region: no-drag;
+}
+
+.login-locale__label {
+  color: var(--td-text-color-secondary, var(--td-text-color-primary));
+  white-space: nowrap;
+}
+
+.login-locale__select {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.login-locale__select:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .login-main {

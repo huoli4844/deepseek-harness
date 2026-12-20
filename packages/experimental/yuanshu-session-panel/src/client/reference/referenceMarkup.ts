@@ -1,39 +1,95 @@
 /** 用户提供的右栏原型内容；仅展示面板，不调用后台。 */
-export const referenceMarkup = [
-  '  <aside class="aside">\n    <div class="aside-h">\n      <b>运行状态</b>\n      <span class="live"><i clas',
-  's="dot on"></i><span id="liveTxt">待命</span></span>\n    </div>\n    <div id="prototype-action" role="s',
-  'tatus"></div><div class="aside-scroll">\n\n      <div class="block">\n        <div class="bh"><span cla',
-  'ss="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap',
-  '="round"><circle cx="12" cy="6" r="2.4"/><circle cx="6" cy="17" r="2.4"/><circle cx="18" cy="17" r="',
-  '2.4"/><path d="M10.5 8 7.5 14.8M13.5 8l3 6.8M8.4 17h7.2"/></svg></span>\n          <b>实时本体</b><span c',
-  'lass="badge" id="ontoCount">—</span><button type="button" class="flow-toggle" id="flowToggle" data-flow-enabled="false" data-flow-toggle="true" aria-pressed="false" title="打开后，发送对话时检索资料包「本体文件夹」目录内容">打开本体</button></div>\n        <div class="bb">\n          <div class="onto-meta"',
-  '><span id="ontoVer">v1.1.17</span><span>OWL-S 1.1</span><span id="ontoFlowCount">— 流程</span></div>\n          <div clas',
-  's="onto-leg"><span style="color:#2f6bff">● 管理过程</span><span style="color:#7c5cff">● 支持过程</span><span',
-  ' style="color:#0ea5a4">● 顾客导向</span><span id="ontoFlowLeg" style="color:#98a2b3">根过程 → — 流程</span></div>\n          <',
-  'canvas class="onto3d" id="onto3d"></canvas>\n          <div class="onto-live">\n            <div class',
-  '="onto-hits" id="ontoHits"></div>\n            <div class="ent-list" id="entList"><span class="ent mo',
-  're">等待检索</span></div>\n            <div class="paths" id="pathList"></div>\n          </div>\n        <',
-  '/div>\n      </div>\n\n      <div class="block">\n        <div class="bh"><span class="ic t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>\n          <b>关键指标</b><span class="badge" id="kpiTime">实时</span></div>\n        <div class="bb">\n          <div class="kpis">\n      ',
-  '      <div class="kpi">\n              <div class="lb">年度收入</div>\n              <div class="v" id="kv1">9.82<em>亿</em></div>\n              <div class="bar"><i id="kb1" style="width:82%;background:linear-gradient(90deg,#5b8cff,#2f6bff)"></i></div>\n              <div class="sub">目标 12.0 · 预测 11.57</div>\n            </div>\n            <div class="kpi">\n              <div class="lb">综合毛利</div>\n              <div class="v" id="kv2">17.7<em>%</em></div>\n              <div class="bar"><i id="kb2" style="width:71%;background:linear-gradient(90deg,#ffc470,#e08a00)"></i></div>\n              <div class="sub">目标 18.5 · 差 0.8pt</div>\n            </div>\n            <div class="kpi">\n              <div class="lb">交付达成</div>\n              <div class="v" id="kv3">93.0<em>%</em></div>\n              <div class="bar"><i id="kb3" style="width:93%;background:linear-gradient(90deg,#4fd1a5,#12a150)"></i></div>\n              <div class="sub">目标 96 · 六安 88.5 最低</div>\n            </div>\n            <div class="kpi">\n              <div class="lb">逾期应收</div>\n              <div class="v" id="kv4">1,410<em>万</em></div>\n              <div class="bar"><i id="kb4" style="width:58%;background:linear-gradient(90deg,#ff9d8a,#e5484d)"></i></div>\n              <div class="sub">六安 + 南昌占 930</div>\n            </div>\n    ',
-  '      </div>\n        </div>\n      </div>\n\n      <div class="block">\n        ',
-  '<div class="bh"><span class="ic" style="background:var(--red-soft);color:#d93a3f"><svg viewBox="0 0 ',
-  '24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2.5 ',
-  '20h19z"/><path d="M12 9v5M12 17.4v.2"/></svg></span>\n          <b>风险提示</b><span class="badge">4 项</s',
-  'pan></div>\n        <div class="bb" style="padding:5px 6px 6px">\n          <div class="rk">\n         ',
-  '   <i class="lv" style="background:#e5484d"></i>\n            <div class="rk-b">\n              <div c',
-  'lass="rk-t">HY-025 交付风险 76% · 1,400 万<span class="rk-g h">高</span></div>\n              <div class="r',
-  'k-d"><b>建议</b>改派 HT-03 炉次，今日 15:00 前确认</div>\n            </div>\n            <button class="rk-btn" d',
-  'ata-ask="六安热处理阻塞对交付影响多大？处置方案是什么">处置</button>\n          </div>\n          <div class="rk">\n           ',
-  ' <i class="lv" style="background:#e5484d"></i>\n            <div class="rk-b">\n              <div cla',
-  'ss="rk-t">HY-021 物料受阻 58% · 900 万<span class="rk-g h">高</span></div>\n              <div class="rk-d"',
-  '><b>建议</b>坯料改走天津中转，锁 12-09 窗口</div>\n            </div>\n            <button class="rk-btn" data-ask="',
-  '南昌缺料会影响哪些交付？能改走天津中转吗">处置</button>\n          </div>\n          <div class="rk">\n            <i class="',
-  'lv" style="background:#e08a00"></i>\n            <div class="rk-b">\n              <div class="rk-t">逾',
-  '期应收 1,410 万<span class="rk-g m">中</span></div>\n              <div class="rk-d"><b>建议</b>先催六安 480 万、南',
-  '昌 450 万</div>\n            </div>\n            <button class="rk-btn" data-ask="逾期应收 1,410 万，先催哪几家？">处',
-  '置</button>\n          </div>\n          <div class="rk">\n            <i class="lv" style="background:#',
-  'e08a00"></i>\n            <div class="rk-b">\n              <div class="rk-t">六安产能负载 94%<span class="r',
-  'k-g m">中</span></div>\n              <div class="rk-d"><b>建议</b>WO-021 批次移合肥，释放负荷</div>\n            <',
-  '/div>\n            <button class="rk-btn" data-ask="六安产能负载 94%，排产怎么调？">处置</button>\n          </div>\n ',
-  '       </div>\n      </div>\n    </div>\n  </aside>',
-].join('')
+import { defaultSessionPanelText, type SessionPanelText } from '../locales.ts'
+
+/**
+ * 生成隔离面板 HTML，文本按当前语言填充。
+ * @param t - 文案翻译函数。
+ * @returns 面板主体 HTML。
+ */
+const RISK_ROWS = [
+  { title: 'reference.markup.risk.1.title', advice: 'reference.markup.risk.1.advice', ask: 'reference.markup.risk.1.ask' },
+  { title: 'reference.markup.risk.2.title', advice: 'reference.markup.risk.2.advice', ask: 'reference.markup.risk.2.ask' },
+  { title: 'reference.markup.risk.3.title', advice: 'reference.markup.risk.3.advice', ask: 'reference.markup.risk.3.ask' },
+  { title: 'reference.markup.risk.4.title', advice: 'reference.markup.risk.4.advice', ask: 'reference.markup.risk.4.ask' },
+] as const
+
+export function referenceMarkupFor(t: SessionPanelText): string {
+  const item = (row: typeof RISK_ROWS[number], color: string, level: 'high' | 'medium') => `          <div class="rk">
+            <i class="lv" style="background:${color}"></i>
+            <div class="rk-b">
+              <div class="rk-t">${t(row.title)}<span class="rk-g ${level === 'high' ? 'h' : 'm'}">${t(level === 'high' ? 'reference.markup.risk.high' : 'reference.markup.risk.medium')}</span></div>
+              <div class="rk-d"><b>${t('reference.markup.risk.suggestion')}</b>${t(row.advice)}</div>
+            </div>
+            <button class="rk-btn" data-ask="${t(row.ask)}">${t('reference.markup.risk.action')}</button>
+          </div>`
+  return `  <aside class="aside">
+    <div class="aside-h">
+      <b>${t('reference.markup.statusTitle')}</b>
+      <span class="live"><i class="dot on"></i><span id="liveTxt">${t('session.status.idle')}</span></span>
+    </div>
+    <div id="prototype-action" role="status"></div><div class="aside-scroll">
+
+      <div class="block">
+        <div class="bh"><span class="ic v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="6" r="2.4"/><circle cx="6" cy="17" r="2.4"/><circle cx="18" cy="17" r="2.4"/><path d="M10.5 8 7.5 14.8M13.5 8l3 6.8M8.4 17h7.2"/></svg></span>
+          <b>${t('reference.markup.ontologyTitle')}</b><span class="badge" id="ontoCount">—</span><button type="button" class="flow-toggle" id="flowToggle" data-flow-enabled="false" data-flow-toggle="true" aria-pressed="false" title="${t('reference.markup.openOntologyTitle')}">${t('reference.markup.openOntology')}</button></div>
+        <div class="bb">
+          <div class="onto-meta"><span id="ontoVer">v1.1.17</span><span>OWL-S 1.1</span><span id="ontoFlowCount">${t('reference.markup.flowCount', { count: '—' })}</span></div>
+          <div class="onto-leg"><span style="color:#2f6bff">${t('reference.markup.legend.management')}</span><span style="color:#7c5cff">${t('reference.markup.legend.support')}</span><span style="color:#0ea5a4">${t('reference.markup.legend.customer')}</span><span id="ontoFlowLeg" style="color:#98a2b3">${t('reference.markup.flowLegend', { count: '—' })}</span></div>
+          <canvas class="onto3d" id="onto3d"></canvas>
+          <div class="onto-live">
+            <div class="onto-hits" id="ontoHits"></div>
+            <div class="ent-list" id="entList"><span class="ent more">${t('reference.markup.waiting')}</span></div>
+            <div class="paths" id="pathList"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="bh"><span class="ic t"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span>
+          <b>${t('reference.markup.kpiTitle')}</b><span class="badge" id="kpiTime">${t('reference.markup.live')}</span></div>
+        <div class="bb">
+          <div class="kpis">
+            <div class="kpi">
+              <div class="lb">${t('reference.markup.kpi.annualRevenue')}</div>
+              <div class="v" id="kv1">9.82<em>${t('reference.markup.kpi.annualRevenueUnit')}</em></div>
+              <div class="bar"><i id="kb1" style="width:82%;background:linear-gradient(90deg,#5b8cff,#2f6bff)"></i></div>
+              <div class="sub">${t('reference.markup.kpi.annualRevenueSub')}</div>
+            </div>
+            <div class="kpi">
+              <div class="lb">${t('reference.markup.kpi.grossMargin')}</div>
+              <div class="v" id="kv2">17.7<em>%</em></div>
+              <div class="bar"><i id="kb2" style="width:71%;background:linear-gradient(90deg,#ffc470,#e08a00)"></i></div>
+              <div class="sub">${t('reference.markup.kpi.grossMarginSub')}</div>
+            </div>
+            <div class="kpi">
+              <div class="lb">${t('reference.markup.kpi.delivery')}</div>
+              <div class="v" id="kv3">93.0<em>%</em></div>
+              <div class="bar"><i id="kb3" style="width:93%;background:linear-gradient(90deg,#4fd1a5,#12a150)"></i></div>
+              <div class="sub">${t('reference.markup.kpi.deliverySub')}</div>
+            </div>
+            <div class="kpi">
+              <div class="lb">${t('reference.markup.kpi.overdue')}</div>
+              <div class="v" id="kv4">1,410<em>${t('reference.markup.kpi.overdueUnit')}</em></div>
+              <div class="bar"><i id="kb4" style="width:58%;background:linear-gradient(90deg,#ff9d8a,#e5484d)"></i></div>
+              <div class="sub">${t('reference.markup.kpi.overdueSub')}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="bh"><span class="ic" style="background:var(--red-soft);color:#d93a3f"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3 2.5 20h19z"/><path d="M12 9v5M12 17.4v.2"/></svg></span>
+          <b>${t('reference.markup.riskTitle')}</b><span class="badge">${t('reference.markup.riskCount')}</span></div>
+        <div class="bb" style="padding:5px 6px 6px">
+${item(RISK_ROWS[0], '#e5484d', 'high')}
+${item(RISK_ROWS[1], '#e5484d', 'high')}
+${item(RISK_ROWS[2], '#e08a00', 'medium')}
+${item(RISK_ROWS[3], '#e08a00', 'medium')}
+        </div>
+      </div>
+    </div>
+  </aside>`
+}
+
+/** 默认中文面板主体 HTML。 */
+export const referenceMarkup = referenceMarkupFor(defaultSessionPanelText)

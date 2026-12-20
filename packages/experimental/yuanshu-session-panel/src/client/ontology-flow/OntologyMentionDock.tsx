@@ -1,9 +1,11 @@
 /** 本体节点提示条：从对话文本中识别流程节点，用户确认后再跳转到本体决策流程并高亮节点。 */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocaleId, useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { OntologyFlow } from './model.ts'
 import { ONTOLOGY_FLOW_VIEW_ID, type OntologyNodeFocus } from './focus.ts'
 import { loadOntologyFlows } from './source.ts'
+import { ontologyTextTranslator } from './ontology-i18n.ts'
 import { chatMentionMessages } from './mention-source.ts'
 import {
   currentTurnMessages, findOntologyMention, latestExchange, type MentionMessage, type OntologyMention,
@@ -36,6 +38,8 @@ export type OntologyMentionDockProps = PropsRuntime<'conversation.input.dock'> &
 export function OntologyMentionDock({
   useConversation, useSession, requestViewOpen, publishTurnMessages, clearTurnMessages,
 }: OntologyMentionDockProps) {
+  const t = useLocaleText()
+  const localeId = useLocaleId()
   const chat = useConversation(snapshot => snapshot.views.get('chat'))
   const blank = useSession(session => session.blank)
   const messages = useMemo(() => chatMentionMessages(chat), [chat])
@@ -49,14 +53,14 @@ export function OntologyMentionDock({
 
   useEffect(() => {
     const controller = new AbortController()
-    void loadOntologyFlows(controller.signal).then((loaded) => {
+    void loadOntologyFlows(controller.signal, t, ontologyTextTranslator(localeId)).then((loaded) => {
       if (!controller.signal.aborted) setFlows(loaded)
     }, () => {
       // 目录读取失败时保持静默，不影响正常对话。
       if (!controller.signal.aborted) setFlows([])
     })
     return () => { controller.abort() }
-  }, [])
+  }, [localeId, t])
 
   useEffect(() => {
     if (baseline.current !== null) return
@@ -94,13 +98,13 @@ export function OntologyMentionDock({
     suppressed.current = prompt.signature
     setPrompt(null)
   }
-  return <section className={css.root} aria-label="本体流程节点提示" role="status">
+  return <section className={css.root} aria-label={t('mention.ariaLabel')} role="status">
     <span className={css.text}>
-      对话涉及流程节点
+      {t('mention.prefix')}
       <strong className={css.node}>{prompt.focus.nodeName}</strong>
-      <span className={css.flow}>（{prompt.focus.flowTitle}）</span>
+      <span className={css.flow}>{t('mention.flowSuffix', { title: prompt.focus.flowTitle })}</span>
     </span>
-    <button type="button" className={css.open} onClick={applyFocus}>查看流程</button>
-    <button type="button" className={css.dismiss} onClick={dismiss}>忽略</button>
+    <button type="button" className={css.open} onClick={applyFocus}>{t('mention.openFlow')}</button>
+    <button type="button" className={css.dismiss} onClick={dismiss}>{t('mention.dismiss')}</button>
   </section>
 }

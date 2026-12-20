@@ -1,6 +1,7 @@
 import { isAxiosError } from 'axios'
 import { http, publicHttp } from './http'
 import type { LoginResponse } from '@/stores/session'
+import { t } from '../i18n'
 
 export interface LoginRequest {
   username: string
@@ -21,10 +22,10 @@ export async function login(data: LoginRequest): Promise<LoginResponse> {
   } catch (error) {
     const status = isAxiosError(error) ? error.response?.status : undefined
     if (status === 401) {
-      throw new Error('登录失败，请确认所选租户以及该租户下的账号和密码。')
+      throw new Error(t('error.loginRejected'))
     }
     if (status === 429) {
-      throw new Error('登录尝试次数过多，请稍后再试。')
+      throw new Error(t('error.tooManyAttempts'))
     }
     throw error
   }

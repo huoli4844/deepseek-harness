@@ -1,10 +1,11 @@
 /** 隔离右栏容器：持有 iframe 生命周期，仅同步宿主外观，不授予同源权限。 */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useLocaleId, useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ActivityTrajectorySelector } from './activity/model.ts'
 import { useActivity } from './activity/use-activity.ts'
 import { observePanelActivity, observePanelSopOpen } from './reference/activity.ts'
 import { observePanelFlowToggle, pushPanelFlowState } from './reference/flow.ts'
-import { referenceDocument } from './reference/document.ts'
+import { referenceDocumentFor } from './reference/document.ts'
 import { observePanelTheme } from './reference/theme.ts'
 import { observePanelNavigation } from './reference/navigation.ts'
 import { OntologyDialog } from './ontology/index.ts'
@@ -23,7 +24,10 @@ export function ReferenceFrame({ running = false, turnMessages, useTrajectory, f
   readonly onFlowFilesChange: (enabled: boolean) => void
   readonly onOpenOntologyFlow?: ((flowTitle: string, nodeName: string) => void) | undefined
 }) {
-  const activity = useActivity(running, turnMessages ?? EMPTY_MESSAGES, useTrajectory)
+  const t = useLocaleText()
+  const localeId = useLocaleId()
+  const activity = useActivity(running, turnMessages ?? EMPTY_MESSAGES, useTrajectory, t, localeId)
+  const document = useMemo(() => referenceDocumentFor(t, localeId), [t, localeId])
   const frame = useRef<HTMLIFrameElement>(null)
   const [open, setOpen] = useState(false)
   const close = useCallback(() => { setOpen(false) }, [])
@@ -35,15 +39,15 @@ export function ReferenceFrame({ running = false, turnMessages, useTrajectory, f
   }, [])
   useEffect(() => frame.current && onOpenOntologyFlow
     ? observePanelSopOpen(frame.current, onOpenOntologyFlow) : undefined, [onOpenOntologyFlow])
-  useEffect(() => frame.current ? observePanelActivity(frame.current, activity, flowFilesEnabled) : undefined,
-    [activity, flowFilesEnabled])
+  useEffect(() => frame.current ? observePanelActivity(frame.current, activity, flowFilesEnabled, t) : undefined,
+    [activity, flowFilesEnabled, t, localeId])
   useEffect(() => frame.current ? observePanelFlowToggle(frame.current, onFlowFilesChange) : undefined,
     [onFlowFilesChange])
   useEffect(() => frame.current ? pushPanelFlowState(frame.current, flowFilesEnabled) : undefined,
     [flowFilesEnabled])
   return <>
-    <iframe ref={frame} className={css.reference} title="元枢工业 AI 大脑运行面板（原型仿真数据）"
-      sandbox="allow-scripts" srcDoc={referenceDocument} />
+    <iframe ref={frame} className={css.reference} title={t('reference.iframeTitle')}
+      sandbox="allow-scripts" srcDoc={document} />
     {open && <OntologyDialog onClose={close} activeNodes={activity.activeNodes ?? NO_ACTIVE_NODES}
       activeNames={activity.entities} flowGraph={activity.flowGraph} messages={turnMessages} />}
   </>

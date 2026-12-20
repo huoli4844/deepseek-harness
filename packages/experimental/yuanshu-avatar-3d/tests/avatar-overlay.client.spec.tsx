@@ -7,16 +7,21 @@ import { AvatarOverlay } from '../src/client/VrmAvatar.tsx'
 import { AvatarHost, AvatarSettingsHost } from '../src/client/AvatarHost.tsx'
 import { createAvatarEnabledStore } from '../../yuanshu-platform-core/src/client/app/avatar-enabled.ts'
 import { createAssistantService } from '../../yuanshu-platform-core/src/client/app/assistant-service.ts'
+import { Avatar3dLocale, createTestLocale } from './locale.tsx'
 
 // 平台核完整 bundle 依赖宿主运行时，冒烟测试只关注浮层自身渲染逻辑。
-vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
-  currentWindowMode: () => 'workbench',
-  movePetWindow: () => Promise.reject(new Error('桌面桥不可用')),
-  switchWindowMode: () => Promise.resolve(),
-  fetchTodos: () => Promise.resolve([]),
-  petReminder: () => undefined,
-  openTodoCount: () => 0,
-}))
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
+  const localeContext = await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')
+  return {
+    ...localeContext,
+    currentWindowMode: () => 'workbench',
+    movePetWindow: () => Promise.reject(new Error('桌面桥不可用')),
+    switchWindowMode: () => Promise.resolve(),
+    fetchTodos: () => Promise.resolve([]),
+    petReminder: () => undefined,
+    openTodoCount: () => 0,
+  }
+})
 
 describe('数字人形象浮层渲染冒烟', () => {
   it('设置默认关闭浮层，取消勾选后停止语音', () => {
@@ -28,8 +33,8 @@ describe('数字人形象浮层渲染冒烟', () => {
     localStorage.removeItem('yuanshu-avatar-enabled:local')
     const enabled = createAvatarEnabledStore()
     const useEnabled = <T,>(select: (value: boolean) => T) => select(useSyncExternalStore(enabled.subscribe, enabled.getSnapshot))
-    const view = render(<><AvatarHost assistant={assistant} useEnabled={useEnabled} />
-      <AvatarSettingsHost assistant={assistant} useEnabled={useEnabled} setEnabled={enabled.set} /></>)
+    const view = render(<Avatar3dLocale><><AvatarHost assistant={assistant} useEnabled={useEnabled} />
+      <AvatarSettingsHost assistant={assistant} useEnabled={useEnabled} setEnabled={enabled.set} /></></Avatar3dLocale>)
     const checkbox = screen.getByRole('checkbox', { name: '启用数字人' })
     expect(screen.queryByRole('region', { name: '数字人形象' })).toBeNull()
     expect(stop).not.toHaveBeenCalled()
@@ -46,7 +51,7 @@ describe('数字人形象浮层渲染冒烟', () => {
       openSession: unused, openExisting: unused, createSession: unused })
     const open = vi.fn(), read = vi.fn(unused)
     assistant.reminders.source.set({ open, read })
-    const view = render(<AvatarOverlay assistant={assistant} />)
+    const view = render(<Avatar3dLocale><AvatarOverlay assistant={assistant} /></Avatar3dLocale>)
     fireEvent.click(screen.getByText('待办'))
     expect(open).toHaveBeenCalledOnce()
     expect(read).not.toHaveBeenCalled()
@@ -64,7 +69,7 @@ describe('数字人形象浮层渲染冒烟', () => {
       toggleWake: () => { enabled = !enabled; for (const notify of listeners) notify() },
       subscribe: (notify) => { listeners.add(notify); return () => listeners.delete(notify) },
       getSnapshot: () => enabled ? '待唤醒 · 说“你好，元枢”' : '' })
-    const { unmount } = render(<AvatarOverlay assistant={assistant} />)
+    const { unmount } = render(<Avatar3dLocale><AvatarOverlay assistant={assistant} /></Avatar3dLocale>)
     await screen.findByAltText('数字人形象')
     expect(resumeWake).toHaveBeenCalledOnce()
     fireEvent.click(screen.getByRole('button', { name: '语音唤醒', pressed: false }))
@@ -80,7 +85,7 @@ describe('数字人形象浮层渲染冒烟', () => {
       openSession: unused, openExisting: unused, createSession: unused })
     const toggle = vi.fn()
     assistant.voice.set({ toggle, stop: vi.fn(), subscribe: () => () => {}, getSnapshot: () => '正在回答', caption: () => '下午三点开会。' })
-    const { unmount } = render(<AvatarOverlay assistant={assistant} />)
+    const { unmount } = render(<Avatar3dLocale><AvatarOverlay assistant={assistant} /></Avatar3dLocale>)
     await screen.findByAltText('数字人形象')
     const button = screen.getByRole('button', { name: '字幕' })
     expect(screen.queryByText('下午三点开会。')).toBeNull()
@@ -97,7 +102,7 @@ describe('数字人形象浮层渲染冒烟', () => {
       openSession: unused, openExisting: unused, createSession: unused })
     const toggle = vi.fn(), stop = vi.fn()
     assistant.voice.set({ toggle, stop, subscribe: () => () => {}, getSnapshot: () => '聆听中' })
-    const { unmount } = render(<AvatarOverlay assistant={assistant} />)
+    const { unmount } = render(<Avatar3dLocale><AvatarOverlay assistant={assistant} /></Avatar3dLocale>)
     await screen.findByAltText('数字人形象')
     const avatar = screen.getByRole('region', { name: '数字人形象' })
     avatar.setPointerCapture = vi.fn()
@@ -118,7 +123,7 @@ describe('数字人形象浮层渲染冒烟', () => {
     unmount()
   })
   it('默认渲染内置形象立绘，悬浮操作含待办/对话/数字人小窗，无导入入口', async () => {
-    const { unmount } = render(<AvatarOverlay />)
+    const { unmount } = render(<Avatar3dLocale><AvatarOverlay /></Avatar3dLocale>)
     // 内置形象选择走打包资源 URL，立绘加载即收敛为就绪状态。
     expect(await screen.findByAltText('数字人形象')).toBeTruthy()
     expect(screen.queryByText('导入形象')).toBeNull()
@@ -131,11 +136,20 @@ describe('数字人形象浮层渲染冒烟', () => {
     unmount()
   })
   it('点击隐藏后浮层卸载，页面无残留', async () => {
-    const { unmount } = render(<AvatarOverlay />)
+    const { unmount } = render(<Avatar3dLocale><AvatarOverlay /></Avatar3dLocale>)
     await screen.findByAltText('数字人形象')
     fireEvent.click(screen.getByText('隐藏'))
     expect(screen.queryByAltText('数字人形象')).toBeNull()
     expect(document.querySelector('section[aria-label="数字人形象"]')).toBeNull()
+    unmount()
+  })
+  it('英文语言下浮层操作与形象描述显示英文', async () => {
+    const locale = createTestLocale('en')
+    const { unmount } = render(<Avatar3dLocale locale={locale}><AvatarOverlay /></Avatar3dLocale>)
+    expect(await screen.findByAltText('Digital human avatar')).toBeTruthy()
+    expect(screen.getByText('Todos')).toBeTruthy()
+    expect(screen.getByText('Voice')).toBeTruthy()
+    expect(screen.getByText('Hide')).toBeTruthy()
     unmount()
   })
 })

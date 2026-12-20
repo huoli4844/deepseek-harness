@@ -10,6 +10,8 @@ interface ChartViewProps {
   readonly onDataClick?: (index: number) => void
   readonly onZoomStep?: (direction: -1 | 1) => void
   readonly exportRequest?: number
+  readonly hint?: string
+  readonly hintTitle?: string
 }
 
 function CanvasChartView({ spec, onDataClick, onZoomStep, exportRequest }: ChartViewProps) {
@@ -56,10 +58,12 @@ export const ChartView = memo(function ChartView(props: ChartViewProps) {
   }
   if (props.spec.kind === 'ontology-graph' && props.spec.mode === '3d') {
     return <OntologyGraph3DView spec={props.spec} onDataClick={props.onDataClick}
-      onZoomStep={props.onZoomStep} />
+      onZoomStep={props.onZoomStep} hint={props.hint} hintTitle={props.hintTitle} />
   }
   return <CanvasChartView {...props} />
 }, (previous, next) => previous.onDataClick === next.onDataClick
   && previous.onZoomStep === next.onZoomStep
   && previous.exportRequest === next.exportRequest
+  && previous.hint === next.hint
+  && previous.hintTitle === next.hintTitle
   && JSON.stringify(previous.spec) === JSON.stringify(next.spec))

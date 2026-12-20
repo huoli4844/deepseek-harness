@@ -12,6 +12,9 @@
       "path": "../../../vendor/cordis"
     },
     {
+      "path": "../../client/locale/tsconfig.client.json"
+    },
+    {
       "path": "../yuanshu-platform-core/tsconfig.client.json"
     }
   ]

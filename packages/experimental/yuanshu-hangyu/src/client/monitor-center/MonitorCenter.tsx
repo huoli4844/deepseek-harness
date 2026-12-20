@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { useLocaleId, useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MonitorSnapshot, MonitorViewState, ViewMode } from './model.ts'
 import { loadMonitorSnapshot } from './source.ts'
 import { buildMonitorViewModel } from './viewmodel.ts'
@@ -27,24 +28,27 @@ const DEFAULT_VIEW: MonitorViewState = {
  * @returns 运营工作台页面。
  */
 export function MonitorCenter({ toolbarLeading }: { readonly toolbarLeading?: ReactNode }) {
+  const t = useLocaleText()
+  const locale = useLocaleId()
   const [snapshot, setSnapshot] = useState<MonitorSnapshot>()
   const [error, setError] = useState('')
   const [view, setView] = useState<MonitorViewState>(DEFAULT_VIEW)
 
   useEffect(() => {
     const controller = new AbortController()
-    loadMonitorSnapshot(controller.signal).then(
+    setError('')
+    loadMonitorSnapshot(controller.signal, locale).then(
       (next) => { if (!controller.signal.aborted) setSnapshot(next) },
       (cause: unknown) => {
-        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '监控快照加载失败。')
+        if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : t('monitor.error.load'))
       },
     )
     return () => { controller.abort() }
-  }, [])
+  }, [locale, t])
 
   const model = useMemo(
-    () => (snapshot === undefined ? undefined : buildMonitorViewModel(snapshot, view)),
-    [snapshot, view],
+    () => (snapshot === undefined ? undefined : buildMonitorViewModel(snapshot, view, t)),
+    [snapshot, view, t],
   )
 
   const selectOrder = useCallback((orderId: string) => {
@@ -73,7 +77,7 @@ export function MonitorCenter({ toolbarLeading }: { readonly toolbarLeading?: Re
   }, [])
 
   if (error !== '') return <div className={css.stateBox} role="alert">{error}</div>
-  if (snapshot === undefined || model === undefined) return <div className={css.stateBox}>正在加载运营监控快照…</div>
+  if (snapshot === undefined || model === undefined) return <div className={css.stateBox}>{t('monitor.loading')}</div>
 
   return (
     <div className={css.page}>

@@ -8,6 +8,7 @@ import { projectDeletePath } from './project-delete-preview.ts'
 import { openApiCreateTitle } from './openapi-create-action.ts'
 import { parseCreatePreviews, parseDynamicCreates, parseOperationForms } from './dynamic-catalog.ts'
 import { field } from '../../business-forms/model.ts'
+import { localized, type HostLanguage } from '../../host-locale.ts'
 
 interface CreateOperation {
   readonly object: string
@@ -68,8 +69,14 @@ export function parseSwaggerCreates(doc: unknown): readonly CreateOperation[] {
   })
 }
 
-/** 查找同名创建操作，避免将不同业务应用里的同名对象自动视为同一动作。 */
-export function findSwaggerCreate(operations: readonly CreateOperation[], target: string) {
+/**
+ * 查找同名创建操作，避免将不同业务应用里的同名对象自动视为同一动作。
+ * @param operations - 目录中的创建操作。
+ * @param target - 业务对象名称或别名。
+ * @param language - 当前 Host 语言。
+ * @returns 查找状态与说明。
+ */
+export function findSwaggerCreate(operations: readonly CreateOperation[], target: string, language: HostLanguage = 'zh') {
   const query = normalize(target)
   const matches = operations.filter(operation => operation.aliases.includes(query))
   if (matches.length > 1) return { state: 'ambiguous', candidates: matches.slice(0, 10).map(item => ({
@@ -78,7 +85,9 @@ export function findSwaggerCreate(operations: readonly CreateOperation[], target
   const [match] = matches
   if (!match) return { state: 'unknown' }
   return { state: 'documented', object: match.object, fields: match.fields,
-    reason: '云端已发布新增接口，但当前对话动态表单缺少可用字段、权限或成功回执契约，无法安全生成复核表单。此状态只说明对话动态表单未就绪，不代表工作台独立业务页面未接入。' }
+    reason: localized(language,
+      '云端已发布新增接口，但当前对话动态表单缺少可用字段、权限或成功回执契约，无法安全生成复核表单。此状态只说明对话动态表单未就绪，不代表工作台独立业务页面未接入。',
+      'The cloud has published a create API, but the current conversational dynamic form lacks usable fields, permissions, or a success receipt contract, so a review form cannot be generated safely. This state only means the conversational dynamic form is not ready; it does not mean dedicated workbench business pages are not integrated.') }
 }
 
 /** 同一个宿主合并目录请求，成功后短期复用；失败不等同于查无接口。 */
@@ -185,9 +194,9 @@ export function createSwaggerLookup(api: string, signal: AbortSignal, previewEna
     async listOperation(path: string) {
       return (await read(false))?.operations.find(item => item.path === path && item.method === 'GET')
     },
-    async findCreate(target: string) {
+    async findCreate(target: string, language: HostLanguage = 'zh') {
       const catalog = await read(false)
-      return catalog ? findSwaggerCreate(catalog.creates, target) : { state: 'catalog_unavailable' }
+      return catalog ? findSwaggerCreate(catalog.creates, target, language) : { state: 'catalog_unavailable' }
     },
     async search(query: string, offset = 0, limit = 12) {
       const catalog = await read(false)

@@ -9,7 +9,7 @@ import { clearAvatarModel, loadAvatarModel, saveAvatarModel } from './model-stor
 import css from './avatar-settings.module.css'
 
 import { WakePhraseSettings } from './WakePhraseSettings.tsx'
-import type { AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { useLocaleText, type AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 import { ReminderSettings } from './ReminderSettings.tsx'
 import { WorkspaceSettings } from './WorkspaceSettings.tsx'
@@ -27,6 +27,7 @@ type CustomPreview =
 
 /** 设置分区：由原生设置页按注册顺序渲染，无本地弹窗状态。 */
 export function AvatarSettingsSection({ wakePhrase, reminders, assistant }: SectionProps) {
+  const t = useLocaleText()
   const [selection, setSelection] = useState(readAvatarSelection)
   const [preview, setPreview] = useState<CustomPreview>({ kind: 'none' })
   const [busy, setBusy] = useState(false)
@@ -90,16 +91,16 @@ export function AvatarSettingsSection({ wakePhrase, reminders, assistant }: Sect
     }).catch(() => {})
   }, [persistSelection, selection])
 
-  return <section className={css.section} aria-label="数字人形象">
-    <h3 className={css.heading}>数字人形象</h3>
-    <p className={css.hint}>四款内置形象即选即用；自定义支持 VRM 3D 模型或 PNG/JPG/WebP/GIF 立绘。选择立即对右下角浮层和数字人小窗生效。</p>
-    <div className={css.grid} role="group" aria-label="选择数字人形象">
+  return <section className={css.section} aria-label={t('appearance.aria')}>
+    <h3 className={css.heading}>{t('appearance.heading')}</h3>
+    <p className={css.hint}>{t('appearance.hint')}</p>
+    <div className={css.grid} role="group" aria-label={t('appearance.group')}>
       {BUILTIN_AVATARS.map(item => (
         <button type="button" key={item.id} className={css.card}
           aria-pressed={selection === item.id} onClick={() => { selectBuiltin(item.id) }}>
           <img src={item.url} alt="" className={css.thumb} draggable={false} loading="lazy" />
-          <span className={css.label}>{item.label}</span>
-          <span className={css.badge}>内置</span>
+          <span className={css.label}>{t(item.labelKey)}</span>
+          <span className={css.badge}>{t('appearance.builtin')}</span>
         </button>
       ))}
       <button type="button" className={css.card}
@@ -108,21 +109,21 @@ export function AvatarSettingsSection({ wakePhrase, reminders, assistant }: Sect
         {preview.kind === 'image' && <img src={preview.url} alt="" className={css.thumb} draggable={false} />}
         {preview.kind === 'vrm' && <span className={`${css.thumb} ${css.thumbPlaceholder}`}>3D</span>}
         {preview.kind === 'none' && <span className={`${css.thumb} ${css.thumbPlaceholder}`}>…</span>}
-        {preview.kind === 'unavailable' && <span className={`${css.thumb} ${css.thumbPlaceholder}`}>空</span>}
-        <span className={css.label}>自定义</span>
+        {preview.kind === 'unavailable' && <span className={`${css.thumb} ${css.thumbPlaceholder}`}>{t('appearance.empty')}</span>}
+        <span className={css.label}>{t('appearance.custom')}</span>
       </button>
     </div>
     <div className={css.importRow}>
       <label className={css.importButton}>
         <input type="file" accept=".vrm,model/gltf-binary,image/png,image/jpeg,image/webp,image/gif"
           className={css.fileInput} onChange={importFile} disabled={busy} />
-        {busy ? '导入中…' : '导入自定义形象'}
+        {busy ? t('appearance.importing') : t('appearance.import')}
       </label>
       {preview.kind !== 'none' && preview.kind !== 'unavailable'
-        && <button type="button" className={css.removeButton} onClick={removeCustom} disabled={busy}>移除自定义</button>}
+        && <button type="button" className={css.removeButton} onClick={removeCustom} disabled={busy}>{t('appearance.remove')}</button>}
     </div>
     {assistant?.workspace && <WorkspaceSettings assistant={assistant} store={assistant.workspace} />}
-    {wakePhrase && <><h3 className={css.heading}>语音交互</h3><WakePhraseSettings store={wakePhrase} /></>}
-    {reminders && <><h3 className={css.heading}>主动助理</h3><ReminderSettings channel={reminders} /></>}
+    {wakePhrase && <><h3 className={css.heading}>{t('section.voice')}</h3><WakePhraseSettings store={wakePhrase} /></>}
+    {reminders && <><h3 className={css.heading}>{t('section.proactive')}</h3><ReminderSettings channel={reminders} /></>}
   </section>
 }

@@ -1,4 +1,5 @@
 /** 只读查询目录的类型定义与响应裁剪，不发起请求。 */
+import { localized, type HostLanguage } from '../host-locale.ts'
 
 /** 目录中声明的单个请求参数。 */
 export interface ApiParam {
@@ -47,15 +48,16 @@ export const MAX_QUERY_CHARS = 12_000
  * 按条数与字符预算裁剪后台响应，避免把整库数据灌进上下文。
  * @param payload - 后台返回的 `data` 字段。
  * @param limit - 允许返回的最大记录数。
+ * @param language - 当前 Host 语言。
  * @returns 模型可读的 JSON 文本。
  */
-export function trimApiResponse(payload: unknown, limit: number): string {
+export function trimApiResponse(payload: unknown, limit: number, language: HostLanguage = 'zh'): string {
   const bounded = Math.min(Math.max(limit, 1), MAX_QUERY_LIMIT)
   const candidate: unknown = Array.isArray(payload)
     ? payload
     : typeof payload === 'object' && payload !== null ? Reflect.get(payload, 'items') : undefined
   const rows: readonly unknown[] | undefined = Array.isArray(candidate) ? candidate : undefined
-  if (rows === undefined) return clipText(JSON.stringify(payload ?? null))
+  if (rows === undefined) return clipText(JSON.stringify(payload ?? null), language)
   const total: unknown = Array.isArray(payload) ? rows.length
     : typeof payload === 'object' && payload !== null ? Reflect.get(payload, 'total') : undefined
   const body = JSON.stringify({
@@ -64,17 +66,20 @@ export function trimApiResponse(payload: unknown, limit: number): string {
     truncated: rows.length > bounded,
     items: rows.slice(0, bounded),
   })
-  return clipText(body)
+  return clipText(body, language)
 }
 
 /**
  * 超长文本截断，并明确告知截断事实与继续收窄的方向。
  * @param value - 待输出文本。
+ * @param language - 当前 Host 语言。
  * @returns 不超过字符预算的文本。
  */
-export function clipText(value: string): string {
+export function clipText(value: string, language: HostLanguage = 'zh'): string {
   if (value.length <= MAX_QUERY_CHARS) return value
-  return `${value.slice(0, MAX_QUERY_CHARS)}\n…（结果过大已截断，请增加筛选条件或减少返回条数）`
+  return `${value.slice(0, MAX_QUERY_CHARS)}${localized(language,
+    '\n…（结果过大已截断，请增加筛选条件或减少返回条数）',
+    '\n… (result too large and truncated; add filters or reduce the returned count)')}`
 }
 
 /** 参数校验结果：通过时给出待拼接的键值对，失败时给出原因。 */
@@ -85,15 +90,25 @@ export type ParamEncoding = { readonly ok: true; readonly pairs: readonly (reado
  * 校验并按类型序列化参数值，数组用逗号分隔后重复传递。
  * @param param - 目录中声明的参数。
  * @param raw - 模型提供的原始值。
+ * @param language - 当前 Host 语言。
  * @returns 校验通过时返回待拼接的键值对，失败时返回错误说明。
  */
-export function encodeParam(param: ApiParam, raw: string): ParamEncoding {
-  if (param.type === 'integer' && !/^-?\d+$/u.test(raw)) return { ok: false, reason: `参数 ${param.name} 需要整数` }
-  if (param.type === 'number' && !/^-?\d+(?:\.\d+)?$/u.test(raw)) return { ok: false, reason: `参数 ${param.name} 需要数字` }
-  if (param.type === 'boolean' && raw !== 'true' && raw !== 'false') return { ok: false, reason: `参数 ${param.name} 需要 true 或 false` }
+export function encodeParam(param: ApiParam, raw: string, language: HostLanguage = 'zh'): ParamEncoding {
+  const t = (zh: string, en: string): string => localized(language, zh, en)
+  if (param.type === 'integer' && !/^-?\d+$/u.test(raw)) {
+    return { ok: false, reason: t(`参数 ${param.name} 需要整数`, `Parameter ${param.name} must be an integer`) }
+  }
+  if (param.type === 'number' && !/^-?\d+(?:\.\d+)?$/u.test(raw)) {
+    return { ok: false, reason: t(`参数 ${param.name} 需要数字`, `Parameter ${param.name} must be a number`) }
+  }
+  if (param.type === 'boolean' && raw !== 'true' && raw !== 'false') {
+    return { ok: false, reason: t(`参数 ${param.name} 需要 true 或 false`, `Parameter ${param.name} must be true or false`) }
+  }
   if (param.type === 'array') {
     const values = raw.split(',').map(item => item.trim()).filter(item => item !== '')
-    if (values.length === 0) return { ok: false, reason: `参数 ${param.name} 需要至少一个值` }
+    if (values.length === 0) {
+      return { ok: false, reason: t(`参数 ${param.name} 需要至少一个值`, `Parameter ${param.name} requires at least one value`) }
+    }
     return { ok: true, pairs: values.map(value => [param.name, value] as const) }
   }
   return { ok: true, pairs: [[param.name, raw]] }

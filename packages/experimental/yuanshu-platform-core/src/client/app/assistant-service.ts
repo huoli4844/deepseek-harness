@@ -6,6 +6,7 @@ import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import { createWakePhraseStore } from './wake-phrase.ts'
 import { createReminderChannel } from './reminder-channel.ts'
 import type { avatarWorkspace } from './avatar-workspace.ts'
+import type { WorkbenchTranslate } from '../shared/workbench-text.ts'
 
 /** 业务页面请求智能问答，不直接操作插件窗口。 */
 export interface AssistantRequest { readonly prompt?: string; readonly role: string; readonly revision: number }
@@ -58,15 +59,18 @@ declare module '@deepseek-ai/cordis' {
   interface Context { yuanshuAssistant: AssistantService }
 }
 
-/** 创建可释放的实例通道，会话生命周期仍由工作台宿主维护。 */
+/** 创建可释放的实例通道，会话生命周期仍由工作台宿主维护。
+ * @param actions - 工作台提供的会话与身份能力。
+ * @param translate - 当前语言的翻译函数；缺省回退中文。
+ */
 export function createAssistantService(actions: Pick<AssistantService,
-  'openSession' | 'openExisting' | 'createSession' | 'identityGuard' | 'account' | 'workspace'>): AssistantService {
+  'openSession' | 'openExisting' | 'createSession' | 'identityGuard' | 'account' | 'workspace'>, translate?: WorkbenchTranslate): AssistantService {
   const requests = createSnapshotStore<AssistantRequest | undefined>(undefined)
   const active = createSnapshotStore(false)
   const identity = createSnapshotStore(0)
   let revision = 0
   const voice = createSnapshotStore<AvatarVoice | undefined>(undefined)
-  return { ...actions, voice, wakePhrase: createWakePhraseStore(), reminders: createReminderChannel(),
+  return { ...actions, voice, wakePhrase: createWakePhraseStore(translate), reminders: createReminderChannel(),
     consumeRequest: (id) => {
       if (requests.getSnapshot()?.revision !== id) return false
       requests.set(undefined); return true

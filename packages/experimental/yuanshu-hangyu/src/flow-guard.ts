@@ -5,11 +5,24 @@ import type { WorkingDirectoryService } from '@deepseek-ai/dsh-working-directory
 import { realpathSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { FLOW_FOLDER, type FlowFilesToggle } from './flow-files.ts'
+import { hostLanguage, localized, type HostLanguage } from './locale.ts'
 import { discoverHangyuWorkspace } from './workspace-guidance.ts'
 
-const CLOSED_FILE_REASON = `本体检索已关闭：禁止读取、修改或引用资料包「${FLOW_FOLDER}」中的任何文件。请只使用资料包其他资料和业务接口回答；确实需要本体流程资料时，提示用户开启本体检索。`
-const CLOSED_SEARCH_REASON = `本体检索已关闭：搜索范围包含资料包「${FLOW_FOLDER}」，本次搜索已被拒绝。请把搜索范围限定到资料包其他目录（如 data、indexes）或直接读取明确文件；确实需要本体流程资料时，提示用户开启本体检索。`
-const CLOSED_TERMINAL_REASON = `本体检索已关闭：禁止通过终端访问、列出或搜索资料包「${FLOW_FOLDER}」。请只使用资料包其他资料和业务接口回答；确实需要本体流程资料时，提示用户开启本体检索。`
+function closedReason(kind: 'file' | 'search' | 'terminal', language: HostLanguage): string {
+  if (kind === 'file') {
+    return localized(language,
+      `本体检索已关闭：禁止读取、修改或引用资料包「${FLOW_FOLDER}」中的任何文件。请只使用资料包其他资料和业务接口回答；确实需要本体流程资料时，提示用户开启本体检索。`,
+      `Ontology retrieval is disabled: reading, modifying, or citing any file in the materials package's "${FLOW_FOLDER}" directory is prohibited. Answer using only other materials in the package and business APIs; if ontology process materials are truly needed, tell the user to enable ontology retrieval.`)
+  }
+  if (kind === 'search') {
+    return localized(language,
+      `本体检索已关闭：搜索范围包含资料包「${FLOW_FOLDER}」，本次搜索已被拒绝。请把搜索范围限定到资料包其他目录（如 data、indexes）或直接读取明确文件；确实需要本体流程资料时，提示用户开启本体检索。`,
+      `Ontology retrieval is disabled: the search scope includes the materials package's "${FLOW_FOLDER}" directory, so this search was denied. Limit the search scope to other directories in the package (such as data or indexes) or read a specific file directly; if ontology process materials are truly needed, tell the user to enable ontology retrieval.`)
+  }
+  return localized(language,
+    `本体检索已关闭：禁止通过终端访问、列出或搜索资料包「${FLOW_FOLDER}」。请只使用资料包其他资料和业务接口回答；确实需要本体流程资料时，提示用户开启本体检索。`,
+    `Ontology retrieval is disabled: accessing, listing, or searching the materials package's "${FLOW_FOLDER}" directory through the terminal is prohibited. Answer using only other materials in the package and business APIs; if ontology process materials are truly needed, tell the user to enable ontology retrieval.`)
+}
 
 /** 目标路径相对被禁止目录的位置。 */
 type PathRelation = 'inside' | 'ancestor' | 'outside'
@@ -17,7 +30,7 @@ type PathRelation = 'inside' | 'ancestor' | 'outside'
 /** 注册本体关闭时的工具守卫；打开后守卫直接放行，不改变任何工具本身。 */
 export function registerFlowFilesGuard(ctx: Context, toggle: FlowFilesToggle): void {
   ctx.inject(['tools', 'workingDirectory'], (scope) => {
-    const guard: ToolGuard = execution => guardFlowAccess(execution, toggle.current(), scope.workingDirectory)
+    const guard: ToolGuard = execution => guardFlowAccess(execution, toggle.current(), scope.workingDirectory, hostLanguage(scope))
     scope.effect(() => scope.tools.guard(guard), 'yuanshu-hangyu: flow files guard')
   })
 }
@@ -27,12 +40,14 @@ export function registerFlowFilesGuard(ctx: Context, toggle: FlowFilesToggle): v
  * @param execution - 即将派发的工具调用。
  * @param enabled - 本体检索开关当前状态；开启时一律放行。
  * @param workingDirectory - 按会话解析本地工作目录与远端执行主机的服务。
+ * @param language - 当前 Host 文案语言，默认中文。
  * @returns 拒绝原因；允许执行时返回 undefined。
  */
 export function guardFlowAccess(
   execution: Readonly<ToolExecution>,
   enabled: boolean,
   workingDirectory: Pick<WorkingDirectoryService, 'get' | 'host'>,
+  language: HostLanguage = 'zh',
 ): string | undefined {
   if (enabled) return undefined
   const session = execution.agent?.session
@@ -51,19 +66,19 @@ export function guardFlowAccess(
     case 'read_image':
     case 'edit':
     case 'write':
-      return pathDenied(args?.file_path, context) ? CLOSED_FILE_REASON : undefined
+      return pathDenied(args?.file_path, context) ? closedReason('file', language) : undefined
     case 'str_replace_editor':
-      return pathDenied(args?.path, context) ? CLOSED_FILE_REASON : undefined
+      return pathDenied(args?.path, context) ? closedReason('file', language) : undefined
     case 'grep':
     case 'glob':
-      return searchDenied(args?.path, context) ? CLOSED_SEARCH_REASON : undefined
+      return searchDenied(args?.path, context) ? closedReason('search', language) : undefined
     case 'bash':
-      return terminalDenied(args, context) ? CLOSED_TERMINAL_REASON : undefined
+      return terminalDenied(args, context) ? closedReason('terminal', language) : undefined
     case 'apply_patch':
-      return patchDenied(args?.input, context) ? CLOSED_FILE_REASON : undefined
+      return patchDenied(args?.input, context) ? closedReason('file', language) : undefined
     default:
       return genericPaths(execution.arguments).some(path => pathDenied(path, context))
-        ? CLOSED_FILE_REASON : undefined
+        ? closedReason('file', language) : undefined
   }
 }
 

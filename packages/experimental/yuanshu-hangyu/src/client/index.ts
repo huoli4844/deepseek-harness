@@ -22,12 +22,14 @@ import { AssistantWorkspaceDock } from './AssistantWorkspaceDock.tsx'
 import { ProcessDock } from './process-bridge.tsx'
 import { HANGYU_DELIVERY_PANEL_ID, registerBusinessPanels } from './business-panel-registration.ts'
 import { OperationsMonitorCenter } from './operations-monitor/OperationsMonitorCenter.tsx'
-import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { createLocaleScope, isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { en, zh } from './locales.ts'
+import { withLocaleScope } from './locale-scope.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
-    /** 航宇面板在侧栏显示的名称。 */
-    'yuanshu.hangyu': 'panel'
+    /** 航宇插件全部可见文案。 */
+    'yuanshu.hangyu': keyof typeof en
   }
   interface SlotMap {
     /** 航宇全页面共用的浮动问答容器。 */
@@ -54,9 +56,17 @@ export function apply(ctx: Context): void {
     return () => { root.removeAttribute('data-hangyu-workbench') }
   }, 'yuanshu-hangyu: workbench appearance')
   const id = 'yuanshu-hangyu' as MainPanelId
+  const scope = createLocaleScope(ctx.locale, 'yuanshu.hangyu')
   const assistant = createAssistantActions(ctx)
   const destination = createSnapshotStore<string | undefined>(undefined)
   const deliveryDestination = createSnapshotStore<string | undefined>(undefined)
+  const ScopedConversationSessionBinding = withLocaleScope(scope, ConversationSessionBinding)
+  const ScopedAssistantWorkspaceDock = withLocaleScope(scope, AssistantWorkspaceDock)
+  const ScopedProcessDock = withLocaleScope(scope, ProcessDock)
+  const ScopedAssistantConversation = withLocaleScope(scope, AssistantConversation)
+  const ScopedAssistantOverlay = withLocaleScope(scope, AssistantOverlay)
+  const ScopedHangyuAssistant = withLocaleScope(scope, HangyuAssistant)
+  const ScopedOperationsMonitorCenter = withLocaleScope(scope, OperationsMonitorCenter)
   ctx.effect(() => {
     let revision = 0
     const navigate = (event: Event) => {
@@ -80,38 +90,36 @@ export function apply(ctx: Context): void {
       stopPanelWatch()
     }
   }, 'yuanshu-hangyu: operations navigation')
-  ctx.effect(() => ctx.locale.register('yuanshu.hangyu', {
-    en: { panel: '运营监控中心' }, zh: { panel: '运营监控中心' },
-  }), 'yuanshu-hangyu: locale')
+  ctx.effect(() => ctx.locale.register('yuanshu.hangyu', { en, zh }), 'yuanshu-hangyu: locale')
   ctx.effect(function* () {
     yield ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
       name: 'conversation.input.dock', id: 'hangyu-workspace-control', order: 100,
-    }, AssistantWorkspaceDock))
+    }, ScopedAssistantWorkspaceDock))
     yield ctx.slots.inject('conversation.input.overlay', () => ctx.slots.register({
       name: 'conversation.input.overlay', id: 'hangyu-session-binding',
-    }, ConversationSessionBinding))
+    }, ScopedConversationSessionBinding))
     yield ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
       name: 'conversation.composer.dock', id: 'hangyu-trajectory-bridge', order: 101,
-    }, ProcessDock as never))
+    }, ScopedProcessDock as never))
     yield ctx.slots.inject('yuanshu.hangyu.conversation', () => ctx.slots.register({
       name: 'yuanshu.hangyu.conversation',
-    }, AssistantConversation))
+    }, ScopedAssistantConversation))
     yield ctx.slots.inject('shell.overlay', () => ctx.slots.register({
       name: 'shell.overlay', id: 'yuanshu-hangyu-assistant',
       children: { 'yuanshu.hangyu.assistant': { kind: 'single', scope: 'global' } },
-    }, AssistantOverlay))
+    }, ScopedAssistantOverlay))
     yield ctx.slots.inject('yuanshu.hangyu.assistant', () => ctx.slots.register({
       name: 'yuanshu.hangyu.assistant',
       children: { 'yuanshu.hangyu.conversation': { kind: 'single', scope: 'session' } },
       inject: () => assistant,
-    }, HangyuAssistant))
+    }, ScopedHangyuAssistant))
     yield ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: id, locale: 'yuanshu.hangyu',
       inject: () => ({ hooks: { destination }, onReturn: () => { ctx.layout.selectPanel(null) } }),
-    }, OperationsMonitorCenter))
+    }, ScopedOperationsMonitorCenter))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-      name: 'sidebar.panellist', id, order: 16, locale: 'yuanshu.hangyu', label: () => '运营监控中心',
+      name: 'sidebar.panellist', id, order: 16, locale: 'yuanshu.hangyu', label: () => scope.t('panel.operations'),
     }, HangyuIcon))
   })
-  registerBusinessPanels(ctx, deliveryDestination)
+  registerBusinessPanels(ctx, deliveryDestination, scope)
 }

@@ -1,5 +1,6 @@
 /** 右侧选中对象详情：解释状态、风险、影响范围、时间线与后续动作。 */
 
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { DetailView } from '../model.ts'
 import css from '../monitor-center.module.css'
 
@@ -10,10 +11,12 @@ export interface DetailPanelProps {
 
 /** 渲染订单或节点的详情面板。 */
 export function DetailPanel({ detail }: DetailPanelProps) {
+  const t = useLocaleText()
+  const title = t(detail.kind === 'order' ? 'monitor.detail.order' : 'monitor.detail.node')
   return (
-    <section className={`${css.card} ${css.growCard}`} aria-label={detail.kind === 'order' ? '订单详情' : '节点详情'}>
+    <section className={`${css.card} ${css.growCard}`} aria-label={title}>
       <div className={css.cardHead}>
-        <span className={css.cardTitle}>{detail.kind === 'order' ? '订单详情' : '节点详情'}</span>
+        <span className={css.cardTitle}>{title}</span>
         <span className={css.badge} data-tone={detail.tone}>{detail.badgeLabel}</span>
       </div>
       <div className={css.detailBody}>
@@ -47,7 +50,7 @@ export function DetailPanel({ detail }: DetailPanelProps) {
         </dl>
         {detail.timeline.length > 0 ? (
           <div className={css.timeline}>
-            <span className={css.sectionTitle}>最近事件</span>
+            <span className={css.sectionTitle}>{t('monitor.detail.recent')}</span>
             {detail.timeline.map(item => (
               <div key={item.id} className={css.timelineItem}>
                 <span className={css.timelineDot} data-tone={item.tone} aria-hidden="true" />
@@ -58,9 +61,9 @@ export function DetailPanel({ detail }: DetailPanelProps) {
           </div>
         ) : null}
         <div className={css.actionRow}>
-          <button type="button" className={css.actionButton} disabled title={detail.actionNote}>确认处理</button>
-          <button type="button" className={css.actionButton} disabled title={detail.actionNote}>派单</button>
-          <button type="button" className={css.actionButton} disabled title={detail.actionNote}>查看来源</button>
+          <button type="button" className={css.actionButton} disabled title={detail.actionNote}>{t('monitor.detail.confirm')}</button>
+          <button type="button" className={css.actionButton} disabled title={detail.actionNote}>{t('monitor.detail.dispatch')}</button>
+          <button type="button" className={css.actionButton} disabled title={detail.actionNote}>{t('monitor.detail.source')}</button>
         </div>
         <p className={css.actionNote}>{detail.actionNote}</p>
       </div>

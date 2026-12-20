@@ -1,4 +1,5 @@
 /** 航宇待办领域模型与输入校验；不依赖存储、网络或界面。 */
+import { localized, type HostLanguage } from './locale.ts'
 
 /** 一条航宇租户本机待办。 */
 export interface HangyuTodoItem {
@@ -33,12 +34,17 @@ export interface HangyuTodoPatch {
 /** 航宇本机清单的优先级，未指定时保留空值。 */
 export type Priority = 'P0' | 'P1' | 'P2' | 'P3' | '高' | '中' | '低'
 
-/** 校验独立字段，缺省表示保留，显式空值表示清除。 */
-export function priorityPatch(raw: unknown): { readonly priority?: Priority | null } {
+/**
+ * 校验独立字段，缺省表示保留，显式空值表示清除。
+ * @param raw - 原始优先级字段。
+ * @param language - 当前 Host 文案语言，默认中文。
+ * @returns 待写入的优先级补丁。
+ */
+export function priorityPatch(raw: unknown, language: HostLanguage = 'zh'): { readonly priority?: Priority | null } {
   if (raw === undefined) return {}
   if (raw === null || raw === '') return { priority: null }
   if (raw === '高' || raw === '中' || raw === '低' || raw === 'P0' || raw === 'P1' || raw === 'P2' || raw === 'P3') return { priority: raw }
-  throw new Error('优先级请选择 P0 至 P3 或高、中、低')
+  throw new Error(localized(language, '优先级请选择 P0 至 P3 或高、中、低', 'Priority must be P0 to P3 or High, Medium, or Low'))
 }
 
 /** 只拆分标题边界的明确标记，保留正文中的业务用词。 */
@@ -57,31 +63,48 @@ export function splitPriority(title: string) {
   return { title: clean, priority: priorityPatch(level === '紧急' ? '高' : level).priority ?? null }
 }
 
-/** 校验并规范化待办标题。 */
-export function normalizeHangyuTodoTitle(raw: unknown): string {
-  if (typeof raw !== 'string') throw new Error('待办标题必须是文本')
+/**
+ * 校验并规范化待办标题。
+ * @param raw - 原始标题字段。
+ * @param language - 当前 Host 文案语言，默认中文。
+ * @returns 去除首尾空白后的标题。
+ */
+export function normalizeHangyuTodoTitle(raw: unknown, language: HostLanguage = 'zh'): string {
+  if (typeof raw !== 'string') throw new Error(localized(language, '待办标题必须是文本', 'Todo title must be text'))
   const title = raw.trim()
-  if (title === '') throw new Error('待办标题不能为空')
-  if (title.length > 120) throw new Error('待办标题最多 120 个字符')
+  if (title === '') throw new Error(localized(language, '待办标题不能为空', 'Todo title cannot be empty'))
+  if (title.length > 120) throw new Error(localized(language, '待办标题最多 120 个字符', 'Todo title must be at most 120 characters'))
   return title
 }
 
-/** 校验并规范化待办时间；空值表示没有时间节点。 */
-export function normalizeHangyuTodoDueAt(raw: unknown): string | null {
+/**
+ * 校验并规范化待办时间；空值表示没有时间节点。
+ * @param raw - 原始时间字段。
+ * @param language - 当前 Host 文案语言，默认中文。
+ * @returns ISO 8601 时间或 null。
+ */
+export function normalizeHangyuTodoDueAt(raw: unknown, language: HostLanguage = 'zh'): string | null {
   if (raw === undefined || raw === null || raw === '') return null
-  if (typeof raw !== 'string') throw new Error('截止时间必须是文本')
+  if (typeof raw !== 'string') throw new Error(localized(language, '截止时间必须是文本', 'Due time must be text'))
   const time = Date.parse(raw)
-  if (Number.isNaN(time)) throw new Error('截止时间无法识别，请使用 ISO 8601 格式')
+  if (Number.isNaN(time)) {
+    throw new Error(localized(language, '截止时间无法识别，请使用 ISO 8601 格式', 'Due time is not recognized; use ISO 8601 format'))
+  }
   return new Date(time).toISOString()
 }
 
-/** 校验并规范化待办说明。 */
-export function normalizeHangyuTodoNote(raw: unknown): string | null {
+/**
+ * 校验并规范化待办说明。
+ * @param raw - 原始说明字段。
+ * @param language - 当前 Host 文案语言，默认中文。
+ * @returns 去除首尾空白后的说明或 null。
+ */
+export function normalizeHangyuTodoNote(raw: unknown, language: HostLanguage = 'zh'): string | null {
   if (raw === undefined || raw === null) return null
-  if (typeof raw !== 'string') throw new Error('待办说明必须是文本')
+  if (typeof raw !== 'string') throw new Error(localized(language, '待办说明必须是文本', 'Todo note must be text'))
   const note = raw.trim()
   if (note === '') return null
-  if (note.length > 500) throw new Error('待办说明最多 500 个字符')
+  if (note.length > 500) throw new Error(localized(language, '待办说明最多 500 个字符', 'Todo note must be at most 500 characters'))
   return note
 }
 

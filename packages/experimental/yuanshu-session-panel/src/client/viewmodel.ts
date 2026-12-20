@@ -1,6 +1,7 @@
 /** 会话状态到面板的纯投影；校验可选投影，不发请求、不修改会话。 */
 import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { AgentNode, PanelTask, PanelViewModel } from './model.ts'
+import { defaultSessionPanelText, type SessionPanelText } from './locales.ts'
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -28,10 +29,18 @@ function pressure(value: unknown): PanelViewModel['pressure'] {
   return { used, total: value.contextWindow }
 }
 
-/** 只连接宿主明确标记的子智能体，不把普通分叉对话当成协作关系。 */
-export function agentFamily(session: SessionSnapshot, list: SessionListState): readonly AgentNode[] {
+/**
+ * 只连接宿主明确标记的子智能体，不把普通分叉对话当成协作关系。
+ * @param session - 当前会话快照。
+ * @param list - 会话目录快照。
+ * @param t - 文案翻译函数；省略时使用中文默认文案。
+ * @returns 当前会话与子智能体节点。
+ */
+export function agentFamily(
+  session: SessionSnapshot, list: SessionListState, t: SessionPanelText = defaultSessionPanelText,
+): readonly AgentNode[] {
   const root = list.byId[session.sessionId]
-  const nodes: AgentNode[] = [{ id: session.sessionId, title: root?.displayTitle ?? '当前会话', running: session.running }]
+  const nodes: AgentNode[] = [{ id: session.sessionId, title: root?.displayTitle ?? t('session.current'), running: session.running }]
   const seen = new Set([session.sessionId])
   const rows = Object.values(list.byId)
   for (let i = 0; i < nodes.length; i++) {
@@ -46,20 +55,30 @@ export function agentFamily(session: SessionSnapshot, list: SessionListState): r
   return nodes
 }
 
-/** 合并当前会话生命周期和已有投影；空值保留明确空态。 */
+/**
+ * 合并当前会话生命周期和已有投影；空值保留明确空态。
+ * @param session - 当前会话快照。
+ * @param list - 会话目录快照。
+ * @param todos - 宿主待办投影。
+ * @param model - 宿主模型选择投影。
+ * @param context - 宿主上下文容量投影。
+ * @param t - 文案翻译函数；省略时使用中文默认文案。
+ * @returns 面板视图模型。
+ */
 export function panelViewModel(session: SessionSnapshot, list: SessionListState,
-  todos: unknown, model: unknown, context: unknown): PanelViewModel {
+  todos: unknown, model: unknown, context: unknown,
+  t: SessionPanelText = defaultSessionPanelText): PanelViewModel {
   const row = list.byId[session.sessionId]
-  let status = '待命'
-  if (session.openState === 'loading' || session.openState === 'cold') status = '加载中'
-  else if (session.openState === 'error') status = '加载失败'
-  else if (session.running || session.awaitingFirstTurn) status = '运行中'
-  else if (session.lastAgentError) status = '执行异常'
+  let status = t('session.status.idle')
+  if (session.openState === 'loading' || session.openState === 'cold') status = t('session.status.loading')
+  else if (session.openState === 'error') status = t('session.status.error')
+  else if (session.running || session.awaitingFirstTurn) status = t('session.status.running')
+  else if (session.lastAgentError) status = t('session.status.abnormal')
   return {
-    title: row?.displayTitle ?? '当前会话', status, running: session.running || session.awaitingFirstTurn,
+    title: row?.displayTitle ?? t('session.current'), status, running: session.running || session.awaitingFirstTurn,
     error: session.openError?.message ?? session.lastAgentError,
     model: modelLabel(model), cwd: row?.cwd ?? '— — —', sessionId: session.sessionId,
-    agents: agentFamily(session, list), tasks: readTasks(todos),
+    agents: agentFamily(session, list, t), tasks: readTasks(todos),
     queued: session.pendingSubmissions.map(item => item.text), pressure: pressure(context),
   }
 }

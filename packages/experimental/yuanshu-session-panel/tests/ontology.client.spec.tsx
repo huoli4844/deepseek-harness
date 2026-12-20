@@ -2,11 +2,15 @@
 /** 使用真实 OWL 投影验证模拟激活与筛选，再通过面板检查弹窗。 */
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => ({
+  ...(await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')),
+}))
 import { ReferenceFrame } from '../src/client/ReferenceFrame.tsx'
 import { ConversationBanner } from '../src/client/ConversationBanner.tsx'
 import model from '../../yuanshu-doclib/src/client/ontology/default-model.json'
 import { loadEnterpriseGraph } from '../src/client/ontology/source.ts'
 import { activateFlowNodes, categories, defaultSeed, graphSpec, simulateActivation } from '../src/client/ontology/viewmodel.ts'
+import { PanelLocale } from './locale.client.tsx'
 
 vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', async () => {
   const { default: ontology } = await import('../../yuanshu-doclib/src/client/ontology/default-model.json')
@@ -24,9 +28,9 @@ afterEach(() => {
 })
 
 it('主对话保留输入框，按正式流程索引显示数量并独立打开无激活的图谱', async () => {
-  const frame = (message: string) => <ConversationBanner>
+  const frame = (message: string) => <PanelLocale><ConversationBanner>
     <div data-conversation-scroll=""><p>{message}</p><textarea /></div>
-  </ConversationBanner>
+  </ConversationBanner></PanelLocale>
   const view = render(frame(''))
   const banner = screen.getByRole('region', { name: '工业大脑信息' })
   expect(banner.textContent).not.toMatch(/垂直模型 v3|快照/u)
@@ -64,8 +68,8 @@ it('制造过程和直接业务邻居高亮，类别与名称筛选只保留可�
 it('对话文本命中企业本体节点时在三维图谱中高亮并显示对话命中', async () => {
   const graph = await loadEnterpriseGraph()
   const label = graph.nodes[defaultSeed(graph)]?.label ?? 'C3 制造过程'
-  render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}}
-    turnMessages={[{ key: 'm1', seq: 1, role: 'user', turnStart: true, text: `请查看 ${label} 相关记录` }]} />)
+  render(<PanelLocale><ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}}
+    turnMessages={[{ key: 'm1', seq: 1, role: 'user', turnStart: true, text: `请查看 ${label} 相关记录` }]} /></PanelLocale>)
   const frame = document.querySelector('iframe')
   act(() => {
     window.dispatchEvent(new MessageEvent('message', { source: frame?.contentWindow ?? null,
@@ -116,9 +120,9 @@ it('打开实时本体图谱时显示上一轮对话激活的本体流程节点�
     }),
   })))
   const openFlow = vi.fn()
-  render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}}
+  render(<PanelLocale><ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}}
     onOpenOntologyFlow={openFlow}
-    turnMessages={[{ key: 'm1', seq: 1, role: 'user', turnStart: true, text: '采购订单怎么生成付款申请' }]} />)
+    turnMessages={[{ key: 'm1', seq: 1, role: 'user', turnStart: true, text: '采购订单怎么生成付款申请' }]} /></PanelLocale>)
   const frame = document.querySelector('iframe')
   act(() => {
     window.dispatchEvent(new MessageEvent('message', { source: frame?.contentWindow ?? null,
@@ -139,7 +143,7 @@ it('打开实时本体图谱时显示上一轮对话激活的本体流程节点�
 })
 
 it('从隔离面板打开真实企业投影，不展示模拟激活，支持搜索无结果和关闭', async () => {
-  render(<ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}} />)
+  render(<PanelLocale><ReferenceFrame flowFilesEnabled={false} onFlowFilesChange={() => {}} /></PanelLocale>)
   const frame = document.querySelector('iframe')
   act(() => {
     window.dispatchEvent(new MessageEvent('message', { source: frame?.contentWindow ?? null,

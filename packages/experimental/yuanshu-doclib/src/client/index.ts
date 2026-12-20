@@ -43,16 +43,18 @@ function DoclibIcon(props: SidebarPanelIconOwnerProps) {
 export function apply(ctx: Context): void {
   const id = 'yuanshu-doclib' as MainPanelId
   ctx.effect(() => ctx.locale.register('yuanshu.doclib', { en, zh }), '资料中心文案')
+  const t = ctx.locale.bind('yuanshu.doclib')
   const props = () => ({
-    t: ctx.locale.bind('yuanshu.doclib'), sessions: ctx.sessions, remote: ctx.remote,
+    t, sessions: ctx.sessions, remote: ctx.remote,
     workspaces: ctx.workspaces, fileActions: ctx.get('fileActions'), fileDrag: ctx.get('fileDrag')?.actions,
+    getLocale: () => ctx.locale.getSnapshot().active,
   })
   ctx.effect(function* () {
     yield ctx.slots.inject('main', () => ctx.slots.register({
       name: 'main', key: id, locale: 'yuanshu.doclib', inject: props,
     }, DoclibWorkbench))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-      name: 'sidebar.panellist', id, order: 17, label: () => '资料中心',
+      name: 'sidebar.panellist', id, order: 17, locale: 'yuanshu.doclib', label: () => t('doclib.panel'),
     }, DoclibIcon))
     // 文件成果同步属于资料插件；切换主页面不重复创建监听。
     yield ctx.slots.inject('shell.overlay', () => ctx.slots.register({

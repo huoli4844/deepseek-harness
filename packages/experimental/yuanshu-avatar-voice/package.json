@@ -26,10 +26,12 @@
     "client": {
       "platform": "web",
       "external": [
-        "@deepseek-ai/dsh-client-audio-runtime"
+        "@deepseek-ai/dsh-client-audio-runtime",
+        "@deepseek-ai/dsh-yuanshu-platform-core/client"
       ],
       "inject": [
         "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-api-session-controller",
         "@deepseek-ai/dsh-yuanshu-platform-core",
@@ -47,6 +49,7 @@
     "@deepseek-ai/cordis": "workspace:~",
     "@deepseek-ai/dsh-api-remotes": "workspace:*",
     "@deepseek-ai/dsh-api-session-controller": "workspace:*",
+    "@deepseek-ai/dsh-client-locale": "workspace:*",
     "@deepseek-ai/dsh-client-ui-conversation": "workspace:*",
     "@deepseek-ai/dsh-experimental-api-speech-to-text": "workspace:*",
     "@deepseek-ai/dsh-client-ui-voice-conversation": "workspace:*",

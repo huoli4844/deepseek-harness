@@ -1,6 +1,8 @@
 /** 航宇专属待办 HTTP 投影；路由只访问航宇自己的磁盘清单。 */
 import type { IncomingMessage } from 'node:http'
 import type { Context } from '@deepseek-ai/cordis'
+import { localizeDemoTodoItem, localizeDemoTodoItems } from './demo-items.ts'
+import { hostLanguage } from './locale.ts'
 import {
   normalizeHangyuTodoDueAt, normalizeHangyuTodoNote, normalizeHangyuTodoTitle,
   priorityPatch, type HangyuTodoPatch,
@@ -30,20 +32,21 @@ export function registerHangyuTodoRoutes(scope: Context, forOwner: (key: string)
       const owner = await scope.yuanshuTodoIdentity.request(req, 'hangyu').catch(() => undefined)
       if (!owner) { send(403); return }
       const store = forOwner(owner)
+      const language = hostLanguage(scope)
       const id = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname.slice(BASE.length)).replace(/^\//u, '')
       try {
         if (req.method === 'GET' && id === '') {
-          send(200, { owner, data: await store.list() })
+          send(200, { owner, data: localizeDemoTodoItems(await store.list(), language) })
           return
         }
         if (req.method === 'POST' && id === '') {
           const body = await readJson(req)
-          send(200, { data: await store.add({
+          send(200, { data: localizeDemoTodoItem(await store.add({
             title: normalizeHangyuTodoTitle(body.title),
             ...priorityPatch(body.priority),
             dueAt: normalizeHangyuTodoDueAt(body.dueAt),
             note: normalizeHangyuTodoNote(body.note),
-          }) })
+          }), language) })
           return
         }
         if (req.method === 'PATCH' && id !== '') {
@@ -57,7 +60,7 @@ export function registerHangyuTodoRoutes(scope: Context, forOwner: (key: string)
             ...(body.reminded === true ? { reminded: true } : {}),
           }
           const item = await store.update(id, patch)
-          send(item === undefined ? 404 : 200, item === undefined ? undefined : { data: item })
+          send(item === undefined ? 404 : 200, item === undefined ? undefined : { data: localizeDemoTodoItem(item, language) })
           return
         }
         if (req.method === 'DELETE' && id !== '') {

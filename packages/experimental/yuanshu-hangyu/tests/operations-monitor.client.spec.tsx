@@ -2,13 +2,17 @@
 /** 验证统一运营监控入口：单入口切换工作台与大屏，并保留工作台上下文。 */
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => ({
+  ...(await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')),
+}))
 import { OperationsMonitorCenter } from '../src/client/operations-monitor/OperationsMonitorCenter.tsx'
+import { TestLocaleScope } from './locale-scope.tsx'
 
 afterEach(cleanup)
 
 it('默认进入运营工作台，切换态势大屏后保留工作台选中与状态', async () => {
-  render(<OperationsMonitorCenter onReturn={() => {}} />)
+  render(<TestLocaleScope><OperationsMonitorCenter onReturn={() => {}} /></TestLocaleScope>)
   expect(await screen.findByRole('region', { name: '今日运营概览' })).toBeDefined()
   expect(screen.queryByTitle('元枢智慧脑')).toBeNull()
 

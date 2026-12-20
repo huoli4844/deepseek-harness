@@ -6,7 +6,8 @@ function fixture() {
   let execute: (args: object, exec: object) => Promise<string> = async () => ''
   const session = { id: 'main', header: { origin: 'user' } }
   const lease = { session, credential: { tenant: '7', authorization: 'Bearer private-test' } }
-  const ctx = { tools: { register: (tool: { execute: typeof execute }) => { execute = tool.execute } } }
+  const ctx = { tools: { register: (tool: { execute: typeof execute }) => { execute = tool.execute; return () => { } } },
+    effect: (fn: () => unknown) => fn(), on: () => () => { } }
   const forms = { require: vi.fn(() => lease), browser: vi.fn(() => lease) }
   const source = { list: vi.fn(async () => ({ items: [{ key: 'procurement' }] })),
     context: vi.fn(async () => ({ state: 'unknown', candidates: [] })),
@@ -49,5 +50,5 @@ it('图谱上下文未知不阻断按正式节点能力继续查询原业务证�
   const result = await f.execute({ mode: 'evidence', flow_key: 'procurement', node_key: 'order',
     path: '/api/v1/items/{id}', params: { id: 42 } })
   expect(result).toContain('evidence_json')
-  expect(f.source.evidence).toHaveBeenCalledWith(expect.anything(), 'procurement', 'order', '/api/v1/items/{id}', { id: 42 }, expect.anything())
+  expect(f.source.evidence).toHaveBeenCalledWith(expect.anything(), 'procurement', 'order', '/api/v1/items/{id}', { id: 42 }, expect.anything(), 'zh')
 })

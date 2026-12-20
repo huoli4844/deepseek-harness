@@ -2,6 +2,7 @@
  * 数据同步状态弹窗：知识库 / 后台接口 / 本地数据库 / 消息中间件的接入状态与手动测试。
  * 只负责展示；状态读取、测试与定时刷新由调用方容器持有，支持原生设置正文。
  */
+import { useCallback } from 'react'
 import { Button, Checkbox } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { WorkbenchModal as Modal } from '../shared/BusinessFormModal.tsx'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -37,6 +38,14 @@ export function IntegrationStatusDialog({
   const api = snapshot?.api
   const message = snapshot?.message
   const database = snapshot?.database
+  const testKnowledge = useCallback(() => { onTest('knowledge') }, [onTest])
+  const syncKnowledge = useCallback(() => { onTest('knowledge', true) }, [onTest])
+  const detailsKnowledge = useCallback(() => { onDetails('knowledge') }, [onDetails])
+  const testApi = useCallback(() => { onTest('api') }, [onTest])
+  const syncApi = useCallback(() => { onTest('api', true) }, [onTest])
+  const detailsApi = useCallback(() => { onDetails('api') }, [onDetails])
+  const testDatabase = useCallback(() => { onTest('database') }, [onTest])
+  const ignoreChange = useCallback(() => undefined, [])
   const status = (connected: boolean | undefined) => connected === true ? t('sync.connected') : t('sync.disconnected')
   const lastCheck = (value: string | null | undefined) => value === null || value === undefined
     ? t('sync.never')
@@ -61,14 +70,14 @@ export function IntegrationStatusDialog({
           <span className={css.state}>{status(knowledge?.connected)}</span>
           <div className={css.actions}>
             <Button variant="outline" disabled={testing !== null}
-              onClick={() => { onTest('knowledge') }}>
+              onClick={testKnowledge}>
               {!syncing && testing === 'knowledge' ? t('sync.testing') : t('sync.test')}
             </Button>
             <Button variant="outline" disabled={testing !== null}
-              onClick={() => { onTest('knowledge', true) }}>
+              onClick={syncKnowledge}>
               {syncing && testing === 'knowledge' ? t('sync.syncing') : t('sync.now')}
             </Button>
-            <Button variant="outline" onClick={() => { onDetails('knowledge') }}>{t('sync.details')}</Button>
+            <Button variant="outline" onClick={detailsKnowledge}>{t('sync.details')}</Button>
           </div>
         </div>
         <p className={css.meta}>
@@ -86,14 +95,14 @@ export function IntegrationStatusDialog({
           <span className={css.state}>{status(api?.connected)}</span>
           <div className={css.actions}>
             <Button variant="outline" disabled={testing !== null}
-              onClick={() => { onTest('api') }}>
+              onClick={testApi}>
               {!syncing && testing === 'api' ? t('sync.testing') : t('sync.test')}
             </Button>
             <Button variant="outline" disabled={testing !== null}
-              onClick={() => { onTest('api', true) }}>
+              onClick={syncApi}>
               {syncing && testing === 'api' ? t('sync.syncing') : t('sync.now')}
             </Button>
-            <Button variant="outline" onClick={() => { onDetails('api') }}>{t('sync.details')}</Button>
+            <Button variant="outline" onClick={detailsApi}>{t('sync.details')}</Button>
           </div>
         </div>
         <p className={css.meta}>
@@ -106,33 +115,33 @@ export function IntegrationStatusDialog({
         {failure(api?.connected, api?.errorCode, api?.error)}
       </section>
 
-      <section className={css.row} aria-label="飞书账号">
+      <section className={css.row} aria-label={t('sync.feishu')}>
         <div className={css.head}>
           <span className={css.dot} data-connected={snapshot?.feishu?.state === 'connected'}
             data-pending={!snapshot?.feishu || snapshot.feishu.state === 'checking'} aria-hidden />
-          <strong>飞书账号</strong>
-          <span className={css.state}>{snapshot?.feishu?.status ?? '正在读取账号状态…'}</span>
+          <strong>{t('sync.feishu')}</strong>
+          <span className={css.state}>{snapshot?.feishu?.status ?? t('sync.feishuReading')}</span>
         </div>
-        <p className={css.meta}>{snapshot?.feishu?.detail ?? '飞书账号由插件管理中的飞书连接器提供。'}</p>
+        <p className={css.meta}>{snapshot?.feishu?.detail ?? t('sync.feishuDetail')}</p>
       </section>
 
-      <section className={css.row} aria-label="本地数据库">
+      <section className={css.row} aria-label={t('sync.database')}>
         <div className={css.head}>
           <span className={css.dot} data-connected={database?.connected === true}
             data-pending={!database || database.state === 'not-ready'} aria-hidden />
-          <strong>本地数据库</strong>
-          <span className={css.state}>{!database || database.state === 'not-ready' ? '尚未就绪'
-            : database.connected ? '已连接' : '连接异常'}</span>
+          <strong>{t('sync.database')}</strong>
+          <span className={css.state}>{!database || database.state === 'not-ready' ? t('sync.databaseNotReady')
+            : database.connected ? t('sync.databaseConnected') : t('sync.databaseError')}</span>
           <div className={css.actions}>
-            <Button variant="outline" disabled={testing !== null} onClick={() => { onTest('database') }}>
-              {testing === 'database' ? '检测中…' : '检测连接'}
+            <Button variant="outline" disabled={testing !== null} onClick={testDatabase}>
+              {testing === 'database' ? t('sync.testing') : t('sync.testConnection')}
             </Button>
           </div>
         </div>
         <p className={css.meta}>{t('sync.lastCheck')} {lastCheck(database?.checkedAt)}
-          <span aria-hidden> · </span>用于缓存后台接口与 MCP 能力定义。
+          <span aria-hidden> · </span>{t('sync.databaseDetail')}
         </p>
-        {database?.state === 'failed' && <p className={css.errorLine} role="alert">本地能力数据库读取失败，请重新检测。</p>}
+        {database?.state === 'failed' && <p className={css.errorLine} role="alert">{t('sync.databaseFailed')}</p>}
       </section>
 
       <section className={css.row}>
@@ -146,7 +155,7 @@ export function IntegrationStatusDialog({
     </div>
 
     <div className={css.auto}>
-      <Checkbox checked disabled onChange={() => undefined} label={t('sync.auto')} />
+      <Checkbox checked disabled onChange={ignoreChange} label={t('sync.auto')} />
       <small>{t('sync.autoHint')}</small>
     </div>
     {failed ? <p className={css.error}>{t('sync.failed')}</p> : null}

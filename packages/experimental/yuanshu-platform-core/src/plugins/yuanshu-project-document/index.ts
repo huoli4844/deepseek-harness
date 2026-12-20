@@ -11,6 +11,8 @@ import type { createSwaggerLookup } from '../yuanshu-equipment-intake/swagger-cr
 import { DocumentError } from '../../business-forms/project-document-model.ts'
 import { identifier } from '../../business-forms/project-document-model.ts'
 import { registerDocumentRoutes } from './routes.ts'
+import { hostLanguage, localized, localizedSkillPath } from '../../host-locale.ts'
+import { PROJECT_DOCUMENT_SKILL_DESCRIPTION } from '../../locale-prompts.ts'
 
 /** 随工作台启用文档生成；宿主卸载时释放注册与内存。 */
 export function registerProjectDocuments(ctx: Context, forms: BusinessForms, api: string, skillPath: string, access: EmployeeAccessStore | undefined, lookup: ReturnType<typeof createSwaggerLookup>): void {
@@ -86,16 +88,23 @@ export function registerProjectDocuments(ctx: Context, forms: BusinessForms, api
   registerProjectDocumentSkill(ctx, skillPath)
 }
 
-/** 注册随包业务流程，路径由包入口提供以兼容合并后的宿主产物。 */
+/** 注册随包业务流程，路径由包入口提供以兼容合并后的宿主产物；每次读取按当前 Host 语言选择技能文件。 */
 export function registerProjectDocumentSkill(ctx: Context, path: string): void {
   const name = 'yuanshu-project-document'
+  const descriptionOf = (language: ReturnType<typeof hostLanguage>): string =>
+    localized(language, PROJECT_DOCUMENT_SKILL_DESCRIPTION.zh, PROJECT_DOCUMENT_SKILL_DESCRIPTION.en)
   ctx.skills.registerProvider(() => ({ name,
-    async list() { await readFile(path, 'utf8'); return { complete: true, candidates: [{ name, description: '按知识库模板生成项目文件，复核后选择本地保存位置并上传归档。',
-      provider: name, source: 'bundled', rank: 600, locator: path, invocation: { userInvocable: true, modelInvocable: true } }] } },
+    async list() {
+      const language = hostLanguage(ctx)
+      await readFile(localizedSkillPath(language, path), 'utf8')
+      return { complete: true, candidates: [{ name, description: descriptionOf(language),
+        provider: name, source: 'bundled', rank: 600, locator: path, invocation: { userInvocable: true, modelInvocable: true } }] }
+    },
     async get(candidate, options) {
-      const raw = await readFile(path, { encoding: 'utf8', signal: options.signal })
+      const language = hostLanguage(ctx)
+      const raw = await readFile(localizedSkillPath(language, path), { encoding: 'utf8', signal: options.signal })
       const { rank: _rank, locator: _locator, ...summary } = candidate
-      return { ...summary, content: raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '') + '\n\n'
+      return { ...summary, description: descriptionOf(language), content: raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '') + '\n\n'
         + 'Host binding: use project_document_catalog to discover authorized projects/collections and search templates. '
         + 'If ambiguous or unknown, use project_document_begin for A2UI selection, not a chat confirmation. '
         + 'For uniquely identified project/template use project_document_inspect and follow next_offset; fill only returned slots using verified projectData and user facts. '

@@ -1,4 +1,5 @@
 /** 隔离面板本体检索开关：单个切换按钮上报与宿主状态回放，均限定固定消息类型，不传业务数据。 */
+import { defaultSessionPanelText, type SessionPanelText } from '../locales.ts'
 
 /** 切换按钮沿用主题桥接变量；本体检索开启时用信息色高亮。 */
 export const flowToggleStyle = `
@@ -8,9 +9,21 @@ export const flowToggleStyle = `
 .bh .flow-toggle{margin-left:6px}
 `
 
-/** 绑定实时本体标题行内的切换按钮：按当前状态上报反转后的本体检索状态，阻断头部冒泡，并接收宿主状态刷新外观。 */
-export const flowToggleScript = `
+/**
+ * 生成实时本体切换按钮脚本，按钮文案与提示按当前语言注入。
+ * @param t - 文案翻译函数。
+ * @returns 可在隔离 iframe 中执行的脚本。
+ */
+export function flowToggleScriptFor(t: SessionPanelText): string {
+  const text = {
+    open: t('reference.markup.openOntology'),
+    close: t('reference.flowToggle.closeOntology'),
+    openTitle: t('reference.markup.openOntologyTitle'),
+    closeTitle: t('reference.flowToggle.closeTitle'),
+  }
+  return `
 const flowToggle = document.querySelector('[data-flow-toggle]');
+const FLOW_TEXT = ${JSON.stringify(text)};
 function sendFlow(enabled){
  parent.postMessage({type:'yuanshu-panel-flow-set', enabled: enabled}, '*');
 }
@@ -19,10 +32,8 @@ function paintFlow(enabled){
  flowToggle.setAttribute('data-flow-enabled', enabled ? 'true' : 'false');
  flowToggle.classList.toggle('on', enabled);
  flowToggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
- flowToggle.textContent = enabled ? '关闭本体' : '打开本体';
- flowToggle.setAttribute('title', enabled
-   ? '关闭后，发送对话时不检索资料包「本体文件夹」目录内容'
-   : '打开后，发送对话时检索资料包「本体文件夹」目录内容');
+ flowToggle.textContent = enabled ? FLOW_TEXT.close : FLOW_TEXT.open;
+ flowToggle.setAttribute('title', enabled ? FLOW_TEXT.closeTitle : FLOW_TEXT.openTitle);
 }
 if (flowToggle) {
  flowToggle.addEventListener('click',function(event){
@@ -44,6 +55,10 @@ window.addEventListener('message',function(event){
  paintFlow(state.enabled);
 });
 `
+}
+
+/** 默认中文切换按钮脚本。 */
+export const flowToggleScript = flowToggleScriptFor(defaultSessionPanelText)
 
 /** 接收 iframe 内切换按钮的选择；仅接受当前 iframe 来源的固定类型消息。 */
 export function observePanelFlowToggle(frame: HTMLIFrameElement, onSet: (enabled: boolean) => void): () => void {

@@ -1,6 +1,7 @@
 /** 数字人默认工作区选择，只改变未来新建的数字人会话。 */
 import { useEffect, useState, useSyncExternalStore } from 'react'
-import type { AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { useLocaleText, type AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import type { Avatar3dLocaleKey } from './locales.ts'
 import css from './avatar-settings.module.css'
 
 type Store = NonNullable<AssistantService['workspace']>
@@ -12,9 +13,10 @@ export function WorkspaceSettings({ assistant, store }: { assistant: AssistantSe
 }
 
 function WorkspaceEditor({ assistant, store }: { assistant: AssistantService; store: Store }) {
+  const t = useLocaleText()
   const options = useSyncExternalStore(store.subscribe, store.snapshot)
   const [profile, setProfile] = useState<{ account: string; valid: () => boolean; pref: ReturnType<Store['read']> }>()
-  const [issue, setIssue] = useState('')
+  const [issue, setIssue] = useState<Avatar3dLocaleKey | ''>('')
   const [retry, setRetry] = useState(0)
   useEffect(() => {
     const controller = new AbortController()
@@ -27,7 +29,7 @@ function WorkspaceEditor({ assistant, store }: { assistant: AssistantService; st
           setProfile({ account, valid, pref: store.read(account) })
           setIssue('')
         }
-      } catch { if (!controller.signal.aborted) setIssue('无法读取工作区设置，请检查登录状态') }
+      } catch { if (!controller.signal.aborted) setIssue('workspace.loadError') }
     }
     void load()
     const sync = (event: StorageEvent) => {
@@ -36,8 +38,8 @@ function WorkspaceEditor({ assistant, store }: { assistant: AssistantService; st
     window.addEventListener('storage', sync)
     return () => { controller.abort(); window.removeEventListener('storage', sync) }
   }, [assistant, store, retry])
-  if (!profile) return <div className={css.hint}>{issue || '正在读取工作区设置…'}
-    {issue && <button type="button" className={css.removeButton} onClick={() => { setRetry(retry + 1) }}>重试</button>}</div>
+  if (!profile) return <div className={css.hint}>{issue ? t(issue) : t('workspace.loading')}
+    {issue && <button type="button" className={css.removeButton} onClick={() => { setRetry(retry + 1) }}>{t('workspace.retry')}</button>}</div>
   const { account, pref: selected, valid } = profile
   const value = selected.target
   const id = value === 'dedicated' ? store.dedicated(account) : value
@@ -48,28 +50,28 @@ function WorkspaceEditor({ assistant, store }: { assistant: AssistantService; st
       store.save(account, pref)
       setProfile({ account, valid, pref })
       setIssue('')
-    } catch { setIssue('未保存，请检查登录状态和本机存储权限') }
+    } catch { setIssue('workspace.saveError') }
   }
   return <div className={css.wake}>
-    <h3 className={css.heading}>工作区与会话</h3>
-    <label className={css.label} htmlFor="yuanshu-avatar-workspace">数字人默认工作区</label>
+    <h3 className={css.heading}>{t('workspace.heading')}</h3>
+    <label className={css.label} htmlFor="yuanshu-avatar-workspace">{t('workspace.label')}</label>
     <select id="yuanshu-avatar-workspace" className={css.select} value={value}
       onChange={(event) => {
         save({ ...selected, target: event.target.value })
       }}>
-      <option value="dedicated">数字人专属工作区（推荐）</option>
-      <option value="follow">跟随当前工作区</option>
-      {missing && value !== 'dedicated' && <option value={value} disabled>原工作区不可用</option>}
-      {options.items.map(item => <option value={item.workspaceId} key={item.workspaceId}>{item.title || '未命名工作区'}</option>)}
+      <option value="dedicated">{t('workspace.dedicated')}</option>
+      <option value="follow">{t('workspace.follow')}</option>
+      {missing && value !== 'dedicated' && <option value={value} disabled>{t('workspace.originalUnavailable')}</option>}
+      {options.items.map(item => <option value={item.workspaceId} key={item.workspaceId}>{item.title || t('workspace.untitled')}</option>)}
     </select>
     <label className={css.option}><input type="checkbox" checked={selected.daily} onChange={(event) => {
       save({ ...selected, daily: event.target.checked })
-    }} />每天首次语音对话新建会话（北京时间）</label>
-    <p className={css.hint}>{value === 'dedicated' && !id && '首次使用语音时创建专属工作区。'}修改后下次对话生效，历史记录保留。</p>
+    }} />{t('workspace.daily')}</label>
+    <p className={css.hint}>{value === 'dedicated' && !id && t('workspace.dedicatedHint')}{t('workspace.changeHint')}</p>
     <label className={css.option}><input type="checkbox" checked={selected.sendToCurrent === true} onChange={(event) => {
       save({ ...selected, sendToCurrent: event.target.checked })
-    }} />点击数字人时发送到当前对话</label>
-    {selected.sendToCurrent && <p className={css.hint}>语音转成文字后直接发送到工作台当前对话。切换对话会停止发送。语音唤醒仍使用上方工作区。</p>}
-    {(issue || missing) && <p role="alert" className={css.hint}>{issue || '工作区不可用，请重新选择。'}</p>}
+    }} />{t('workspace.sendToCurrent')}</label>
+    {selected.sendToCurrent && <p className={css.hint}>{t('workspace.sendToCurrentHint')}</p>}
+    {(issue || missing) && <p role="alert" className={css.hint}>{issue ? t(issue) : t('workspace.unavailable')}</p>}
   </div>
 }

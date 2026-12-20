@@ -8,9 +8,11 @@
   "include": [
     "src/client",
     "src/client/ontology/enterprise-graph.json",
+    "src/client/ontology-flow/ontology-en.json",
     "src/css-modules.d.ts"
   ],
   "references": [
+    { "path": "../../client/locale/tsconfig.client.json" },
     { "path": "../../client/ui-conversation/tsconfig.client.json" },
     { "path": "../../client/ui-chat/tsconfig.client.json" },
     {

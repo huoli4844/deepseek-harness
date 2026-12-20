@@ -6,7 +6,8 @@ vi.mock('@deepseek-ai/dsh-tools', () => ({ defineTool: (tool: unknown) => tool }
 function fixture() {
   let execute: (args: object, exec: object) => Promise<string> = async () => ''
   const session = { id: 'main', header: { origin: 'user' } }, lease = { session, credential: { tenant: '7' } }
-  const ctx = { tools: { register: (tool: { execute: typeof execute }) => { execute = tool.execute } } }
+  const ctx = { tools: { register: (tool: { execute: typeof execute }) => { execute = tool.execute; return () => { } } },
+    effect: (fn: () => unknown) => fn(), on: () => () => { } }
   const forms = { require: () => lease, browser: vi.fn(() => lease) }
   const items = Array.from({ length: 45 }, (_, id) => ({ name: `table_${id}`, label: '测试业务' }))
   const source = { tables: vi.fn(async () => ({ items, total: items.length })),
@@ -30,5 +31,5 @@ it('拒绝子会话和非法表名，结构化请求只进入专用只读源', a
   await expect(f.execute({ mode: 'tables' }, { id: 'other', session: { id: 'other', header: { origin: 'subagent' } } })).rejects.toThrow('主会话')
   await expect(f.execute({ mode: 'describe', table: 'public.orders' })).rejects.toThrow('准确表名')
   await f.execute({ mode: 'query', query: { table: 'orders', limit: 1 } })
-  expect(f.source.query).toHaveBeenCalledWith(expect.anything(), { table: 'orders', limit: 1 }, expect.anything())
+  expect(f.source.query).toHaveBeenCalledWith(expect.anything(), { table: 'orders', limit: 1 }, expect.anything(), 'zh')
 })

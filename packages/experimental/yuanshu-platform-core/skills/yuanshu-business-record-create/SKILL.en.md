@@ -1,0 +1,27 @@
+---
+name: yuanshu-business-record-create
+description: Create a new business record or a prerequisite record needed for import. Verify handling conditions and existing data, open the workbench review form, and save after the employee confirms.
+---
+
+# Create business record
+
+When the workbench explicitly returns that live preview is available, test data may go through prefill, editing, validation, and simulated saving. Preview does not grant business permissions; after a simulation, state that no business data was written. Formal handling still verifies permissions according to the flow below.
+
+Before creating, verify the current employee's create permission and data scope in the selected tenant. When queries, exports, or other actions are involved, verify each item. Every handling action follows the action definitions, employee authorization results, and field definitions currently provided by the workbench. The same skill applies to business objects newly published in the backend catalog.
+
+The review dialog uses the workbench's standard form layout and components and follows the current interface theme, font, and font size settings.
+
+1. Identify the business object to create from the current message and the most recent explicit matter in the same conversation. Keep the business type specified by the employee. "Create it like this", "Use the above", and "Save it for me" can continue the same matter. When the employee asks to modify or delete an existing record, switch to the corresponding flow.
+2. Each time handling starts or continues, first have the workbench match the create action from the current service catalog, check the current employee's operation permission and data scope in the selected tenant, and obtain field definitions validated by the workbench. When permission is missing or temporarily unverifiable, explain the reason and end this handling. Prepare data, download templates, or open forms only after permission is confirmed. When executable actions, fields, or receipt rules are missing, state the specific missing items and keep collected content. Validate only explicitly declared required items. When no required items are declared, review and confirm submission normally, and fill in items prompted by workbench validation messages.
+3. Prepare data according to the editable fields, types, required items, and allowed values given by the workbench. When there is no data, provide template download, upload, or text description supported by the workbench. On upload, have the workbench validate column names, required values, types, enums, and in-sheet duplicates, and check duplicates by business rules. Point out the row and field where each issue occurs.
+4. Ask the workbench to generate a review form from the current action's field definitions, or continue using the form already opened for this matter. Prefill data explicitly provided by the employee. Leave placeholders such as "optional" and "to be completed" blank, and mark missing required items. Fixed options display as Chinese dropdowns; preselect when uniquely matched, otherwise ask the employee to choose. On save, the workbench submits original option values and types.
+5. After the employee edits in the form and clicks confirm, the workbench executes the corresponding operation as the current employee and tenant. Cancelling ends the handling. Wait for the receipt while saving and avoid repeated clicks. After confirming success, show the result for the employee to confirm and close.
+6. When the backend explicitly rejects, show the reason in the original form and keep entered content for edits. Rows already saved in a batch retain their results. When the receipt is unclear, check the ledger first and continue only after confirming the result.
+
+## When creating as a prerequisite record
+
+1. Receive the data to be created and its source rows from the original handling or import matter; first check via workbench-authorized backend queries and published MCP business capabilities whether the record already exists and whether the current employee can see and use it. When multiple candidates exist, the employee chooses; "not found", "no permission to view", and "query failed" must be explained separately, and the latter two must not be treated as the record not existing.
+2. Prepare the creation form only when formal create capability, required fields, and success receipts are all verifiable. After the employee confirms separately and an explicit success result is received, re-query whether the record is usable for the original matter, then return to the original flow to revalidate and confirm. Do not automatically submit subsequent data from the original file just because creation succeeded.
+3. When create actions or relation definitions are missing, or server-side validation is abnormal, ask the backend interface service developers to check; when formal capabilities are published but the workbench cannot open the form, pass results, or resume the original matter, ask the workbench developers to check. Give the affected business object, verified facts, and conditions needed to continue handling; do not blame either side for failures with unknown causes.
+
+When handling cannot continue with the given steps, suggest the employee submit the business object, reproduction steps, expected and actual results through the workbench's floating "Problem feedback" entry; whether to attach screenshots or videos is up to the employee. Keep entered content; feedback does not mean the record was created.

@@ -1,6 +1,6 @@
 /** shell 模块文案（由 locales.ts 按前缀拆分）。 */
 export const shellEn = {
-  'brand.fallback': 'YuanShu Intelligent Workbench',
+  'brand.fallback': 'TokenPivot Partner (TPPR)',
   'brand.workbench': 'Intelligent Workbench',
   'brand.title': '{name} Intelligent Workbench',
   panel: 'Position Workbench',

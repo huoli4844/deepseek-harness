@@ -1,5 +1,6 @@
 /** 左侧顶部概览指标，展示当前监控范围的关键计数。 */
 
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { KpiItem } from '../model.ts'
 import css from '../monitor-center.module.css'
 
@@ -10,11 +11,12 @@ export interface KpiGridProps {
 
 /** 渲染概览指标卡片。 */
 export function KpiGrid({ kpis }: KpiGridProps) {
+  const t = useLocaleText()
   return (
-    <section className={css.card} aria-label="今日运营概览">
+    <section className={css.card} aria-label={t('monitor.kpi.title')}>
       <div className={css.cardHead}>
-        <span className={css.cardTitle}>今日运营概览</span>
-        <span className={css.cardHint}>演示指标</span>
+        <span className={css.cardTitle}>{t('monitor.kpi.title')}</span>
+        <span className={css.cardHint}>{t('monitor.kpi.hint')}</span>
       </div>
       <div className={css.kpiGrid}>
         {kpis.map(item => (

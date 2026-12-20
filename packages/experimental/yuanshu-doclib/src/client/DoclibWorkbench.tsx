@@ -24,6 +24,7 @@ import { FileContextMenu, type ContextMenuItem, type ContextMenuState } from './
 import { StorageSettingsDialog } from './components/StorageSettingsDialog.tsx'
 import { ConfirmDialog } from './components/ConfirmDialog.tsx'
 import { OntologyWorkbench } from './ontology/index.ts'
+import { setOntologyLocale } from './ontology/ontology-i18n.ts'
 import { DrivePanel } from './drive/DrivePanel.tsx'
 import { downloadDrive, type DriveArea, type DriveEntry } from './drive/source.ts'
 import { useDriveSyncStatus } from './drive/use-output-sync.ts'
@@ -67,6 +68,8 @@ export interface DoclibPanelProps {
   readonly workspaces?: WorkspacesService | undefined
   /** 宿主文件拖拽服务；提供时文件行可拖到右侧对话输入框。 */
   readonly fileDrag?: FileDragActions | undefined
+  /** 当前活动语言标识；缺省按中文处理。 */
+  readonly getLocale?: (() => string) | undefined
 }
 
 /**
@@ -75,6 +78,8 @@ export interface DoclibPanelProps {
  */
 export function DoclibWorkbench(props: DoclibPanelProps) {
   const { t, fileActions, fileDrag } = props
+  const locale = props.getLocale?.() ?? 'zh'
+  setOntologyLocale(locale)
   const [tab, setTab] = useState<DoclibTab>('drive-personal')
   const [treeHost, setTreeHost] = useState<HTMLDivElement | null>(null)
   const [storageOpen, setStorageOpen] = useState(false)
@@ -315,7 +320,7 @@ export function DoclibWorkbench(props: DoclibPanelProps) {
         persistRailWidth()
       }} />
     <section className={css.main}>
-      {tab === 'ontology' ? <OntologyWorkbench t={t} treeHost={treeHost} /> :
+      {tab === 'ontology' ? <OntologyWorkbench t={t} treeHost={treeHost} locale={locale} /> :
         <header className={css.mainHead}>
           <h1 className={css.mainTitle}>{t(`doclib.tab.${tab}`)}</h1>
           <p className={css.mainSubtitle} title={subtitle}>{subtitle}</p>

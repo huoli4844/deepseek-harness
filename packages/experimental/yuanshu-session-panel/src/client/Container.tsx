@@ -1,5 +1,6 @@
 /** 面板容器：通过插槽注入的独立订阅构建视图模型，会话数据不做业务计算；流程索引开关状态在此持有。 */
 import { useCallback, useEffect, useState } from 'react'
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { SessionListState, SessionSnapshot } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { ConversationSnapshot } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -25,6 +26,7 @@ export interface PanelProps {
 export function Container({
   useSession, useCatalog, useTodos, useModel, usePressure, useConversation, useTrajectory, openOntologyFlow,
 }: PanelProps) {
+  const t = useLocaleText()
   const session = useSession(value => value)
   const turnMessages = useChatTurnMessages(useConversation)
   const catalog = useCatalog(value => value)
@@ -47,7 +49,7 @@ export function Container({
       setFlowFiles(value ?? previous)
     })
   }, [flowFiles])
-  return <Panel value={panelViewModel(session, catalog, todos, model, context)}
+  return <Panel value={panelViewModel(session, catalog, todos, model, context, t)}
     turnMessages={turnMessages} useTrajectory={useTrajectory} flowFilesEnabled={flowFiles}
     onFlowFilesChange={changeFlowFiles} onOpenOntologyFlow={openOntologyFlow} />
 }

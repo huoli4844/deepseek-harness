@@ -38,6 +38,8 @@
     "packages/*/*/tests/**/*.client.spec.tsx",
     "packages/*/*/tests/**/*.client.tsx",
     "packages/*/*/tests/**/*.client.ts",
+    "packages/experimental/yuanshu-avatar-3d/tests/locale.tsx",
+    "packages/experimental/yuanshu-hangyu/tests/locale-scope.tsx",
     "packages/extensions/ui-cordis/src/css-modules.d.ts",
     "packages/client/tsdown.client.ts",
     "scripts/client-build-environment.ts",

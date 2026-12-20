@@ -1,13 +1,17 @@
 // @vitest-environment jsdom
 /** 业务证据链验证：按本体、SOP 流程、数据集归纳检索数量与实际采用项，不展示技术调用流水。 */
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => ({
+  ...(await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')),
+}))
 import type { OntologyFlow } from '../src/client/ontology-flow/model.ts'
 import type { TrajectorySelector, TrajectorySnapshotLike } from '../src/client/evidence-chain/model.ts'
 import { EvidenceChainDialog } from '../src/client/evidence-chain/EvidenceChainDialog.tsx'
 import { commandBusinessFiles } from '../src/client/evidence-chain/command-source.ts'
 import { buildEvidenceChain } from '../src/client/evidence-chain/viewmodel.ts'
+import { createTestLocale, PanelLocale } from './locale.client.tsx'
 
 afterEach(cleanup)
 
@@ -108,7 +112,7 @@ it('弹窗展示业务证据、采用项、分析与输出，并随真实轨迹�
       readResult(2, 'r1', '/Users/jason/Desktop/航宇智造运营/data/orders.json', ORDERS_CONTENT),
     ],
   }
-  const view = render(<EvidenceChainDialog flows={FLOWS} useTrajectory={hookOf(initial)} onClose={onClose} />)
+  const view = render(<PanelLocale><EvidenceChainDialog flows={FLOWS} useTrajectory={hookOf(initial)} onClose={onClose} /></PanelLocale>)
   expect(screen.getByRole('dialog', { name: '证据链' })).toBeTruthy()
   const datasetCard = screen.getByRole('article', { name: '业务数据集检索结果' })
   expect(datasetCard.textContent).toContain('订单数据集')
@@ -123,7 +127,7 @@ it('弹窗展示业务证据、采用项、分析与输出，并随真实轨迹�
       { kind: 'assistant', seq: 4, time: 300, turn: 1, step: 1, blocks: [{ kind: 'text', text: '最终回答内容' }] },
     ],
   }
-  view.rerender(<EvidenceChainDialog flows={FLOWS} useTrajectory={hookOf(next)} onClose={onClose} />)
+  view.rerender(<PanelLocale><EvidenceChainDialog flows={FLOWS} useTrajectory={hookOf(next)} onClose={onClose} /></PanelLocale>)
   const updatedDataset = screen.getByRole('article', { name: '业务数据集检索结果' })
   expect(updatedDataset.textContent).toContain('工单数据集')
   expect(updatedDataset.textContent).toContain('采用 2 个文件')
@@ -198,9 +202,29 @@ it('通过命令读取业务数据集时计入业务数据集采用项', () => {
   expect(model.analysis?.summary).toContain('2 个业务数据集')
 })
 
+it('语言切换后证据链弹窗与归纳模型立即切换为英文', () => {
+  const locale = createTestLocale('zh')
+  const snapshot: TrajectorySnapshotLike = {
+    eventNodes: [
+      { kind: 'user', seq: 1, content: [] },
+      readResult(2, 'r1', '/Users/jason/Desktop/航宇智造运营/data/orders.json', ORDERS_CONTENT),
+    ],
+  }
+  render(<PanelLocale locale={locale}>
+    <EvidenceChainDialog flows={FLOWS} useTrajectory={hookOf(snapshot)} onClose={() => {}} />
+  </PanelLocale>)
+  expect(screen.getByRole('dialog', { name: '证据链' })).toBeTruthy()
+  act(() => { locale.setActive('en') })
+  expect(screen.getByRole('dialog', { name: 'Evidence chain' })).toBeTruthy()
+  const datasetCard = screen.getByRole('article', { name: 'Business datasets retrieval results' })
+  expect(datasetCard.textContent).toContain('Orders dataset')
+  expect(datasetCard.textContent).toContain('Adopted 1 files')
+  expect(screen.getByText('Business evidence chain · Current turn')).toBeTruthy()
+})
+
 it('没有业务证据时弹窗显示真实空态并支持关闭', () => {
   const onClose = vi.fn()
-  render(<EvidenceChainDialog flows={FLOWS} useTrajectory={hookOf({ eventNodes: [{ kind: 'user', seq: 1, content: [] }] })} onClose={onClose} />)
+  render(<PanelLocale><EvidenceChainDialog flows={FLOWS} useTrajectory={hookOf({ eventNodes: [{ kind: 'user', seq: 1, content: [] }] })} onClose={onClose} /></PanelLocale>)
   expect(screen.getByText('暂无可追溯的业务证据')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '关闭证据链' }))
   expect(onClose).toHaveBeenCalledOnce()

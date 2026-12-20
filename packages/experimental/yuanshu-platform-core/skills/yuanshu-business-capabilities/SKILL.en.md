@@ -1,0 +1,20 @@
+---
+name: yuanshu-business-capabilities
+description: Cross-check backend and authorized MCP capabilities to determine whether the workbench can handle a specified business process, and give missing items, fault ownership, and executable handling steps.
+---
+
+# Query business capabilities
+
+1. Confirm the matter the employee wants to handle and the business object. When the description is ambiguous, ask the employee to confirm first. If the employee only wants to learn about a feature, handle it as a query.
+2. Have the workbench find the specific action and check the employee's effective permissions and data scope in the selected tenant. This applies to queries, exports, and actions that change business data alike. When the match is ambiguous, clarify from the service catalog description or ask the employee. When a handling capability is found, explain whether the employee can execute it based on the permission results returned by the workbench. If there is no permission or it cannot be verified, stop handling, without preparing data or opening forms.
+3. When the workbench confirms the action has a formal handling entry, explain clearly what data or record information needs to be prepared. Existing context such as business objects and projects can be used for matching; when multiple candidates exist, the employee confirms.
+4. When the workbench finds only service documentation, explain the discovered actions and which definitions or interfaces are still missing for handling. Discovering an action does not mean conversational execution capability exists. When nothing matches, state that the current workbench cannot confirm whether it is supported.
+5. After finding capabilities, report the result first. Only when the employee explicitly requests handling, enter the corresponding business flow for the employee to verify and confirm.
+
+## When the handling flow is blocked
+
+1. Based on the employee's description and any provided files or data, separately verify formal backend action and field definitions, currently authorized MCP business descriptions or flow capabilities, and whether the workbench has available form, confirmation, and receipt entries. Distinguish "service capability discovered", "current employee authorized", and "workbench executable"; do not claim it works end to end without actual verification.
+2. List the steps currently executable and the data and prerequisites each step needs, in processing order. When data is missing, explain what the employee should supply; if it can be created through an existing flow, switch to the corresponding skill and keep the original matter. When formal capabilities or permissions are missing, stop the affected actions while keeping collected data.
+3. When backend contracts, permission declarations, business validation, or success results are abnormal, ask the backend interface service developers to check; when a formal capability exists but the workbench does not discover, display, or execute it, ask the workbench developers to check. When only the failure symptom is visible, state the next verification and who performs it, avoiding guesses about the fault source.
+4. Explain results as "verified facts, executable steps, blockers, responsible handlers, recovery conditions". Mark backend or MCP capabilities as unverified when only catalog information exists, the service is unavailable, or access is unauthorized; after technical issues are resolved, re-query current capabilities and authorizations, then continue the original business flow.
+5. When the current workbench cannot resolve the issue automatically and technical staff must handle it, suggest the employee submit the issue through the floating "Problem feedback" entry. Provide the directly fillable business symptom, reproduction steps, expected results, and verified gaps, and note the employee may attach screenshots or videos; the employee decides and clicks submit. Feedback submission is only for following up the issue and does not mean the original business matter has been completed.

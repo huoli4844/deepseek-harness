@@ -89,15 +89,15 @@ export function SettingsDialog({
               setTab(nextTab)
               document.getElementById(`workbench-settings-tab-${nextTab}`)?.focus()
             }}
-          >{value === 'personalConfig' ? '个人配置' : t(`settings.tab.${value}`)}</button>
+          >{t(`settings.tab.${value}`)}</button>
         ))}
       </div>}
       <div className={css.panel} role={section ? undefined : 'tabpanel'} id={section ? undefined : 'workbench-settings-panel'}
         aria-labelledby={section ? undefined : `workbench-settings-tab-${tab}`}>
         {tab === 'personalConfig' && <PersonalConfigPanel value={personalConfig?.value}
-          status={personalConfig?.status ?? { phase: 'loading' }} onRetry={retryPersonalConfig} />}
+          status={personalConfig?.status ?? { phase: 'loading' }} onRetry={retryPersonalConfig} t={t} />}
         {tab === 'mode' && <>
-          <WindowModeSettings />
+          <WindowModeSettings t={t} />
           {assistant && <AssistantPanelSettings {...assistant} t={t} />}
         </>}
       </div>

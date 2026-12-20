@@ -5,15 +5,16 @@ import type {
   MonitorSnapshot, MonitorStatus, MonitorViewState, MonitorViewModel, NodeKind, OrderData, OrderRowView,
   StageView, SystemView, Tone,
 } from './model.ts'
+import { defaultHangyuText, type HangyuLocaleKey, type HangyuText } from '../locales.ts'
 
-const STATUS_LABEL: Readonly<Record<MonitorStatus, string>> = {
-  normal: '正常',
-  attention: '关注',
-  risk: '风险',
-  blocked: '阻塞',
-  pending: '待执行',
-  done: '已完成',
-  active: '进行中',
+const STATUS_KEY: Readonly<Record<MonitorStatus, HangyuLocaleKey>> = {
+  normal: 'monitor.status.normal',
+  attention: 'monitor.status.attention',
+  risk: 'monitor.status.risk',
+  blocked: 'monitor.status.blocked',
+  pending: 'monitor.status.pending',
+  done: 'monitor.status.done',
+  active: 'monitor.status.active',
 }
 
 const STATUS_TONE: Readonly<Record<MonitorStatus, Tone>> = {
@@ -26,16 +27,16 @@ const STATUS_TONE: Readonly<Record<MonitorStatus, Tone>> = {
   active: 'info',
 }
 
-const KIND_META: Readonly<Record<NodeKind, { readonly label: string; readonly glyph: string }>> = {
-  agent: { label: '智能体', glyph: '智' },
-  task: { label: '任务', glyph: '任' },
-  equipment: { label: '设备', glyph: '设' },
-  person: { label: '人员', glyph: '人' },
-  department: { label: '部门', glyph: '部' },
-  decision: { label: '判断', glyph: '判' },
-  input: { label: '输入', glyph: '入' },
-  output: { label: '输出', glyph: '出' },
-  logistics: { label: '物流', glyph: '物' },
+const KIND_KEY: Readonly<Record<NodeKind, { readonly label: HangyuLocaleKey; readonly glyph: HangyuLocaleKey }>> = {
+  agent: { label: 'monitor.kind.agent.label', glyph: 'monitor.kind.agent.glyph' },
+  task: { label: 'monitor.kind.task.label', glyph: 'monitor.kind.task.glyph' },
+  equipment: { label: 'monitor.kind.equipment.label', glyph: 'monitor.kind.equipment.glyph' },
+  person: { label: 'monitor.kind.person.label', glyph: 'monitor.kind.person.glyph' },
+  department: { label: 'monitor.kind.department.label', glyph: 'monitor.kind.department.glyph' },
+  decision: { label: 'monitor.kind.decision.label', glyph: 'monitor.kind.decision.glyph' },
+  input: { label: 'monitor.kind.input.label', glyph: 'monitor.kind.input.glyph' },
+  output: { label: 'monitor.kind.output.label', glyph: 'monitor.kind.output.glyph' },
+  logistics: { label: 'monitor.kind.logistics.label', glyph: 'monitor.kind.logistics.glyph' },
 }
 
 const SEVERITY_TONE: Readonly<Record<'high' | 'medium' | 'low', Tone>> = {
@@ -44,20 +45,23 @@ const SEVERITY_TONE: Readonly<Record<'high' | 'medium' | 'low', Tone>> = {
   low: 'info',
 }
 
-const SEVERITY_LABEL: Readonly<Record<'high' | 'medium' | 'low', string>> = {
-  high: '高优先级',
-  medium: '需关注',
-  low: '系统消息',
+const SEVERITY_KEY: Readonly<Record<'high' | 'medium' | 'low', HangyuLocaleKey>> = {
+  high: 'monitor.severity.high',
+  medium: 'monitor.severity.medium',
+  low: 'monitor.severity.low',
 }
 
-const SYSTEM_META: Readonly<Record<'normal' | 'warning' | 'offline', { readonly label: string; readonly tone: Tone }>> = {
-  normal: { label: '正常', tone: 'success' },
-  warning: { label: '延迟', tone: 'warn' },
-  offline: { label: '待接入', tone: 'neutral' },
+const SYSTEM_KEY: Readonly<Record<'normal' | 'warning' | 'offline', {
+  readonly label: HangyuLocaleKey
+  readonly tone: Tone
+}>> = {
+  normal: { label: 'monitor.system.normal', tone: 'success' },
+  warning: { label: 'monitor.system.warning', tone: 'warn' },
+  offline: { label: 'monitor.system.offline', tone: 'neutral' },
 }
 
-function statusLabel(status: MonitorStatus): string {
-  return STATUS_LABEL[status]
+function statusLabel(status: MonitorStatus, t: HangyuText): string {
+  return t(STATUS_KEY[status])
 }
 
 function toneOf(status: MonitorStatus): Tone {
@@ -97,29 +101,31 @@ function selectedOrderIdOf(snapshot: MonitorSnapshot, selection: MonitorSelectio
   return findNodeSelection(snapshot, selection)?.order.id ?? snapshot.orders[0]?.id
 }
 
-function buildKpis(snapshot: MonitorSnapshot): readonly KpiItem[] {
+function buildKpis(snapshot: MonitorSnapshot, t: HangyuText): readonly KpiItem[] {
   const highRisk = snapshot.orders.filter(order => order.status === 'risk' || order.status === 'blocked').length
   const pending = snapshot.messages.filter(message => message.needsAction && !message.handled).length
   const systemIssues = snapshot.systems.filter(system => system.state !== 'normal').length
   const exceptionNodes = snapshot.orders.reduce((total, order) => total + order.stages.reduce(
     (count, stage) => count + stage.nodes.filter(node => node.state === 'blocked' || node.state === 'attention').length, 0), 0)
   return [
-    { id: 'orders', label: '监控订单', value: String(snapshot.orders.length), hint: '场景快照', tone: 'neutral' },
-    { id: 'risk', label: '高风险订单', value: String(highRisk), hint: '优先处理', tone: highRisk > 0 ? 'danger' : 'success' },
-    { id: 'exceptions', label: '异常流程节点', value: String(exceptionNodes), hint: '阻塞或关注', tone: exceptionNodes > 0 ? 'warn' : 'success' },
-    { id: 'pending', label: '待我处理', value: String(pending), hint: '待人工确认', tone: pending > 0 ? 'warn' : 'success' },
-    { id: 'systems', label: '系统接入异常', value: String(systemIssues), hint: 'ERP 延迟 · QMS 待接入', tone: systemIssues > 0 ? 'warn' : 'success' },
-    { id: 'closed', label: '今日已闭环', value: String(snapshot.closedToday), hint: '演示统计', tone: 'success' },
+    { id: 'orders', label: t('monitor.kpi.orders'), value: String(snapshot.orders.length), hint: t('monitor.kpi.ordersHint'), tone: 'neutral' },
+    { id: 'risk', label: t('monitor.kpi.risk'), value: String(highRisk), hint: t('monitor.kpi.riskHint'), tone: highRisk > 0 ? 'danger' : 'success' },
+    { id: 'exceptions', label: t('monitor.kpi.exceptions'), value: String(exceptionNodes), hint: t('monitor.kpi.exceptionsHint'), tone: exceptionNodes > 0 ? 'warn' : 'success' },
+    { id: 'pending', label: t('monitor.kpi.pending'), value: String(pending), hint: t('monitor.kpi.pendingHint'), tone: pending > 0 ? 'warn' : 'success' },
+    { id: 'systems', label: t('monitor.kpi.systems'), value: String(systemIssues), hint: t('monitor.kpi.systemsHint'), tone: systemIssues > 0 ? 'warn' : 'success' },
+    { id: 'closed', label: t('monitor.kpi.closed'), value: String(snapshot.closedToday), hint: t('monitor.kpi.closedHint'), tone: 'success' },
   ]
 }
 
-function buildOrderRows(orders: readonly OrderData[], selectedOrderId: string | undefined, query: string): readonly OrderRowView[] {
+function buildOrderRows(
+  orders: readonly OrderData[], selectedOrderId: string | undefined, query: string, t: HangyuText,
+): readonly OrderRowView[] {
   return orders.filter(order => orderMatches(order, query)).map(order => ({
     id: order.id,
     code: order.code,
     name: order.name,
     dueDate: order.dueDate,
-    statusLabel: statusLabel(order.status),
+    statusLabel: statusLabel(order.status, t),
     tone: toneOf(order.status),
     progress: order.progress,
     progressLabel: `${String(order.progress)}%`,
@@ -130,14 +136,14 @@ function buildOrderRows(orders: readonly OrderData[], selectedOrderId: string | 
   }))
 }
 
-function buildNodeView(node: FlowNodeData, selection: MonitorSelection): StageView['nodes'][number] {
-  const meta = KIND_META[node.kind]
+function buildNodeView(node: FlowNodeData, selection: MonitorSelection, t: HangyuText): StageView['nodes'][number] {
+  const meta = KIND_KEY[node.kind]
   return {
     id: node.id,
     label: node.label,
-    kindLabel: meta.label,
-    glyph: meta.glyph,
-    stateLabel: statusLabel(node.state),
+    kindLabel: t(meta.label),
+    glyph: t(meta.glyph),
+    stateLabel: statusLabel(node.state, t),
     tone: toneOf(node.state),
     detail: node.detail,
     owner: node.owner,
@@ -145,31 +151,33 @@ function buildNodeView(node: FlowNodeData, selection: MonitorSelection): StageVi
   }
 }
 
-function buildFlow(order: OrderData | undefined, selection: MonitorSelection): FlowView | undefined {
+function buildFlow(order: OrderData | undefined, selection: MonitorSelection, t: HangyuText): FlowView | undefined {
   if (order === undefined) return undefined
   return {
     orderId: order.id,
     code: order.code,
     name: order.name,
-    statusLabel: statusLabel(order.status),
+    statusLabel: statusLabel(order.status, t),
     tone: toneOf(order.status),
     progressLabel: `${String(order.progress)}%`,
     stages: order.stages.map(stage => ({
       id: stage.id,
       label: stage.label,
       tone: toneOf(stage.state),
-      stateLabel: statusLabel(stage.state),
-      nodes: stage.nodes.map(node => buildNodeView(node, selection)),
+      stateLabel: statusLabel(stage.state, t),
+      nodes: stage.nodes.map(node => buildNodeView(node, selection, t)),
     })),
   }
 }
 
-function buildLanes(orders: readonly OrderData[], selectedOrderId: string | undefined, query: string): readonly LaneView[] {
+function buildLanes(
+  orders: readonly OrderData[], selectedOrderId: string | undefined, query: string, t: HangyuText,
+): readonly LaneView[] {
   return orders.filter(order => orderMatches(order, query)).map(order => ({
     orderId: order.id,
     code: order.code,
     name: order.name,
-    statusLabel: statusLabel(order.status),
+    statusLabel: statusLabel(order.status, t),
     tone: toneOf(order.status),
     progressLabel: `${String(order.progress)}%`,
     currentStage: order.currentStage,
@@ -183,24 +191,26 @@ function buildLanes(orders: readonly OrderData[], selectedOrderId: string | unde
   }))
 }
 
-function buildExceptions(snapshot: MonitorSnapshot, selection: MonitorSelection, query: string): readonly ExceptionView[] {
+function buildExceptions(
+  snapshot: MonitorSnapshot, selection: MonitorSelection, query: string, t: HangyuText,
+): readonly ExceptionView[] {
   const rows: ExceptionView[] = []
   for (const order of snapshot.orders) {
     for (const stage of order.stages) {
       for (const node of stage.nodes) {
         if (node.state !== 'blocked' && node.state !== 'attention') continue
         if (!nodeMatches(node, query) && !orderMatches(order, query)) continue
-        const meta = KIND_META[node.kind]
+        const meta = KIND_KEY[node.kind]
         rows.push({
           nodeId: node.id,
           orderId: order.id,
           orderCode: order.code,
           label: node.label,
-          kindLabel: meta.label,
-          glyph: meta.glyph,
+          kindLabel: t(meta.label),
+          glyph: t(meta.glyph),
           detail: node.detail,
           owner: node.owner,
-          stateLabel: statusLabel(node.state),
+          stateLabel: statusLabel(node.state, t),
           tone: toneOf(node.state),
           selected: selection.kind === 'node' && selection.id === node.id,
         })
@@ -210,7 +220,9 @@ function buildExceptions(snapshot: MonitorSnapshot, selection: MonitorSelection,
   return rows
 }
 
-function buildMessages(snapshot: MonitorSnapshot, state: MonitorViewState, selectedOrderId: string | undefined): {
+function buildMessages(
+  snapshot: MonitorSnapshot, state: MonitorViewState, selectedOrderId: string | undefined, t: HangyuText,
+): {
   readonly rows: readonly MessageView[]
   readonly counts: { readonly action: number; readonly all: number }
 } {
@@ -231,7 +243,7 @@ function buildMessages(snapshot: MonitorSnapshot, state: MonitorViewState, selec
       entityId: message.entityId,
       entityLabel: message.entityLabel,
       time: message.time,
-      severityLabel: SEVERITY_LABEL[message.severity],
+      severityLabel: t(SEVERITY_KEY[message.severity]),
       tone: SEVERITY_TONE[message.severity],
       needsAction: message.needsAction,
       handled: message.handled,
@@ -240,13 +252,13 @@ function buildMessages(snapshot: MonitorSnapshot, state: MonitorViewState, selec
   }
 }
 
-function buildSystems(snapshot: MonitorSnapshot): readonly SystemView[] {
+function buildSystems(snapshot: MonitorSnapshot, t: HangyuText): readonly SystemView[] {
   return snapshot.systems.map((system) => {
-    const meta = SYSTEM_META[system.state]
+    const meta = SYSTEM_KEY[system.state]
     return {
       id: system.id,
       name: system.name,
-      stateLabel: meta.label,
+      stateLabel: t(meta.label),
       tone: meta.tone,
       detail: system.detail,
       latency: system.latency,
@@ -254,51 +266,51 @@ function buildSystems(snapshot: MonitorSnapshot): readonly SystemView[] {
   })
 }
 
-function buildOrderDetail(order: OrderData): DetailView {
+function buildOrderDetail(order: OrderData, t: HangyuText): DetailView {
   return {
     kind: 'order',
     title: `${order.code} · ${order.name}`,
-    subtitle: `客户 ${order.customer} · 交期 ${order.dueDate}`,
-    badgeLabel: statusLabel(order.status),
+    subtitle: t('monitor.detail.subtitle', { customer: order.customer, dueDate: order.dueDate }),
+    badgeLabel: statusLabel(order.status, t),
     tone: toneOf(order.status),
     progress: order.progress,
     progressLabel: `${String(order.progress)}%`,
-    noticeTitle: order.status === 'risk' || order.status === 'attention' ? '风险原因' : '运行说明',
+    noticeTitle: t(order.status === 'risk' || order.status === 'attention' ? 'monitor.detail.riskReason' : 'monitor.detail.notes'),
     noticeText: order.riskReason,
     nextAction: order.nextAction,
     owner: order.owner,
     rows: [
-      { label: '当前阶段', value: order.currentStage },
-      { label: '责任人', value: order.owner },
-      { label: '影响范围', value: order.impact },
-      { label: '下一步', value: order.nextAction },
+      { label: t('monitor.detail.currentStage'), value: order.currentStage },
+      { label: t('monitor.detail.owner'), value: order.owner },
+      { label: t('monitor.detail.impact'), value: order.impact },
+      { label: t('monitor.detail.nextStep'), value: order.nextAction },
     ],
     timeline: [],
-    actionNote: '演示场景未接入写操作，以下按钮仅展示动作位置。',
+    actionNote: t('monitor.detail.actionNote'),
   }
 }
 
-function buildNodeDetail(selection: MonitorSelection, snapshot: MonitorSnapshot): DetailView | undefined {
+function buildNodeDetail(selection: MonitorSelection, snapshot: MonitorSnapshot, t: HangyuText): DetailView | undefined {
   const found = findNodeSelection(snapshot, selection)
   if (found === undefined) return undefined
-  const meta = KIND_META[found.node.kind]
+  const meta = KIND_KEY[found.node.kind]
   return {
     kind: 'node',
     title: found.node.label,
     subtitle: `${found.order.code} · ${found.node.owner}`,
-    badgeLabel: statusLabel(found.node.state),
+    badgeLabel: statusLabel(found.node.state, t),
     tone: toneOf(found.node.state),
-    noticeTitle: '节点说明',
+    noticeTitle: t('monitor.detail.nodeNotes'),
     noticeText: found.node.detail,
     owner: found.node.owner,
     rows: [
-      { label: '节点类型', value: meta.label },
-      { label: '所属订单', value: `${found.order.code} · ${found.order.name}` },
-      { label: '责任人', value: found.node.owner },
-      { label: '所属阶段', value: found.order.stages.find(stage => stage.id === found.stageId)?.label ?? '—' },
+      { label: t('monitor.detail.nodeType'), value: t(meta.label) },
+      { label: t('monitor.detail.orderField'), value: `${found.order.code} · ${found.order.name}` },
+      { label: t('monitor.detail.owner'), value: found.node.owner },
+      { label: t('monitor.detail.stage'), value: found.order.stages.find(stage => stage.id === found.stageId)?.label ?? '—' },
     ],
     timeline: [],
-    actionNote: '演示场景未接入写操作，以下按钮仅展示动作位置。',
+    actionNote: t('monitor.detail.actionNote'),
   }
 }
 
@@ -315,43 +327,51 @@ function withTimeline(detail: DetailView, snapshot: MonitorSnapshot, entityId: s
   return timeline.length === 0 ? detail : { ...detail, timeline }
 }
 
-function placeholderDetail(): DetailView {
+function placeholderDetail(t: HangyuText): DetailView {
   return {
     kind: 'order',
     title: '— — —',
-    subtitle: '待选择监控对象',
-    badgeLabel: '待接入',
+    subtitle: t('monitor.detail.noSelection'),
+    badgeLabel: t('monitor.detail.notConnected'),
     tone: 'neutral',
     owner: '— — —',
     rows: [],
     timeline: [],
-    actionNote: '请选择订单或流程节点查看详情。',
+    actionNote: t('monitor.detail.selectPrompt'),
   }
 }
 
-/** 计算当前查看状态对应的完整展示模型。 */
-export function buildMonitorViewModel(snapshot: MonitorSnapshot, state: MonitorViewState): MonitorViewModel {
+/**
+ * 计算当前查看状态对应的完整展示模型。
+ * @param snapshot - 当前监控快照。
+ * @param state - 当前视图模式、选中项、搜索词和消息范围。
+ * @param t - 文案翻译函数；默认中文。
+ * @returns 页面渲染所需的展示模型。
+ */
+export function buildMonitorViewModel(
+  snapshot: MonitorSnapshot, state: MonitorViewState, t: HangyuText = defaultHangyuText,
+): MonitorViewModel {
   const query = state.query.trim().toLocaleLowerCase()
   const selectedOrderId = selectedOrderIdOf(snapshot, state.selection)
   const selectedOrder = snapshot.orders.find(order => order.id === selectedOrderId)
   const nodeFound = findNodeSelection(snapshot, state.selection)
-  const nodeDetail = nodeFound === undefined ? undefined : buildNodeDetail(state.selection, snapshot)
+  const nodeDetail = nodeFound === undefined ? undefined : buildNodeDetail(state.selection, snapshot, t)
   const fallbackOrder = selectedOrder ?? snapshot.orders[0]
-  const baseDetail = nodeDetail ?? (fallbackOrder === undefined ? placeholderDetail() : buildOrderDetail(fallbackOrder))
+  const baseDetail = nodeDetail ?? (fallbackOrder === undefined ? placeholderDetail(t) : buildOrderDetail(fallbackOrder, t))
   const detail = withTimeline(baseDetail, snapshot, nodeFound?.order.id ?? selectedOrder?.id)
-  const messages = buildMessages(snapshot, state, selectedOrderId)
-  const flow = state.viewMode === 'current' ? buildFlow(selectedOrder, state.selection) : undefined
+  const messages = buildMessages(snapshot, state, selectedOrderId, t)
+  const flow = state.viewMode === 'current' ? buildFlow(selectedOrder, state.selection, t) : undefined
   const pendingCount = messages.counts.action
   return {
     meta: snapshot.meta,
-    kpis: buildKpis(snapshot),
-    orders: buildOrderRows(snapshot.orders, selectedOrderId, query),
+    kpis: buildKpis(snapshot, t),
+    orders: buildOrderRows(snapshot.orders, selectedOrderId, query, t),
     ...(flow === undefined ? {} : { flow }),
-    lanes: buildLanes(snapshot.orders, selectedOrderId, query),
-    exceptions: buildExceptions(snapshot, state.selection, query),
+    lanes: buildLanes(snapshot.orders, selectedOrderId, query, t),
+    exceptions: buildExceptions(snapshot, state.selection, query, t),
     messages: messages.rows,
     messageCounts: messages.counts,
-    systems: buildSystems(snapshot),
+    systems: buildSystems(snapshot, t),
     detail,
     ...(selectedOrderId === undefined ? {} : { selectedOrderId }),
     pendingCount,

@@ -15,6 +15,12 @@ import { afterEach, expect, it, vi } from 'vitest'
 const tenant = vi.hoisted(() => ({ isHangyu: false }))
 vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
   isHangyuTenant: () => tenant.isHangyu,
+  createLocaleScope: () => ({
+    Provider: ({ children }: { readonly children?: unknown }) => children,
+    t: (key: string) => key,
+    active: () => 'zh',
+  }),
+  useLocaleText: () => (key: string) => key,
 }))
 vi.mock('../src/client/Container.tsx', () => ({ Container: () => null }))
 vi.mock('../src/client/ConversationBanner.tsx', () => ({ ConversationBanner: () => null }))
@@ -44,6 +50,8 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   slots.register({ name: 'root', inject: () => ({}), children: {
     'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session',
       inject: { hooks: { tabInfo: () => () => { throw new Error('注册测试不渲染标签正文') } } } },
+    'sidebar.right.pane.tab.title': { kind: 'keyed', scope: 'session',
+      inject: { hooks: { tabInfo: () => () => { throw new Error('注册测试不渲染标签标题') } } } },
     'sidebar.panellist': { kind: 'list', scope: 'root' },
     'conversation.hero.frame': { kind: 'hoc', scope: 'root' },
     'conversation.view': { kind: 'list', scope: 'session' },
@@ -51,6 +59,13 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   } }, ({ renderSlot }) => { void renderSlot; return null })
   const registry = new SidebarRightTabRegistry(ctx)
   ctx.provide('sidebarRightTabs', registry)
+  const locale = {
+    getSnapshot: () => ({ active: 'zh', locales: [], revision: 0 }),
+    subscribe: () => () => {},
+    bind: () => (key: string) => key,
+    register: vi.fn((_namespace: string, _dicts: unknown) => () => {}),
+  }
+  ctx.provide('locale', locale as never)
   const mounted = createSnapshotStore<SessionId | undefined>(undefined)
   const panelInfo = createSnapshotStore<PanelInfo>({ activePanelId: null })
   const openTabIn = vi.fn()
@@ -71,6 +86,8 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   await ctx.loader.await()
   expect(slots.entries('sidebar.panellist')).toHaveLength(0)
   expect(slots.entries('sidebar.right.pane.tab')).toHaveLength(1)
+  expect(slots.entries('sidebar.right.pane.tab.title')).toHaveLength(1)
+  expect(locale.register.mock.calls.some(call => call[0] === 'yuanshu.sessionPanel')).toBe(true)
   expect(slots.entries('conversation.hero.frame')).toHaveLength(1)
   expect(slots.entries('conversation.view')).toHaveLength(1)
   expect(slots.entries('conversation.view')[0]?.options.id).toBe('ontology-flow')
@@ -97,6 +114,7 @@ it('只注册原生右栏，宽屏对话视图默认展示运行面板，卸载�
   if (!entry?.fiber) throw new Error('运行面板未装配')
   await entry.fiber.dispose()
   expect(slots.entries('sidebar.right.pane.tab')).toHaveLength(0)
+  expect(slots.entries('sidebar.right.pane.tab.title')).toHaveLength(0)
   expect(slots.entries('conversation.hero.frame')).toHaveLength(0)
   expect(slots.entries('conversation.view')).toHaveLength(0)
   expect(slots.entries('conversation.input.dock')).toHaveLength(0)

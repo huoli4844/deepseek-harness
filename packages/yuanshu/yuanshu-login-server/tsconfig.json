@@ -19,6 +19,9 @@
       "path": "../../../packages/client/connection/tsconfig.host.json"
     },
     {
+      "path": "../../../packages/settings/settings"
+    },
+    {
       "path": "../../../packages/bundle/web-app"
     }
   ]

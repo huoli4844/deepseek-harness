@@ -6,7 +6,13 @@ import { WindowModeSettings } from '../src/client/app/WindowModeSettings.tsx'
 import { openTodoCount, petReminder } from '../src/client/app/desktop-pet-reminders.ts'
 import { expandPetWindow } from '../src/client/app/desktop-window-mode.ts'
 import { createAvatarEnabledStore } from '../src/client/app/avatar-enabled.ts'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
+import { zh } from '../src/client/core/locales/locales.ts'
 import type { TodoItem } from '../src/client/modules/todos/todos-model.ts'
+
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>((text, [name, value]) =>
+  text.replace(`{${name}}`, String(value)), strings[key] ?? key)
 
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); vi.unstubAllGlobals() })
 
@@ -17,7 +23,7 @@ it('设置中的桌面模式选择经预加载桥切换', async () => {
       workbench: 'Command+Alt+1', chat: 'Command+Alt+2', pet: 'Command+Alt+3',
     }, unavailable: [] }),
     setShortcut: vi.fn(), resetShortcut: vi.fn(), recording: vi.fn().mockResolvedValue(undefined) } })
-  render(<WindowModeSettings />)
+  render(<WindowModeSettings t={t} />)
   fireEvent.click(screen.getByRole('button', { name: '极简对话' }))
   await waitFor(() => { expect(set).toHaveBeenCalledWith('chat') })
   expect(localStorage.getItem('yuanshu-workbench-window-mode')).toBe('chat')

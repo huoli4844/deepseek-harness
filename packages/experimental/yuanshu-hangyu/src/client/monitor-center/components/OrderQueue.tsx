@@ -1,5 +1,6 @@
 /** 左侧监控队列：按风险顺序展示订单，点击后联动中央链路与右侧详情。 */
 
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { OrderRowView } from '../model.ts'
 import css from '../monitor-center.module.css'
 
@@ -11,14 +12,15 @@ export interface OrderQueueProps {
 
 /** 渲染订单监控卡片列表。 */
 export function OrderQueue({ rows, onSelect }: OrderQueueProps) {
+  const t = useLocaleText()
   return (
-    <section className={`${css.card} ${css.growCard}`} aria-label="监控队列">
+    <section className={`${css.card} ${css.growCard}`} aria-label={t('monitor.queue.title')}>
       <div className={css.cardHead}>
-        <span className={css.cardTitle}>监控队列</span>
-        <span className={css.cardHint}>{rows.length} 笔订单</span>
+        <span className={css.cardTitle}>{t('monitor.queue.title')}</span>
+        <span className={css.cardHint}>{t('monitor.queue.count', { count: rows.length })}</span>
       </div>
       <div className={css.queue}>
-        {rows.length === 0 ? <p className={css.emptyState}>没有匹配当前搜索条件的订单。</p> : null}
+        {rows.length === 0 ? <p className={css.emptyState}>{t('monitor.queue.empty')}</p> : null}
         {rows.map(row => (
           <button
             key={row.id}
@@ -34,11 +36,11 @@ export function OrderQueue({ rows, onSelect }: OrderQueueProps) {
             <span className={css.orderName}>{row.name}</span>
             <span className={css.orderRisk} title={row.riskReason}>{row.riskReason}</span>
             <span className={css.orderMeta}>
-              <span>当前阶段：{row.currentStage}</span>
-              <span>交期：{row.dueDate}</span>
+              <span>{t('monitor.queue.stage', { stage: row.currentStage })}</span>
+              <span>{t('monitor.queue.due', { date: row.dueDate })}</span>
             </span>
             <span className={css.orderMeta}>
-              <span>责任人：{row.owner}</span>
+              <span>{t('monitor.queue.owner', { owner: row.owner })}</span>
               <span>{row.progressLabel}</span>
             </span>
             <span className={css.progressTrack} aria-hidden="true">

@@ -1,6 +1,9 @@
 // @vitest-environment node
 /** 验证会话轨迹投影：同一分析步骤下的并行调用共享父节点，结论再汇聚到这些调用。 */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => ({
+  ...(await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')),
+}))
 import { argumentSummary, blocksText, clip, projectTrajectory } from '../src/client/trajectory-bridge.tsx'
 
 const now = 1_766_000_000_000

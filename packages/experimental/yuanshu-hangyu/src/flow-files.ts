@@ -6,7 +6,8 @@ import type {} from '@deepseek-ai/dsh-working-directory'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { builtinOntologyPrompt } from './ontology-content.ts'
+import { hostLanguage, localized, type HostLanguage } from './locale.ts'
+import { builtinOntologyPrompt, ontologyDirectory } from './ontology-content.ts'
 import { discoverHangyuWorkspace } from './workspace-guidance.ts'
 
 const ROUTE = '/yuanshu-hangyu/flow-files-toggle'
@@ -73,7 +74,10 @@ export function registerFlowFilesRoutes(ctx: Context, toggle: FlowFilesToggle): 
         if (req.method === 'GET') { send(200, { enabled: toggle.current() }); return }
         if (req.method !== 'POST' || req.headers['sec-fetch-site'] !== 'same-origin') { send(405, {}); return }
         const body = await readToggleRequest(req)
-        if (typeof body.enabled !== 'boolean') { send(400, { message: '开关格式无效' }); return }
+        if (typeof body.enabled !== 'boolean') {
+          send(400, { message: localized(hostLanguage(scope), '开关格式无效', 'Invalid toggle format') })
+          return
+        }
         await toggle.set(body.enabled)
         send(200, { enabled: toggle.current() })
       },
@@ -90,15 +94,22 @@ export function registerFlowFilesSection(ctx: Context, toggle: FlowFilesToggle):
         if (!session || scope.workingDirectory.host(session) !== undefined) return ''
         const root = scope.workingDirectory.get(session)
         if (discoverHangyuWorkspace(root) === undefined) return ''
-        return toggle.current() ? builtinOntologyPrompt() : flowFilesClosedGuidance()
+        const language = hostLanguage(scope)
+        return toggle.current() ? builtinOntologyPrompt(ontologyDirectory(), language) : flowFilesClosedGuidance(language)
       },
     }), 'yuanshu-hangyu: flow files prompt')
   })
 }
 
-/** 开关关闭时的模型侧约束：说明不使用内置本体流程，并继续禁止读取旧本地本体目录。 */
-export function flowFilesClosedGuidance(): string {
-  return `本体检索已关闭：当前不使用插件内置本体流程，也不要读取、搜索、列出或引用资料包「${FLOW_FOLDER}」目录中的任何文件。回答问题时只使用资料包其他资料、索引和业务接口证据，不要给出「本体依据」或推测本体流程；确实需要本体流程资料时，提示用户开启本体检索。`
+/**
+ * 开关关闭时的模型侧约束：说明不使用内置本体流程，并继续禁止读取旧本地本体目录。
+ * @param language - 当前 Host 文案语言，默认中文。
+ * @returns 注入模型的关闭提示正文。
+ */
+export function flowFilesClosedGuidance(language: HostLanguage = 'zh'): string {
+  const zh = `本体检索已关闭：当前不使用插件内置本体流程，也不要读取、搜索、列出或引用资料包「${FLOW_FOLDER}」目录中的任何文件。回答问题时只使用资料包其他资料、索引和业务接口证据，不要给出「本体依据」或推测本体流程；确实需要本体流程资料时，提示用户开启本体检索。`
+  const en = `Ontology retrieval is disabled: do not use the plugin's built-in ontology processes now, and do not read, search, list, or cite any file in the "${FLOW_FOLDER}" directory of the materials package. When answering, use only other materials, indexes, and business API evidence from the package; do not provide an "Ontology Basis" or speculate about ontology processes. If ontology process materials are truly needed, tell the user to enable ontology retrieval.`
+  return localized(language, zh, en)
 }
 
 async function readToggleRequest(req: import('node:http').IncomingMessage): Promise<{ enabled?: unknown }> {

@@ -18,7 +18,8 @@ function fixture() {
   const tools = new Map<string, { execute: (args: object, exec: object) => Promise<string> }>()
   const ctx = { tools: { register: (tool: { name: string; execute: (args: object, exec: object) => Promise<string> }) => {
     tools.set(tool.name, tool)
-  } },
+    return () => { tools.delete(tool.name) }
+  } }, effect: (fn: () => unknown) => fn(), on: () => () => { },
   logger: { info: vi.fn(), warn: vi.fn() } }
   const lease = { session, identity: { user: 1, tenant: 2 }, credential: { authorization: 'Bearer secret', tenant: '2' } }
   const forms = { require: () => lease, browser: vi.fn(() => lease) }

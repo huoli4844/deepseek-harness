@@ -25,7 +25,11 @@
     },
     "client": {
       "platform": "web",
+      "external": [
+        "@deepseek-ai/dsh-yuanshu-platform-core/client"
+      ],
       "inject": [
+        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-yuanshu-platform-core"
       ]
     }
@@ -38,6 +42,7 @@
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",
+    "@deepseek-ai/dsh-client-locale": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*"
   },
   "files": [

@@ -7,11 +7,15 @@ import { pathToFileURL } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { afterEach, expect, it, vi } from 'vitest'
 
 const tenant = vi.hoisted(() => ({ enabled: true }))
-vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({ isHangyuTenant: () => tenant.enabled }))
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
+  const localeContext = await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')
+  return { ...localeContext, isHangyuTenant: () => tenant.enabled }
+})
 import { apply, inject } from '../src/client/index.ts'
 
 afterEach(() => { tenant.enabled = true })
@@ -33,6 +37,7 @@ it('通过发布补丁装配建议，填入当前会话且不自动发送，卸�
     const scope = { get: () => ({ input: { requestDraftInitialization: initialize, for: () => ({ focus, submit }) } }) }
     const binding = { marker: '当前会话' }
     ctx.provide('sessions', { scope: () => scope, binding: () => binding } as never)
+    ctx.provide('locale', new LocaleRuntime(ctx))
     await ctx.plugin(Loader)
     ctx.loader.builtins.include = Include
     ctx.loader.internal = { version: 'v2', async import() { return { name: 'yuanshu-conversation-home', inject, apply } } } as never

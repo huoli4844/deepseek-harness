@@ -17,6 +17,7 @@ import { operatorEn, operatorZh } from '../../operator/operator-locales.ts'
 import { identityEn, identityZh } from '../../identity/identity-locales.ts'
 import { liveEn, liveZh } from './live-locales.ts'
 import { shellEn, shellZh } from './shell-locales.ts'
+import { settingsEn, settingsZh } from './settings-locales.ts'
 import { chartEn, chartZh } from './chart-locales.ts'
 import { roleContentEn, roleContentZh } from './role-content-locales.ts'
 import { taskWorkEn, taskWorkZh } from '../../modules/task-work/task-work-locales.ts'
@@ -70,6 +71,7 @@ export const en = {
   ...procurementChainEn,
   ...liveEn,
   ...shellEn,
+  ...settingsEn,
   ...chartEn,
   ...roleContentEn,
   ...taskWorkEn,
@@ -122,6 +124,7 @@ export const zh: Record<keyof typeof en, string> = {
   ...procurementChainZh,
   ...liveZh,
   ...shellZh,
+  ...settingsZh,
   ...chartZh,
   ...roleContentZh,
   ...taskWorkZh,

@@ -2,6 +2,7 @@
 import type { PersonalConfiguration, ConfigurationStatus } from './model.ts'
 import { stableConfiguration } from './viewmodel.ts'
 import type { configurationSource } from './source.ts'
+import { defaultWorkbenchTranslate, type WorkbenchTranslate } from '../../shared/workbench-text.ts'
 type Source = ReturnType<typeof configurationSource>
 
 /** 每个已绑定账号一个控制器；卸载取消调度，数据源继续执行身份与生命周期校验。 */
@@ -15,19 +16,20 @@ export class ConfigurationSync {
   private stopped = false
   private uncertain = false
   constructor(private readonly source: Source,
-    private readonly change: (value: PersonalConfiguration, status: ConfigurationStatus) => void) {}
+    private readonly change: (value: PersonalConfiguration, status: ConfigurationStatus) => void,
+    private readonly t: WorkbenchTranslate = defaultWorkbenchTranslate) {}
   private active(): boolean { return !this.stopped }
   private snapshot(): PersonalConfiguration | undefined { return this.value }
   /** 登录读取云端，失败不上传本地默认；恢复待同步修改时明确保留本地内容。 */
   async start(local: PersonalConfiguration): Promise<PersonalConfiguration> {
     const remote = await this.source.load()
-    if (this.stopped) throw new Error('配置同步已结束')
+    if (this.stopped) throw new Error(this.t('personalConfig.syncStopped'))
     this.id = remote.id
     this.saved = remote.config ? stableConfiguration(remote.config) : undefined
     const cached = this.source.pending()
     this.value = cached ?? remote.config ?? local
     this.loaded = true
-    this.change(this.value, { phase: 'ready', ...(cached ? { message: '已恢复本地未同步配置，将自动重试保存' } : {}) })
+    this.change(this.value, { phase: 'ready', ...(cached ? { message: this.t('personalConfig.restoredPending') } : {}) })
     return this.value
   }
   /** 设置更改即时缓存，短时间内只提交最新快照。 */
@@ -35,8 +37,10 @@ export class ConfigurationSync {
     if (this.stopped || !this.loaded || !this.source.same()) return
     this.value = value
     if (stableConfiguration(value) === this.saved) return
-    try { this.source.cache(value) } catch { this.change(value, { phase: 'error', message: '本地缓存失败，请保留窗口并重试保存' }); return }
-    this.change(value, { phase: 'ready', message: '配置已修改，等待自动保存' })
+    try { this.source.cache(value) } catch {
+      this.change(value, { phase: 'error', message: this.t('personalConfig.cacheFailed') }); return
+    }
+    this.change(value, { phase: 'ready', message: this.t('personalConfig.modifiedPending') })
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => { void this.flush() }, 600)
   }
@@ -67,7 +71,7 @@ export class ConfigurationSync {
       }
     } catch (error) {
       if (this.active() && this.snapshot()) this.change(this.value, { phase: 'error',
-        message: error instanceof Error ? error.message : '个人配置保存失败，修改已保留在本地' })
+        message: error instanceof Error ? error.message : this.t('personalConfig.saveFailed') })
     } finally { this.pending = false }
   }
   /** 释放定时任务；未完成修改已在每次编辑时保存本地，禁止在卸载时改写其他账号。 */

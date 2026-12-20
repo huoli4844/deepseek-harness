@@ -7,11 +7,15 @@ import { pathToFileURL } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { afterEach, expect, it, vi } from 'vitest'
 
 const tenant = vi.hoisted(() => ({ isHangyu: false }))
-vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({ isHangyuTenant: () => tenant.isHangyu }))
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
+  const localeContext = await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')
+  return { ...localeContext, isHangyuTenant: () => tenant.isHangyu }
+})
 vi.mock('../src/client/Container.tsx', () => ({ Container: () => null }))
 import { apply, inject } from '../src/client/index.ts'
 
@@ -39,6 +43,9 @@ it.each([true, false])('航宇租户=%s 时按租户范围注册一级待办入�
     'sidebar.panellist': { kind: 'list', scope: 'root' },
   } }, ({ renderSlot }) => { void renderSlot; return null })
   ctx.provide('layout', {} as never)
+  const locale = new LocaleRuntime(ctx)
+  locale.setLocale('zh')
+  ctx.provide('locale', locale)
   await ctx.plugin(Loader)
   ctx.loader.builtins.include = Include
   ctx.loader.internal = { version: 'v2', async import() { return { name: 'yuanshu-hangyu-tasks', inject, apply } } } as never
@@ -47,7 +54,11 @@ it.each([true, false])('航宇租户=%s 时按租户范围注册一级待办入�
   expect(slots.entries('sidebar.panellist').map(entry => entry.options.id))
     .toEqual(isHangyu ? ['yuanshu-hangyu-tasks'] : [])
   const label = slots.entries('sidebar.panellist')[0]?.options.label
-  if (isHangyu) expect(typeof label === 'function' ? label() : label).toBe('待办事项')
+  if (isHangyu) {
+    expect(typeof label === 'function' ? label() : label).toBe('待办事项')
+    locale.setLocale('en')
+    expect(typeof label === 'function' ? label() : label).toBe('Todos')
+  }
   const entry = [...ctx.loader.entries()].find(row => row.options.name === '@deepseek-ai/dsh-yuanshu-hangyu-tasks')
   if (!entry?.fiber) throw new Error('航宇待办插件未装配')
   await entry.fiber.dispose()

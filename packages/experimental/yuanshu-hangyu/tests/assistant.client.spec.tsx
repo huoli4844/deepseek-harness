@@ -6,12 +6,18 @@ import type { WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controlle
 import type { SessionReference } from '@deepseek-ai/dsh-api-session-controller/client'
 import type {} from '../src/client/index.ts'
 import type { SessionAreaProps, PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
-vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
-  bindAssistantSession: vi.fn(async () => '5:1'), hasEnterpriseLogin: () => true,
-}))
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
+  const locale = await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')
+  return {
+    ...locale,
+    bindAssistantSession: vi.fn(async () => '5:1'),
+    hasEnterpriseLogin: () => true,
+  }
+})
 import { HangyuAssistant } from '../src/client/HangyuAssistant.tsx'
 import { AssistantWorkspaceDock } from '../src/client/AssistantWorkspaceDock.tsx'
 import type { AssistantWorkspaceNavigation } from '../src/client/AssistantWorkspaceDock.tsx'
+import { TestLocaleScope } from './locale-scope.tsx'
 
 afterEach(cleanup)
 
@@ -46,9 +52,11 @@ function openViaBrainPage(): void {
 function mount(openWorkspace = vi.fn(async (): Promise<SessionReference> => ({ sessionId: 'chat-a' } as never))) {
   const snapshot = workspaceSnapshot()
   const openSession = vi.fn(async (): Promise<SessionReference> => ({ sessionId: 'historical-chat' } as never))
-  return { openWorkspace, openSession, ...render(<HangyuAssistant useWorkspaces={selector => selector(snapshot)}
+  return { openWorkspace, openSession, ...render(<TestLocaleScope><HangyuAssistant useWorkspaces={selector => selector(snapshot)}
     openWorkspace={openWorkspace} openSession={openSession} SessionProvider={Provider}
-    renderFactorySlot={factory} renderSlot={() => <><div>原生会话内容</div><AssistantWorkspaceDock renderFactorySlot={factory} /></>} />) }
+    renderFactorySlot={factory} renderSlot={() => (
+      <><div>原生会话内容</div><AssistantWorkspaceDock renderFactorySlot={factory} /></>
+    )} /></TestLocaleScope>) }
 }
 
 it('默认对话不显示问答面板，业务页签内唤出，关闭后重新唤出保留窗口位置', () => {

@@ -37,6 +37,7 @@
     "packages/experimental/yuanshu-platform-core/src/client/core/locales/methodology-locales.ts",
     "packages/experimental/yuanshu-platform-core/src/client/core/locales/methods-locales.ts",
     "packages/experimental/yuanshu-platform-core/src/client/core/locales/role-content-locales.ts",
+    "packages/experimental/yuanshu-platform-core/src/client/core/locales/settings-locales.ts",
     "packages/experimental/yuanshu-platform-core/src/client/core/locales/shell-locales.ts",
     "packages/experimental/yuanshu-platform-core/src/client/core/model.ts",
     "packages/experimental/yuanshu-platform-core/src/client/identity/identity-locales.ts",

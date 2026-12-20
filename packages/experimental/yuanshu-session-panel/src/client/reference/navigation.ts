@@ -1,5 +1,18 @@
 /** 隔离面板导航消息：仅接受当前 iframe 的固定目标，不执行接口或任意 URL。 */
-export const panelNavigationScript = `
+import { defaultSessionPanelText, type SessionPanelText } from '../locales.ts'
+
+/**
+ * 生成隔离面板导航脚本，无障碍标签按当前语言注入。
+ * @param t - 文案翻译函数。
+ * @returns 可在隔离 iframe 中执行的脚本。
+ */
+export function panelNavigationScriptFor(t: SessionPanelText): string {
+  const text = {
+    openOntologyGraph: t('reference.nav.openOntologyGraph'),
+    openMonitorPage: t('reference.nav.openMonitorPage'),
+  }
+  return `
+const PANEL_NAV_TEXT = ${JSON.stringify(text)};
 function bindPanelAction(element, title, open, allowClick) {
  if (!element) return;
  element.setAttribute('role','button');
@@ -13,7 +26,7 @@ function bindPanelAction(element, title, open, allowClick) {
  });
 }
 const openOntology = function(){parent.postMessage({type:'yuanshu-panel-navigate',target:'ontology'},'*');};
-const ontologyLabel = '打开企业本体图谱';
+const ontologyLabel = PANEL_NAV_TEXT.openOntologyGraph;
 const ontologyCanvas = document.getElementById('onto3d');
 ontologyCanvas?.setAttribute('aria-label',ontologyLabel);
 bindPanelAction(ontologyCanvas,ontologyLabel,openOntology,function(event){
@@ -27,11 +40,15 @@ document.querySelectorAll('.block .bh').forEach(function(header,index){
  const target=['overview','risk'][index-1];
  if(!target)return;
  header.style.cursor='pointer';
- bindPanelAction(header,'打开运营监控中心对应页面',function(){
+ bindPanelAction(header,PANEL_NAV_TEXT.openMonitorPage,function(){
    parent.postMessage({type:'yuanshu-panel-navigate',target:target},'*');
  });
 });
 `
+}
+
+/** 默认中文导航脚本。 */
+export const panelNavigationScript = panelNavigationScriptFor(defaultSessionPanelText)
 
 /** 绑定来源校验，打开本体弹窗或转发白名单内的工作台导航事件。 */
 export function observePanelNavigation(frame: HTMLIFrameElement, openOntology: () => void): () => void {

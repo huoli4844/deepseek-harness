@@ -17,6 +17,9 @@
     "src/ceo-finance.ts",
     "src/holiday-calendar.ts",
     "src/header-metrics.ts",
+    "src/host-locale.ts",
+    "src/interface-language.ts",
+    "src/locale-prompts.ts",
     "src/identity-proxy.ts",
     "src/console-sso/**/*.ts",
     "src/index.ts",
@@ -57,7 +60,9 @@
     { "path": "../../core/tools" },
     { "path": "../../util/home-paths" },
     { "path": "../../preset/agent-preset-registry" },
+    { "path": "../../settings/settings" },
     { "path": "../../skill/skill" },
+    { "path": "../../core/system-prompt" },
     { "path": "../../session-query/session-query" },
     {
       "path": "../../../vendor/cordis"

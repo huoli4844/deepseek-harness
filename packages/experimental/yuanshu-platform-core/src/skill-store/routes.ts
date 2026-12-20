@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { installSkillArchive, isSkillName, SkillInstallError } from './install.ts'
 import { packageSkillDirectory } from './local.ts'
 import { deleteSkillPackage, fetchSkillArchive, listSkillPackages, SkillStoreError, uploadSkillPackage } from './source.ts'
+import { hostLanguage, localizedSkillPath, type HostLanguage } from '../host-locale.ts'
 
 /** 路由前缀。 */
 const BASE = '/yuanshu-workbench/skill-store'
@@ -124,12 +125,13 @@ function uploadFileName(value: string | string[] | undefined): string {
 }
 
 /**
- * 读取技能目录中 SKILL.md 头部的 name 与 description。
+ * 读取技能目录中 SKILL.md 头部的 name 与 description；英文时优先 SKILL.en.md。
  * @param dir - 技能目录绝对路径。
+ * @param language - 当前 Host 语言。
  * @returns 元信息；缺少 SKILL.md 或缺少 name 时返回 undefined。
  */
-async function readSkillMeta(dir: string): Promise<{ name: string; description: string } | undefined> {
-  const raw = await readFile(join(dir, 'SKILL.md'), 'utf8').catch(() => undefined)
+async function readSkillMeta(dir: string, language: HostLanguage): Promise<{ name: string; description: string } | undefined> {
+  const raw = await readFile(localizedSkillPath(language, join(dir, 'SKILL.md')), 'utf8').catch(() => undefined)
   if (raw === undefined) return undefined
   const closing = raw.indexOf('---', 3)
   const head = closing === -1 ? raw.slice(0, 2000) : raw.slice(0, closing)
@@ -189,9 +191,10 @@ export function registerSkillStoreRoutes(scope: Context, options: SkillStoreOpti
             ? []
             : await readdir(root, { withFileTypes: true }).catch(() => [])
           const skills: { name: string; description: string }[] = []
+          const language = hostLanguage(scope)
           for (const entry of entries) {
             if (!entry.isDirectory() || !isSkillName(entry.name) || root === undefined) continue
-            const meta = await readSkillMeta(join(root, entry.name))
+            const meta = await readSkillMeta(join(root, entry.name), language)
             if (meta !== undefined) skills.push(meta)
           }
           skills.sort((a, b) => a.name.localeCompare(b.name))

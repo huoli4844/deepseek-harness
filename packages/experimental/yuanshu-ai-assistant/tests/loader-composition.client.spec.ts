@@ -6,11 +6,15 @@ import { pathToFileURL } from 'node:url'
 import { Context } from '@deepseek-ai/cordis'
 import Include from '@deepseek-ai/cordis-plugin-include'
 import Loader from '@deepseek-ai/cordis-plugin-loader'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { afterEach, expect, it, vi } from 'vitest'
 import { apply, inject } from '../src/client/index.ts'
 
-vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({ isHangyuTenant: () => false }))
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
+  const localeContext = await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')
+  return { ...localeContext, isHangyuTenant: () => false }
+})
 
 vi.mock('../src/client/AssistantOverlay.tsx', () => ({ AssistantOverlay: () => null }))
 
@@ -34,6 +38,7 @@ it('真实 Loader 注册独立问答插件，全局浮窗和启用状态随卸�
   await context.plugin(SlotRegistry)
   const active = vi.fn()
   context.provide('yuanshuAssistant', { active: { set: active } } as never)
+  context.provide('locale', new LocaleRuntime(context))
   const slots = context.get('slots')!
   slots.register({ name: 'root', inject: () => ({}), children: {
     'shell.overlay': { kind: 'list', scope: 'root' },

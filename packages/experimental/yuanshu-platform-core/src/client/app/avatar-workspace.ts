@@ -1,13 +1,14 @@
 /** 数字人会话的工作区选择与本机偏好。目录注册沿用原生工作区服务。 */
 import type { Context } from '@deepseek-ai/cordis'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import { resolveWorkbenchTranslate } from '../shared/workbench-text.ts'
 import { currentWindowMode } from './desktop-window-mode.ts'
 
 /** 专属工作区首次使用时创建，固定工作区按标识引用。 */
 export interface VoicePreference { target: string; daily: boolean; sendToCurrent?: boolean }
 
 const key = (account: string) => `yuanshu.avatar.workspace.${account}`
-const unavailable = () => Object.assign(new Error('请重新选择数字人工作区'), { stage: 'workspace' })
 
 /** 以北京时间划分每日会话，同一工作区连续追问复用同一条记录。 */
 export function voiceKey(account: string, id: string, daily: boolean, now = Date.now()) {
@@ -17,6 +18,8 @@ export function voiceKey(account: string, id: string, daily: boolean, now = Date
 
 /** 设置和语音入口共用同一份员工偏好。 */
 export function avatarWorkspace(ctx: Context) {
+  const t = resolveWorkbenchTranslate(ctx.get('locale')?.bind('yuanshu.workbench'))
+  const unavailable = () => Object.assign(new Error(t('avatar.wake.chooseWorkspace')), { stage: 'workspace' })
   const snapshot = () => ctx.workspaces.list.getSnapshot()
   function selected() {
     if (currentWindowMode() === 'pet' || ctx.layout.panelInfo.getSnapshot().activePanelId !== null) return undefined

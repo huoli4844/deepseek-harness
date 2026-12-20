@@ -1,6 +1,7 @@
 /** 业务证据链弹窗：上方并列展示三类业务证据，下方汇聚为分析并输出助手回复。 */
 
 import { useEffect, useMemo, useRef } from 'react'
+import { useLocaleId, useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { OntologyFlow } from '../ontology-flow/model.ts'
 import type { EvidenceCategoryView, TrajectorySelector, TrajectorySnapshotLike } from './model.ts'
 import { buildEvidenceChain } from './viewmodel.ts'
@@ -17,8 +18,10 @@ export interface EvidenceChainDialogProps {
 }
 
 function CategoryCard({ category }: { readonly category: EvidenceCategoryView }) {
+  const t = useLocaleText()
   return (
-    <article className={css.category} data-status={category.status} aria-label={`${category.label}检索结果`}>
+    <article className={css.category} data-status={category.status}
+      aria-label={t('evidence.category.resultsLabel', { label: category.label })}>
       <header className={css.categoryHead}>
         <span className={css.categoryGlyph} data-kind={category.id} aria-hidden="true">{category.glyph}</span>
         <span className={css.categoryLabel}>{category.label}</span>
@@ -26,12 +29,12 @@ function CategoryCard({ category }: { readonly category: EvidenceCategoryView })
       </header>
       <div className={css.metrics}>
         <span className={css.metric}>
-          <span className={css.metricLabel}>已检索</span>{' '}
+          <span className={css.metricLabel}>{t('evidence.metric.retrieved')}</span>{' '}
           <strong>{category.candidateCount}</strong>{' '}
           <span className={css.metricUnit}>{category.unit}</span>
         </span>
         <span className={`${css.metric} ${css.metricAdopted}`}>
-          <span className={css.metricLabel}>采用</span>{' '}
+          <span className={css.metricLabel}>{t('evidence.metric.adopted')}</span>{' '}
           <strong>{category.adoptedCount}</strong>{' '}
           <span className={css.metricUnit}>{category.unit}</span>
         </span>
@@ -67,9 +70,11 @@ function CategoryCard({ category }: { readonly category: EvidenceCategoryView })
 
 /** 渲染真实会话轨迹生成的业务证据链弹窗。 */
 export function EvidenceChainDialog({ flows, useTrajectory, onClose }: EvidenceChainDialogProps) {
+  const t = useLocaleText()
+  const localeId = useLocaleId()
   const readTrajectory = useTrajectory ?? EMPTY_TRAJECTORY
   const snapshot = readTrajectory(value => value)
-  const model = useMemo(() => buildEvidenceChain(snapshot, flows), [snapshot, flows])
+  const model = useMemo(() => buildEvidenceChain(snapshot, flows, t), [snapshot, flows, t, localeId])
   const bodyRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -90,29 +95,29 @@ export function EvidenceChainDialog({ flows, useTrajectory, onClose }: EvidenceC
   return (
     <div className={css.overlay} role="presentation"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <section className={css.dialog} role="dialog" aria-modal="true" aria-label="证据链">
+      <section className={css.dialog} role="dialog" aria-modal="true" aria-label={t('evidence.dialog.ariaLabel')}>
         <header className={css.header}>
           <div className={css.heading}>
-            <h2 className={css.title}>业务证据链 · 当前轮次</h2>
-            <p className={css.subtitle}>由当前会话真实轨迹归纳 · 只读</p>
+            <h2 className={css.title}>{t('evidence.dialog.title')}</h2>
+            <p className={css.subtitle}>{t('evidence.dialog.subtitle')}</p>
           </div>
-          <button type="button" className={css.close} aria-label="关闭证据链" onClick={onClose}>×</button>
+          <button type="button" className={css.close} aria-label={t('evidence.dialog.close')} onClick={onClose}>×</button>
         </header>
         <div className={css.summaryBar}>
           <span>{model.summary}</span>
-          {model.hasRunning ? <span className={css.live}>实时更新中</span> : null}
+          {model.hasRunning ? <span className={css.live}>{t('evidence.dialog.live')}</span> : null}
         </div>
         {model.isEmpty ? (
           <div className={css.empty} role="status">
-            <strong>暂无可追溯的业务证据</strong>
-            <p>当前轮次还没有业务数据集、业务口径或业务工具检索记录。发起业务查询后会按真实证据动态生成。</p>
+            <strong>{t('evidence.dialog.emptyTitle')}</strong>
+            <p>{t('evidence.dialog.emptyBody')}</p>
           </div>
         ) : (
-          <div ref={bodyRef} className={css.body} aria-label="业务证据链流程">
-            <section className={css.evidenceSection} aria-label="业务证据检索">
+          <div ref={bodyRef} className={css.body} aria-label={t('evidence.dialog.bodyLabel')}>
+            <section className={css.evidenceSection} aria-label={t('evidence.section.label')}>
               <header className={css.sectionHead}>
-                <span className={css.sectionTitle}>业务证据检索</span>
-                <span className={css.sectionHint}>本体、SOP 流程与业务数据集并行检索，完成后汇入分析</span>
+                <span className={css.sectionTitle}>{t('evidence.section.label')}</span>
+                <span className={css.sectionHint}>{t('evidence.section.hint')}</span>
               </header>
               <div className={css.categoryGrid}>
                 {model.categories.map(category => <CategoryCard key={category.id} category={category} />)}
@@ -121,7 +126,7 @@ export function EvidenceChainDialog({ flows, useTrajectory, onClose }: EvidenceC
             {model.analysis !== undefined || model.output !== undefined ? (
               <div className={css.flowDown} aria-hidden="true">
                 <span className={css.flowLine} />
-                <span className={css.flowLabel}>汇总输入</span>
+                <span className={css.flowLabel}>{t('evidence.flow.merge')}</span>
                 <span className={css.flowArrow}>↓</span>
                 <span className={css.flowLine} />
               </div>
@@ -130,7 +135,7 @@ export function EvidenceChainDialog({ flows, useTrajectory, onClose }: EvidenceC
               {model.analysis !== undefined ? (
                 <article className={css.analysisCard} data-status={model.analysis.status} aria-label={model.analysis.title}>
                   <header className={css.categoryHead}>
-                    <span className={css.categoryGlyph} data-kind="analysis" aria-hidden="true">析</span>
+                    <span className={css.categoryGlyph} data-kind="analysis" aria-hidden="true">{t('evidence.analysis.glyph')}</span>
                     <span className={css.categoryLabel}>{model.analysis.title}</span>
                     <span className={css.status} data-status={model.analysis.status}>{model.analysis.statusLabel}</span>
                   </header>
@@ -142,14 +147,14 @@ export function EvidenceChainDialog({ flows, useTrajectory, onClose }: EvidenceC
               ) : null}
               {model.analysis !== undefined && model.output !== undefined ? (
                 <span className={css.resultArrow} aria-hidden="true">
-                  <span className={css.arrowLabel}>生成回答</span>
+                  <span className={css.arrowLabel}>{t('evidence.flow.generate')}</span>
                   <span className={css.arrowLine}>→</span>
                 </span>
               ) : null}
               {model.output !== undefined ? (
                 <article className={css.outputCard} data-status={model.output.status} aria-label={model.output.title}>
                   <header className={css.categoryHead}>
-                    <span className={css.categoryGlyph} data-kind="output" aria-hidden="true">出</span>
+                    <span className={css.categoryGlyph} data-kind="output" aria-hidden="true">{t('evidence.output.glyph')}</span>
                     <span className={css.categoryLabel}>{model.output.title}</span>
                     <span className={css.status} data-status={model.output.status}>{model.output.statusLabel}</span>
                   </header>

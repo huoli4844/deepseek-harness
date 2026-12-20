@@ -4,6 +4,7 @@ import { matchEnterpriseNodeHits, matchFlowNodeHits } from '../ontology/turn-hit
 import type { MentionMessage } from '../ontology-flow/mentions.ts'
 import type { OntologyFlow } from '../ontology-flow/model.ts'
 import type { OntologyActivity } from './model.ts'
+import { defaultSessionPanelText, type SessionPanelText } from '../locales.ts'
 
 /**
  * 根据运行状态、本体流程、当前轮次对话与实际智能体数量计算运行快照。
@@ -13,12 +14,13 @@ import type { OntologyActivity } from './model.ts'
  * @param flows - 已加载的本体决策流程；尚未加载时为 undefined。
  * @param messages - 当前轮次对话文本。
  * @param agentCount - 当前轮次实际调用的智能体数量，包含主智能体，至少为 1。
+ * @param t - 文案翻译函数；省略时使用中文默认文案。
  * @returns 面板活动快照。
  */
 export function activityViewModel(
   running: boolean, graph: EnterpriseGraph | undefined,
   flows?: readonly OntologyFlow[], messages?: readonly MentionMessage[],
-  agentCount = 1,
+  agentCount = 1, t: SessionPanelText = defaultSessionPanelText,
 ): OntologyActivity {
   const hits = flows === undefined || messages === undefined ? [] : matchFlowNodeHits(flows, messages)
   const entities: string[] = []
@@ -46,7 +48,10 @@ export function activityViewModel(
   return {
     phase: running ? 'running' : 'settled',
     activeNodes,
-    metrics: [`本体激活 ${activeCount} 个`, `智能体调用 ${agentCount} 个`],
+    metrics: [
+      t('activity.metric.activation', { count: activeCount }),
+      t('activity.metric.agents', { count: agentCount }),
+    ],
     entities,
     paths,
     flowGraph,

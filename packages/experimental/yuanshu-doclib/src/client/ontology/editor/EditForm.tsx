@@ -1,8 +1,9 @@
 /** 单次只编辑一个节点、一项参数或一条关联。 */
+import { useCallback } from 'react'
 import type { DoclibT } from '../../model.ts'
 import type { OntologyNode } from '../model.ts'
-import type { Edit } from './operations.ts'
-import { forms, formContract } from './form-source.ts'
+import type { Binding, Edit } from './operations.ts'
+import { forms, formContract, formName } from './form-source.ts'
 import type { ParameterTarget } from './parameter-links.ts'
 import { ClausePicker } from './ClausePicker.tsx'
 import { versionsOperation } from './evidence-source.ts'
@@ -22,6 +23,10 @@ export function EditForm({ draft: d, change, classes, targets, t, busy, cancel, 
   const text = (label: string, value: string, set: (s: string) => void, required = true) =>
     <label>{label}<input value={value} required={required} onChange={(e) => { set(e.target.value) }} /></label>
   const options = classes.map(c => c.iri && <option key={c.iri} value={c.iri}>{c.label}</option>)
+  const chooseClause = useCallback((clause?: Binding['clause']) => {
+    if (d.kind !== 'binding') return
+    change({ ...d, value: { ...d.value, clause } })
+  }, [d, change])
   const removing = 'remove' in d && d.remove
   return <form className={css.editForm} onSubmit={(e) => { e.preventDefault(); submit() }}><fieldset disabled={busy}>
     {removing ? <p>{t('owlEdit.confirmRemove')} {d.kind === 'binding' ? d.value.reference : d.kind === 'opm' ? d.iri : d.value.label}</p>
@@ -51,14 +56,14 @@ export function EditForm({ draft: d, change, classes, targets, t, busy, cancel, 
           <label>{t(d.value.intent === 'generate' ? 'owlEdit.api' : 'owlEdit.form')}<select required value={d.value.reference} onChange={(e) => {
             change({ ...d, value: { ...d.value, reference: e.target.value, resultField: undefined } })
           }}><option value="">{t('owlEdit.pickForm')}</option>{Object.entries(forms).filter(([id]) => d.value.intent !== 'generate' || id.startsWith('post')).map(([id, f]) =>
-              <option key={id} value={id}>{f?.name}</option>)}</select></label>
+              <option key={id} value={id}>{f === undefined ? '' : formName(f)}</option>)}</select></label>
           {d.value.source === 'form' && <label>{t('owlEdit.formField')}<select required value={d.value.resultField ?? ''} onChange={(e) => {
             change({ ...d, value: { ...d.value, resultField: e.target.value } })
           }}><option value="">{t('owlEdit.formField')}</option>{formContract(d.value.reference)?.fields.map(field =>
               <option key={field}>{field}</option>)}</select></label>}
         </> : text(t('owlEdit.ref'), d.value.reference, (reference) => { change({ ...d, value: { ...d.value, reference, clause: undefined, resultField: undefined, version: '' } }) })}
         {d.value.source === 'knowledge' && <ClausePicker key={d.value.reference} binding={d.value} t={t}
-          choose={(clause) => { change({ ...d, value: { ...d.value, clause } }) }} />}
+          choose={chooseClause} />}
         {d.value.source === 'api' && d.value.reference.trim() === versionsOperation && <label>{t('owlEdit.resultField')}
           <select value={d.value.resultField ?? 'total'} onChange={(event) => {
             change({ ...d, value: { ...d.value, resultField: event.target.value } })

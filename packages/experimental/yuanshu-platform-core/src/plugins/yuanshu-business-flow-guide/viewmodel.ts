@@ -1,6 +1,7 @@
 /** 后台证据的纯投影与匹配：不访问网络，不从关系推断已完成或允许执行。 */
 import { field } from '../../business-forms/model.ts'
 import type { BusinessSuccess, FlowBinding, GuideResult } from './model.ts'
+import { localized, type HostLanguage } from '../../host-locale.ts'
 /** 读取后台数组，缺失时保持为空，不创建业务记录。 */
 export function array(value: unknown): readonly unknown[] { return Array.isArray(value) ? value : [] }
 /** 只从真实节点及能力的精确方法/路径匹配建立对应关系。 */
@@ -19,8 +20,14 @@ export function nodeMatches(node: unknown, title: string): boolean {
   const normalized = title.replace(/^(?:新建|创建|更新|修改|编辑|提交|审批|查询|少仕)+/u, '').split(' / ')[0]?.trim().replace(/(?:管理|登记|档案|表单|单)$/u, '') ?? ''
   return typeof label === 'string' && normalized.length >= 2 && (label.includes(normalized) || normalized.includes(label))
 }
-/** 条件说明保留原文，所有步骤均标记为待核验，且记录证据裁剪范围。 */
-export function projectContext(flowKey: string, value: unknown): GuideResult {
+/**
+ * 条件说明保留原文，所有步骤均标记为待核验，且记录证据裁剪范围。
+ * @param flowKey - 流程标识。
+ * @param value - 后台上下文响应。
+ * @param language - 当前 Host 语言。
+ * @returns 投影后的流程引导结果。
+ */
+export function projectContext(flowKey: string, value: unknown, language: HostLanguage = 'zh'): GuideResult {
   const observation = field(value, 'observation')
   const state = observation === 'observed' || observation === 'partial_or_unknown' ? observation : 'unknown'
   const next = array(field(value, 'nextSteps'))
@@ -31,7 +38,9 @@ export function projectContext(flowKey: string, value: unknown): GuideResult {
     candidates: next.slice(0, 24).map(step => ({ source: field(step, 'source'), target: field(step, 'target'),
       action: field(step, 'action'), condition: field(step, 'condition'), requirement: field(step, 'requirement'),
       eligibility: 'unknown', requiresRecheck: true })),
-    reason: '候选不代表缺失单据、流程完成或已获操作许可；需核对原单据、权限与业务条件。' }
+    reason: localized(language,
+      '候选不代表缺失单据、流程完成或已获操作许可；需核对原单据、权限与业务条件。',
+      'Candidates do not mean missing documents, process completion, or permission to operate; verify the original document, permissions, and business conditions.') }
 }
 /** 恢复持久化成功事件时重新检查结构，不接受对话文本充当回执。 */
 export function successFromRecord(value: unknown): BusinessSuccess | undefined {

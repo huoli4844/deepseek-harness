@@ -1,19 +1,23 @@
 /** 问答窗口八向缩放交互；只调整局部窗口几何，不挂载或重建会话。 */
 import { useRef } from 'react'
 import type { PointerEvent } from 'react'
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { resizeAssistant } from './assistant-model.ts'
 import type { AssistantBounds, AssistantResizeEdge } from './assistant-model.ts'
+import type { HangyuLocaleKey } from './locales.ts'
 import css from './hangyu-assistant.module.css'
 
 const edges: readonly AssistantResizeEdge[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
-const labels: Record<AssistantResizeEdge, string> = { n: '上边缘', s: '下边缘', e: '右边缘', w: '左边缘',
-  ne: '右上角', nw: '左上角', se: '右下角', sw: '左下角' }
+const labels: Record<AssistantResizeEdge, HangyuLocaleKey> = { n: 'assistant.resize.n', s: 'assistant.resize.s',
+  e: 'assistant.resize.e', w: 'assistant.resize.w', ne: 'assistant.resize.ne', nw: 'assistant.resize.nw',
+  se: 'assistant.resize.se', sw: 'assistant.resize.sw' }
 
 /** 拖动边框或使用方向键改变尺寸，捕获指针以跨越 iframe 仍能继续拖动。 */
 export function AssistantResizeHandles({ bounds, onResize }: {
   readonly bounds: AssistantBounds
   readonly onResize: (bounds: AssistantBounds) => void
 }) {
+  const t = useLocaleText()
   const gesture = useRef<{ id: number; x: number; y: number; edge: AssistantResizeEdge; start: AssistantBounds } | null>(null)
   function begin(event: PointerEvent<HTMLDivElement>, edge: AssistantResizeEdge) {
     if (event.button !== 0) return
@@ -28,7 +32,7 @@ export function AssistantResizeHandles({ bounds, onResize }: {
       { width: window.innerWidth, height: window.innerHeight }))
   }
   return <>{edges.map(edge => <div key={edge} className={css.resizeHandle} data-edge={edge}
-    role="button" tabIndex={0} aria-label={`调整问答窗口大小：${labels[edge]}`} title="拖动调整窗口大小"
+    role="button" tabIndex={0} aria-label={t('assistant.resize.aria', { edge: t(labels[edge]) })} title={t('assistant.resize.title')}
     onPointerDown={(event) => { begin(event, edge) }} onPointerMove={move}
     onPointerUp={() => { gesture.current = null }} onPointerCancel={() => { gesture.current = null }}
     onLostPointerCapture={() => { gesture.current = null }} onKeyDown={(event) => {

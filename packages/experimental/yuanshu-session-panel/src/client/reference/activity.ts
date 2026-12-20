@@ -1,14 +1,24 @@
 /** 仅向隔离 iframe 转发活动展示快照，不传递提示词、凭据或会话日志。 */
 import type { OntologyActivity } from '../activity/model.ts'
+import { defaultSessionPanelText, type SessionPanelText } from '../locales.ts'
 
-const ACTIVATION_METRIC_PREFIX = '本体激活'
-
-/** 同步面板当前快照，iframe 重新加载时补发；本体检索关闭时不发送本体激活数量。 */
-export function observePanelActivity(frame: HTMLIFrameElement, activity: OntologyActivity, showActivationCount: boolean): () => void {
+/**
+ * 同步面板当前快照，iframe 重新加载时补发；本体检索关闭时不发送本体激活数量。
+ * @param frame - 隔离面板 iframe。
+ * @param activity - 当前活动快照。
+ * @param showActivationCount - 是否下发本体激活数量。
+ * @param t - 文案翻译函数；省略时使用中文默认文案。
+ * @returns 释放监听与状态推送的函数。
+ */
+export function observePanelActivity(
+  frame: HTMLIFrameElement, activity: OntologyActivity, showActivationCount: boolean,
+  t: SessionPanelText = defaultSessionPanelText,
+): () => void {
   const { phase, entities, paths, flowCount } = activity
+  const prefix = t('activity.metric.activationPrefix')
   const metrics = showActivationCount
     ? activity.metrics
-    : activity.metrics.filter(metric => !metric.startsWith(ACTIVATION_METRIC_PREFIX))
+    : activity.metrics.filter(metric => !metric.startsWith(prefix))
   const update = () => {
     frame.contentWindow?.postMessage({ type: 'yuanshu-panel-activity', phase, metrics, entities, paths, flowCount }, '*')
   }
@@ -17,8 +27,29 @@ export function observePanelActivity(frame: HTMLIFrameElement, activity: Ontolog
   return () => { frame.removeEventListener('load', update) }
 }
 
-/** 复用右栏原型的标签、下拉框和路径，文本通过 DOM 安全写入。 */
-export const activityScript = `
+/**
+ * 生成隔离面板活动展示脚本，标签与计数模板按当前语言注入。
+ * @param t - 文案翻译函数。
+ * @returns 可在隔离 iframe 中执行的脚本。
+ */
+export function activityScriptFor(t: SessionPanelText): string {
+  const text = {
+    running: t('session.status.running'),
+    settled: t('activity.status.settled'),
+    flowCount: t('reference.markup.flowCount'),
+    flowLegend: t('reference.markup.flowLegend'),
+    activatedNodes: t('activity.activatedNodes'),
+    activatedNodesSummary: t('activity.activatedNodesSummary'),
+    waiting: t('reference.markup.waiting'),
+    noTriggeredFlow: t('activity.noTriggeredFlow'),
+    triggeredFlows: t('activity.triggeredFlows'),
+    triggeredFlowsSummary: t('activity.triggeredFlowsSummary'),
+  }
+  return `
+const ACTIVITY_TEXT = ${JSON.stringify(text)};
+function activityFormat(template, count){
+  return template.replace('{count}', String(count));
+}
 function activityChip(text, className) {
   const chip = document.createElement('span');
   chip.className = className;
@@ -53,9 +84,9 @@ window.addEventListener('message', function(event) {
   if (!metrics || !entities || !paths || !heading) return;
   const idle = activity.phase === 'idle';
   const count = typeof activity.flowCount === 'number' ? activity.flowCount : '—';
-  heading.textContent = idle ? '—' : activity.phase === 'running' ? '运行中' : '已结束';
-  if (flowCount) flowCount.textContent = count + ' 流程';
-  if (flowLegend) flowLegend.textContent = '根过程 → ' + count + ' 流程';
+  heading.textContent = idle ? '—' : activity.phase === 'running' ? ACTIVITY_TEXT.running : ACTIVITY_TEXT.settled;
+  if (flowCount) flowCount.textContent = activityFormat(ACTIVITY_TEXT.flowCount, count);
+  if (flowLegend) flowLegend.textContent = activityFormat(ACTIVITY_TEXT.flowLegend, count);
   const live = metrics.parentElement;
   if (live) {
     live.setAttribute('role', 'status');
@@ -67,9 +98,9 @@ window.addEventListener('message', function(event) {
   if (entities.dataset.key !== nameKey) {
     entities.dataset.key = nameKey;
     const summary = names.length
-      ? '已激活本体节点（' + names.length + ' 个）'
-      : (idle ? '等待检索' : '未触发流程');
-    entities.replaceChildren(activitySelect('已激活本体节点', summary, names, 'ent-select'));
+      ? activityFormat(ACTIVITY_TEXT.activatedNodesSummary, names.length)
+      : (idle ? ACTIVITY_TEXT.waiting : ACTIVITY_TEXT.noTriggeredFlow);
+    entities.replaceChildren(activitySelect(ACTIVITY_TEXT.activatedNodes, summary, names, 'ent-select'));
   }
   const pathList = Array.isArray(activity.paths) ? activity.paths : [];
   const pathKey = pathList.map(function(parts){ return parts.join('\\u0002'); }).join('\\u0001');
@@ -78,8 +109,8 @@ window.addEventListener('message', function(event) {
     if (pathList.length === 0) paths.replaceChildren();
     else {
       const select = activitySelect(
-        '触发的 SOP 流程',
-        '已触发 SOP 流程（' + pathList.length + ' 条）',
+        ACTIVITY_TEXT.triggeredFlows,
+        activityFormat(ACTIVITY_TEXT.triggeredFlowsSummary, pathList.length),
         pathList.map(function(parts){ return 'SOP · ' + parts.join(' → '); }),
         'path-select'
       );
@@ -101,6 +132,10 @@ window.addEventListener('message', function(event) {
   NEB.highlight([]);
 });
 `
+}
+
+/** 默认中文活动展示脚本。 */
+export const activityScript = activityScriptFor(defaultSessionPanelText)
 
 /** 接收 iframe 内 SOP 流程选择，校验来源与字段后切换本体决策流程视图并聚焦节点。 */
 export function observePanelSopOpen(

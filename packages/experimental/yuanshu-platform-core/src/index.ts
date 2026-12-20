@@ -12,6 +12,7 @@ import { cacheOemIcon, cacheOemSystemName, readCachedOemIcon, readCachedOemSyste
 import { scopeOf } from '@deepseek-ai/dsh-scope'
 import { fileURLToPath } from 'node:url'
 import { registerBusinessSkill } from './plugins/yuanshu-equipment-intake/capability-skill.ts'
+import { registerInterfaceLanguagePrompt } from './interface-language.ts'
 import { applyDailyReport } from './daily-report-runtime.ts'
 import { registerAssistantSessions } from './assistant-session-routes.ts'
 import { loadEmployee, YuanShuIdentityUnavailable, YuanShuSessionExpired } from './employee.ts'
@@ -47,6 +48,7 @@ import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
 import { registerConversationSyncRoutes } from './conversation-sync/routes.ts'
 import { registerDsBotBridgeRoutes } from './ds-bot-bridge/routes.ts'
 import z from '@deepseek-ai/schemastery'
+import { API_QUERY_SKILL, BATCH_IMPORT_SKILL, DRIVE_FILES_SKILL, HR_ANALYSIS_SKILL, OPS_REPORT_SKILL, TODO_SKILL } from './locale-prompts.ts'
 
 /** Stable plugin name shown by the Loader. */
 export const name = 'yuanshu-platform-core'
@@ -369,6 +371,7 @@ function isolateYuanShuTools(ctx: Context): void {
  * @param config - Employee MCP endpoint and registered OAuth client ID.
  */
 export function apply(ctx: Context, config: Config): void {
+  registerInterfaceLanguagePrompt(ctx)
   // MCP 服务标识延续已授权账号，包迁移不重建员工授权。
   const name = 'yuanshu-workbench'
   let catalog: ReturnType<typeof createSwaggerLookup> | undefined
@@ -420,48 +423,37 @@ export function apply(ctx: Context, config: Config): void {
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
       name: 'yuanshu-drive-files',
-      description: '查询个人或公共网盘，并在当前对话工作区上传或下载指定文件。',
+      description: DRIVE_FILES_SKILL.description,
       path: fileURLToPath(new URL('../skills/yuanshu-drive-files/SKILL.md', import.meta.url)),
       rank: 580,
-      guidance: '员工请求网盘文件时，先用 yuanshu_drive_list 定位空间与目录。下载使用 yuanshu_drive_download，上传使用 yuanshu_drive_upload。'
-        + '公共网盘上传须确认本人明确指定公共空间；找不到文件时不要猜测编号或名称。',
+      guidance: DRIVE_FILES_SKILL.guidance,
     })
   })
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
       name: 'yuanshu-batch-import',
-      description: '只读 Excel/CSV 源文件，匹配业务字段，通过 A2UI 批量复核并修正失败行后重试。',
+      description: BATCH_IMPORT_SKILL.description,
       path: fileURLToPath(new URL('../skills/yuanshu-batch-import/SKILL.md', import.meta.url)),
       rank: 590,
-      guidance: '宿主绑定：用户要导入混合表格且目标不明确时，先用 business_open_batch_import 打开无目标只读分析草稿；明确目标时 target 使用后台已声明的业务名称或别名。'
-        + '该工具只打开 A2UI 文件选择和字段映射，不能写业务数据；文件由本人选择，所有业务行一次人工确认后由宿主逐行执行。'
-        + '用户选好文件后可用 business_batch_import_inspect 读取有界副本样例，遵循 next_offset，使用 business_batch_import_suggest_mapping 提出映射，随后仍由本人在 A2UI 核对并确认。'
-        + '混合表格上传后先调用 business_batch_import_analyze 查看拆解候选；结合已授权 MCP 与后台只读能力核对业务含义和关联记录。候选不等于已可导入，缺前置资料时给出补建与验证顺序。'
-        + '用 business_batch_import_status 查询真实统计，resume=true 恢复本人缓存任务；禁止用单条表单或其他写入工具代替批量确认。'
-        + '源文件始终只读，任何映射、失败行编辑、移除成功行都只作用于独立副本。'
-        + '不支持的复杂字段、路径参数或缺少正式契约时解释缺项，不伪造能力。',
+      guidance: BATCH_IMPORT_SKILL.guidance,
     })
   })
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
       name: 'yuanshu-hr-analysis',
-      description: '为获授权的人力组按月核定项目与职能工作投入，生成唯一的固定模板 Excel。',
+      description: HR_ANALYSIS_SKILL.description,
       path: fileURLToPath(new URL('../skills/yuanshu-hr-analysis/SKILL.md', import.meta.url)),
       rank: 570,
-      guidance: '员工请求人力投入分析时，先确认月份、组织与人员范围，再核对当前身份在读取、分析和导出各动作上的权限。'
-        + '逐项核对数据覆盖、分类复核、确定性计算、对账和固定模板导出能力；缺少任一正式能力时说明停在哪一步，不用普通只读查询拼出正式分析或 Excel。'
-        + '只有工作台计算与复核完成、导出成功后才能交付唯一的 Excel 文件；不创建 A2UI 报告界面或预览文件。结果未知时先核对任务状态。',
+      guidance: HR_ANALYSIS_SKILL.guidance,
     })
   })
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
       name: 'yuanshu-ops-report',
-      description: '按公司运营视角核对项目、财务、任务风险、人员组织与现金流数据，生成固定模板 Excel 简报。',
+      description: OPS_REPORT_SKILL.description,
       path: fileURLToPath(new URL('../skills/yuanshu-ops-report/SKILL.md', import.meta.url)),
       rank: 565,
-      guidance: '员工要求整体运营情况或经营简报时，逐模块核对当前租户、授权范围和数据来源状态。'
-        + '项目组合数据不能冒充公司营业收入、利润或现金流水；来源缺失或权限不足时标明缺口。'
-        + '只有工作台具备正式模板生成、复核和导出能力时才交付 Excel，不把普通查询结果称为正式简报。',
+      guidance: OPS_REPORT_SKILL.guidance,
     })
   })
   const mcp = config.mcp
@@ -469,10 +461,10 @@ export function apply(ctx: Context, config: Config): void {
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
       name: 'yuanshu-todo',
-      description: '从对话整理待办与时间节点，确认后写入本机待办清单，并在「我的任务」页按时间提醒。',
+      description: TODO_SKILL.description,
       path: fileURLToPath(new URL('../skills/yuanshu-todo/SKILL.md', import.meta.url)),
       rank: 585,
-      guidance: '员工要整理待办、安排接下来要做的事或设置提醒时，先调用 yuanshu_todo_list 查看已有条目，按时间顺序复述清单并请本人确认；确认后逐条调用 yuanshu_todo_add，时间用带 +08:00 偏移的 ISO 8601，没有时间就不传。员工说做完了调用 yuanshu_todo_complete，要求取消调用 yuanshu_todo_remove。',
+      guidance: TODO_SKILL.guidance,
     })
     registerPersonalPageSkills(scope, {
       create: fileURLToPath(new URL('../skills/yuanshu-custom-page-create/SKILL.md', import.meta.url)),
@@ -480,14 +472,10 @@ export function apply(ctx: Context, config: Config): void {
     })
     registerBusinessSkill(scope, {
       name: 'yuanshu-api-query',
-      description: '按业务问题检索公司只读数据目录，实时查询当前员工有权限查看的业务数据。',
+      description: API_QUERY_SKILL.description,
       path: fileURLToPath(new URL('../skills/yuanshu-api-query/SKILL.md', import.meta.url)),
       rank: 575,
-      guidance: '企业分析优先yuanshu_business_data的tables/describe/query/dictionaries；按实时结构查询和服务端聚合，不把context样本或返回页数当总数。新八项企业分析不依赖原菜单权限，其他读取及全部写入权限不变。'
-        + '员工要查公司业务数据且工作台没有对应固定页面时，先把问题拆成业务对象与筛选条件，调用 yuanshu_api_search 检索目录；'
-        + '命中多个时按业务对象与模块选择最接近的一条，必要时向员工确认。选中接口后调用 yuanshu_api_describe 读取参数与返回结构，再调用 yuanshu_api_query；摘要检索不含完整字段，检索遵循 next_offset，目录来自当前云端且不回退静态快照。path 原样使用检索结果，参数只用目录声明的名称，缺少必填条件先询问员工。'
-        + '需要 MCP 特有能力时先用 yuanshu_mcp_search 查摘要，再用 yuanshu_mcp_describe 读选中工具的输入输出定义，实际执行仍使用授权 MCP 工具；不要重复拉取整个目录。'
-        + '只读查询，不修改、不导出；查不到对应能力时如实说明无法查询，不编造数据。结果被裁剪时告知还有更多数据并请员工补充条件。',
+      guidance: API_QUERY_SKILL.guidance,
     })
   })
   const dataApi = config.data.apiUrl.replace(/\/+$/u, '')

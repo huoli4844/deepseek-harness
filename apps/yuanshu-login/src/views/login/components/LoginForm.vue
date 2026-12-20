@@ -3,32 +3,32 @@
     ref="form"
     class="login-form"
     :data="formData"
-    :rules="FORM_RULES"
+    :rules="formRules"
     label-width="0"
     @submit="onSubmit"
   >
     <div v-if="authorizedTenants.length" class="login-field">
-      <label class="login-field__label" for="active-tenant">进入租户</label>
+      <label class="login-field__label" for="active-tenant">{{ t('tenant.enterLabel') }}</label>
       <select id="active-tenant" v-model="activeTenant" class="login-tenant-select" :disabled="submitting">
-        <option :value="undefined" disabled>请选择要进入的租户</option>
+        <option :value="undefined" disabled>{{ t('tenant.enterPlaceholder') }}</option>
         <option v-for="tenant in authorizedTenants" :key="tenant.id" :value="tenant.id">{{ tenant.name }}</option>
       </select>
-      <t-button type="button" theme="primary" class="login-tenant-action" :disabled="activeTenant === undefined" :loading="submitting" @click="enterTenant">进入工作台</t-button>
+      <t-button type="button" theme="primary" class="login-tenant-action" :disabled="activeTenant === undefined" :loading="submitting" @click="enterTenant">{{ t('tenant.enterAction') }}</t-button>
     </div>
     <template v-else>
     <div class="login-field">
-      <label class="login-field__label" for="login-tenant">租户</label>
+      <label class="login-field__label" for="login-tenant">{{ t('tenant.label') }}</label>
       <t-form-item name="tenantCode">
         <select id="login-tenant" :value="formData.tenantCode" class="login-tenant-select" :disabled="tenantLoading || submitting || showTotpDialog"
           @change="selectLoginTenant">
-          <option value="" :disabled="tenantLoading">{{ tenantLoading ? '正在加载租户…' : '平台账号（登录后选择租户）' }}</option>
+          <option value="" :disabled="tenantLoading">{{ tenantLoading ? t('tenant.loading') : t('tenant.platformAccount') }}</option>
           <option v-for="tenant in tenants" :key="tenant.code" :value="tenant.code">{{ tenant.name }}</option>
         </select>
-        <t-button v-if="tenantError" variant="text" @click="loadTenants">租户列表加载失败，点击重试</t-button>
+        <t-button v-if="tenantError" variant="text" @click="loadTenants">{{ t('tenant.loadFailed') }}</t-button>
       </t-form-item>
     </div>
     <div class="login-field">
-      <label class="login-field__label" for="login-account">账号</label>
+      <label class="login-field__label" for="login-account">{{ t('account.label') }}</label>
       <t-form-item name="account">
         <t-auto-complete
           v-model="formData.account"
@@ -38,7 +38,7 @@
           :options="accountOptions"
           :filter="filterAccount"
           :input-props="{ id: 'login-account', autocomplete: 'username' }"
-          placeholder="请输入或选择账号"
+          :placeholder="t('account.placeholder')"
           clearable
           @select="selectRememberedAccount"
         >
@@ -49,7 +49,7 @@
     </div>
 
     <div class="login-field">
-      <label class="login-field__label" for="login-password">密码</label>
+      <label class="login-field__label" for="login-password">{{ t('password.label') }}</label>
       <t-form-item name="password">
         <t-input
           id="login-password"
@@ -58,7 +58,7 @@
           :disabled="submitting || showTotpDialog"
           autocomplete="current-password"
           :type="showPsw ? 'text' : 'password'"
-          placeholder="请输入登录密码"
+          :placeholder="t('password.placeholder')"
         >
           <template #prefix-icon>
             <t-icon name="lock-on" />
@@ -67,7 +67,7 @@
             <button
               type="button"
               class="password-toggle"
-              :aria-label="showPsw ? '隐藏密码' : '显示密码'"
+              :aria-label="showPsw ? t('password.hide') : t('password.show')"
               @click="showPsw = !showPsw"
             >
               <t-icon :name="showPsw ? 'browse' : 'browse-off'" />
@@ -78,33 +78,33 @@
     </div>
 
     <div class="form-options">
-      <t-checkbox v-model="formData.remember" :disabled="submitting || showTotpDialog">记住账号</t-checkbox>
-      <span class="forgot-link">忘记密码?</span>
+      <t-checkbox v-model="formData.remember" :disabled="submitting || showTotpDialog">{{ t('form.remember') }}</t-checkbox>
+      <span class="forgot-link">{{ t('form.forgot') }}</span>
     </div>
 
     <t-form-item class="btn-container">
-      <t-button block size="large" type="submit" :loading="submitting">登录</t-button>
+      <t-button block size="large" type="submit" :loading="submitting">{{ t('form.submit') }}</t-button>
     </t-form-item>
     </template>
   </t-form>
 
   <t-dialog
     v-model:visible="showTotpDialog"
-    header="二次验证"
+    :header="t('totp.title')"
     width="420px"
     :close-on-overlay-click="false"
     :close-btn="false"
     :footer="false"
   >
     <div class="totp-dialog">
-      <t-input v-model="totpCode" size="large" maxlength="20" placeholder="请输入 6 位动态码或恢复码">
+      <t-input v-model="totpCode" size="large" maxlength="20" :placeholder="t('totp.placeholder')">
         <template #prefix-icon>
           <t-icon name="secured" />
         </template>
       </t-input>
       <div class="totp-actions">
-        <t-button variant="outline" :disabled="totpLoading" @click="handleTotpCancel">取消</t-button>
-        <t-button theme="primary" :loading="totpLoading" @click="handleTotpSubmit">验证</t-button>
+        <t-button variant="outline" :disabled="totpLoading" @click="handleTotpCancel">{{ t('totp.cancel') }}</t-button>
+        <t-button theme="primary" :loading="totpLoading" @click="handleTotpSubmit">{{ t('totp.verify') }}</t-button>
       </div>
     </div>
   </t-dialog>
@@ -117,6 +117,7 @@ import { computed, onMounted, ref } from 'vue'
 import { http, publicHttp } from '@/api/http'
 import { useRouter } from 'vue-router'
 
+import { t } from '@/i18n'
 import { useSessionStore } from '@/stores/session'
 import { tenantLanding } from '@/api/landing'
 import { loginAccountOptions, selectedLoginAccount, type LoginAccountOption } from '@/api/account-options'
@@ -131,10 +132,10 @@ const INITIAL_DATA = {
   remember: false,
 }
 
-const FORM_RULES: Record<string, FormRule[]> = {
-  account: [{ required: true, message: '请输入账号', type: 'error' }],
-  password: [{ required: true, message: '请输入密码', type: 'error' }],
-}
+const formRules = computed<Record<string, FormRule[]>>(() => ({
+  account: [{ required: true, message: t('validation.accountRequired'), type: 'error' }],
+  password: [{ required: true, message: t('validation.passwordRequired'), type: 'error' }],
+}))
 
 const form = ref<FormInstanceFunctions>()
 const formData = ref({ ...INITIAL_DATA })
@@ -214,7 +215,7 @@ onMounted(() => {
 const onSubmit = async (ctx: SubmitContext) => {
   if (ctx.validateResult !== true || submitting.value || showTotpDialog.value) return
   if (formData.value.tenantCode && !tenants.value.some(tenant => tenant.code === formData.value.tenantCode)) {
-    MessagePlugin.error('请选择租户')
+    MessagePlugin.error(t('error.selectTenant'))
     return
   }
   submitting.value = true
@@ -233,7 +234,7 @@ const onSubmit = async (ctx: SubmitContext) => {
     }
     await finishLogin()
   } catch (error) {
-    MessagePlugin.error(error instanceof Error ? error.message : '登录失败，请检查用户名和密码')
+    MessagePlugin.error(error instanceof Error ? error.message : t('error.loginFailed'))
   } finally {
     submitting.value = false
   }
@@ -252,7 +253,7 @@ const finishLogin = async () => {
   const selected = formData.value.tenantCode
     ? data.list.find(tenant => tenant.code === formData.value.tenantCode)
     : data.list.find(tenant => tenant.id === data.current.id)
-  if (!selected) throw new Error('元枢未授权访问所选租户。')
+  if (!selected) throw new Error(t('error.tenantNotAuthorized'))
   await handoff(selected)
 }
 
@@ -263,7 +264,7 @@ const enterTenant = async () => {
     const { data } = await http.post<{ current: ActiveTenant }>('/user/tenant', { tenant_id: activeTenant.value })
     await handoff(data.current)
   } catch {
-    MessagePlugin.error('无法进入所选租户，请重试。')
+    MessagePlugin.error(t('error.enterTenantFailed'))
   } finally {
     submitting.value = false
   }
@@ -273,7 +274,7 @@ const handoff = async (tenant: ActiveTenant) => {
   // 租户标识必须是正整数 ID：历史版本曾写入租户编码（如 shaoshi），
   // 工作台与后台都按数字 ID 匹配，非数字值会导致解析回退，这里直接拒绝。
   const tenantKey = String(tenant.id)
-  if (!/^[1-9]\d*$/u.test(tenantKey)) throw new Error('租户标识无效，请重新登录并选择租户。')
+  if (!/^[1-9]\d*$/u.test(tenantKey)) throw new Error(t('error.invalidTenantId'))
   const token = session.token
   if (token) {
     // Save token to localStorage for browser-side use
@@ -289,7 +290,7 @@ const handoff = async (tenant: ActiveTenant) => {
     // 平台登录后选业务租户不会改变认证范围，账号按登录时的租户编码记忆。
     accountMemory.value = updateAccountMemory(readAccountMemory(localStorage), formData.value.tenantCode,
       formData.value.account, formData.value.remember)
-    if (!saveAccountMemory(localStorage, accountMemory.value)) MessagePlugin.warning('账号记忆未能保存，本次登录不受影响。')
+    if (!saveAccountMemory(localStorage, accountMemory.value)) MessagePlugin.warning(t('error.rememberAccountFailed'))
     // Cache the account profile so the Harness sidebar can render the signed-in
     // identity immediately; the server remains the source of truth.
     localStorage.setItem('yuanshu-user', JSON.stringify({
@@ -297,7 +298,7 @@ const handoff = async (tenant: ActiveTenant) => {
       nickname: session.nickname,
     }))
 
-    MessagePlugin.success('登录成功')
+    MessagePlugin.success(t('notice.loginSuccess'))
   }
 
   try {
@@ -305,15 +306,15 @@ const handoff = async (tenant: ActiveTenant) => {
       credentials: 'same-origin',
       headers: token ? { authorization: `Bearer ${token}` } : {},
     })
-    if (response.status === 401) throw new Error('元枢凭据未被 Harness 接受，请重新登录')
-    if (!response.ok) throw new Error(`Harness authentication handoff failed: ${response.status}`)
+    if (response.status === 401) throw new Error(t('error.credentialsRejected'))
+    if (!response.ok) throw new Error(t('error.handoffFailed', { status: String(response.status) }))
     const result: unknown = await response.json()
     if (typeof result !== 'object' || result === null || !('url' in result) || typeof result.url !== 'string') {
-      throw new Error('Harness authentication handoff returned an invalid URL')
+      throw new Error(t('error.handoffInvalidUrl'))
     }
     window.location.href = result.url
   } catch (error) {
-    MessagePlugin.error(error instanceof Error ? error.message : '登录成功，但无法返回 Harness，请重新打开应用后重试')
+    MessagePlugin.error(error instanceof Error ? error.message : t('error.handoffReturnFailed'))
   }
 }
 
@@ -328,7 +329,7 @@ const handleTotpSubmit = async () => {
     totpCode.value = ''
     await finishLogin()
   } catch (error) {
-    MessagePlugin.error(error instanceof Error ? error.message : '二次验证失败')
+    MessagePlugin.error(error instanceof Error ? error.message : t('error.totpFailed'))
   } finally {
     totpLoading.value = false
     submitting.value = false

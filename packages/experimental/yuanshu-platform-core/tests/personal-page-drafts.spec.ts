@@ -6,8 +6,8 @@ it('对话传入不含ID的分类卡，待复核数据带宿主生成ID', async 
   let execute: (args: object, exec: object) => Promise<string> = async () => ''
   let schema: object | undefined
   const ctx = { tools: { register: (tool: { execute: typeof execute; parameters: object }) => {
-    execute = tool.execute; schema = tool.parameters
-  } } }
+    execute = tool.execute; schema = tool.parameters; return () => { }
+  } }, effect: (fn: () => unknown) => fn(), on: () => () => { } }
   const session = { header: { origin: 'user' } }
   const forms = { require: () => ({ session }) }
   const drafts = new PersonalPageDrafts()
@@ -22,7 +22,8 @@ it('对话传入不含ID的分类卡，待复核数据带宿主生成ID', async 
 })
 it('非法卡片在宿主报错，待确认请求保持空', () => {
   let execute: (args: object, exec: object) => Promise<string> = async () => ''
-  const ctx = { tools: { register: (tool: { execute: typeof execute }) => { execute = tool.execute } } }
+  const ctx = { tools: { register: (tool: { execute: typeof execute }) => { execute = tool.execute; return () => { } } },
+    effect: (fn: () => unknown) => fn(), on: () => () => { } }
   const session = { header: { origin: 'user' } }
   const drafts = new PersonalPageDrafts(); drafts.register(ctx as never, { require: () => ({ session }) } as never)
   expect(() => execute({ widgets: [{ type: 'data-query', path: 'https://bad.test' }] },

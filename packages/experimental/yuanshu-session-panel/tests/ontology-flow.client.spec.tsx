@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 /** 本体决策流程视图验证：解析宿主流程文件、投影业务流程图谱并支持搜索、切换与缩放。 */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => ({
+  ...(await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')),
+}))
 import { parseOntologyFlows } from '../src/client/ontology-flow/source.ts'
 import {
   filterOntologyFlow, fitOntologyScale, ontologyFlowSpec, ontologyGraphSize, ontologyNodeIcon,
 } from '../src/client/ontology-flow/viewmodel.ts'
 import { OntologyFlowView } from '../src/client/ontology-flow/OntologyFlowView.tsx'
+import { createTestLocale, PanelLocale } from './locale.client.tsx'
 
 interface MockSpec {
   readonly title: string
@@ -97,18 +101,18 @@ it('加载流程后默认展示采购链路，支持文档头操作、切换与�
   vi.stubGlobal('ResizeObserver', MockResizeObserver)
   const fetchMock = vi.fn(async () => ({ ok: true, status: 200, json: async () => payload }))
   vi.stubGlobal('fetch', fetchMock)
-  render(<OntologyFlowView />)
+  render(<PanelLocale><OntologyFlowView /></PanelLocale>)
   expect(screen.getByRole('status').textContent).toBe('正在加载本体流程…')
   const chart = await screen.findByRole('img', { name: '采购业务链路 - 主流程' })
   expect(fetchMock).toHaveBeenCalledWith('/yuanshu-hangyu/ontology-flows', expect.objectContaining({ cache: 'no-store' }))
   expect(chart.getAttribute('data-selected')).toBe('0')
   expect(screen.getByText('3')).toBeTruthy()
   expect(screen.getByText('1')).toBeTruthy()
-  expect((screen.getByRole('combobox', { name: '选择本体流程' }) as HTMLSelectElement).value).toBe('采购业务链路 - 主流程')
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '选择本体流程' }).value).toBe('采购业务链路 - 主流程')
   fireEvent.click(screen.getByRole('button', { name: '放大' }))
-  await waitFor(() => { expect((screen.getByRole('combobox', { name: '显示大小' }) as HTMLSelectElement).value).toBe('1.25') })
+  await waitFor(() => { expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '显示大小' }).value).toBe('1.25') })
   fireEvent.click(screen.getByRole('button', { name: '自动排列' }))
-  expect((screen.getByRole('combobox', { name: '显示大小' }) as HTMLSelectElement).value).toBe('fit')
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '显示大小' }).value).toBe('fit')
   fireEvent.click(screen.getByRole('button', { name: '导出' }))
   expect(screen.getByRole('img', { name: '采购业务链路 - 主流程' }).getAttribute('data-export')).toBe('1')
   fireEvent.change(screen.getByRole('textbox', { name: '搜索并定位单据' }), { target: { value: '到货' } })
@@ -123,14 +127,14 @@ it('收到本体节点聚焦请求后切换流程并高亮节点，完成后确�
   vi.stubGlobal('ResizeObserver', MockResizeObserver)
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => payload })))
   const complete = vi.fn()
-  render(<OntologyFlowView
+  render(<PanelLocale><OntologyFlowView
     viewRequest={{ view: 'ontology-flow', focus: {
       kind: 'ontology-flow-node', flowTitle: '行政采购与日常事务 - 主流程', nodeId: '0', nodeName: '行政采购订单',
     } }}
-    completeViewRequest={complete} />)
+    completeViewRequest={complete} /></PanelLocale>)
   const chart = await screen.findByRole('img', { name: '行政采购与日常事务 - 主流程' })
   expect(chart.getAttribute('data-selected')).toBe('0')
-  expect((screen.getByRole('combobox', { name: '选择本体流程' }) as HTMLSelectElement).value).toBe('行政采购与日常事务 - 主流程')
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '选择本体流程' }).value).toBe('行政采购与日常事务 - 主流程')
   await waitFor(() => { expect(complete).toHaveBeenCalledTimes(1) })
 })
 
@@ -147,19 +151,19 @@ it('按当前轮次累计高亮对话命中的节点，新一轮对话开始后�
   vi.stubGlobal('ResizeObserver', MockResizeObserver)
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => payload })))
   const first = [{ key: 'm1', seq: 1, role: 'user' as const, text: '请购管理怎么处理' }]
-  const view = render(<OntologyFlowView useConversation={conversationHook(first)} />)
+  const view = render(<PanelLocale><OntologyFlowView useConversation={conversationHook(first)} /></PanelLocale>)
   expect((await screen.findByRole('img', { name: '采购业务链路 - 主流程' })).getAttribute('data-selected')).toBe('0')
-  view.rerender(<OntologyFlowView useConversation={conversationHook([
+  view.rerender(<PanelLocale><OntologyFlowView useConversation={conversationHook([
     ...first, { key: 'm2', seq: 2, role: 'assistant' as const, text: '请购管理之后进行到货登记' },
-  ])} />)
+  ])} /></PanelLocale>)
   await waitFor(() => {
     expect(screen.getByRole('img', { name: '采购业务链路 - 主流程' }).getAttribute('data-selected')).toBe('0,2')
   })
-  view.rerender(<OntologyFlowView useConversation={conversationHook([
+  view.rerender(<PanelLocale><OntologyFlowView useConversation={conversationHook([
     ...first,
     { key: 'm2', seq: 2, role: 'assistant' as const, text: '请购管理之后进行到货登记' },
     { key: 'm3', seq: 3, role: 'user' as const, text: '只讨论采购订单' },
-  ])} />)
+  ])} /></PanelLocale>)
   await waitFor(() => {
     expect(screen.getByRole('img', { name: '采购业务链路 - 主流程' }).getAttribute('data-selected')).toBe('0,1')
   })
@@ -171,10 +175,25 @@ it('加载失败显示错误并支持重新加载', async () => {
     .mockResolvedValueOnce({ ok: false, status: 401, json: async () => ({}) })
     .mockResolvedValueOnce({ ok: true, status: 200, json: async () => payload })
   vi.stubGlobal('fetch', fetchMock)
-  render(<OntologyFlowView />)
+  render(<PanelLocale><OntologyFlowView /></PanelLocale>)
   expect(await screen.findByText('请先登录后查看本体流程')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '重新加载' }))
   expect(await screen.findByRole('img', { name: '采购业务链路 - 主流程' })).toBeTruthy()
+})
+
+it('语言切换后工具栏、提示和错误信息立即切换为英文', async () => {
+  vi.stubGlobal('ResizeObserver', MockResizeObserver)
+  vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => payload })))
+  const locale = createTestLocale('zh')
+  render(<PanelLocale locale={locale}><OntologyFlowView /></PanelLocale>)
+  await screen.findByRole('img', { name: '采购业务链路 - 主流程' })
+  expect(screen.getByRole('combobox', { name: '选择本体流程' })).toBeTruthy()
+  act(() => { locale.setActive('en') })
+  expect(await screen.findByRole('combobox', { name: 'Select ontology flow' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Auto arrange' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Export' })).toBeTruthy()
+  expect(screen.getByRole('textbox', { name: 'Search and locate documents' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeTruthy()
 })
 
 it('工具栏证据链按钮打开当前轮次真实轨迹弹窗', async () => {
@@ -194,7 +213,7 @@ it('工具栏证据链按钮打开当前轮次真实轨迹弹窗', async () => {
     ],
     runningCalls: [],
   })) as never
-  render(<OntologyFlowView useTrajectory={useTrajectory} />)
+  render(<PanelLocale><OntologyFlowView useTrajectory={useTrajectory} /></PanelLocale>)
   await screen.findByRole('img', { name: '采购业务链路 - 主流程' })
   fireEvent.click(screen.getByRole('button', { name: '证据链' }))
   expect(screen.getByRole('dialog', { name: '证据链' })).toBeTruthy()

@@ -1,7 +1,8 @@
 /** 按参数名称检索操作和表单字段，输入优先读取，输出优先生成。 */
 import labels from './field-labels.json'
-import { forms } from './form-source.ts'
+import { forms, formName } from './form-source.ts'
 import { matchOperations } from './match-source.ts'
+import { translateOntologyText } from '../ontology-i18n.ts'
 import type { Binding } from './operations.ts'
 import type { Direction } from './parameter-links.ts'
 
@@ -20,17 +21,20 @@ export function catalogCandidates(keyword: string, direction: Direction): Candid
   const pairs = new Set(Array.from({ length: query.length - 1 }, (_, index) => query.slice(index, index + 2)))
   for (const [id, form] of Object.entries(forms)) {
     if (!form) continue
-    const score = form.name.includes(query) ? query.length + 1 : [...pairs].filter(pair => form.name.includes(pair)).length
-    if (direction === 'output' && score && id.startsWith('post') && /创建|新增|登记|生成|提交|新建/u.test(form.name)) {
-      rows.push({ source: 'api', reference: id, intent: 'generate', title: form.name, score: score + 1 })
+    const name = formName(form)
+    const lowerName = name.toLowerCase()
+    const score = lowerName.includes(query) ? query.length + 1 : [...pairs].filter(pair => lowerName.includes(pair)).length
+    if (direction === 'output' && score && id.startsWith('post')
+      && /创建|新增|登记|生成|提交|新建|create|new|add|register|generate|submit/iu.test(name)) {
+      rows.push({ source: 'api', reference: id, intent: 'generate', title: name, score: score + 1 })
     }
     for (const field of form.fields) {
-      const label = titles[field]
-      const partial = query.includes(field.toLowerCase()) || (label && query.includes(label))
+      const label = titles[field] === undefined ? undefined : translateOntologyText(titles[field] ?? '')
+      const partial = query.includes(field.toLowerCase()) || (label !== undefined && query.includes(label.toLowerCase()))
       const fieldMatch = query === field.toLowerCase() || (score > 0 && partial)
-        || (label && query === label)
+        || (label !== undefined && query === label.toLowerCase())
       if (!fieldMatch) continue
-      rows.push({ source: 'form', reference: id, resultField: field, title: form.name,
+      rows.push({ source: 'form', reference: id, resultField: field, title: name,
         score: score + (label?.length ?? field.length) })
     }
   }

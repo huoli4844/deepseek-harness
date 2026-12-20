@@ -35,7 +35,7 @@ import { AssistantWorkspaceDock } from './app/AssistantWorkspace.tsx'
 import { registerSharedWorkspaceControl } from './app/SharedWorkspaceControl.tsx'
 import { isHangyuTenant } from './app/startup-panel.ts'
 export type {} from './app/SharedWorkspaceControl.tsx'
-import { loadOemBrand, OemBrandMark, OemBrandName, PRODUCT_TITLE_EVENT } from './app/OemBrand.tsx'
+import { loadOemBrand, localizeOemSystemName, OemBrandMark, OemBrandName, PRODUCT_TITLE_EVENT } from './app/OemBrand.tsx'
 import { en, zh } from './core/locales/locales.ts'
 import { startTodoReminders } from './modules/todos/todos-reminder.ts'
 import { assistantAccountKey, bindAssistantSession, BusinessFormError, ConversationBusinessForms, createCredentialGuard } from './modules/business-forms/index.ts'
@@ -231,7 +231,7 @@ export function apply(ctx: Context): void {
       await bindAssistantSession(reference.sessionId, AbortSignal.timeout(15_000))
       return reference
     }),
-  })
+  }, t)
   ctx.effect(() => {
     let sameAccount = createCredentialGuard()
     const changed = () => {
@@ -284,11 +284,23 @@ export function apply(ctx: Context): void {
     }, OemBrandMark))
     yield ctx.slots.inject('sidebar.brand.name', () => ctx.slots.register({
       name: 'sidebar.brand.name',
-    }, () => createElement(OemBrandName, { t })))
-    void loadOemBrand().then((brand) => {
-      if (brand !== null) window.dispatchEvent(new CustomEvent(PRODUCT_TITLE_EVENT, { detail: t('brand.title', { name: brand.systemName }) }))
-    })
+    }, () => createElement(OemBrandName, { t, locale: ctx.locale })))
   })
+  ctx.effect(() => {
+    let dispose: (() => void) | undefined
+    let cancelled = false
+    void loadOemBrand().then((brand) => {
+      if (cancelled || brand === null) return
+      const publish = (): void => {
+        window.dispatchEvent(new CustomEvent(PRODUCT_TITLE_EVENT, {
+          detail: t('brand.title', { name: localizeOemSystemName(brand.systemName, ctx.locale.getSnapshot().active) }),
+        }))
+      }
+      publish()
+      dispose = ctx.locale.subscribe(publish)
+    })
+    return () => { cancelled = true; dispose?.() }
+  }, 'yuanshu: oem product title')
   ctx.effect(() => () => {
     for (const reference of references.values()) reference.release()
     references.clear()

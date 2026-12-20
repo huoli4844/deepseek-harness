@@ -1,4 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -13,8 +16,14 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-function setup(rejection: 401 | 403 | undefined): {
+function setup(rejection: 401 | 403 | undefined, options: {
+  loginDist?: string
+  locale?: string
+  update?: ReturnType<typeof vi.fn>
+} = {}): {
   route: WebRoute
+  loginRoute: WebRoute
+  localeRoute: WebRoute
   response: ServerResponse
   disposers: Array<ReturnType<typeof vi.fn>>
   responseState: {
@@ -23,6 +32,7 @@ function setup(rejection: 401 | 403 | undefined): {
     body: string | undefined
   }
   entryUrl: ReturnType<typeof vi.fn>
+  settingsUpdate: ReturnType<typeof vi.fn>
 } {
   const routes: WebRoute[] = []
   const disposers: Array<ReturnType<typeof vi.fn>> = []
@@ -45,10 +55,22 @@ function setup(rejection: 401 | 403 | undefined): {
   }
   active.provide('connection', connection as never)
   active.provide('webApp', { getAdvertisedUrl: () => 'https://example.test/workbench/' } as never)
-  apply(active, new Config({ yuanshuApiUrl: 'https://yuanshu.test' }))
+  const settingsUpdate = options.update ?? vi.fn(async () => {})
+  active.provide('settings', {
+    describe: () => options.locale === undefined ? [] : [{ ns: 'locale', value: { preference: options.locale } }],
+    update: settingsUpdate,
+  } as never)
+  apply(active, new Config({
+    yuanshuApiUrl: 'https://yuanshu.test',
+    ...(options.loginDist === undefined ? {} : { loginDist: options.loginDist }),
+  }))
 
   const route = routes.find(candidate => candidate.path === '/yuanshu-token')
   if (route === undefined) throw new Error('yuanshu-login-server: authentication handoff route is missing')
+  const loginRoute = routes.find(candidate => candidate.path === '/login')
+  if (loginRoute === undefined) throw new Error('yuanshu-login-server: login route is missing')
+  const localeRoute = routes.find(candidate => candidate.path === '/login-locale')
+  if (localeRoute === undefined) throw new Error('yuanshu-login-server: login locale route is missing')
   const responseState = {
     status: undefined as number | undefined,
     headers: undefined as Record<string, string> | undefined,
@@ -65,11 +87,22 @@ function setup(rejection: 401 | 403 | undefined): {
       return this
     },
   } as never as ServerResponse
-  return { route, response, responseState, disposers, entryUrl }
+  return { route, loginRoute, localeRoute, response, responseState, disposers, entryUrl, settingsUpdate }
 }
 
-function request(headers: Record<string, string>, remoteAddress?: string): IncomingMessage {
-  return { headers, socket: { remoteAddress } } as IncomingMessage
+function request(headers: Record<string, string>, remoteAddress?: string, url = '/'): IncomingMessage {
+  return { url, headers, socket: { remoteAddress } } as IncomingMessage
+}
+
+function localeRequest(body: unknown, method = 'POST'): IncomingMessage {
+  const bytes = Buffer.from(JSON.stringify(body))
+  return {
+    method,
+    url: '/login-locale',
+    headers: { host: 'example.test', 'content-type': 'application/json' },
+    socket: { remoteAddress: '127.0.0.1' },
+    async *iterator() { yield bytes },
+  } as never as IncomingMessage
 }
 
 it.each(['127.0.0.1', '::1', '192.0.2.8', undefined])('旧离线请求头不能绕过认证：%s', async (address) => {
@@ -177,6 +210,62 @@ it('releases all web-server routes when the plugin context is disposed', async (
   context = undefined
   await active?.fiber.dispose()
 
-  expect(disposers).toHaveLength(5)
+  expect(disposers).toHaveLength(6)
   for (const dispose of disposers) expect(dispose).toHaveBeenCalledOnce()
+})
+
+it('登录页切换语言写入 Host locale 设置并返回结果', async () => {
+  const { localeRoute, response, responseState, settingsUpdate } = setup(undefined)
+  await localeRoute.handler(localeRequest({ preference: 'en' }), response)
+
+  expect(settingsUpdate).toHaveBeenCalledWith('locale', { preference: 'en' })
+  expect(responseState.status).toBe(200)
+  expect(responseState.headers?.['cache-control']).toBe('no-store')
+  expect(JSON.parse(responseState.body as string)).toEqual({ ok: true, preference: 'en' })
+})
+
+it('登录页语言接口拒绝非法语言、非 POST 和设置服务失败', async () => {
+  const { localeRoute, response, responseState, settingsUpdate } = setup(undefined)
+  await localeRoute.handler(localeRequest({ preference: 'ja' }), response)
+  expect(responseState.status).toBe(400)
+  expect(settingsUpdate).not.toHaveBeenCalled()
+
+  await localeRoute.handler(localeRequest({ preference: 'zh' }, 'GET'), response)
+  expect(responseState.status).toBe(405)
+
+  const failing = setup(undefined, { update: vi.fn(async () => { throw new Error('unavailable') }) })
+  await failing.localeRoute.handler(localeRequest({ preference: 'zh' }), failing.response)
+  expect(failing.responseState.status).toBe(503)
+})
+
+it('登录页 HTML 注入 Host 设置的语言偏好供认证前读取', async () => {
+  const distRoot = mkdtempSync(join(tmpdir(), 'yuanshu-login-dist-'))
+  try {
+    writeFileSync(join(distRoot, 'index.html'),
+      '<!doctype html><html><body><script type="module" src="/login-assets/index.js"></script></body></html>')
+    const { loginRoute, response, responseState } = setup(undefined, { loginDist: distRoot, locale: 'en' })
+    await loginRoute.handler(request({ host: 'example.test' }, undefined, '/login'), response)
+
+    expect(responseState.status).toBe(200)
+    expect(responseState.headers?.['cache-control']).toBe('no-store')
+    expect(responseState.body).toContain('window.__YUANSHU_LOCALE_PREFERENCE__ = "en";')
+    expect(responseState.body).toContain('<script type="module" src="/login-assets/index.js"></script>')
+  } finally {
+    rmSync(distRoot, { recursive: true, force: true })
+  }
+})
+
+it('未设置语言偏好时注入 null，由登录页回退浏览器语言', async () => {
+  const distRoot = mkdtempSync(join(tmpdir(), 'yuanshu-login-dist-'))
+  try {
+    writeFileSync(join(distRoot, 'index.html'),
+      '<!doctype html><html><body><script type="module" src="/login-assets/index.js"></script></body></html>')
+    const { loginRoute, response, responseState } = setup(undefined, { loginDist: distRoot })
+    await loginRoute.handler(request({ host: 'example.test' }, undefined, '/login'), response)
+
+    expect(responseState.status).toBe(200)
+    expect(responseState.body).toContain('window.__YUANSHU_LOCALE_PREFERENCE__ = null;')
+  } finally {
+    rmSync(distRoot, { recursive: true, force: true })
+  }
 })

@@ -1,5 +1,6 @@
 /** 登录账号候选：按租户排序、区分同名账号，不保存密码或改变认证规则。 */
 import type { AccountMemory } from './remembered-accounts'
+import { t } from '../i18n'
 
 /** 显示用候选与真实登录字段分开，避免把租户标注当作用户名提交。 */
 export interface LoginAccountOption {
@@ -14,8 +15,8 @@ export function loginAccountOptions(memory: AccountMemory, tenants: readonly { c
   tenantCode: string): LoginAccountOption[] {
   return memory.accounts.filter(item => item.tenantCode === '' || tenants.some(tenant => tenant.code === item.tenantCode))
     .map((item) => {
-      const tenant = item.tenantCode === '' ? '平台账号' : tenants.find(entry => entry.code === item.tenantCode)?.name ?? item.tenantCode
-      const label = `${item.account}（${tenant}）`
+      const tenant = item.tenantCode === '' ? t('accountOption.platform') : tenants.find(entry => entry.code === item.tenantCode)?.name ?? item.tenantCode
+      const label = t('accountOption.label', { account: item.account, tenant })
       return { text: JSON.stringify([item.tenantCode, item.account]), label, account: item.account, tenantCode: item.tenantCode }
     }).sort((a, b) => Number(b.tenantCode === tenantCode) - Number(a.tenantCode === tenantCode))
 }

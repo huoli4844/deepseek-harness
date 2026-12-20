@@ -9,6 +9,7 @@ import { DailyReportAlreadySubmitted, type BusinessForms } from './plugins/yuans
 import { ReportRequestError } from './plugins/yuanshu-work-records/index.ts'
 import type { WorkJournal } from './plugins/yuanshu-work-journal/index.ts'
 import { entryKey } from './plugins/yuanshu-work-journal/storage.ts'
+import { hostLanguage, localized } from './host-locale.ts'
 
 const textOutput = {
   schema: { type: 'string' as const },
@@ -22,15 +23,19 @@ export function registerDailyTools(ctx: Context, forms: BusinessForms, journal: 
     description: 'Check whether this conversation is connected to the employee daily-report workflow. Check before preparing a daily report. If unavailable, explain the returned business reason and stop this workflow; do not search other MCP tools, ask for an API path, generate replacement files, or claim a report form was opened.',
     parameters: {}, output: textOutput,
     async execute(_args, exec) {
+      const lang = hostLanguage(ctx)
       if (exec.agent === undefined) return Promise.resolve(JSON.stringify({ available: false,
-        reason: '请从已登录企业账号的工作台助理打开日报；当前调用没有会话身份。' }))
+        reason: localized(lang, '请从已登录企业账号的工作台助理打开日报；当前调用没有会话身份。',
+          'Open daily reports from the workbench assistant signed in with an enterprise account; this call has no session identity.') }))
       try {
         const lease = forms.require(exec.agent.id)
         const available = await forms.dailyPermission(lease, exec.signal)
-        return JSON.stringify({ available, reason: available ? '日报已连接，可整理工作依据并打开草稿。' : '当前账号没有日报登记权限。' })
+        return JSON.stringify({ available, reason: available
+          ? localized(lang, '日报已连接，可整理工作依据并打开草稿。', 'Daily report is connected; work evidence can be organized and a draft opened.')
+          : localized(lang, '当前账号没有日报登记权限。', 'The current account has no daily report registration permission.') })
       } catch {
         return Promise.resolve(JSON.stringify({ available: false,
-          reason: '无法确认日报登记权限，日报尚未保存。' }))
+          reason: localized(lang, '无法确认日报登记权限，日报尚未保存。', 'Unable to confirm daily report registration permission; the daily report has not been saved.') }))
       }
     },
   }))
@@ -113,9 +118,18 @@ export function registerDailyTools(ctx: Context, forms: BusinessForms, journal: 
     description: 'Check whether this conversation can prepare the employee weekly report. Use before collecting weekly evidence; the workflow is limited to the current employee and does not query MCP company data.',
     parameters: {}, output: textOutput,
     execute(_args, exec) {
-      if (exec.agent === undefined) return Promise.resolve(JSON.stringify({ available: false, reason: '当前调用没有企业会话身份。' }))
-      try { forms.require(exec.agent.id); return Promise.resolve(JSON.stringify({ available: true, reason: '可整理本周工作记录，保存和提交由周报服务校验权限。' })) }
-      catch { return Promise.resolve(JSON.stringify({ available: false, reason: '当前会话尚未通过企业账号验证，周报尚未创建。' })) }
+      const lang = hostLanguage(ctx)
+      if (exec.agent === undefined) {
+        return Promise.resolve(JSON.stringify({ available: false, reason: localized(lang, '当前调用没有企业会话身份。', 'This call has no enterprise session identity.') }))
+      }
+      try {
+        forms.require(exec.agent.id)
+        return Promise.resolve(JSON.stringify({ available: true, reason: localized(lang, '可整理本周工作记录，保存和提交由周报服务校验权限。',
+          'This week\'s work records can be organized; saving and submission permissions are verified by the weekly report service.') }))
+      } catch {
+        return Promise.resolve(JSON.stringify({ available: false, reason: localized(lang, '当前会话尚未通过企业账号验证，周报尚未创建。',
+          'This session has not been verified with an enterprise account; the weekly report has not been created.') }))
+      }
     },
   }))
   ctx.tools.register(defineTool({
@@ -139,7 +153,9 @@ export function registerDailyTools(ctx: Context, forms: BusinessForms, journal: 
         ...evidence.map(item => ({ source_id: `${item.session_id}:${item.seq}`, text: item.text }))]
       return JSON.stringify({ period_start: start, period_end: new Date(endDate.getTime() - 1).toISOString().slice(0, 10),
         local_records: evidence, conversation_context, projects, project_matches: resolveProjects(project_sources, projects),
-        source: 'local-workbench-journal', notice: '请核对遗漏的线下事项，并为无法自动识别项目的事项补选项目。' })
+        source: 'local-workbench-journal', notice: localized(hostLanguage(ctx),
+          '请核对遗漏的线下事项，并为无法自动识别项目的事项补选项目。',
+          'Check for missing offline items and select projects for items whose project could not be identified automatically.') })
     },
   }))
   ctx.tools.register(defineTool({

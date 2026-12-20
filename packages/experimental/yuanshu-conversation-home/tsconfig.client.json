@@ -4,6 +4,7 @@
   "include": ["src/client", "src/css-modules.d.ts"],
   "references": [
     {"path":"../../../vendor/cordis"},
+    {"path":"../../client/locale/tsconfig.client.json"},
     {"path":"../../core/session"},
     {"path":"../../client/ui-slots"},
     {"path":"../../client/ui-renderer"},

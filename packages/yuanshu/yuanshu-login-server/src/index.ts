@@ -27,6 +27,7 @@ import z from '@deepseek-ai/schemastery'
 import type { WebEntryUrl } from '@deepseek-ai/dsh-host-webserver'
 import type {} from '@deepseek-ai/dsh-client-connection'
 import type {} from '@deepseek-ai/dsh-web-app'
+import type {} from '@deepseek-ai/dsh-settings'
 
 export const name = 'yuanshu-login-server'
 export const inject = ['webServer', 'connection', 'connection.authentication', 'webApp']
@@ -50,6 +51,8 @@ const API_PROXY_PREFIX = '/yuanshu-api'
 /** 登录页转发请求体上限。 */
 const API_PROXY_BODY_LIMIT = 1_048_576
 const YUANSHU_TOKEN_PATH = '/yuanshu-token'
+const LOGIN_LOCALE_PATH = '/login-locale'
+const LOGIN_LOCALE_BODY_LIMIT = 1024
 const YUANSHU_TENANTS_PATH = '/api/v1/user/tenants'
 const TOKEN_PROOF_TIMEOUT_MS = 5000
 /** 浏览器端身份入口的接管标记，供 ui-settings-account 让出 single launcher。 */
@@ -158,23 +161,62 @@ async function proxyYuanshuApi(req: IncomingMessage, res: ServerResponse, apiUrl
   }
 }
 
-function serveRequest(req: IncomingMessage, res: ServerResponse, distRoot: string): void {
+/** 读取登录页语言切换请求体；仅接受 zh/en。 */
+async function readLocalePreferenceBody(req: IncomingMessage): Promise<'zh' | 'en' | undefined> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of req.iterator({ destroyOnReturn: false }) as AsyncIterableIterator<string | Uint8Array>) {
+    const bytes = Buffer.from(chunk)
+    size += bytes.byteLength
+    if (size > LOGIN_LOCALE_BODY_LIMIT) return undefined
+    chunks.push(bytes)
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    return undefined
+  }
+  if (typeof parsed !== 'object' || parsed === null || !('preference' in parsed)) return undefined
+  const preference = parsed.preference
+  return preference === 'zh' || preference === 'en' ? preference : undefined
+}
+
+/** 读取 Host 设置中的 locale.preference；设置服务未就绪或未选择语言时返回 undefined。 */
+function readLocalePreference(ctx: Context): string | undefined {
+  try {
+    const descriptor = ctx.get('settings')?.describe({ redactSecrets: true }).find(item => item.ns === 'locale')
+    const value: unknown = descriptor?.value
+    if (typeof value !== 'object' || value === null || !('preference' in value)) return undefined
+    return typeof value.preference === 'string' ? value.preference : undefined
+  } catch (_error) {
+    // 设置服务在启动早期可能尚不可读，登录页随后回退到浏览器语言。
+    return undefined
+  }
+}
+
+/** 把元枢 API 前缀与 Host 语言偏好注入登录页 HTML，供登录页在认证前读取。 */
+function injectLoginGlobals(html: string, localePreference: string | undefined): string {
+  const locale = JSON.stringify(localePreference ?? null).replaceAll('<', '\\u003c')
+  const globals = `window.__YUANSHU_API_URL__ = ${JSON.stringify(API_PROXY_PREFIX)};`
+    + `window.__YUANSHU_LOCALE_PREFERENCE__ = ${locale};`
+  // The replacement must close the script tag: the original <script ... src>
+  // tag stays intact after it and must not lose its opening attributes.
+  return html.replace(
+    '<script type="module"',
+    `<script type="module">${globals}</script><script type="module"`,
+  )
+}
+
+function serveRequest(req: IncomingMessage, res: ServerResponse, distRoot: string, localePreference: string | undefined): void {
   const url = new URL(req.url ?? '/', 'http://localhost')
   const pathname = url.pathname
 
   // Login page
   if (pathname === LOGIN_PATH || pathname === LOGIN_PATH + '/') {
     try {
-      let html = readFileSync(join(distRoot, 'index.html'), 'utf-8')
-      // Inject the YuanShu API URL for the login page. The replacement must
-      // close the script tag: the original <script ... src> tag stays intact
-      // after it and must not lose its opening attributes.
-      html = html.replace(
-        '<script type="module"',
-        `<script type="module">window.__YUANSHU_API_URL__ = ${JSON.stringify(API_PROXY_PREFIX)};</script>`
-          + '<script type="module"',
-      )
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+      const html = injectLoginGlobals(readFileSync(join(distRoot, 'index.html'), 'utf-8'), localePreference)
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
       res.end(html)
     } catch {
       res.writeHead(500, { 'content-type': 'text/plain' })
@@ -236,8 +278,38 @@ export function apply(ctx: Context, config: Config): void {
     kind: 'exact',
     path: LOGIN_PATH,
     auth: 'anonymous',
-    handler: (req, res) => { serveRequest(req, res, distRoot) },
+    handler: (req, res) => { serveRequest(req, res, distRoot, readLocalePreference(ctx)) },
   }), 'yuanshu-login-server: login page')
+
+  // 登录页语言切换：将选择的语言写入 Host 设置，随后与主应用设置保持同步。
+  ctx.effect(() => ctx.webServer.register({
+    kind: 'exact',
+    path: LOGIN_LOCALE_PATH,
+    auth: 'anonymous',
+    handler: async (req, res) => {
+      if (req.method !== 'POST') {
+        res.writeHead(405, { allow: 'POST', 'cache-control': 'no-store' })
+        res.end()
+        return
+      }
+      const preference = await readLocalePreferenceBody(req)
+      if (preference === undefined) {
+        res.writeHead(400, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ error: 'invalid locale preference' }))
+        return
+      }
+      try {
+        const settings = ctx.get('settings')
+        if (settings === undefined) throw new Error('settings unavailable')
+        await settings.update('locale', { preference })
+        res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ ok: true, preference }))
+      } catch {
+        res.writeHead(503, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
+        res.end(JSON.stringify({ error: 'locale preference unavailable' }))
+      }
+    },
+  }), 'yuanshu-login-server: login locale preference')
 
   // 登录页 API 同源转发：桌面端渲染进程源为 dsh-app://app，云端 CORS 不放行。
   ctx.effect(() => ctx.webServer.register({

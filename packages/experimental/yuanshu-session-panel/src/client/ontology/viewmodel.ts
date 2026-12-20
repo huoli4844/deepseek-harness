@@ -1,6 +1,7 @@
 /** 将本体投影、搜索和模拟激活转为图表数据，不依赖 React 或网络。 */
 import type { ChartSpec } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { Category, EnterpriseGraph, FlowSubgraph } from './model.ts'
+import { defaultSessionPanelText, type SessionPanelText } from '../locales.ts'
 
 /** 附加对话激活流程节点后的图谱与对应节点编号。 */
 export interface ActivatedGraph {
@@ -73,16 +74,30 @@ export function activateFlowNodes(
   return { graph: changed ? { ...graph, nodes, edges } : graph, ids, labels }
 }
 
-/** 模拟视图与筛选项共享的三种实体类别。 */
-export const categories: readonly { readonly key: Category; readonly label: string }[] = [
-  { key: 'process', label: '过程' }, { key: 'object', label: '对象' }, { key: 'state', label: '状态' },
-]
+/**
+ * 模拟视图与筛选项共享的三种实体类别。
+ * @param t - 文案翻译函数；省略时使用中文默认文案。
+ * @returns 实体类别键与当前语言标签。
+ */
+export function categoriesFor(
+  t: SessionPanelText = defaultSessionPanelText,
+): readonly { readonly key: Category; readonly label: string }[] {
+  return [
+    { key: 'process', label: t('ontology.category.process') },
+    { key: 'object', label: t('ontology.category.object') },
+    { key: 'state', label: t('ontology.category.state') },
+  ]
+}
+
+/** 默认中文类别列表，保持既有纯函数调用与测试兼容。 */
+export const categories = categoriesFor()
 
 /** 选取中心实体和少量直接业务邻居组成一次模拟激活。 */
 export function simulateActivation(graph: EnterpriseGraph, seed: number): ReadonlySet<number> {
   if (!graph.nodes[seed]) return new Set()
   const related = new Set([seed])
   for (const edge of graph.edges) {
+    // 这两类关系来自企业本体数据，不属于界面文案。
     if (edge.label === '泛化 / 特化' || edge.label === '类 / 实例') continue
     if (edge.source === seed) related.add(edge.target)
     if (edge.target === seed) related.add(edge.source)
@@ -97,10 +112,22 @@ export function defaultSeed(graph: EnterpriseGraph): number {
   return index >= 0 ? index : graph.nodes.findIndex(node => node.category === 'process')
 }
 
-/** 根据名称与类别筛选节点，并保留可见节点之间的关系。 */
+/**
+ * 根据名称与类别筛选节点，并保留可见节点之间的关系。
+ * @param graph - 企业本体图谱。
+ * @param active - 高亮节点集合。
+ * @param visible - 可见节点类别。
+ * @param query - 节点名称搜索词。
+ * @param showLabels - 是否显示节点标签。
+ * @param zoom - 缩放倍数。
+ * @param autoRotate - 是否自动旋转。
+ * @param t - 文案翻译函数；省略时使用中文默认文案。
+ * @returns 企业本体图谱图表规格。
+ */
 export function graphSpec(graph: EnterpriseGraph, active: ReadonlySet<number>,
   visible: ReadonlySet<Category>, query: string, showLabels: boolean,
-  zoom: number, autoRotate = true): Extract<ChartSpec, { kind: 'ontology-graph' }> {
+  zoom: number, autoRotate = true,
+  t: SessionPanelText = defaultSessionPanelText): Extract<ChartSpec, { kind: 'ontology-graph' }> {
   const keyword = query.trim().toLocaleLowerCase()
   const matches = new Set<number>()
   const nodes = graph.nodes.flatMap((node, id) => {
@@ -110,5 +137,5 @@ export function graphSpec(graph: EnterpriseGraph, active: ReadonlySet<number>,
   })
   const edges = graph.edges.filter(edge => matches.has(edge.source) && matches.has(edge.target))
     .map(edge => ({ ...edge, active: active.has(edge.source) || active.has(edge.target) }))
-  return { kind: 'ontology-graph', title: '企业本体图谱', nodes, edges, showLabels, zoom, mode: '3d', autoRotate }
+  return { kind: 'ontology-graph', title: t('ontology.graph.title'), nodes, edges, showLabels, zoom, mode: '3d', autoRotate }
 }

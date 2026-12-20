@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { WorkbenchSettingsSource, WorkbenchTheme, WorkbenchTextSize } from '../../app/SettingsDialog.tsx'
 import type { AssistantPreferences } from '../../app/assistant-preferences.ts'
+import { resolveWorkbenchTranslate, type WorkbenchTranslate } from '../../shared/workbench-text.ts'
 import { assistantAccountKey, createCredentialGuard } from '../business-forms/index.ts'
 import { personalPagesChanged, readPersonalPages, writePages } from '../personal-pages/index.ts'
 import { configurationSource } from './source.ts'
@@ -19,6 +20,7 @@ interface Inputs {
   readonly onAssistant: (value: AssistantPreferences) => void
   readonly source?: WorkbenchSettingsSource | undefined
   readonly sessionId?: string | undefined
+  readonly t?: WorkbenchTranslate | undefined
 }
 /** 每个工作台实例绑定当前员工；源数据变更后自动排队保存，失败可在设置页重试。 */
 export function usePersonalConfig(input: Inputs) {
@@ -49,6 +51,7 @@ export function usePersonalConfig(input: Inputs) {
   useEffect(() => {
     const lifetime = new AbortController()
     const sameAccount = createCredentialGuard()
+    const t = resolveWorkbenchTranslate(current.current.t)
     let applying = false, account: string | undefined
     const edits = { pages: false, sidebar: false }
     let runtime: ConfigurationSync | undefined
@@ -59,7 +62,7 @@ export function usePersonalConfig(input: Inputs) {
       edits.pages = true
       if (account && config.current) void readPersonalPages(account).then((pages) => {
         if (!lifetime.signal.aborted && config.current) runtime?.update({ ...config.current, personalPages: pages })
-      }).catch(() => { if (!lifetime.signal.aborted) setStatus({ phase: 'error', message: '个人页读取失败，尚未同步云端' }) })
+      }).catch(() => { if (!lifetime.signal.aborted) setStatus({ phase: 'error', message: t('personalConfig.pagesReadFailed') }) })
     }
     const sidebarChanged = () => {
       if (applying) return
@@ -74,13 +77,13 @@ export function usePersonalConfig(input: Inputs) {
     window.addEventListener('storage', sidebarStorageChanged)
     void (async () => {
       account = await assistantAccountKey(lifetime.signal)
-      const source = configurationSource(account, lifetime.signal)
+      const source = configurationSource(account, lifetime.signal, t)
       const localPages = await readPersonalPages(account)
       lifetime.signal.throwIfAborted()
       runtime = new ConfigurationSync(source, (next, state) => {
         if (lifetime.signal.aborted) return
         config.current = next; setValue(next); setStatus(state)
-      })
+      }, t)
       engine.current = runtime
       const local: PersonalConfiguration = { schemaVersion: 1,
         appearance: { theme: current.current.theme, textSize: current.current.textSize },
@@ -92,11 +95,11 @@ export function usePersonalConfig(input: Inputs) {
       const mergedSidebar = edits.sidebar ? localSidebar : mergedBase.sidebar ?? localSidebar
       const merged: PersonalConfiguration = { ...mergedBase, sidebar: mergedSidebar }
       lifetime.signal.throwIfAborted()
-      if (!source.same()) throw new Error('登录身份已变化')
+      if (!source.same()) throw new Error(t('personalConfig.identityChanged'))
       applying = true
       await writePages(account, merged.personalPages)
       lifetime.signal.throwIfAborted()
-      if (!source.same()) throw new Error('登录身份已变化')
+      if (!source.same()) throw new Error(t('personalConfig.identityChanged'))
       if (!sidebarDisplayEqual(readSidebarDisplay(), mergedSidebar)) writeSidebarDisplay(mergedSidebar)
       current.current.onTheme(merged.appearance.theme); current.current.onTextSize(merged.appearance.textSize)
       current.current.onAssistant(merged.assistant)
@@ -105,13 +108,13 @@ export function usePersonalConfig(input: Inputs) {
       await refreshPackages().catch(() => undefined)
       await runtime.flush()
     })().catch((error: unknown) => {
-      if (!lifetime.signal.aborted) setStatus({ phase: 'error', message: error instanceof Error ? error.message : '个人配置加载失败' })
+      if (!lifetime.signal.aborted) setStatus({ phase: 'error', message: error instanceof Error ? error.message : t('personalConfig.loadFailed') })
     })
     const online = () => { void runtime?.flush() }
     const identityChanged = (event: StorageEvent) => {
       if ((event.key === 'workbench-client-token' || event.key === 'yuanshu-active-tenant' || event.key === null) && !sameAccount()) {
         lifetime.abort(); runtime?.stop(); config.current = undefined; setValue(undefined)
-        setStatus({ phase: 'error', message: '登录身份已变化，请重新打开工作台加载个人配置' })
+        setStatus({ phase: 'error', message: t('personalConfig.identityChangedReload') })
       }
     }
     window.addEventListener('online', online); window.addEventListener('storage', identityChanged)

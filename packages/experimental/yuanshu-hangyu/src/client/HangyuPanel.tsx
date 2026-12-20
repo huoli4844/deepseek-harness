@@ -2,12 +2,15 @@
 import { useEffect, useRef, useState } from 'react'
 import type { SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { IconChevronLeftOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useLocaleId, useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import css from './hangyu-panel.module.css'
 import { observeFrameTheme } from './frame-theme.ts'
 
 /** 航宇页嵌入宿主主内容区，返回操作交由宿主切回原生对话区。 */
 export function HangyuPanel({ onReturn, useDestination }: { readonly onReturn: () => void
   readonly useDestination?: SnapshotSelectorHook<string | undefined> }) {
+  const t = useLocaleText()
+  const lang = useLocaleId()
   const destination = useDestination?.(value => value)
   const frameRef = useRef<HTMLIFrameElement>(null)
   const rootRef = useRef<HTMLDivElement>(null)
@@ -84,14 +87,15 @@ export function HangyuPanel({ onReturn, useDestination }: { readonly onReturn: (
     }
   }, [])
 
-  return <section className={css.surface} aria-label="运营监控中心">
+  return <section className={css.surface} aria-label={t('panel.operations')}>
     <link rel="stylesheet" href="/yuanshu-hangyu/brain/brain-dispatch-tokens.css" />
     <div ref={rootRef} className={`${css.root} hangyu-dispatch-theme${maximized ? ` ${css.maximized}` : ''}`}>
-      <button type="button" className={css.returnButton} onClick={onReturn} aria-label="返回 DeepSeek Harness"
-        title="返回 DeepSeek Harness">
+      <button type="button" className={css.returnButton} onClick={onReturn} aria-label={t('brain.back')}
+        title={t('brain.back')}>
         <IconChevronLeftOutlineRegular size={15} />
       </button>
-      <iframe ref={frameRef} className={css.frame} src="/yuanshu-hangyu/brain/index.html" title="元枢智慧脑"
+      <iframe ref={frameRef} className={css.frame} src={`/yuanshu-hangyu/brain/index.html?lang=${lang}`}
+        title={t('brain.title')} data-hangyu-brain=""
         onLoad={syncDestination} allow="fullscreen" sandbox="allow-scripts allow-same-origin" />
     </div>
   </section>

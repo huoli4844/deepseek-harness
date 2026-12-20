@@ -3,6 +3,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { SlotTestRuntime } from '@deepseek-ai/dsh-client-test-runtime'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import { createAssistantService } from '../../yuanshu-platform-core/src/client/app/assistant-service.ts'
@@ -13,9 +14,10 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
   const handles = await import('../../yuanshu-platform-core/src/client/app/FloatingAssistantHandles.tsx')
   const workspace = await import('../../yuanshu-platform-core/src/client/app/AssistantWorkspace.tsx')
   const tree = await import('../../yuanshu-platform-core/src/client/app/RailWorkspaceTree.tsx')
+  const localeContext = await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')
   const { zh } = await import('../../yuanshu-platform-core/src/client/core/locales/locales.ts')
   const { isHangyuTenant } = await import('../../yuanshu-platform-core/src/client/app/startup-panel.ts')
-  return { ...geometry, ...handles, ...workspace, ...tree, workbenchChinese: zh, isHangyuTenant }
+  return { ...geometry, ...handles, ...workspace, ...tree, ...localeContext, workbenchChinese: zh, isHangyuTenant }
 })
 const runtimes: SlotTestRuntime[] = []
 afterEach(async () => {
@@ -31,6 +33,9 @@ async function setup() {
   const service = createAssistantService({ identityGuard: () => () => true,
     openSession, openExisting: async () => ref, createSession: async () => ref, account: async () => '1:1' })
   runtime.ctx.provide('yuanshuAssistant', service)
+  const locale = new LocaleRuntime(runtime.ctx)
+  locale.setLocale('zh')
+  runtime.ctx.provide('locale', locale)
   await runtime.declare({ 'shell.overlay': { kind: 'list', scope: 'root' } })
   const feature = await runtime.mount({ inject, apply })
   await runtime.mount({ inject: ['slots'], apply(ctx) {
@@ -39,7 +44,7 @@ async function setup() {
     }, () => <div><textarea aria-label="消息" /><button type="button">发送</button></div>))
   } })
   runtime.renderSlot('shell.overlay', {})
-  return { runtime, service, openSession, feature }
+  return { runtime, service, openSession, feature, locale }
 }
 const panel = brandString<MainPanelId>('project-test')
 it('默认无独立 AI 按钮，收到请求后打开问答且不随面板切换消失', async () => {
@@ -102,4 +107,14 @@ it('航宇智造租户同样加载通用智能问答浮窗', async () => {
   expect(runtime.slots.entries('shell.overlay')).toHaveLength(1)
   expect(service.active.getSnapshot()).toBe(true)
   await feature.dispose()
+})
+
+it('切换语言后已挂载的问答浮窗立即显示英文标题与操作', async () => {
+  const { service, locale } = await setup()
+  act(() => { service.request() })
+  await screen.findByRole('textbox', { name: '消息' })
+  expect(screen.getByRole('complementary', { name: '智能问答' })).toBeDefined()
+  act(() => { locale.setLocale('en') })
+  expect(screen.getByRole('complementary', { name: 'AI assistant' })).toBeDefined()
+  expect(screen.getByRole('button', { name: 'Collapse AI assistant' })).toBeDefined()
 })

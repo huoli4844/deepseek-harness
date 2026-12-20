@@ -35,11 +35,18 @@ type DragState =
 
 const SPIN_RAD_PER_MS = 0.00018
 
+const DEFAULT_HINT = '拖动旋转 · 拖动节点 · 滚轮缩放'
+const DEFAULT_HINT_TITLE = '拖动旋转图谱，拖动节点调整位置，滚轮缩放，点击节点查看详情'
+
 /** 企业本体三维图谱属性；回调与共享图表容器保持一致。 */
 export interface OntologyGraph3DViewProps {
   readonly spec: OntologySpec
   readonly onDataClick?: ((index: number) => void) | undefined
   readonly onZoomStep?: ((direction: -1 | 1) => void) | undefined
+  /** 图谱底部操作提示，缺省中文。 */
+  readonly hint?: string | undefined
+  /** 图谱悬停完整操作说明，缺省中文。 */
+  readonly hintTitle?: string | undefined
 }
 
 /**
@@ -47,7 +54,9 @@ export interface OntologyGraph3DViewProps {
  * @param props - 图谱规格与图表回调。
  * @returns 填满容器的可交互三维图谱。
  */
-export function OntologyGraph3DView({ spec, onDataClick, onZoomStep }: OntologyGraph3DViewProps) {
+export function OntologyGraph3DView({
+  spec, onDataClick, onZoomStep, hint = DEFAULT_HINT, hintTitle = DEFAULT_HINT_TITLE,
+}: OntologyGraph3DViewProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const layout = useMemo(() => layoutOntologyGraph3D(spec.nodes), [spec.nodes])
@@ -222,9 +231,9 @@ export function OntologyGraph3DView({ spec, onDataClick, onZoomStep }: OntologyG
     drawRef.current()
   }
 
-  return <div ref={rootRef} className={css.root} title="拖动旋转图谱，拖动节点调整位置，滚轮缩放，点击节点查看详情"
+  return <div ref={rootRef} className={css.root} title={hintTitle}
     onPointerDown={begin} onPointerMove={move} onPointerUp={end} onPointerCancel={end} onPointerLeave={leave}>
     <canvas ref={canvasRef} className={css.canvas} role="img" aria-label={spec.title} />
-    <span className={css.hint} aria-hidden="true">拖动旋转 · 拖动节点 · 滚轮缩放</span>
+    <span className={css.hint} aria-hidden="true">{hint}</span>
   </div>
 }

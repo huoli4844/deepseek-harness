@@ -1,5 +1,6 @@
 /** 左侧待办与消息队列：优先呈现待我处理的消息，点击可定位关联订单。 */
 
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MessageView } from '../model.ts'
 import css from '../monitor-center.module.css'
 
@@ -17,13 +18,14 @@ export interface MessageListProps {
 export function MessageList({
   rows, counts, scope, selectedOrderId, onScopeChange, onSelectEntity,
 }: MessageListProps) {
+  const t = useLocaleText()
   return (
-    <section className={`${css.card} ${css.growCard}`} aria-label="待办与消息">
+    <section className={`${css.card} ${css.growCard}`} aria-label={t('monitor.messages.title')}>
       <div className={css.cardHead}>
-        <span className={css.cardTitle}>待办与消息</span>
-        <span className={css.cardHint} title="与当前选中订单相关或等待人工处理的消息">按对象聚合</span>
+        <span className={css.cardTitle}>{t('monitor.messages.title')}</span>
+        <span className={css.cardHint} title={t('monitor.messages.hint')}>{t('monitor.messages.aggregate')}</span>
       </div>
-      <div className={css.tabs} role="tablist" aria-label="消息范围">
+      <div className={css.tabs} role="tablist" aria-label={t('monitor.messages.scope')}>
         <button
           type="button"
           role="tab"
@@ -31,7 +33,7 @@ export function MessageList({
           aria-selected={scope === 'action'}
           onClick={() => { onScopeChange('action') }}
         >
-          待我处理 <span>{counts.action}</span>
+          {t('monitor.messages.action')} <span>{counts.action}</span>
         </button>
         <button
           type="button"
@@ -40,11 +42,11 @@ export function MessageList({
           aria-selected={scope === 'all'}
           onClick={() => { onScopeChange('all') }}
         >
-          全部 <span>{counts.all}</span>
+          {t('monitor.messages.all')} <span>{counts.all}</span>
         </button>
       </div>
       <div className={css.messageList}>
-        {rows.length === 0 ? <p className={css.emptyState}>当前范围内没有待办消息。</p> : null}
+        {rows.length === 0 ? <p className={css.emptyState}>{t('monitor.messages.empty')}</p> : null}
         {rows.map(message => (
           <button
             key={message.id}
@@ -59,7 +61,7 @@ export function MessageList({
                 <span className={css.messageEntity}>{message.entityLabel}</span>
                 <span className={css.messageTime}>{message.time}</span>
                 <span>{message.severityLabel}</span>
-                {message.needsAction && !message.handled ? <span className={css.messageAction}>待处理</span> : null}
+                {message.needsAction && !message.handled ? <span className={css.messageAction}>{t('monitor.messages.pending')}</span> : null}
               </span>
             </span>
           </button>

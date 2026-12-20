@@ -11,6 +11,7 @@ import { registerHangyuProcessTool } from './process-tool.ts'
 import { registerWorkspaceGuidance } from './workspace-guidance.ts'
 import { FlowFilesToggle, registerFlowFilesRoutes, registerFlowFilesSection } from './flow-files.ts'
 import { registerFlowFilesGuard } from './flow-guard.ts'
+import { hostLanguage, type HostLanguage } from './locale.ts'
 import { registerOntologyRoutes } from './ontology-route.ts'
 
 /** 插件在 DSH 中的注册名称。 */
@@ -18,6 +19,8 @@ export const name = 'yuanshu-hangyu'
 
 const resources: Readonly<Record<string, string>> = {
   '/brain/index.html': 'text/html; charset=utf-8',
+  '/brain/brain-i18n-dict.js': 'text/javascript; charset=utf-8',
+  '/brain/brain-i18n.js': 'text/javascript; charset=utf-8',
   '/brain/brain-operating-data.js': 'text/javascript; charset=utf-8',
   '/brain/brain-operating-ui.js': 'text/javascript; charset=utf-8',
   '/brain/brain-operating.css': 'text/css; charset=utf-8',
@@ -163,6 +166,25 @@ const resources: Readonly<Record<string, string>> = {
   '/manufacturing/equipment-detail.js': 'text/javascript; charset=utf-8',
 }
 
+/** 按语言选择异常处置技能文件路径。 */
+function skillPathFor(language: HostLanguage, zhPath: string, enPath: string): string {
+  return language === 'en' ? enPath : zhPath
+}
+
+/** 按语言返回技能描述与宿主绑定说明。 */
+function skillText(language: HostLanguage): { readonly description: string; readonly binding: string } {
+  if (language === 'en') {
+    return {
+      description: 'Hangyu business anomaly disposal: read equipment, work-order, order, scheduling, and quality evidence for the anomaly object, and call hangyu_business_process step by step to write the swimlane-style business disposal flow; pause when human review is required.',
+      binding: 'Host binding: call hangyu_business_process after each completed business step, keeping flow_id unchanged; when human review is needed, write a confirmation event and pause.',
+    }
+  }
+  return {
+    description: '航宇业务异常处置：按异常对象读取设备、工单、订单、排程和质量证据，逐步调用 hangyu_business_process 写入泳道式业务处置流程；需要人工核对时暂停。',
+    binding: '宿主绑定：每完成一个业务步骤调用 hangyu_business_process，flow_id 原样沿用；需要人工核对时写入 confirmation 事件并暂停。',
+  }
+}
+
 /** 通过宿主服务发布三个 HTML 演示页及其本地依赖。 */
 export function apply(ctx: Context): void {
   registerCostProxy(ctx)
@@ -170,32 +192,38 @@ export function apply(ctx: Context): void {
   registerHangyuProcessTool(ctx)
   ctx.inject(['skills'], (scope) => {
     const skillPath = fileURLToPath(new URL('../skills/hangyu-anomaly-disposal/SKILL.md', import.meta.url))
+    const englishSkillPath = fileURLToPath(new URL('../skills/hangyu-anomaly-disposal/SKILL.en.md', import.meta.url))
     const skillName = 'hangyu-anomaly-disposal'
-    const description = '航宇业务异常处置：按异常对象读取设备、工单、订单、排程和质量证据，逐步调用 hangyu_business_process 写入泳道式业务处置流程；需要人工核对时暂停。'
     scope.skills.registerProvider(() => ({
       name: skillName,
       async list() {
-        await readFile(skillPath, 'utf8')
+        const language = hostLanguage(scope)
+        const path = skillPathFor(language, skillPath, englishSkillPath)
+        await readFile(path, 'utf8')
+        const text = skillText(language)
         return {
           complete: true,
           candidates: [{
             name: skillName,
-            description,
+            description: text.description,
             provider: skillName,
             source: 'bundled',
             rank: 610,
-            locator: skillPath,
+            locator: path,
             invocation: { userInvocable: true, modelInvocable: true },
           }],
         }
       },
       async get(candidate, options) {
-        const raw = await readFile(skillPath, { encoding: 'utf8', signal: options.signal })
+        const language = hostLanguage(scope)
+        const path = skillPathFor(language, skillPath, englishSkillPath)
+        const raw = await readFile(path, { encoding: 'utf8', signal: options.signal })
         const { rank: _rank, locator: _locator, ...summary } = candidate
+        const text = skillText(language)
         return {
           ...summary,
-          content: raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '')
-            + '\n\n宿主绑定：每完成一个业务步骤调用 hangyu_business_process，flow_id 原样沿用；需要人工核对时写入 confirmation 事件并暂停。',
+          description: text.description,
+          content: raw.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/u, '') + '\n\n' + text.binding,
         }
       },
     }))

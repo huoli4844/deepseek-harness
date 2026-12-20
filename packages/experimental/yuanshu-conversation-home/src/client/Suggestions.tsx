@@ -1,4 +1,5 @@
 /** 新对话建议展示；只消费分组和点击回调，不查询数据或执行后台动作。 */
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { Suggestion } from './model.ts'
 import type { SuggestionGroup } from './model.ts'
 import css from './suggestions.module.css'
@@ -53,7 +54,8 @@ export function Suggestions({ groups, onSelect }: {
   readonly groups: readonly SuggestionGroup[]
   readonly onSelect: (prompt: string) => void
 }) {
-  return <section className={css.root} aria-label="新对话建议">
+  const t = useLocaleText()
+  return <section className={css.root} aria-label={t('home.region')}>
     {groups.map(group => <section className={css.group} key={group.id}
       aria-label={group.title ?? undefined} aria-labelledby={group.title ? `yuanshu-home-${group.id}` : undefined}>
       {group.title && <h2 className={css.heading} id={`yuanshu-home-${group.id}`}>

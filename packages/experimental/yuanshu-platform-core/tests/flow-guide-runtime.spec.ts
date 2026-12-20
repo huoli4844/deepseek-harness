@@ -7,7 +7,10 @@ import { createTestSession } from './session-fixture.ts'
 import { FlowGuideSource } from '../src/plugins/yuanshu-business-flow-guide/source.ts'
 import { latestFlowSuccess, registerFlowGuide } from '../src/plugins/yuanshu-business-flow-guide/index.ts'
 import { publishBusinessSuccess } from '../src/plugins/yuanshu-business-flow-guide/success-events.ts'
-vi.mock('@deepseek-ai/dsh-tools', () => ({ defineTool: (tool: unknown) => tool }))
+vi.mock('@deepseek-ai/dsh-tools', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@deepseek-ai/dsh-tools')>()
+  return { ...actual, defineTool: (tool: unknown) => tool }
+})
 afterEach(() => { vi.restoreAllMocks() })
 it('真实成功事件仅触发一次同会话引导并保存事项目标，引导失败不会要求重复保存', async () => {
   const session = createTestSession(SessionId('flow-runtime'))
@@ -16,7 +19,7 @@ it('真实成功事件仅触发一次同会话引导并保存事项目标，引�
     credential: { authorization: 'Bearer secret-test', tenant: '7' } })
   const followup = vi.fn(), cleanups: (() => void)[] = []
   const ctx = {
-    tools: { register: vi.fn() }, skills: { registerProvider: vi.fn() }, on: vi.fn(),
+    tools: { register: vi.fn(() => () => { }) }, skills: { registerProvider: vi.fn() }, on: vi.fn(),
     sessions: { flush: vi.fn(async () => true) },
     sessionQuery: { readSession: async () => ({ events: await session.readEvents() }) },
     logger: { warn: vi.fn() }, get: () => ({ get: () => ({ session, followup }) }),

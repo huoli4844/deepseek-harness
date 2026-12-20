@@ -8,6 +8,12 @@ import { resizeFloatingAssistant } from '../src/client/app/floating-assistant-vi
 import { readFloatingAssistantBounds, saveFloatingAssistantBounds } from '../src/client/app/floating-assistant-source.ts'
 import type { FloatingResizeEdge } from '../src/client/app/floating-assistant-model.ts'
 import { useAssistantPreferences } from '../src/client/app/assistant-preferences.ts'
+import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
+import { LocaleScope } from '../src/client/shared/locale-context.tsx'
+import { en, zh } from '../src/client/core/locales/locales.ts'
+const locale = new LocaleRuntime({ emit: () => {} } as never)
+locale.register('yuanshu.workbench', { en, zh })
+locale.setLocale('zh')
 afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks() })
 it('缩放与拖动均限制在视口内，小窗口不会被最小尺寸撑出边界', () => {
   expect(fitFloatingAssistant({ x: -30, y: 900, width: 900, height: 900 }, 600, 500))
@@ -19,7 +25,9 @@ function Panel({ enabled = true }: { readonly enabled?: boolean }) {
   const floating = useFloatingAssistant(enabled)
   return <aside data-testid="panel" style={floating.style}>
     <header data-testid="header" onPointerDown={floating.drag}>拖动<button type="button">操作</button></header>
-    <FloatingAssistantHandles onResize={floating.resize} onKeyboardResize={floating.keyboardResize} />
+    <LocaleScope locale={locale} namespace="yuanshu.workbench">
+      <FloatingAssistantHandles onResize={floating.resize} onKeyboardResize={floating.keyboardResize} />
+    </LocaleScope>
   </aside>
 }
 it('拖动后设置位置，切回嵌入模式不继续应用浮窗尺寸', () => {

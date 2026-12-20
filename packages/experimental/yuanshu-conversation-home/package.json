@@ -17,7 +17,7 @@
     "client": {
       "platform":"web",
       "external":["@deepseek-ai/dsh-yuanshu-platform-core/client"],
-      "inject":["@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-yuanshu-platform-core"]
+      "inject":["@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-client-ui-conversation","@deepseek-ai/dsh-api-session-controller","@deepseek-ai/dsh-yuanshu-platform-core"]
     }
   },
   "scripts": {"bundle":"tsdown"},
@@ -26,6 +26,7 @@
     "@deepseek-ai/cordis":"workspace:~",
     "@deepseek-ai/cordis-plugin-include":"workspace:~",
     "@deepseek-ai/cordis-plugin-loader":"workspace:~",
+    "@deepseek-ai/dsh-client-locale":"workspace:*",
     "@deepseek-ai/dsh-client-ui-conversation":"workspace:*",
     "@deepseek-ai/dsh-client-ui-slots":"workspace:*",
     "@deepseek-ai/dsh-client-ui-renderer":"workspace:*",

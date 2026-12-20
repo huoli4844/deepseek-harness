@@ -1,6 +1,7 @@
 /** 真实会话轨迹提取：只读取当前轮次的工具调用、结果与助手输出，不访问网络或修改会话。 */
 
 import type { RawEvidenceCall, RawEvidenceTurn, TrajectorySnapshotLike } from './model.ts'
+import { defaultSessionPanelText, type SessionPanelText } from '../locales.ts'
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -51,14 +52,14 @@ function hasToolCallBlock(blocks: unknown): boolean {
   })
 }
 
-function failureOf(node: Readonly<Record<string, unknown>>, resultText: string): string {
+function failureOf(node: Readonly<Record<string, unknown>>, resultText: string, t: SessionPanelText): string {
   const error = isRecord(node.error) ? node.error : undefined
   if (error !== undefined) {
     const reason = stringField(error, 'reason') || stringField(error, 'code') || stringField(error, 'name')
     if (reason !== '') return reason
   }
   const firstLine = resultText.split('\n').map(line => line.trim()).find(line => line !== '')
-  return firstLine === undefined ? '工具调用失败' : firstLine.slice(0, 120)
+  return firstLine === undefined ? t('evidence.tool.failure') : firstLine.slice(0, 120)
 }
 
 function durationOf(node: Readonly<Record<string, unknown>>): number | undefined {
@@ -68,7 +69,7 @@ function durationOf(node: Readonly<Record<string, unknown>>): number | undefined
   return time - callTime
 }
 
-function readToolCall(value: unknown, index: number): RawEvidenceCall | undefined {
+function readToolCall(value: unknown, index: number, t: SessionPanelText): RawEvidenceCall | undefined {
   if (!isRecord(value)) return undefined
   const name = stringField(value, 'name') || stringField(value, 'tool') || 'tool'
   const resultText = blockText(value.content)
@@ -82,7 +83,7 @@ function readToolCall(value: unknown, index: number): RawEvidenceCall | undefine
     resultText,
     isError,
     running: false,
-    failure: isError ? failureOf(value, resultText) : '',
+    failure: isError ? failureOf(value, resultText, t) : '',
     ...(durationMs === undefined ? {} : { durationMs }),
   }
 }
@@ -126,9 +127,12 @@ function assistantOutput(nodes: readonly unknown[]): { readonly text: string; re
 /**
  * 从真实轨迹快照中提取当前轮次的工具调用、运行中调用与最终回答。
  * @param snapshot - 宿主提供的当前会话轨迹快照。
+ * @param t - 文案翻译函数；省略时使用中文默认文案。
  * @returns 当前轮次的原始证据执行记录。
  */
-export function extractCurrentTurn(snapshot: TrajectorySnapshotLike): RawEvidenceTurn {
+export function extractCurrentTurn(
+  snapshot: TrajectorySnapshotLike, t: SessionPanelText = defaultSessionPanelText,
+): RawEvidenceTurn {
   const allNodes = Array.isArray(snapshot.eventNodes) ? snapshot.eventNodes : []
   const start = userNodeIndex(allNodes)
   if (start < 0) return { hasTurn: false, calls: [], outputText: '', outputRunning: false, turnText: '' }
@@ -142,7 +146,7 @@ export function extractCurrentTurn(snapshot: TrajectorySnapshotLike): RawEvidenc
   const calls: RawEvidenceCall[] = []
   for (const raw of nodes) {
     if (!isRecord(raw) || raw.kind !== 'tool-result') continue
-    const call = readToolCall(raw, calls.length)
+    const call = readToolCall(raw, calls.length, t)
     if (call !== undefined) calls.push(call)
   }
   const running = Array.isArray(snapshot.runningCalls) ? snapshot.runningCalls : []

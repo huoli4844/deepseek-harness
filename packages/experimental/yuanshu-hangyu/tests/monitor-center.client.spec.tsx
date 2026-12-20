@@ -2,11 +2,15 @@
 /** 智能运营监控：验证视图模型口径、联动选择与三栏页面渲染。 */
 
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => ({
+  ...(await import('../../yuanshu-platform-core/src/client/shared/locale-context.tsx')),
+}))
 import { MonitorCenter } from '../src/client/monitor-center/MonitorCenter.tsx'
 import { loadMonitorSnapshot } from '../src/client/monitor-center/source.ts'
 import { buildMonitorViewModel } from '../src/client/monitor-center/viewmodel.ts'
 import type { MonitorViewState } from '../src/client/monitor-center/model.ts'
+import { TestLocaleScope } from './locale-scope.tsx'
 
 afterEach(cleanup)
 
@@ -52,7 +56,7 @@ it('按搜索词过滤订单与消息，并支持全景、异常和节点选择'
 })
 
 it('渲染三栏页面并联动订单、异常节点和视图切换', async () => {
-  render(<MonitorCenter />)
+  render(<TestLocaleScope><MonitorCenter /></TestLocaleScope>)
   expect(await screen.findByRole('region', { name: '今日运营概览' })).toBeDefined()
   expect(screen.getByRole('region', { name: '监控队列' })).toBeDefined()
   expect(screen.getByRole('heading', { name: 'HY-025 · 新能源壳体协同订单' })).toBeDefined()

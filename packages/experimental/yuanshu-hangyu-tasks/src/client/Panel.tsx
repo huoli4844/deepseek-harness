@@ -7,8 +7,9 @@ import { IconChecklistOutlineRegular as List,
   IconCheckCircleOutlineRegular as Check, IconTrashOutlineRegular as Trash,
   IconEditOutlineRegular as Edit, IconChevronRightOutlineRegular as Grip,
   Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { useLocaleText } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { HangyuTodoItem, HangyuTodoPatch, Selection } from './model.ts'
-import { kinds, statuses, type TodoViewModel } from './viewmodel.ts'
+import { kindLabel, kinds, statusLabel, statuses, type TodoViewModel } from './viewmodel.ts'
 import css from './panel.module.css'
 
 interface Props {
@@ -30,32 +31,34 @@ const icons = { 任务: List, 里程碑: Pin, 会议: People, 风险: Risk, 文�
 const metrics = [List, Refresh, Risk, Pin]
 /** 仅当内容被截断时显示完整文本的浮层提示。 */
 const CLIPPED_TOOLTIP = { side: 'top', portal: true, onlyWhenClipped: true, delayMs: 150 } as const
-const columns = [['title', '事项名称'], ['kind', '事项类型'], ['status', '当前状态'],
-  ['dueAt', '截止时间'], ['updatedAt', '最近更新'], ['priority', '优先级']] as const
+const columns = [['title', 'column.title'], ['kind', 'column.kind'], ['status', 'column.status'],
+  ['dueAt', 'column.dueAt'], ['updatedAt', 'column.updatedAt'], ['priority', 'column.priority']] as const
 
 function Overview({ value, select }: Props) {
+  const t = useLocaleText()
   const { selection } = value
   return <>
     <div className={css.filters}>
-      <div><strong>事项状态</strong>{statuses.map(status => <button key={status} aria-pressed={value.status === status}
-        onClick={() =>{  select({ ...selection, status }) }}>{status}</button>)}</div>
-      <div><strong title="按标题与备注中的关键词归类">事项类型</strong>{kinds.map((kind) => {
+      <div><strong>{t('filter.status')}</strong>{statuses.map(status => <button key={status} aria-pressed={value.status === status}
+        onClick={() =>{  select({ ...selection, status }) }}>{statusLabel(status, t)}</button>)}</div>
+      <div><strong title={t('filter.kindHint')}>{t('filter.kind')}</strong>{kinds.map((kind) => {
         const Icon = icons[kind]
         return <button key={kind} aria-pressed={selection.kind === kind}
-          onClick={() =>{  select({ ...selection, kind: selection.kind === kind ? '' : kind }) }}><Icon size={16} />{kind}</button>
+          onClick={() =>{  select({ ...selection, kind: selection.kind === kind ? '' : kind }) }}><Icon size={16} />{kindLabel(kind, t)}</button>
       })}</div>
     </div>
     <div className={css.cards}>{value.cards.map((card, index) => {
       const Icon = metrics[index] ?? List
       return <article key={card.label} data-tone={card.tone}>
         <span className={css.icon}><Icon size={22} /></span><strong>{card.label}</strong>
-        <b>{card.count} 项</b><small>{card.detail}</small>
+        <b>{t('cards.count', { count: card.count })}</b><small>{card.detail}</small>
       </article>
     })}</div>
   </>
 }
 
 function Grid({ value, select, widths, resize, onToggle, onRemove, edit, onRefresh }: Props) {
+  const t = useLocaleText()
   const { selection } = value
   const titleWidth = widths[0] ?? 0
   const minWidth = (titleWidth > 0 ? titleWidth : 220) + widths.slice(1).reduce((sum, width) => sum + width, 112)
@@ -63,11 +66,11 @@ function Grid({ value, select, widths, resize, onToggle, onRemove, edit, onRefre
     <colgroup>{columns.map(([key], i) => (
       <col key={key} style={i === 0 && titleWidth <= 0 ? undefined : { width: widths[i] }} />
     ))}<col style={{ width: 112 }} /></colgroup>
-    <thead><tr>{columns.map(([key, label], i) => {
+    <thead><tr>{columns.map(([key, labelKey], i) => {
       const active = selection.sort === key
       return <th key={key} aria-sort={active ? selection.descending ? 'descending' : 'ascending' : 'none'}>
         <button onClick={() =>{  select({ ...selection, sort: key, descending: active && !selection.descending }) }}>
-          {label}{active && (selection.descending ? ' ↓' : ' ↑')}</button>
+          {t(labelKey)}{active && (selection.descending ? ' ↓' : ' ↑')}</button>
         <span className={css.handle} onPointerDown={(event) => {
           const start = event.clientX
           const target = event.currentTarget
@@ -79,48 +82,53 @@ function Grid({ value, select, widths, resize, onToggle, onRemove, edit, onRefre
           target.onlostpointercapture = () => { target.onpointermove = null }
         }} />
       </th>
-    })}<th>操作<button title="刷新" aria-label="刷新" onClick={onRefresh}><Refresh size={14} /></button></th></tr></thead>
+    })}<th>{t('column.actions')}<button title={t('action.refresh')} aria-label={t('action.refresh')} onClick={onRefresh}><Refresh size={14} /></button></th></tr></thead>
     <tbody>{value.rows.map((row) => {
       const Icon = icons[row.kind]
-      const action = row.done ? '恢复未完成' : '标记完成'
+      const kind = kindLabel(row.kind, t)
+      const status = statusLabel(row.status, t)
+      const action = row.done ? t('action.restore') : t('action.complete')
       const Toggle = row.done ? Refresh : Check
       return <tr key={row.id} data-tone={row.tone}>
         <Tooltip label={[row.title, row.note].filter(Boolean).join('\n')} {...CLIPPED_TOOLTIP}>
           <td><div className={css.name}>
             <span className={css.icon}><Icon size={16} /></span><strong>{row.title}</strong></div></td>
         </Tooltip>
-        <Tooltip label={row.kind} {...CLIPPED_TOOLTIP}><td>{row.kind}</td></Tooltip>
-        <Tooltip label={row.status} {...CLIPPED_TOOLTIP}><td><span className={css.badge}>{row.status}</span></td></Tooltip>
+        <Tooltip label={kind} {...CLIPPED_TOOLTIP}><td>{kind}</td></Tooltip>
+        <Tooltip label={status} {...CLIPPED_TOOLTIP}><td><span className={css.badge}>{status}</span></td></Tooltip>
         <Tooltip label={row.dueText ?? row.dueLabel} {...CLIPPED_TOOLTIP}><td>{row.dueLabel}</td></Tooltip>
         <Tooltip label={row.updated} {...CLIPPED_TOOLTIP}><td>{row.updateLabel}</td></Tooltip>
         <Tooltip label={row.priorityLabel} {...CLIPPED_TOOLTIP}>
           <td data-tone={row.priorityTone}><span className={css.badge}>{row.priorityLabel}</span></td>
         </Tooltip>
         <td><button title={action} aria-label={action} onClick={() => void onToggle(row)}><Toggle size={16} /></button>
-          <button title="编辑待办" aria-label="编辑待办" onClick={() =>{  edit(row.id) }}><Edit size={16} /></button>
-          <button title="删除待办" aria-label="删除待办" onClick={() => void onRemove(row)}><Trash size={16} /></button></td>
+          <button title={t('action.edit')} aria-label={t('action.edit')} onClick={() =>{  edit(row.id) }}><Edit size={16} /></button>
+          <button title={t('action.delete')} aria-label={t('action.delete')} onClick={() => void onRemove(row)}><Trash size={16} /></button></td>
       </tr>
     })}</tbody>
-  </table>{!value.rows.length && <p>{value.empty ? '暂无待办事项。' : '没有符合筛选条件的事项。'}
-    {!value.empty && <button onClick={() =>{  select({}) }}>清除筛选</button>}</p>}</div>
+  </table>{!value.rows.length && <p>{value.empty ? t('grid.empty') : t('grid.emptyFiltered')}
+    {!value.empty && <button onClick={() =>{  select({}) }}>{t('action.clearFilters')}</button>}</p>}</div>
 }
 
 function Recent({ value, edit }: Props) {
-  return <><h3>最近关注</h3><div className={css.recent}>{value.recent.map((row, i) => {
+  const t = useLocaleText()
+  return <><h3>{t('recent.title')}</h3><div className={css.recent}>{value.recent.map((row, i) => {
     const Icon = icons[row.kind]
+    const due = row.note ?? t('recent.due', { due: row.dueLabel })
     return <button key={row.id} data-tone={['orange', 'blue', 'green'][i]} onClick={() =>{  edit(row.id) }}>
       <span className={css.icon}><Icon size={18} /></span>
       <Tooltip label={row.title} {...CLIPPED_TOOLTIP}><strong>{row.title}</strong></Tooltip>
-      <Tooltip label={row.note ?? `截止时间　${row.dueLabel}`} side="top" portal delayMs={150}>
-        <span>{row.note ?? `截止时间　${row.dueLabel}`}</span>
+      <Tooltip label={due} side="top" portal delayMs={150}>
+        <span>{due}</span>
       </Tooltip>
-      <small title={row.updated}>{row.updateLabel} 更新 · {row.status}</small>
+      <small title={row.updated}>{t('recent.updated', { time: row.updateLabel, status: statusLabel(row.status, t) })}</small>
     </button>
   })}</div></>
 }
 
 /** 展示航宇员工待办，编辑期间保留未提交的表单内容。 */
 export function Panel(props: Props) {
+  const t = useLocaleText()
   const { value, state, busy, error, editing, edit, save } = props
   const row = value.rows.find(item => item.id === editing)
   const panelRef = useRef<HTMLElement>(null)
@@ -154,16 +162,16 @@ export function Panel(props: Props) {
     setDragOffset({ x: event.clientX - dragOrigin.current.x, y: event.clientY - dragOrigin.current.y })
   }
   const endDrag = () => { dragOrigin.current = null }
-  return <section ref={panelRef} className={css.panel} aria-label="待办事项" aria-busy={busy}>
+  return <section ref={panelRef} className={css.panel} aria-label={t('panel.title')} aria-busy={busy}>
     {error && !row && <p role="alert">{error}</p>}
-    {state === 'failed' && <p role="alert">待办事项读取失败。<button onClick={props.onRefresh}>重新加载</button></p>}
-    {state === 'loading' && <p>正在读取待办事项…</p>}
+    {state === 'failed' && <p role="alert">{t('panel.failed')}<button onClick={props.onRefresh}>{t('action.reload')}</button></p>}
+    {state === 'loading' && <p>{t('panel.loading')}</p>}
     {state === 'ready' && <fieldset className={css.content} disabled={busy || !!row}>
       <Overview {...props} /><Grid {...props} />
       {!!value.recent.length && <Recent {...props} />}
-      <footer><Tip size={18} />事项类型按标题和备注归类，再次点击可取消筛选。点击铅笔可编辑待办。</footer>
+      <footer><Tip size={18} />{t('panel.footer')}</footer>
     </fieldset>}
-    {row && <form className={css.editor} role="dialog" aria-label="编辑待办" onSubmit={(event) => {
+    {row && <form className={css.editor} role="dialog" aria-label={t('editor.title')} onSubmit={(event) => {
       event.preventDefault()
       const data = new FormData(event.currentTarget)
       const time = data.get('due')
@@ -180,19 +188,20 @@ export function Panel(props: Props) {
     }}><div className={css.editorCard} style={{ transform: `translate(${dragOffset.x}px, ${dragOffset.y}px)` }}>
         <header className={css.editorHeader} onPointerDown={startDrag} onPointerMove={moveDrag}
           onPointerUp={endDrag} onPointerCancel={endDrag}>
-          <strong>编辑待办</strong>
+          <strong>{t('editor.title')}</strong>
           <Grip size={14} />
         </header>
         <fieldset className={css.editorBody} disabled={busy}>
-          <label>事项名称<input name="title" required maxLength={120} defaultValue={row.title} /></label>
-          <label>优先级<select name="priority" defaultValue={row.priority ?? ''}>
-            <option value="">未设置</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option>
-            <option>高</option><option>中</option><option>低</option>
+          <label>{t('column.title')}<input name="title" required maxLength={120} defaultValue={row.title} /></label>
+          <label>{t('column.priority')}<select name="priority" defaultValue={row.priority ?? ''}>
+            <option value="">{t('value.unset')}</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option>
+            <option value="高">{t('priority.high')}</option><option value="中">{t('priority.medium')}</option>
+            <option value="低">{t('priority.low')}</option>
           </select></label>
-          <label>备注<textarea name="note" maxLength={500} defaultValue={row.note ?? ''} /></label>
-          <label>截止时间（北京时间）<input name="due" type="datetime-local" step="1" defaultValue={row.inputTime} /></label>
+          <label>{t('editor.note')}<textarea name="note" maxLength={500} defaultValue={row.note ?? ''} /></label>
+          <label>{t('editor.due')}<input name="due" type="datetime-local" step="1" defaultValue={row.inputTime} /></label>
           {error && <p role="alert">{error}</p>}
-          <button type="button" onClick={() =>{  edit() }}>取消</button><button type="submit">{busy ? '保存中…' : '保存'}</button>
+          <button type="button" onClick={() =>{  edit() }}>{t('action.cancel')}</button><button type="submit">{busy ? t('action.saving') : t('action.save')}</button>
         </fieldset>
       </div></form>}
   </section>

@@ -1,7 +1,7 @@
 /** 数字人总开关控制形象浮层和设置内容，不管理录音或播放资源。 */
 import { useEffect } from 'react'
 import type { HostObservable, InjectFace } from '@deepseek-ai/dsh-client-ui-slots/client'
-import { currentWindowMode, switchWindowMode, type AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { currentWindowMode, switchWindowMode, useLocaleText, type AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { AvatarSettingsSection } from './AvatarSettingsSection.tsx'
 import { AvatarOverlay } from './VrmAvatar.tsx'
 import css from './avatar-settings.module.css'
@@ -28,14 +28,15 @@ export function AvatarHost({ assistant, useEnabled }: HostProps) {
  * @returns 数字人设置分区。
  */
 export function AvatarSettingsHost({ assistant, useEnabled, setEnabled }: HostProps & { setEnabled: (value: boolean) => void }) {
+  const t = useLocaleText()
   const enabled = useEnabled(value => value)
   return <div className={css.section}>
     <div>
       <label className={css.option}>
         <input type="checkbox" checked={enabled} onChange={(event) => { setEnabled(event.currentTarget.checked) }} />
-        启用数字人
+        {t('host.enable')}
       </label>
-      <p className={css.hint}>关闭后停止语音监听和播报，保留形象与语音设置。</p>
+      <p className={css.hint}>{t('host.enableHint')}</p>
     </div>
     {enabled && <AvatarSettingsSection assistant={assistant} reminders={assistant.reminders} wakePhrase={assistant.wakePhrase} />}
   </div>

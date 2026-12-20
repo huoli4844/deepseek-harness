@@ -3,6 +3,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { WindowModeShortcuts } from '../src/client/app/WindowModeShortcuts.tsx'
+import type { WorkbenchT } from '../src/client/app/page-api.ts'
+import { zh } from '../src/client/core/locales/locales.ts'
+
+const strings: Readonly<Record<string, string>> = zh
+const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>((text, [name, value]) =>
+  text.replace(`{${name}}`, String(value)), strings[key] ?? key)
 
 const defaults = { platform: 'macos' as const, bindings: {
   workbench: 'Command+Alt+1', chat: 'Command+Alt+2', pet: 'Command+Alt+3',
@@ -19,7 +25,7 @@ it('录制新组合前暂停全局快捷键，保存后恢复', async () => {
   })
   vi.stubGlobal('dshDesktop', { windowMode: { shortcuts: vi.fn(async () => current),
     setShortcut, resetShortcut: vi.fn(), recording } })
-  render(<WindowModeShortcuts />)
+  render(<WindowModeShortcuts t={t} />)
   const button = await screen.findByRole('button', { name: '设置数字人小窗快捷键' })
   fireEvent.click(button)
   await waitFor(() => { expect(recording).toHaveBeenCalledWith(true) })
@@ -33,7 +39,7 @@ it('重复组合和无系统修饰键时保留录制状态', async () => {
   const setShortcut = vi.fn()
   vi.stubGlobal('dshDesktop', { windowMode: { shortcuts: vi.fn().mockResolvedValue(defaults),
     setShortcut, resetShortcut: vi.fn(), recording: vi.fn().mockResolvedValue(undefined) } })
-  render(<WindowModeShortcuts />)
+  render(<WindowModeShortcuts t={t} />)
   const button = await screen.findByRole('button', { name: '设置数字人小窗快捷键' })
   fireEvent.click(button)
   await screen.findByText('请按新组合…')

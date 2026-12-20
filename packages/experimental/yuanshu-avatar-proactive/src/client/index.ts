@@ -1,14 +1,37 @@
 /** 主动助理只在已验证的员工范围内检查待办。 */
 import type { Context } from '@deepseek-ai/cordis'
-import type { AssistantService } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import type {} from '@deepseek-ai/dsh-client-locale/client'
+import { createLocaleScope, type AssistantService, type AvatarVoice, type LocaleText }
+  from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { AVATAR_PROACTIVE_NAMESPACE, defaultZhText, en, zh } from './locales.ts'
 import { storageFor } from './source.ts'
 import { muted, select } from './viewmodel.ts'
 
-/** 等待平台助手服务，待办和语音插件可独立装卸。 */
-export const inject = ['yuanshuAssistant']
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
+  interface LocaleNamespaceMap {
+    /** 主动提醒的文案、播报与错误提示。 */
+    'yuanshu.avatarProactive': keyof typeof en
+  }
+}
 
-/** 订阅员工、偏好和数字人可见性。对话期间保留未提醒状态，结束后重新读取。 */
-export function start(assistant: AssistantService) {
+/** 等待平台助手与语言服务，待办和语音插件可独立装卸。 */
+export const inject = ['locale', 'yuanshuAssistant']
+
+/** 语音处于播报或处理中时暂停提醒；阶段标识优先，兼容只有文本状态的实现。 */
+const ACTIVE_PHASES = ['preparing', 'starting', 'listening', 'recognizing', 'thinking', 'answering', 'settling']
+
+/** 读取语音阶段标识，旧实现没有该字段时返回 undefined。 */
+function readPhase(voice: AvatarVoice): string | undefined {
+  const read = 'phase' in voice ? voice.phase : undefined
+  return typeof read === 'function' ? (read as () => string | undefined)() : undefined
+}
+
+/** 订阅员工、偏好和数字人可见性。对话期间保留未提醒状态，结束后重新读取。
+ * @param assistant - 平台提供的助手与提醒通道。
+ * @param t - 当前语言的翻译函数，缺省回退中文。
+ * @returns 释放全部订阅与定时器的函数。
+ */
+export function start(assistant: AssistantService, t: LocaleText = defaultZhText) {
   const { preferences, visible, source, message, error } = assistant.reminders
   let lifetime = new AbortController()
   let storage: ReturnType<typeof storageFor> | undefined
@@ -30,9 +53,14 @@ export function start(assistant: AssistantService) {
     assistant.voice.getSnapshot()?.cancelAnnouncement?.()
   }
   function ready() {
-    const status = assistant.voice.getSnapshot()?.getSnapshot()
-    return valid() && visible.getSnapshot() && !document.hidden && (!status || status.startsWith('待唤醒')
-      || !['准备中', '正在开启麦克风', '聆听中', '识别中', '思考中', '正在回答', '准备聆听'].includes(status))
+    if (!valid() || !visible.getSnapshot() || document.hidden) return false
+    const current = assistant.voice.getSnapshot()
+    if (current === undefined) return true
+    const status = current.getSnapshot()
+    const phase = readPhase(current)
+    if (phase !== undefined) return phase === 'waiting' || !ACTIVE_PHASES.includes(phase)
+    return !status || status.startsWith('待唤醒')
+      || !['准备中', '正在开启麦克风', '聆听中', '识别中', '思考中', '正在回答', '准备聆听'].includes(status)
   }
   async function check() {
     const p = preferences.getSnapshot(), db = storage, provider = source.getSnapshot()
@@ -50,7 +78,7 @@ export function start(assistant: AssistantService) {
         const now = Date.now()
         if (signal.aborted || !ready() || muted(p, now) || preferences.getSnapshot() !== p) return
         const history = db.history(now)
-        const result = select(snapshot.data, p, history, now, startup)
+        const result = select(snapshot.data, p, history, now, startup, t)
         db.record(result?.history ?? history)
         startup = false
         clearTimeout(fallback)
@@ -64,7 +92,7 @@ export function start(assistant: AssistantService) {
       if ('locks' in navigator) await navigator.locks.request(db.key, deliver)
       else deliver()
     } catch {
-      if (!signal.aborted) { clear(); error.set('暂时无法检查待办，将在下一轮重试') }
+      if (!signal.aborted) { clear(); error.set(t('proactive.error.check')) }
     } finally { if (!signal.aborted) busy = false }
   }
   function sync() {
@@ -85,7 +113,7 @@ export function start(assistant: AssistantService) {
       storage = storageFor(key)
       error.set('')
       sync()
-    } catch { if (!signal.aborted) error.set('暂时无法验证员工身份，请检查登录状态') }
+    } catch { if (!signal.aborted) error.set(t('proactive.error.identity')) }
     finally {
       if (!signal.aborted) {
         loading = false
@@ -131,7 +159,7 @@ export function start(assistant: AssistantService) {
         if (p.enabled) storage.record(storage.history(Date.now()))
         error.set('')
         void check()
-      } catch { sync(); error.set('无法保存提醒偏好，请检查本机存储权限') }
+      } catch { sync(); error.set(t('proactive.error.save')) }
     })]
   window.addEventListener('storage', changed)
   document.addEventListener('visibilitychange', update)
@@ -156,4 +184,8 @@ export function start(assistant: AssistantService) {
 }
 
 /** 跟随工作台插件释放监听。 */
-export function apply(ctx: Context) { ctx.effect(() => start(ctx.yuanshuAssistant)) }
+export function apply(ctx: Context) {
+  ctx.effect(() => ctx.locale.register(AVATAR_PROACTIVE_NAMESPACE, { en, zh }), 'yuanshu-avatar-proactive: locale')
+  const { t } = createLocaleScope(ctx.locale, AVATAR_PROACTIVE_NAMESPACE)
+  ctx.effect(() => start(ctx.yuanshuAssistant, t))
+}

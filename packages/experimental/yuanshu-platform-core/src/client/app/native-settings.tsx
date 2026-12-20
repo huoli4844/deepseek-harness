@@ -9,14 +9,18 @@ import { useWorkbenchPreferences } from './settings/use-workbench-preferences.ts
 
 const closeSection = () => {}
 
-const sections: readonly { readonly tab: SettingsTab; readonly label: string }[] = [
-  { tab: 'mode', label: '工作模式' },
-  { tab: 'personalConfig', label: '个人配置' },
+const sections: readonly { readonly tab: SettingsTab; readonly labelKey: 'settings.section.mode' | 'settings.tab.personalConfig' }[] = [
+  { tab: 'mode', labelKey: 'settings.section.mode' },
+  { tab: 'personalConfig', labelKey: 'settings.tab.personalConfig' },
 ]
 
-function SettingsOwner({ runtime, source }: { readonly runtime: SettingsRuntime; readonly source: WorkbenchSettingsSource }) {
+function SettingsOwner({ runtime, source, t }: {
+  readonly runtime: SettingsRuntime
+  readonly source: WorkbenchSettingsSource
+  readonly t: SettingsDialogProps['t']
+}) {
   const sessionId = useSyncExternalStore(runtime.session.subscribe, runtime.session.getSnapshot)
-  const preferences = useWorkbenchPreferences(source, sessionId)
+  const preferences = useWorkbenchPreferences(source, sessionId, t)
   useEffect(() => { runtime.preferences.set(preferences) }, [runtime, preferences])
   useEffect(() => () => { runtime.preferences.set(undefined) }, [runtime])
   return null
@@ -26,18 +30,19 @@ function SettingsOwner({ runtime, source }: { readonly runtime: SettingsRuntime;
 export function registerWorkbenchSettings(ctx: Context, source: WorkbenchSettingsSource): SettingsRuntime {
   const runtime = createSettingsRuntime()
   ctx.slots.inject('shell.overlay', () => ctx.slots.register({
-    name: 'shell.overlay', id: 'yuanshu-settings-owner', inject: () => ({ runtime, source }),
+    name: 'shell.overlay', id: 'yuanshu-settings-owner', locale: 'yuanshu.workbench',
+    inject: () => ({ runtime, source }),
   }, SettingsOwner))
   const t = ctx.locale.bind('yuanshu.workbench')
-  for (const { tab, label } of sections) {
+  for (const [index, { tab, labelKey }] of sections.entries()) {
     ctx.slots.inject('settings.section', () => ctx.slots.register({
-      name: 'settings.section', id: `yuanshu-${tab}`, label, order: 100 + sections.findIndex(item => item.tab === tab),
-      inject: () => ({ runtime, tab, t }),
+      name: 'settings.section', id: `yuanshu-${tab}`, label: () => t(labelKey), order: 100 + index,
+      locale: 'yuanshu.workbench', inject: () => ({ runtime, tab }),
     }, NativeSettingsSection))
   }
   ctx.slots.inject('settings.section', () => ctx.slots.register({
-    name: 'settings.section', id: 'yuanshu-data-sync', label: '数据同步', order: 110,
-    inject: () => ({ t }),
+    name: 'settings.section', id: 'yuanshu-data-sync', label: () => t('sync.title'), order: 110,
+    locale: 'yuanshu.workbench',
   }, DataSyncSettings))
   return runtime
 }
@@ -48,7 +53,7 @@ function NativeSettingsSection({ runtime, tab, t }: {
   readonly t: SettingsDialogProps['t']
 }) {
   const value = useSyncExternalStore(runtime.preferences.subscribe, runtime.preferences.getSnapshot)
-  if (!value) return <p role="status">正在加载个人设置…</p>
+  if (!value) return <p role="status">{t('settings.loadingPersonal')}</p>
   const { assistant, personalConfig } = value
   return <SettingsDialog section={tab} open onClose={closeSection} t={t}
     assistant={{ ...assistant, update: personalConfig.assistant }}
