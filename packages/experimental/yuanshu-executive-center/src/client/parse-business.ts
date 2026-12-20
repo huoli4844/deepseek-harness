@@ -41,11 +41,15 @@ export function parseOperatingOverview(body: unknown): RawOperatingOverview | un
     riskRecords?: number
     userRecords?: number
     inventoryRecords?: number
+    inspectionRecords?: number
+    ncmOrders?: number
+    qualityExceptions?: number
   } = {}
   const salesMonths = parseSalesMonths(root.salesMonths)
   if (salesMonths !== undefined) overview.salesMonths = salesMonths
   for (const key of ['customerRecords', 'missingContacts', 'supplierRecords', 'materialRecords', 'pendingSuppliers',
-    'workCenters', 'taskRecords', 'riskRecords', 'userRecords', 'inventoryRecords'] as const) {
+    'workCenters', 'taskRecords', 'riskRecords', 'userRecords', 'inventoryRecords',
+    'inspectionRecords', 'ncmOrders', 'qualityExceptions'] as const) {
     const value = nonNegativeInteger(root[key])
     if (value !== undefined) overview[key] = value
   }

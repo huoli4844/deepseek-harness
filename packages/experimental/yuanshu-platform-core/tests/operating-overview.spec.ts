@@ -17,7 +17,8 @@ describe('公司运营模块覆盖', () => {
     }
     const result = await loadOperatingOverview('https://example.test', {}, new AbortController().signal, request)
     expect(result).toEqual({ taskRecords: 3, riskRecords: 3, userRecords: 8, inventoryRecords: 11,
-      supplierRecords: 11, pendingSuppliers: 11, materialRecords: 11, workCenters: 11 })
+      supplierRecords: 11, pendingSuppliers: 11, materialRecords: 11, workCenters: 11,
+      inspectionRecords: 11, ncmOrders: 11, qualityExceptions: 11 })
   })
 
   it('项目模块失败时不将任务和风险记作零', async () => {
@@ -26,7 +27,8 @@ describe('公司运营模块覆盖', () => {
       : input.pathname.endsWith('/users') ? ok({ list: [], total: 0 }) : ok({ items: [], total: 0 })
     const result = await loadOperatingOverview('https://example.test', {}, new AbortController().signal, request)
     expect(result).toEqual({ userRecords: 0, inventoryRecords: 0, customerRecords: 0, missingContacts: 0,
-      supplierRecords: 0, pendingSuppliers: 0, materialRecords: 0, workCenters: 0 })
+      supplierRecords: 0, pendingSuppliers: 0, materialRecords: 0, workCenters: 0,
+      inspectionRecords: 0, ncmOrders: 0, qualityExceptions: 0 })
   })
 })
 

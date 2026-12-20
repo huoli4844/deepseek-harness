@@ -15,7 +15,6 @@ export const SOURCES = {
   projectOperations: '项目运营汇总',
   finance: '财务项目组合汇总',
   overview: '经营分析汇总',
-  quality: '质量汇总（待接入）',
   flowCounts: '业务流程计数（待接入）',
   approvals: '待审批任务（待接入）',
 } as const

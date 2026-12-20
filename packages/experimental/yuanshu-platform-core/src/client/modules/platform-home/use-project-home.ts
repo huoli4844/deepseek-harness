@@ -62,8 +62,8 @@ function mergeAssistantPersonal(home: ProjectHome, data: unknown): ProjectHome {
   }))
   return {
     ...home,
-    ...(home.risks === undefined && risks.length > 0 ? { risks } : {}),
-    ...(home.my_tasks === undefined && tasks.length > 0 ? { my_tasks: tasks } : {}),
+    ...(home.risks === undefined ? { risks } : {}),
+    ...(home.my_tasks === undefined ? { my_tasks: tasks } : {}),
   }
 }
 
@@ -107,7 +107,7 @@ export function useProjectHome(section: string): {
               // 保留首屏档案，详情仍可独立读取。
               void error
             }
-            if (merged.risks === undefined && merged.my_tasks === undefined) {
+            if (merged.risks === undefined || merged.my_tasks === undefined) {
               try {
                 const assistant = await fetch('/yuanshu-workbench/home?section=assistant', { headers, signal })
                 if (assistant.ok) merged = mergeAssistantPersonal(merged, await assistant.json() as unknown)

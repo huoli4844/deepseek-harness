@@ -108,7 +108,11 @@ describe('经营工作台视图模型', () => {
     const overview = vm.overview
     expect(overview.domains.map(domain => domain.id)).toEqual(['procurement', 'material', 'quality', 'finance', 'human', 'project'])
     expect(overview.domains.find(domain => domain.id === 'procurement')?.panelId).toBe('yuanshu-procurement-center')
-    expect(overview.domains.find(domain => domain.id === 'quality')?.metrics[0]?.field.tier).toBe('schema-pending')
+    expect(overview.domains.find(domain => domain.id === 'quality')?.metrics.map(metric => [metric.id, metric.field.value])).toEqual([
+      ['domain-quality-inspections', '23 条'],
+      ['domain-quality-ncm', '4 条'],
+      ['domain-quality-exceptions', '2 条'],
+    ])
     expect(overview.domains.find(domain => domain.id === 'finance')?.metrics.find(metric => metric.id === 'domain-finance-contract')?.field.value).toBe('620,000 元')
     expect(overview.flowPlaceholder.tier).toBe('schema-pending')
     expect(overview.flowPlaceholder.source).toContain('待接入')

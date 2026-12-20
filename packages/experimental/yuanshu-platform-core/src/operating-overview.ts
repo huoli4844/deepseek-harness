@@ -14,6 +14,9 @@ export interface OperatingOverview {
   readonly riskRecords?: number
   readonly userRecords?: number
   readonly inventoryRecords?: number
+  readonly inspectionRecords?: number
+  readonly ncmOrders?: number
+  readonly qualityExceptions?: number
 }
 
 type Request = (input: URL, init: RequestInit) => Promise<{ ok: boolean; json(): Promise<unknown> }>
@@ -138,13 +141,15 @@ export async function loadOperatingOverview(api: string, headers: Readonly<Recor
   signal: AbortSignal, request: Request = fetch, now = new Date()): Promise<OperatingOverview> {
   const resourceCount = (name: string, filter = '') => read(api, `/api/v1/apps/shaoshi/${name}?page=1&page_size=1${filter}`, headers, signal, request)
     .then(data => count(data))
-  const [projects, users, inventory, sales, customers, suppliers, materials, centers, pending] = await Promise.allSettled([
+  const [projects, users, inventory, sales, customers, suppliers, materials, centers, pending,
+    inspections, ncmOrders, qualityExceptions] = await Promise.allSettled([
     projectRecordCounts(api, headers, signal, request),
     read(api, '/api/v1/users', headers, signal, request).then(data => count(data, 'list')),
     read(api, '/api/v1/apps/shaoshi/inventory?page=1&page_size=1', headers, signal, request).then(data => count(data)),
     salesMonths(api, headers, signal, request, now),
     customerCoverage(api, headers, signal, request),
     resourceCount('suppliers'), resourceCount('materials'), resourceCount('work-centers'), resourceCount('suppliers', '&admission_status=pending'),
+    resourceCount('inspections'), resourceCount('ncm-orders'), resourceCount('quality-exceptions'),
   ])
   return {
     ...(customers.status === 'fulfilled' ? customers.value : {}),
@@ -158,5 +163,8 @@ export async function loadOperatingOverview(api: string, headers: Readonly<Recor
     } : {}),
     ...(users.status === 'fulfilled' ? { userRecords: users.value } : {}),
     ...(inventory.status === 'fulfilled' ? { inventoryRecords: inventory.value } : {}),
+    ...(inspections.status === 'fulfilled' ? { inspectionRecords: inspections.value } : {}),
+    ...(ncmOrders.status === 'fulfilled' ? { ncmOrders: ncmOrders.value } : {}),
+    ...(qualityExceptions.status === 'fulfilled' ? { qualityExceptions: qualityExceptions.value } : {}),
   }
 }

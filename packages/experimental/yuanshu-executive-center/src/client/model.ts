@@ -151,6 +151,9 @@ export interface RawOperatingOverview {
   readonly riskRecords?: number | undefined
   readonly userRecords?: number | undefined
   readonly inventoryRecords?: number | undefined
+  readonly inspectionRecords?: number | undefined
+  readonly ncmOrders?: number | undefined
+  readonly qualityExceptions?: number | undefined
 }
 
 /** 岗位档案中的单个生效岗位与数据范围。 */

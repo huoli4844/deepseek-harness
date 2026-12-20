@@ -76,7 +76,9 @@ it('渲染六个一级页签，工作台缺失个人字段时说明，项目分�
   expect(within(nav).getAllByRole('tab').map(item => item.textContent)).toEqual([
     '工作台', '项目总览', '任务与执行', '风险与变更', '交付与验收', '文档与流程',
   ])
-  expect(await screen.findByText('当前岗位投影未返回个人任务、风险、门禁或里程碑字段')).toBeDefined()
+  expect(await screen.findByText('当前没有分配给你的任务。')).toBeDefined()
+  expect(screen.getByText('当前没有分配给你的风险。')).toBeDefined()
+  expect(screen.queryByText('当前岗位投影未返回个人任务、风险、门禁或里程碑字段')).toBeNull()
   expect(screen.queryByText('在管项目')).toBeNull()
   fireEvent.click(await screen.findByRole('tab', { name: '项目分析' }))
   expect(await screen.findByText('在管项目')).toBeDefined()

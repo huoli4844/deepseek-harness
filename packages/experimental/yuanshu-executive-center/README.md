@@ -45,7 +45,7 @@
 
 ## 未接入与待确认（B/C 档位）
 
-- **B 类（字段或代理待确认）**：`dashboards/{domain}` 的 `domain/tab/items` 枚举、业务流程计数 `business-flows/{key}/counts` 的宿主代理、决策队列结构化字段、DAG 待审批任务与人工任务（岗位权限 `system:dag:list` 与结果字段）、质量汇总指标。
+- **B 类（字段或代理待确认）**：`dashboards/{domain}` 的 `domain/tab/items` 枚举、业务流程计数 `business-flows/{key}/counts` 的宿主代理、决策队列结构化字段、DAG 待审批任务与人工任务（岗位权限 `system:dag:list` 与结果字段）。
 - **C 类（暂无接口）**：公司级营业收入、利润、现金流、应收账龄与回款率，报告保存、订阅、导出，总经理专属审批与批示接口。
 
 缺失字段统一显示 `— — —` 与状态标签（A 档「接口就绪 · 待抓样」、B 档「字段待定」、C 档「待接入」）及业务来源，不填零、不使用演示数据。

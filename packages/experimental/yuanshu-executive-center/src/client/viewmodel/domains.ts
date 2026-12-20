@@ -39,7 +39,7 @@ export const DOMAIN_CATALOG: readonly DomainCatalogEntry[] = [
     workbenchLabel: '质量工作台',
     panelId: 'yuanshu-quality-center',
     description: '检验、不合格与质量异常的岗位工作台。',
-    note: '质量汇总字段未由现有宿主端点提供，暂不展示计数；可前往质量工作台查看授权明细。',
+    note: '指标来自经营分析汇总的检验记录、不合格品单与质量异常记录数；质量明细与处置请前往质量工作台。',
   },
   {
     id: 'finance',

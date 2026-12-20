@@ -37,6 +37,13 @@ function overviewDomainMetrics(id: string, data: RawOperatingOverview | undefine
       metricOf('domain-material-inventory', '库存记录', overviewCount(data, 'inventoryRecords', '条'), SOURCES.overview),
     ]
   }
+  if (id === 'quality') {
+    return [
+      metricOf('domain-quality-inspections', '检验记录数', overviewCount(data, 'inspectionRecords', '条'), SOURCES.overview),
+      metricOf('domain-quality-ncm', '不合格品单数', overviewCount(data, 'ncmOrders', '条'), SOURCES.overview),
+      metricOf('domain-quality-exceptions', '质量异常数', overviewCount(data, 'qualityExceptions', '条'), SOURCES.overview),
+    ]
+  }
   return [
     metricOf('domain-human-users', '系统用户记录', overviewCount(data, 'userRecords', '条'), SOURCES.overview),
   ]
@@ -46,18 +53,6 @@ function overviewDomainMetrics(id: string, data: RawOperatingOverview | undefine
 function buildDomainCard(snapshot: ExecutiveSnapshot, id: string): DomainCardModel {
   const entry = DOMAIN_CATALOG.find(item => item.id === id)
   if (entry === undefined) throw new Error(`未知业务域：${id}`)
-  if (id === 'quality') {
-    return {
-      ...entry,
-      state: 'ready',
-      note: entry.note,
-      metrics: [{
-        id: 'domain-quality-summary',
-        label: '质量汇总指标',
-        field: pendingField('schema-pending', SOURCES.quality),
-      }],
-    }
-  }
   if (id === 'finance') {
     const state = sectionOf(snapshot.finance)
     const data = snapshot.finance.state === 'ready' ? snapshot.finance.data : undefined
