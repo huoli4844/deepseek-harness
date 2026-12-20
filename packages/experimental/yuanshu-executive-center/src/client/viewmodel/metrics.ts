@@ -16,7 +16,6 @@ export const SOURCES = {
   finance: '财务项目组合汇总',
   overview: '经营分析汇总',
   flowCounts: '业务流程计数（待接入）',
-  approvals: '待审批任务（待接入）',
 } as const
 
 const numberFormatter = new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 })

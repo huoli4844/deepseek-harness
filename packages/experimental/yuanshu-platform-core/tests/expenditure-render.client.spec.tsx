@@ -6,6 +6,7 @@ import { FinanceScreen } from '../src/client/modules/finance-center/FinanceScree
 import { financeBoard } from '../src/client/modules/finance-center/viewmodel.ts'
 import { expenditureBoard } from '../src/client/modules/finance-center/expenditure-viewmodel.ts'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: () => null }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({ RoleBusinessFlow: () => null }))
 afterEach(cleanup)
 
 /** 渲染财务工作台并按页签验证支出与工资的独立展示。 */

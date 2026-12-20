@@ -136,7 +136,7 @@ export function hrFlowGraph(catalog: FlowCatalog, nodeTotals: Readonly<Record<st
     nodes,
     edges,
     spec: {
-      kind: 'business-flow', title: catalog.title, zoom,
+      kind: 'business-flow', title: catalog.title, zoom, render: 'svg',
       nodes: nodes.map(node => ({ key: node.key, label: node.label,
         ...(node.caption === undefined ? {} : { caption: node.caption }),
         ...(node.icon === undefined ? {} : { icon: node.icon }),
@@ -144,7 +144,8 @@ export function hrFlowGraph(catalog: FlowCatalog, nodeTotals: Readonly<Record<st
       edges: edges.map(edge => ({ key: edge.key, source: edge.source, target: edge.target,
         ...(edge.label === undefined ? {} : { label: edge.label }),
         ...(edge.condition === undefined ? {} : { condition: edge.condition }),
-        showLabel: edge.label !== undefined && (nodes.length <= 15 || showAdjacentEdgeLabel(edge, nodes)) })),
+        showLabel: edge.label !== undefined && (nodes.length <= 15 || showAdjacentEdgeLabel(edge, nodes)),
+        highlight: selectedKey !== '' && (edge.source === selectedKey || edge.target === selectedKey) })),
     },
   }
 }

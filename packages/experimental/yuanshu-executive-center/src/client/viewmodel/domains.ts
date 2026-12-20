@@ -55,7 +55,7 @@ export const DOMAIN_CATALOG: readonly DomainCatalogEntry[] = [
     workbenchLabel: '人力工作台',
     panelId: 'yuanshu-human-center',
     description: '人力生命周期与员工事项。',
-    note: '仅系统用户记录数来自经营分析汇总；员工在职、合同到期等汇总待接入。',
+    note: '系统用户记录来自经营分析汇总，在职人数、本月离职与合同到期来自员工生命周期概览；招聘周期、人力成本与离职率等正式汇总待接入。',
   },
   {
     id: 'project',

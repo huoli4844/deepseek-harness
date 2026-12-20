@@ -9,6 +9,9 @@ vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: {
 }) => <div role="img" aria-label={spec.title} data-kind={spec.kind}
   data-series={spec.data?.series.map(item => item.name).join('、')}
   data-labels={spec.data?.labels.join('、')} /> }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
+  RoleBusinessFlow: ({ role }: { readonly role: string }) => <div data-testid="role-business-flow">{role}</div>,
+}))
 import { financeBoard } from '../src/client/modules/finance-center/viewmodel.ts'
 import { expenditureBoard } from '../src/client/modules/finance-center/expenditure-viewmodel.ts'
 import { financeQueue } from '../src/client/modules/finance-center/finance-queue-viewmodel.ts'
@@ -80,6 +83,13 @@ describe('财务中心页面', () => {
     expect(screen.getByText('应收账款账龄')).toBeTruthy()
     expect(screen.getAllByText('C 类待接入').length).toBeGreaterThanOrEqual(5)
     expect(screen.getAllByText('— — —').length).toBeGreaterThan(0)
+  })
+
+  it('财务工作台提供业务流程视图并加载对应岗位图谱', () => {
+    renderFinance()
+    fireEvent.click(screen.getByRole('tab', { name: '业务流程' }))
+    expect(screen.getByTestId('role-business-flow').textContent).toBe('finance')
+    expect(screen.getByText('业务流程只读展示后台已发布图谱，用于理解财务上下游单据关系。')).toBeTruthy()
   })
 
   it('页签覆盖工作台、单据台账、项目预算成本与支出工资及其子页签', () => {

@@ -5,6 +5,9 @@ import { createElement, type ReactNode } from 'react'
 import { Context } from '@deepseek-ai/cordis'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
+  RoleBusinessFlow: ({ role }: { readonly role: string }) => <div data-testid="role-business-flow">{role}</div>,
+}))
 const panelProps = vi.hoisted(() => [] as { readonly onAskAssistant?: (prompt: string) => void }[])
 vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({ isHangyuTenant: () => false }))
 vi.mock('../../yuanshu-quality-center/src/client/panel.tsx', () => ({
@@ -93,6 +96,12 @@ it('明细展示准确总数、完整列表分页及中文结论，排序先于�
   expect(dialog.getAllByText('不合格')).toHaveLength(3)
   expect(dialog.getByText('INSP-23')).toBeTruthy()
 })
+it('质量工作台提供业务流程视图并加载对应岗位图谱', async () => {
+  render(<QualityCenter t={t} source={async () => snapshot} />)
+  fireEvent.click(screen.getByRole('tab', { name: '业务流程' }))
+  expect((await screen.findByTestId('role-business-flow')).textContent).toBe('quality')
+})
+
 it('我的工作台只展示个人质量待办，质量分析独立承载统计与图表，不再重复控件', async () => {
   render(<QualityCenter t={t} source={async () => snapshot} />)
   expect(await screen.findByRole('heading', { name: '我的质量待办' })).toBeTruthy()

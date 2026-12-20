@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: () => null }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({ RoleBusinessFlow: () => null }))
 import { QualityCenter } from '../src/client/modules/quality-center/index.ts'
 import { qualityActionView, QUALITY_WRITE_PERMISSIONS } from '../src/client/modules/quality-center/quality-write.ts'
 import type { QualityRead, QualitySnapshot } from '../src/client/modules/quality-center/model.ts'

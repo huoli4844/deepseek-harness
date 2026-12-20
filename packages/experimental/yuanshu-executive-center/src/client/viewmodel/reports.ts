@@ -56,7 +56,7 @@ export function buildReportsViewModel(): ReportsViewModel {
         title: '字段或代理待确认',
         items: [
           'dashboards/{domain} 的 domain / tab / items 枚举',
-          '业务流程计数（business-flows/{key}/counts）',
+          '经营总览跨流程业务流程计数汇总',
           '决策队列的严重度、截止时间、业务域与来源工作台字段',
           'DAG 待审批任务与人工任务（岗位权限与字段）',
           '质量汇总指标',

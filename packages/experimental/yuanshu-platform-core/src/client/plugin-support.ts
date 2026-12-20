@@ -1,6 +1,8 @@
 /** 独立插件公共能力出口：复用已授权数据与纯函数，不挂载工作台页面。 */
 export { zh as workbenchChinese } from './core/locales/locales.ts'
 export type { WorkbenchT } from './app/page-api.ts'
+export { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-doclib/client'
+export type { RoleBusinessFlowRole } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 export { PlatformHome } from './modules/platform-home/PlatformHome.tsx'
 export { ProjectWorkbench } from './modules/platform-home/ProjectWorkbench.tsx'
 export { MaterialCenter } from './modules/material-center/MaterialCenter.tsx'

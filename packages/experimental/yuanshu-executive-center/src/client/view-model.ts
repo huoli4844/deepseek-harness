@@ -143,7 +143,8 @@ export interface RisksViewModel {
   readonly risksPlaceholder: FieldModel<string>
   readonly tasksPlaceholder: FieldModel<string>
   readonly decisions: DecisionsModel
-  readonly approvalsPlaceholder: FieldModel<string>
+  readonly approvalsState: SectionState
+  readonly approvals: readonly RiskItemModel[]
   readonly approvalsNote: string
 }
 

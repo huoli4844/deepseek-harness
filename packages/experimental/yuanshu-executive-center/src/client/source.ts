@@ -4,8 +4,8 @@
  * 本模块是唯一知道接口路径、鉴权头和 localStorage 的位置，不依赖 React，
  * 不包含展示文案；任何单个来源失败只降级对应区域，不补零、不伪造数据。
  */
-import type { ExecutiveSnapshot, ExecutiveSource, LoadResult } from './model.ts'
-import { parseAssistant, parseFinance, parseHomeRows, parseProjectOperations } from './parse-home.ts'
+import type { ExecutiveSnapshot, ExecutiveSource, LoadResult, RawApprovals } from './model.ts'
+import { parseApprovalTasks, parseAssistant, parseFinance, parseHomeRows, parseProjectOperations } from './parse-home.ts'
 import { parseExecutiveProfile, parseOperatingOverview } from './parse-business.ts'
 
 /** 同源数据请求所需的最小响应结构。 */
@@ -41,6 +41,17 @@ const ROUTES = {
   finance: '/yuanshu-workbench/header-metrics?section=finance',
   overview: '/yuanshu-workbench/business-analysis',
 } as const
+
+function dataQueryUrl(path: string): string {
+  return `/yuanshu-workbench/data-query?${new URLSearchParams({
+    path, page: '1', page_size: '50', limit: '50',
+  }).toString()}`
+}
+
+const APPROVAL_PATHS = [
+  ['/api/v1/dag/approval-tasks', 'approval'],
+  ['/api/v1/dag/human-tasks', 'human'],
+] as const
 
 type RequestOutcome =
   | { readonly state: 'ok'; readonly body: unknown }
@@ -107,8 +118,24 @@ function deniedSnapshot(): ExecutiveSnapshot {
     projectOperations: denied(),
     finance: denied(),
     overview: denied(),
+    approvals: denied(),
     loadedAt: Date.now(),
   }
+}
+
+/** 合并两个 DAG 只读任务来源，任一侧可用即可展示，双方均受限时保持受限。 */
+async function readApprovals(
+  fetchImpl: ExecutiveFetch,
+  headers: Readonly<Record<string, string>>,
+  signal: AbortSignal,
+): Promise<LoadResult<RawApprovals>> {
+  const outcomes = await Promise.all(APPROVAL_PATHS.map(([path, kind]) =>
+    readSource(fetchImpl, dataQueryUrl(path), headers, signal, body => parseApprovalTasks(body, kind))))
+  const ready = outcomes.filter((outcome): outcome is Extract<typeof outcome, { state: 'ready' }> => outcome.state === 'ready')
+  if (ready.length === 0) {
+    return outcomes.every(outcome => outcome.state === 'denied') ? { state: 'denied' } : { state: 'failure' }
+  }
+  return { state: 'ready', data: { items: ready.flatMap(outcome => outcome.data.items) } }
 }
 
 /**
@@ -125,7 +152,7 @@ export function createLiveExecutiveSource(options: ExecutiveSourceOptions = {}):
       if (headers === undefined) return deniedSnapshot()
       const read = <T>(url: string, parse: (body: unknown) => T | undefined) =>
         readSource(fetchImpl, url, headers, signal, parse)
-      const [profile, briefing, decisions, assistant, projectOperations, finance, overview] = await Promise.all([
+      const [profile, briefing, decisions, assistant, projectOperations, finance, overview, approvals] = await Promise.all([
         read(ROUTES.profile, parseExecutiveProfile),
         read(ROUTES.dashboard, parseHomeRows),
         read(ROUTES.priorities, parseHomeRows),
@@ -133,6 +160,7 @@ export function createLiveExecutiveSource(options: ExecutiveSourceOptions = {}):
         read(ROUTES.projectOperations, parseProjectOperations),
         read(ROUTES.finance, parseFinance),
         read(ROUTES.overview, parseOperatingOverview),
+        readApprovals(fetchImpl, headers, signal),
       ])
       signal.throwIfAborted()
       return {
@@ -143,6 +171,7 @@ export function createLiveExecutiveSource(options: ExecutiveSourceOptions = {}):
         projectOperations,
         finance,
         overview,
+        approvals,
         loadedAt: Date.now(),
       }
     },

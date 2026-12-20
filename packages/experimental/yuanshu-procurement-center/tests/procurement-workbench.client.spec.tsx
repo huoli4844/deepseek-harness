@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: () => null }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({ RoleBusinessFlow: () => null }))
 import { ProcurementCenter } from '../src/client/modules/procurement-center/index.ts'
 import { procurementZh } from '../src/client/modules/procurement-center/procurement-locales.ts'
 import { purchaseBoardZh } from '../src/client/modules/procurement-center/dashboard-locales.ts'

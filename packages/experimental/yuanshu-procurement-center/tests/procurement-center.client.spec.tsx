@@ -8,6 +8,9 @@ import { purchaseBoardZh } from '../src/client/modules/procurement-center/dashbo
 import { createProcurementSource } from '../src/client/modules/procurement-center/source.ts'
 
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: () => null }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
+  RoleBusinessFlow: ({ role }: { readonly role: string }) => <div data-testid="role-business-flow">{role}</div>,
+}))
 afterEach(cleanup)
 const strings: Readonly<Record<string, string>> = { ...procurementZh, ...purchaseBoardZh }
 const t = (key: string, params?: Readonly<Record<string, unknown>>) => Object.entries(params ?? {}).reduce<string>(
@@ -21,6 +24,12 @@ function source() {
     : { total: 1, items: [{ id: 1, code: params.keyword || 'PO-TEST', supplier_name: '测试供应商', total_amount: 200,
       is_overdue: true, delay_days: 2, order_date: '2026-12-01', promised_date: '2026-12-02' }] })
 }
+
+it('采购工作台提供业务流程视图并加载采购流程图谱', async () => {
+  render(<ProcurementCenter t={t} source={source()} dashboardSource={async () => {}} access={access} />)
+  fireEvent.click(screen.getByRole('tab', { name: '业务流程' }))
+  expect((await screen.findByTestId('role-business-flow')).textContent).toBe('procurement')
+})
 
 it('采购分析展示年度综合卡片和全局概览，不显示订单关键词和期间选择', async () => {
   const input = source(), orders = vi.spyOn(input, 'orders')

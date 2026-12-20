@@ -5,6 +5,7 @@
  * 展示组件只接收视图模型与回调。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type {
   ExecutivePanelId,
   ExecutiveSnapshot,
@@ -49,6 +50,7 @@ const TAB_ITEMS: readonly TabItem<ExecutiveTabId>[] = [
 const HOME_TAB_ITEMS: readonly TabItem<HomeSubTabId>[] = [
   { id: 'mine', label: '我的工作台' },
   { id: 'cockpit', label: '经营驾驶舱' },
+  { id: 'flow', label: '业务流程' },
 ]
 
 /** 渲染对应页签内容。 */
@@ -79,7 +81,9 @@ function renderTab(
               onSelectDecision={handlers.onSelectDecision}
             />
           )
-          : <CockpitView model={model.home.cockpit} onRefresh={handlers.onRefresh} />}
+          : handlers.homeTab === 'cockpit'
+            ? <CockpitView model={model.home.cockpit} onRefresh={handlers.onRefresh} />
+            : null}
       </>
     )
   }
@@ -184,30 +188,42 @@ export function Panel({ onAskAssistant, onOpenWorkbench, source }: PanelProps) {
       </header>
       {notice !== undefined && <p className={css.notice} role="status">{notice}</p>}
       <div className={css.content}>
-        {load.kind === 'loading' && <p className={css.placeholderState}>正在读取当前岗位与经营数据……</p>}
-        {load.kind === 'failure' && (
-          <div className={css.failureState}>
-            <p>工作台数据读取失败，请重试或检查登录状态。</p>
-            <button
-              type="button"
-              className={css.actionButton}
-              onClick={refresh}
-            >
-              重试
-            </button>
-          </div>
+        {tab === 'home' && homeTab === 'flow' ? (
+          <>
+            <TabBar ariaLabel="工作台视图" items={HOME_TAB_ITEMS} active={homeTab} onChange={setHomeTab} />
+            <RoleBusinessFlow role="executive" />
+          </>
+        ) : (
+          <>
+            {tab === 'home' && load.kind !== 'ready' && (
+              <TabBar ariaLabel="工作台视图" items={HOME_TAB_ITEMS} active={homeTab} onChange={setHomeTab} />
+            )}
+            {load.kind === 'loading' && <p className={css.placeholderState}>正在读取当前岗位与经营数据……</p>}
+            {load.kind === 'failure' && (
+              <div className={css.failureState}>
+                <p>工作台数据读取失败，请重试或检查登录状态。</p>
+                <button
+                  type="button"
+                  className={css.actionButton}
+                  onClick={refresh}
+                >
+                  重试
+                </button>
+              </div>
+            )}
+            {load.kind === 'ready' && model !== undefined && renderTab(tab, model, {
+              homeTab,
+              onSelectHomeTab: setHomeTab,
+              riskTab,
+              onSelectRiskTab: setRiskTab,
+              onDecisionQueryChange: setDecisionQuery,
+              onSelectDecision: setSelectedDecisionId,
+              onOpenWorkbench: openWorkbench,
+              onAskAssistant: askAssistant,
+              onRefresh: refresh,
+            })}
+          </>
         )}
-        {load.kind === 'ready' && model !== undefined && renderTab(tab, model, {
-          homeTab,
-          onSelectHomeTab: setHomeTab,
-          riskTab,
-          onSelectRiskTab: setRiskTab,
-          onDecisionQueryChange: setDecisionQuery,
-          onSelectDecision: setSelectedDecisionId,
-          onOpenWorkbench: openWorkbench,
-          onAskAssistant: askAssistant,
-          onRefresh: refresh,
-        })}
       </div>
     </div>
   )

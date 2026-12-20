@@ -1,5 +1,6 @@
 /** 采购中心容器：编排综合数据、身份权限、四页签导航、写操作确认与明细下钻，不计算采购业务规则。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import { BusinessWriteModal } from '../../shared/BusinessWriteModal.tsx'
 import { writeBusinessResource, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
 import { createAccessRead, type PersonalAccess } from '../../shared/personal-identity.ts'
@@ -28,6 +29,7 @@ type ProcurementTab = typeof TABS[number]['id']
 const WORKBENCH_VIEWS = [
   { id: 'mine', label: '我的工作台' },
   { id: 'analysis', label: '采购分析' },
+  { id: 'flow', label: '业务流程' },
 ] as const
 type WorkbenchView = typeof WORKBENCH_VIEWS[number]['id']
 
@@ -100,6 +102,9 @@ export function ProcurementCenter({ t, source = createProcurementSource(), dashb
             <ProcurementDashboard model={dashboard} period="year" t={t} onDetails={openDetails} />
           </div>
         </>}
+        {workbenchView === 'flow' && <div className={wcss.overviewScroll}>
+          <RoleBusinessFlow role="procurement" />
+        </div>}
       </>}
       {tab === 'sourcing' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
         <ProcurementSourcingTab data={board} workspace={workspace} access={accessState}

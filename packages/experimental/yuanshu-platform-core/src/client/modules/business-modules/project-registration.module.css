@@ -39,7 +39,11 @@
 .weeklySubtitle { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .weeklyHeaderRight { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
 .weeklyMonth { display: grid; width: 150px; gap: 4px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.weeklyWeekBar { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border: 1px solid var(--work-line); border-radius: 999px; corner-shape: round; background: var(--dsw-alias-bg-layer-1); }
+.weeklyWeekBar { display: flex; align-items: center; gap: 8px; padding: var(--dsw-space-3, 12px); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.weeklyNavArrow { width: 28px; height: 28px; padding: 0; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+@media (hover: hover) {
+  .weeklyNavArrow:hover {background: var(--dsw-alias-bg-secondary);}
+}
 /* 周次文案较长，去掉宽度上限并禁止换行，保证胶囊条内始终一行显示。 */
 .weeklyWeekSelect { flex: none; width: auto; min-width: 214px; max-width: none; border: 0; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; white-space: nowrap; }
 .weeklyStatusTag { padding: 2px 8px; border-radius: 999px; corner-shape: round; font-size: 11px; font-weight: 600; color: var(--dsw-alias-state-warn-primary); background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent); }
@@ -385,7 +389,7 @@
 
 /* 周报日历：月份导航、图例、按周高亮的日历与只读周报详情。 */
 .weeklyToolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-block-end: 12px; }
-.weeklyMonthLabel { min-width: 112px; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.weeklyMonthLabel { min-width: 112px; margin: 0; text-align: center; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .weeklyLegend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 .weeklyLegend span { display: inline-flex; align-items: center; gap: 6px; }
 .weeklyLegend i { width: 7px; height: 7px; border-radius: 999px; corner-shape: round; background: var(--dsw-alias-label-tertiary); }

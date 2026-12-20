@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: () => null }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({ RoleBusinessFlow: () => null }))
 import { FinanceCenter } from '../src/client/modules/finance-center/FinanceCenter.tsx'
 import { FinanceScreen } from '../src/client/modules/finance-center/FinanceScreen.tsx'
 import { financeQueue } from '../src/client/modules/finance-center/finance-queue-viewmodel.ts'

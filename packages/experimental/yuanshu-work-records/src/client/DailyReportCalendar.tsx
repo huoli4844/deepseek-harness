@@ -13,7 +13,7 @@ import {
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { Button, IconChevronLeftOutlineRegular, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { registrationStyles as css } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { reportCalendarStyles as dailyCss } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { ReportOverview } from './ReportOverview.tsx'
@@ -174,17 +174,17 @@ export function DailyReportCalendar({ t, month, date, onMonth, onDate, modeSwitc
       modeSwitcher={modeSwitcher} stats={statCards} />
     <div className={css.weeklyToolbar}>
       <div className={css.weeklyWeekBar}>
-        <Button size="sm" variant="toolbar" icon={<IconChevronLeftOutlineRegular size={16} />}
-          aria-label={t('weekly.previousMonth')} onClick={goPreviousMonth} />
+        <button type="button" className={css.weeklyNavArrow} aria-label={t('weekly.previousMonth')}
+          onClick={goPreviousMonth}>‹</button>
         <span className={css.weeklyMonthLabel}>{monthLabel}</span>
-        <Button size="sm" variant="toolbar" icon={<IconChevronRightOutlineRegular size={16} />}
-          aria-label={t('weekly.nextMonth')} onClick={goNextMonth} />
+        <button type="button" className={css.weeklyNavArrow} aria-label={t('weekly.nextMonth')}
+          onClick={goNextMonth}>›</button>
       </div>
       <div className={css.weeklyLegend}>
         <span data-status="submitted"><i aria-hidden="true" />{t('registration.submitted')}</span>
         <span data-status="draft"><i aria-hidden="true" />{t('registration.draft')}</span>
         <span data-status="missing"><i aria-hidden="true" />{t('weekly.statusMissing')}</span>
-        <Button size="sm" variant="toolbar" onClick={goCurrentMonth}>{t('weekly.today')}</Button>
+        <Button size="sm" variant="outline" onClick={goCurrentMonth}>{t('weekly.today')}</Button>
       </div>
     </div>
     {monthError && <p className={dailyCss.dailyState} data-tone="error" role="alert">{t('dailyCalendar.loadError')}</p>}

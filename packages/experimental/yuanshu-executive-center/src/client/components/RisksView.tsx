@@ -92,8 +92,12 @@ export function RisksView({ model, activeTab, onSelectTab, onDecisionQueryChange
         </SectionCard>
       )}
       {activeTab === 'approvals' && (
-        <SectionCard title="待审批任务" note="审批任务接口与岗位权限待确认，不展示伪造列表。">
-          <FieldCard label="待审批任务" field={model.approvalsPlaceholder} />
+        <SectionCard title="待审批任务">
+          {model.approvalsState !== 'ready'
+            ? <SectionNotice state={model.approvalsState} what="待审批任务" />
+            : model.approvals.length === 0
+              ? <p className={css.hint}>当前没有待审批任务。</p>
+              : <RiskList items={model.approvals} />}
           <p className={css.hint}>{model.approvalsNote}</p>
         </SectionCard>
       )}

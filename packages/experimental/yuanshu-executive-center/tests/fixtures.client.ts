@@ -116,6 +116,18 @@ export function readySnapshot(): ExecutiveSnapshot {
         inspectionRecords: 23,
         ncmOrders: 4,
         qualityExceptions: 2,
+        employeeHeadcount: 42,
+        monthlyDepartures: 2,
+        contractDue60: 3,
+      },
+    },
+    approvals: {
+      state: 'ready',
+      data: {
+        items: [
+          { kind: 'approval', id: 101, title: '采购付款审批', nodeLabel: '财务复核', executionId: 'EX-101', status: 'pending', createdAt: '2026-12-19T02:00:00Z', expiresAt: '2026-12-20T02:00:00Z', approver: '财务负责人' },
+          { kind: 'human', id: 102, title: '确认样件验收结论', nodeLabel: '项目经理确认', executionId: 'EX-102' },
+        ],
       },
     },
     loadedAt: FIXED_LOADED_AT,
@@ -136,6 +148,7 @@ export function deniedSnapshot(): ExecutiveSnapshot {
     projectOperations: denied(),
     finance: denied(),
     overview: denied(),
+    approvals: denied(),
     loadedAt: FIXED_LOADED_AT,
   }
 }
@@ -153,6 +166,7 @@ export function emptySnapshot(): ExecutiveSnapshot {
     projectOperations: { state: 'ready', data: { name: '', projects: [] } },
     finance: { state: 'ready', data: { projectCount: 0 } },
     overview: { state: 'ready', data: {} },
+    approvals: { state: 'ready', data: { items: [] } },
     loadedAt: FIXED_LOADED_AT,
   }
 }

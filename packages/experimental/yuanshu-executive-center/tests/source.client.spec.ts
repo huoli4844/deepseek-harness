@@ -17,6 +17,8 @@ function storage(values: Readonly<Record<string, string>>): Pick<Storage, 'getIt
 }
 
 const AUTH = storage({ 'workbench-client-token': 'token-1', 'yuanshu-active-tenant': '100' })
+const APPROVAL_TASKS_URL = '/yuanshu-workbench/data-query?path=%2Fapi%2Fv1%2Fdag%2Fapproval-tasks&page=1&page_size=50&limit=50'
+const HUMAN_TASKS_URL = '/yuanshu-workbench/data-query?path=%2Fapi%2Fv1%2Fdag%2Fhuman-tasks&page=1&page_size=50&limit=50'
 
 function fullResponses(): Readonly<Record<string, ExecutiveFetchResponse>> {
   return {
@@ -67,6 +69,21 @@ function fullResponses(): Readonly<Record<string, ExecutiveFetchResponse>> {
       pendingSuppliers: 1,
       salesMonths: [{ month: '2026-11', amount: 100 }],
     }),
+    [APPROVAL_TASKS_URL]: json({
+      data: {
+        total: 2,
+        items: [
+          { id: 101, title: '采购付款审批', CompletedAt: null, node_label: '财务复核', execution_id: 'EX-101', status: 'pending', CreatedAt: '2026-12-19T02:00:00Z', expires_at: '2026-12-20T02:00:00Z', approver: '财务负责人' },
+          { id: 102, title: '已完成审批', CompletedAt: '2026-12-19T03:00:00Z' },
+        ],
+      },
+    }),
+    [HUMAN_TASKS_URL]: json({
+      data: {
+        total: 1,
+        items: [{ id: 201, question: '确认样件验收结论', node_label: '项目经理确认', execution_id: 'EX-201' }],
+      },
+    }),
   }
 }
 
@@ -100,6 +117,8 @@ it('按同源路径读取并附带鉴权头，解析真实字段', async () => {
     '/yuanshu-workbench/home?section=project-operations',
     '/yuanshu-workbench/header-metrics?section=finance',
     '/yuanshu-workbench/business-analysis',
+    APPROVAL_TASKS_URL,
+    HUMAN_TASKS_URL,
   ])
   expect(calls[0]?.headers).toEqual({ authorization: 'Bearer token-1', 'X-Active-Tenant': '100' })
   expect(snapshot.profile.state).toBe('ready')
@@ -113,6 +132,12 @@ it('按同源路径读取并附带鉴权头，解析真实字段', async () => {
   expect(snapshot.projectOperations.state === 'ready' && snapshot.projectOperations.data.projects?.[0]?.riskLevel).toBe('high')
   expect(snapshot.finance.state === 'ready' && snapshot.finance.data.contractAmount).toBe(1000)
   expect(snapshot.overview.state === 'ready' && snapshot.overview.data.supplierRecords).toBe(3)
+  expect(snapshot.approvals.state).toBe('ready')
+  if (snapshot.approvals.state === 'ready') {
+    expect(snapshot.approvals.data.items.map(item => item.title)).toEqual(['采购付款审批', '确认样件验收结论'])
+    expect(snapshot.approvals.data.items[0]?.kind).toBe('approval')
+    expect(snapshot.approvals.data.items[0]?.approver).toBe('财务负责人')
+  }
   expect(snapshot.loadedAt).toBeGreaterThan(0)
 })
 
@@ -130,6 +155,18 @@ it('单个来源 401 或 500 只降级对应区域，其他区域保持可读', 
   expect(snapshot.finance).toEqual({ state: 'failure' })
   expect(snapshot.decisions.state).toBe('ready')
   expect(snapshot.assistant.state).toBe('ready')
+  expect(snapshot.approvals.state).toBe('ready')
+})
+
+it('审批任务无权限时保持受限，不伪造待审批列表', async () => {
+  const responses = fullResponses()
+  const fetchImpl: ExecutiveFetch = async (url) => {
+    if (url === APPROVAL_TASKS_URL || url === HUMAN_TASKS_URL) return json({ error: '当前账号没有该数据的查询权限' }, 403)
+    return responses[url] ?? json({}, 404)
+  }
+  const snapshot = await createLiveExecutiveSource({ fetch: fetchImpl, storage: AUTH }).load(new AbortController().signal)
+  expect(snapshot.approvals).toEqual({ state: 'denied' })
+  expect(snapshot.profile.state).toBe('ready')
 })
 
 it('网络异常记录日志并降级为 failure，不向上抛出', async () => {

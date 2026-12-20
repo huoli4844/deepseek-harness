@@ -21,7 +21,7 @@ export type ExecutivePanelId =
 export type ExecutiveTabId = 'home' | 'overview' | 'risks' | 'drill' | 'reports'
 
 /** 工作台页签内的视图标识。 */
-export type HomeSubTabId = 'mine' | 'cockpit'
+export type HomeSubTabId = 'mine' | 'cockpit' | 'flow'
 
 /** 风险与协同页签内的视图标识。 */
 export type RiskSubTabId = 'risks' | 'decisions' | 'approvals'
@@ -154,6 +154,9 @@ export interface RawOperatingOverview {
   readonly inspectionRecords?: number | undefined
   readonly ncmOrders?: number | undefined
   readonly qualityExceptions?: number | undefined
+  readonly employeeHeadcount?: number | undefined
+  readonly monthlyDepartures?: number | undefined
+  readonly contractDue60?: number | undefined
 }
 
 /** 岗位档案中的单个生效岗位与数据范围。 */
@@ -174,6 +177,24 @@ export interface RawExecutiveProfile {
   readonly capabilities?: readonly string[] | undefined
 }
 
+/** DAG 审批任务或人工任务条目的只读投影。 */
+export interface RawApprovalTask {
+  readonly kind: 'approval' | 'human'
+  readonly id: number
+  readonly title: string
+  readonly nodeLabel?: string | undefined
+  readonly executionId?: string | undefined
+  readonly status?: string | undefined
+  readonly createdAt?: string | undefined
+  readonly expiresAt?: string | undefined
+  readonly approver?: string | undefined
+}
+
+/** 待审批任务集合。 */
+export interface RawApprovals {
+  readonly items: readonly RawApprovalTask[]
+}
+
 /** 经营工作台一次加载得到的全部原始结果。 */
 export interface ExecutiveSnapshot {
   readonly profile: LoadResult<RawExecutiveProfile>
@@ -183,6 +204,7 @@ export interface ExecutiveSnapshot {
   readonly projectOperations: LoadResult<RawProjectOperations>
   readonly finance: LoadResult<RawFinanceSnapshot>
   readonly overview: LoadResult<RawOperatingOverview>
+  readonly approvals: LoadResult<RawApprovals>
   readonly loadedAt: number
 }
 

@@ -6,6 +6,10 @@ import { Panel } from '../src/client/Panel.tsx'
 import type { ExecutiveSnapshot, ExecutiveSource } from '../src/client/model.ts'
 import { deniedSnapshot, emptySnapshot, readySnapshot } from './fixtures.client.ts'
 
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
+  RoleBusinessFlow: ({ role }: { readonly role: string }) => <div data-testid="role-business-flow">{role}</div>,
+}))
+
 afterEach(cleanup)
 
 function sourceOf(snapshot: ExecutiveSnapshot): ExecutiveSource {
@@ -40,6 +44,12 @@ it('工作台默认展示我的工作台，支持决策筛选与驾驶舱占位�
   expect(screen.getAllByText('C · 待接入').length).toBeGreaterThan(0)
 })
 
+it('经营工作台提供业务流程视图，经营数据读取失败时仍可查看', async () => {
+  render(<Panel source={{ load: async () => { throw new Error('offline') } }} />)
+  fireEvent.click(await screen.findByRole('tab', { name: '业务流程' }))
+  expect((await screen.findByTestId('role-business-flow')).textContent).toBe('executive')
+})
+
 it('经营总览可跳转业务工作台，专题下钻与报告助手回调生效', async () => {
   const onOpenWorkbench = vi.fn(() => true)
   const onAskAssistant = vi.fn()
@@ -60,6 +70,8 @@ it('经营总览可跳转业务工作台，专题下钻与报告助手回调生�
   expect(screen.getAllByText('PRJ-2026-007 项目预算超支').length).toBeGreaterThan(0)
   fireEvent.click(screen.getByRole('tab', { name: '待审批任务' }))
   expect(screen.getByText(/不提供审批按钮/u)).toBeTruthy()
+  expect(await screen.findByText('采购付款审批')).toBeTruthy()
+  expect(screen.getByText('财务复核')).toBeTruthy()
 
   fireEvent.click(screen.getByRole('tab', { name: '专题下钻' }))
   expect(await screen.findByRole('heading', { name: '专题下钻' })).toBeTruthy()

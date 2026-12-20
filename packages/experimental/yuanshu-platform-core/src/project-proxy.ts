@@ -10,8 +10,9 @@ const routePattern = new RegExp(
 
 /** 解析项目业务路径。未知路径返回空值，已知路径保留允许的方法供代理校验。 */
 export function projectProxyRoute(pathname: string): { readonly path: string; readonly methods: readonly string[] } | undefined {
-  if (/^\/yuanshu-workbench\/business-flows(?:\/[A-Za-z0-9][A-Za-z0-9-]{0,63})?$/u.test(pathname)) {
-    return { path: `/api/v1/apps/deepseek-harness${pathname.slice('/yuanshu-workbench'.length)}`, methods: ['GET'] }
+  // 业务流程图谱、节点数量与人力流程均由少仕业务流程接口发布。
+  if (/^\/yuanshu-workbench\/business-flows(?:\/[A-Za-z0-9][A-Za-z0-9-]{0,63}(?:\/counts)?)?$/u.test(pathname)) {
+    return { path: `/api/v1/apps/shaoshi${pathname.slice('/yuanshu-workbench'.length)}`, methods: ['GET'] }
   }
   const dictionary = new RegExp('^/yuanshu-workbench/dicts/'
     + '(ss_cost_category|shaoshi_stage|shaoshi_status_59|shaoshi_gate_status|ss_project_(?:task_status|risk_level|risk_status|change_status|'

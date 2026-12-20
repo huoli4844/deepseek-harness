@@ -62,10 +62,12 @@ export const chartSpecSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('sankey'), title: name, unit: name.optional(), nodes: z.array(z.object({ name })).min(2).max(100),
     links: z.array(z.object({ source: name, target: name, value: positive })).min(1).max(500) }),
   z.object({ kind: z.literal('business-flow'), title: name, zoom: z.number().min(0.3).max(2),
+    render: z.enum(['canvas', 'svg']).optional(),
     nodes: z.array(z.object({ key: name, label: name, caption: z.string().max(160).optional(),
       icon: z.string().max(80).optional(), x: value, y: value, selected: z.boolean() })).min(1).max(300),
     edges: z.array(z.object({ key: name, source: name, target: name, label: z.string().max(160).optional(),
-      condition: z.string().max(300).optional(), showLabel: z.boolean().optional() })).max(800) }),
+      condition: z.string().max(300).optional(), showLabel: z.boolean().optional(),
+      highlight: z.boolean().optional() })).max(800) }),
 ])
 
 export type ChartSpec = z.infer<typeof chartSpecSchema>

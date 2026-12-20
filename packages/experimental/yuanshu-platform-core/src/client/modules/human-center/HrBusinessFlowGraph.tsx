@@ -31,8 +31,12 @@ export function HrBusinessFlowGraph({ onClose }: { readonly onClose: () => void 
     setError('')
     void fetchHrBusinessFlow(controller.signal).then((value) => {
       if (controller.signal.aborted) return
+      const groupKey = hrFlowGroupKey(value.catalog, 'main')
+      const first = value.catalog.groups.find(group => group.key === groupKey)?.nodes[0]
+        ?? value.catalog.nodes[0]?.key ?? ''
       setData(value)
-      setGroupKey(hrFlowGroupKey(value.catalog, 'main'))
+      setGroupKey(groupKey)
+      setSelectedKey(first)
     }).catch((cause: unknown) => {
       if (!controller.signal.aborted) setError(cause instanceof Error ? cause.message : '人力业务图谱读取失败')
     })

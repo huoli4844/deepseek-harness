@@ -1,15 +1,17 @@
 /** 图表容器只处理生命周期，重型图表引擎在首次显示时加载。 */
 import { memo, useEffect, useRef } from 'react'
 import type { ChartSpec } from './model.ts'
+import { FlowMapView } from './FlowMapView.tsx'
 import css from './chart.module.css'
 
-/** 受控图表展示组件；业务数据由外部投影后传入。 */
-export const ChartView = memo(function ChartView({ spec, onDataClick, onZoomStep, exportRequest }: {
+interface ChartViewProps {
   readonly spec: ChartSpec
   readonly onDataClick?: (index: number) => void
   readonly onZoomStep?: (direction: -1 | 1) => void
   readonly exportRequest?: number
-}) {
+}
+
+function CanvasChartView({ spec, onDataClick, onZoomStep, exportRequest }: ChartViewProps) {
   const root = useRef<HTMLDivElement>(null)
   const clickHandler = useRef(onDataClick)
   clickHandler.current = onDataClick
@@ -43,6 +45,15 @@ export const ChartView = memo(function ChartView({ spec, onDataClick, onZoomStep
   }, [specSignature])
   useEffect(() => { exportPending() }, [exportRequest])
   return <div className={css.chart} ref={root} role="img" aria-label={spec.title} tabIndex={0} />
+}
+
+/** 受控图表展示组件；业务流程图谱可按规格选择 SVG 渲染，其余图表进入 ECharts 容器。 */
+export const ChartView = memo(function ChartView(props: ChartViewProps) {
+  if (props.spec.kind === 'business-flow' && props.spec.render !== 'canvas') {
+    return <FlowMapView spec={props.spec} onDataClick={props.onDataClick}
+      onZoomStep={props.onZoomStep} exportRequest={props.exportRequest} />
+  }
+  return <CanvasChartView {...props} />
 }, (previous, next) => previous.onDataClick === next.onDataClick
   && previous.onZoomStep === next.onZoomStep
   && previous.exportRequest === next.exportRequest

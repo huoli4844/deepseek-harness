@@ -1,0 +1,17 @@
+/** 岗位业务流程区域：岗位说明与图谱纵向排列，沿用工作台主题令牌。 */
+.root {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--dsw-space-2, 8px);
+  min-width: 0;
+  min-height: 0;
+}
+
+.description {
+  flex: none;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--dsw-alias-label-secondary);
+}

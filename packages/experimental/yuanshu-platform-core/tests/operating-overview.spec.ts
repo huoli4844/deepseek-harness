@@ -13,12 +13,20 @@ describe('公司运营模块覆盖', () => {
       if (path.endsWith('/A/risks')) return ok({ items: [{}], total: 1 })
       if (path.endsWith('/B/risks')) return ok({ items: [{}], total: 2 })
       if (path.endsWith('/users')) return ok({ list: [{}], total: 8 })
+      if (path.endsWith('/hr/lifecycle/overview')) return ok({
+        stages: [
+          { status: 'PROBATION', count: 2 }, { status: 'REGULAR', count: 3 },
+          { status: 'CHANGING', count: 1 }, { status: 'RESIGNING', count: 0 },
+        ],
+        metrics: { 'departures-month': 2, 'contract-due-60': 3 },
+      })
       return ok({ items: [{}], total: 11 })
     }
     const result = await loadOperatingOverview('https://example.test', {}, new AbortController().signal, request)
     expect(result).toEqual({ taskRecords: 3, riskRecords: 3, userRecords: 8, inventoryRecords: 11,
       supplierRecords: 11, pendingSuppliers: 11, materialRecords: 11, workCenters: 11,
-      inspectionRecords: 11, ncmOrders: 11, qualityExceptions: 11 })
+      inspectionRecords: 11, ncmOrders: 11, qualityExceptions: 11,
+      employeeHeadcount: 6, monthlyDepartures: 2, contractDue60: 3 })
   })
 
   it('项目模块失败时不将任务和风险记作零', async () => {

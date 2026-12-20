@@ -46,6 +46,9 @@ function overviewDomainMetrics(id: string, data: RawOperatingOverview | undefine
   }
   return [
     metricOf('domain-human-users', '系统用户记录', overviewCount(data, 'userRecords', '条'), SOURCES.overview),
+    metricOf('domain-human-headcount', '全部在职', overviewCount(data, 'employeeHeadcount', '人'), SOURCES.overview),
+    metricOf('domain-human-departures', '本月离职', overviewCount(data, 'monthlyDepartures', '人'), SOURCES.overview),
+    metricOf('domain-human-contract-due', '合同 60 天内到期', overviewCount(data, 'contractDue60', '份'), SOURCES.overview),
   ]
 }
 
@@ -121,6 +124,6 @@ export function buildOverviewViewModel(snapshot: ExecutiveSnapshot): OverviewMod
     operatingNote: '口径：经营分析按当前员工授权读取各模块记录数；单模块失败字段留空，不填零。',
     salesMonths: buildSalesMonthsModel(snapshot.overview),
     flowPlaceholder: pendingField('schema-pending', SOURCES.flowCounts),
-    flowNote: '业务流程计数（business-flows/{key}/counts）当前未由元枢宿主提供同源只读代理，页面不展示或伪造节点与单据计数；流程 key、节点口径与代理确认后接入（B 类）。',
+    flowNote: '业务流程节点数量已由各岗位工作台的业务流程图谱按流程读取（business-flows/{key}/counts）；经营总览尚未确定跨流程汇总口径，此处不展示或伪造汇总计数（B 类）。',
   }
 }

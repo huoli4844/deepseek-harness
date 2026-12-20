@@ -43,9 +43,13 @@ it('项目详情扩展资源仅允许集合读取，不开放写入和单条操�
   }
 })
 
-it('业务图谱展示代理只迁移分析入口，项目业务操作仍保留原命名空间', () => {
+it('业务图谱与节点数量代理统一读取少仕流程接口，项目业务操作仍保留原命名空间', () => {
   expect(projectProxyRoute('/yuanshu-workbench/business-flows/engineering'))
-    .toEqual({ path: '/api/v1/apps/deepseek-harness/business-flows/engineering', methods: ['GET'] })
+    .toEqual({ path: '/api/v1/apps/shaoshi/business-flows/engineering', methods: ['GET'] })
+  expect(projectProxyRoute('/yuanshu-workbench/business-flows/hr'))
+    .toEqual({ path: '/api/v1/apps/shaoshi/business-flows/hr', methods: ['GET'] })
+  expect(projectProxyRoute('/yuanshu-workbench/business-flows/procurement/counts'))
+    .toEqual({ path: '/api/v1/apps/shaoshi/business-flows/procurement/counts', methods: ['GET'] })
   expect(projectProxyRoute('/yuanshu-workbench/projects')).toEqual({ path: '/api/v1/apps/shaoshi/projects', methods: ['GET', 'POST'] })
 })
 

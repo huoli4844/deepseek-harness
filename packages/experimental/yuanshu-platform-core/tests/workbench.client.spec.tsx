@@ -7,6 +7,7 @@ import { cleanup, fireEvent, screen, within, waitFor } from '@testing-library/re
 vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
   DoclibWorkbench: () => null,
   OutputSyncMount: () => null,
+  RoleBusinessFlow: () => null,
   en: {},
   zh: {},
 }))

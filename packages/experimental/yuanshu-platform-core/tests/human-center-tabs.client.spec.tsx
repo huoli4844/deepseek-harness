@@ -27,6 +27,9 @@ vi.mock('../src/client/modules/human-center/HrBusinessFlowGraph.tsx', () => ({
 vi.mock('../src/client/charts/ChartView.tsx', () => ({
   ChartView: ({ spec }: { readonly spec: { readonly title: string } }) => <div role="img" aria-label={spec.title} />,
 }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
+  RoleBusinessFlow: ({ role }: { readonly role: string }) => <div data-testid="role-business-flow">{role}</div>,
+}))
 
 import { HumanCenter } from '../src/client/modules/human-center/HumanCenter.tsx'
 
@@ -77,9 +80,15 @@ it('顶部页签按原型顺序排列，工作台默认展示运营总览与人�
     '工作台', '员工与生命周期', '招聘与入职', '员工与合同', '绩效与培养', '薪酬核算', '离职交接', '项目投入',
   ])
   const homeTabs = within(screen.getByRole('tablist', { name: '工作台视图' }))
-  expect(homeTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['运营总览', '人力分析'])
+  expect(homeTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['运营总览', '人力分析', '业务流程'])
   expect(homeTabs.getByRole('tab', { name: '运营总览' }).getAttribute('aria-selected')).toBe('true')
   await waitFor(() => { expect(mocks.overview).toHaveBeenCalled() })
+})
+
+it('人力工作台提供业务流程视图并加载人力流程图谱', async () => {
+  render(<HumanCenter />)
+  fireEvent.click(screen.getByRole('tab', { name: '业务流程' }))
+  expect((await screen.findByTestId('role-business-flow')).textContent).toBe('hr')
 })
 
 it('运营总览展示真实指标、图表、岗位公共关注与资源入口，个人待办收进 B 类提示', async () => {

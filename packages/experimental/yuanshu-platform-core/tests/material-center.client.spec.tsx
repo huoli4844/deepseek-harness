@@ -3,6 +3,9 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: { spec: { title: string } }) => <div role="img" aria-label={spec.title} /> }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({
+  RoleBusinessFlow: ({ role }: { readonly role: string }) => <div data-testid="role-business-flow">{role}</div>,
+}))
 import { MaterialCenter } from '../src/client/modules/material-center/index.ts'
 import { zh } from '../src/client/core/locales/locales.ts'
 import type { WorkbenchT } from '../src/client/app/page-api.ts'
@@ -80,6 +83,12 @@ it('库存分析关注项显示逾期盘点单，来源失败不填零也不冒�
   expect(failedRow?.querySelector('strong')?.textContent).toBe('— — —')
   expect(failedRow?.textContent).toContain('读取失败')
 })
+it('物资工作台提供业务流程视图并加载对应岗位图谱', async () => {
+  render(<MaterialCenter t={t} source={async () => snapshot} access={access} />)
+  fireEvent.click(screen.getByRole('tab', { name: '业务流程' }))
+  expect((await screen.findByTestId('role-business-flow')).textContent).toBe('materials')
+})
+
 it('我的工作台只展示个人物资待办，库存分析独立承载综合统计与图表，不再重复控件', async () => {
   render(<MaterialCenter t={t} source={async () => snapshot} access={access} />)
   expect(await screen.findByRole('heading', { name: '我的物资待办' })).toBeTruthy()

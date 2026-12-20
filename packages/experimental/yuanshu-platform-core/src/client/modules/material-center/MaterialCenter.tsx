@@ -1,5 +1,6 @@
 /** 物资中心容器：编排身份权限读取、四页签导航、期间切换、写操作弹窗与下钻，不承载统计规则。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { BusinessWriteModal } from '../../shared/BusinessWriteModal.tsx'
 import { writeBusinessResource, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
@@ -26,6 +27,7 @@ type MaterialTab = typeof TABS[number]['id']
 const WORKBENCH_VIEWS = [
   { id: 'mine', label: '我的工作台' },
   { id: 'analysis', label: '库存分析' },
+  { id: 'flow', label: '业务流程' },
 ] as const
 type WorkbenchView = typeof WORKBENCH_VIEWS[number]['id']
 
@@ -111,6 +113,9 @@ export function MaterialCenter({ t, source = createMaterialCenterSource(),
           <MaterialKpis metrics={model.kpis} t={t} onDetails={setSelected} />
           <div className={mcss.scroll}><MaterialBoardView model={model} data={snapshot} t={t} onDetails={setSelected} /></div>
         </>}
+        {workbenchView === 'flow' && <div className={wcss.scroll}>
+          <RoleBusinessFlow role="materials" />
+        </div>}
       </>}
       {tab === 'inventory' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
         <MaterialInventoryTab snapshot={snapshot} workspace={workspace} onAskAssistant={onAskAssistant} />

@@ -1,5 +1,6 @@
 /** 质量中心容器：编排完整读取、四页签导航、期间切换、写操作弹窗和下钻，不承载统计规则或直接请求。 */
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { BusinessWriteModal } from '../../shared/BusinessWriteModal.tsx'
 import { writeBusinessResource, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
@@ -26,6 +27,7 @@ type QualityTab = typeof TABS[number]['id']
 const WORKBENCH_VIEWS = [
   { id: 'mine', label: '我的工作台' },
   { id: 'analysis', label: '质量分析' },
+  { id: 'flow', label: '业务流程' },
 ] as const
 type WorkbenchView = typeof WORKBENCH_VIEWS[number]['id']
 
@@ -109,6 +111,9 @@ export function QualityCenter({ t, source = createQualitySource(), write = write
           <QualityAttention metrics={model.risks} t={t} onDetails={setSelected} />
         </div></div>
       </>}
+      {tab === 'workbench' && workbenchView === 'flow' && <div className={css.scroll}>
+        <RoleBusinessFlow role="quality" />
+      </div>}
       {tab === 'inspections' && <div className={`${css.scroll} ${css.fillScroll}`}>
         <QualityInspectionsTab snapshot={snapshot} workspace={workspace} onAskAssistant={onAskAssistant}
           onRequestWrite={setWriteAction} />

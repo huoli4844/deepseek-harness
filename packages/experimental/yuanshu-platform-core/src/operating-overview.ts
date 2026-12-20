@@ -17,6 +17,9 @@ export interface OperatingOverview {
   readonly inspectionRecords?: number
   readonly ncmOrders?: number
   readonly qualityExceptions?: number
+  readonly employeeHeadcount?: number
+  readonly monthlyDepartures?: number
+  readonly contractDue60?: number
 }
 
 type Request = (input: URL, init: RequestInit) => Promise<{ ok: boolean; json(): Promise<unknown> }>
@@ -36,11 +39,66 @@ async function read(api: string, path: string, headers: Readonly<Record<string, 
   return { items, list: items, total }
 }
 
+async function readData(api: string, path: string, headers: Readonly<Record<string, string>>,
+  signal: AbortSignal, request: Request): Promise<Record<string, unknown>> {
+  const response = await request(new URL(path, api), {
+    headers: { ...headers, accept: 'application/json' }, signal, redirect: 'error',
+  })
+  if (!response.ok) throw new Error('Operating source unavailable')
+  const body = object(await response.json())
+  if (body === undefined) throw new Error('Operating envelope invalid')
+  const code = body.code
+  if (code !== undefined && ![0, 200, '0', '200'].includes(code as string)) throw new Error('Operating source failed')
+  const data = object(body.data)
+  if (data === undefined) throw new Error('Operating data invalid')
+  return data
+}
+
 function count(data: Record<string, unknown>, key = 'items'): number {
   const total = data.total
   if (!Number.isSafeInteger(total) || typeof total !== 'number' || total < 0
     || !Array.isArray(data[key])) throw new Error('Operating list invalid')
   return total
+}
+
+function nonnegativeInteger(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : undefined
+}
+
+/** 复用员工生命周期概览的阶段与月度指标口径，不自行推算缺失比例。 */
+async function hrLifecycleOverview(api: string, headers: Readonly<Record<string, string>>,
+  signal: AbortSignal, request: Request): Promise<{
+  employeeHeadcount: number
+  monthlyDepartures?: number
+  contractDue60?: number
+}> {
+  const data = await readData(api, '/api/v1/apps/shaoshi/hr/lifecycle/overview', headers, signal, request)
+  if (!Array.isArray(data.stages)) throw new Error('Lifecycle stages invalid')
+  const stages: readonly unknown[] = data.stages
+  const statusCount = (status: string): number => {
+    const matched = stages.find(item => object(item)?.status === status)
+    if (matched === undefined) return 0
+    const value = nonnegativeInteger(object(matched)?.count)
+    if (value === undefined) throw new Error('Lifecycle count invalid')
+    return value
+  }
+  const employeeHeadcount = ['PROBATION', 'REGULAR', 'CHANGING', 'RESIGNING']
+    .reduce((sum, status) => sum + statusCount(status), 0)
+  const metrics = object(data.metrics)
+  if (metrics === undefined) throw new Error('Lifecycle metrics invalid')
+  const metric = (key: string): number | undefined => {
+    if (!(key in metrics)) return undefined
+    const value = nonnegativeInteger(metrics[key])
+    if (value === undefined) throw new Error('Lifecycle metric invalid')
+    return value
+  }
+  const monthlyDepartures = metric('departures-month')
+  const contractDue60 = metric('contract-due-60')
+  return {
+    employeeHeadcount,
+    ...(monthlyDepartures === undefined ? {} : { monthlyDepartures }),
+    ...(contractDue60 === undefined ? {} : { contractDue60 }),
+  }
 }
 
 async function projectCodes(api: string, headers: Readonly<Record<string, string>>,
@@ -142,7 +200,7 @@ export async function loadOperatingOverview(api: string, headers: Readonly<Recor
   const resourceCount = (name: string, filter = '') => read(api, `/api/v1/apps/shaoshi/${name}?page=1&page_size=1${filter}`, headers, signal, request)
     .then(data => count(data))
   const [projects, users, inventory, sales, customers, suppliers, materials, centers, pending,
-    inspections, ncmOrders, qualityExceptions] = await Promise.allSettled([
+    inspections, ncmOrders, qualityExceptions, hrLifecycle] = await Promise.allSettled([
     projectRecordCounts(api, headers, signal, request),
     read(api, '/api/v1/users', headers, signal, request).then(data => count(data, 'list')),
     read(api, '/api/v1/apps/shaoshi/inventory?page=1&page_size=1', headers, signal, request).then(data => count(data)),
@@ -150,6 +208,7 @@ export async function loadOperatingOverview(api: string, headers: Readonly<Recor
     customerCoverage(api, headers, signal, request),
     resourceCount('suppliers'), resourceCount('materials'), resourceCount('work-centers'), resourceCount('suppliers', '&admission_status=pending'),
     resourceCount('inspections'), resourceCount('ncm-orders'), resourceCount('quality-exceptions'),
+    hrLifecycleOverview(api, headers, signal, request),
   ])
   return {
     ...(customers.status === 'fulfilled' ? customers.value : {}),
@@ -166,5 +225,6 @@ export async function loadOperatingOverview(api: string, headers: Readonly<Recor
     ...(inspections.status === 'fulfilled' ? { inspectionRecords: inspections.value } : {}),
     ...(ncmOrders.status === 'fulfilled' ? { ncmOrders: ncmOrders.value } : {}),
     ...(qualityExceptions.status === 'fulfilled' ? { qualityExceptions: qualityExceptions.value } : {}),
+    ...(hrLifecycle.status === 'fulfilled' ? hrLifecycle.value : {}),
   }
 }

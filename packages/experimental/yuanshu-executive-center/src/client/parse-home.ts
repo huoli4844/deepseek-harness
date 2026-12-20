@@ -4,6 +4,8 @@
  * 只做字段校验与缺省保留，不生成展示文案，也不把非法响应伪装成成功。
  */
 import type {
+  RawApprovalTask,
+  RawApprovals,
   RawAssistant,
   RawFinanceSnapshot,
   RawHomeRows,
@@ -179,6 +181,49 @@ export function parseProjectOperations(body: unknown): RawProjectOperations | un
     ...(Array.isArray(root.projects) ? { projects } : {}),
     ...(metrics === undefined ? {} : { metrics }),
   }
+}
+
+/** 解析 DAG 审批任务或人工任务响应；只保留未完成任务，缺字段不补造。 */
+export function parseApprovalTasks(body: unknown, kind: RawApprovalTask['kind']): RawApprovals | undefined {
+  const root = record(body)
+  const data = record(root?.data)
+  if (data === undefined || !Array.isArray(data.items)) return undefined
+  const items: RawApprovalTask[] = []
+  for (const entry of data.items) {
+    const row = record(entry)
+    if (row === undefined) continue
+    const id = optionalNumber(row, 'id', true)
+    if (id === undefined) continue
+    const completed = row.CompletedAt ?? row.completed_at
+    if (completed !== null && completed !== undefined && completed !== '') continue
+    const title = text(kind === 'human' ? row.question : row.title) ?? text(row.node_label) ?? text(row.execution_id)
+    if (title === undefined) continue
+    const item: {
+      kind: RawApprovalTask['kind']
+      id: number
+      title: string
+      nodeLabel?: string
+      executionId?: string
+      status?: string
+      createdAt?: string
+      expiresAt?: string
+      approver?: string
+    } = { kind, id, title }
+    const nodeLabel = text(row.node_label)
+    const executionId = text(row.execution_id)
+    const status = text(row.status)
+    const createdAt = text(row.CreatedAt) ?? text(row.created_at)
+    const expiresAt = text(row.expires_at) ?? text(row.expiresAt)
+    const approver = text(row.approver)
+    if (nodeLabel !== undefined) item.nodeLabel = nodeLabel
+    if (executionId !== undefined) item.executionId = executionId
+    if (status !== undefined) item.status = status
+    if (createdAt !== undefined) item.createdAt = createdAt
+    if (expiresAt !== undefined) item.expiresAt = expiresAt
+    if (approver !== undefined) item.approver = approver
+    items.push(item)
+  }
+  return { items }
 }
 
 /** 解析财务项目组合快照；缺少核心 projectCount 时视为非法响应。 */

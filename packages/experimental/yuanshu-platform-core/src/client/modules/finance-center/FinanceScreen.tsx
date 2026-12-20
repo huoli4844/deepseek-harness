@@ -1,5 +1,6 @@
 /** 财务中心页面结构：工作台、单据台账、项目预算与成本、支出与工资及其分段子视图。 */
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import { ExpenditurePanel } from './ExpenditurePanel.tsx'
 import type { ExpenditureBoard } from './expenditure-model.ts'
 import { FinanceAnalysisView } from './FinanceAnalysisView.tsx'
@@ -30,7 +31,9 @@ const TABS: readonly { readonly id: FinanceTabId; readonly label: string }[] = [
   { id: 'expenditure', label: '支出与工资' },
 ]
 
-const HOME_VIEWS = [{ id: 'mine', label: '我的工作台' }, { id: 'analysis', label: '财务分析' }] as const
+const HOME_VIEWS = [
+  { id: 'mine', label: '我的工作台' }, { id: 'analysis', label: '财务分析' }, { id: 'flow', label: '业务流程' },
+] as const
 type HomeView = typeof HOME_VIEWS[number]['id']
 
 const DOCUMENT_VIEWS = [
@@ -89,7 +92,7 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
     if (isFinanceTabId(value)) setTab(value)
   }, [])
   const changeHomeView = useCallback((value: string) => {
-    if (value === 'mine' || value === 'analysis') setHomeView(value)
+    if (value === 'mine' || value === 'analysis' || value === 'flow') setHomeView(value)
   }, [])
   const openAnalysis = useCallback(() => { changeHomeView('analysis') }, [changeHomeView])
   const changeDocumentView = useCallback((value: string) => {
@@ -106,9 +109,11 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
   const listMode = (tab === 'documents' && documentView !== 'expenses' && documentView !== 'transfers')
     || (tab === 'budget' && budgetView === 'budget')
     || (tab === 'expenditure' && expenditureView === 'payroll')
-  const scope = tab === 'home' && homeView === 'analysis'
-    ? '合同、发票、付款申请与项目预算成本可下钻明细；公司级营收、利润、现金流、应收账龄与回款率为 C 类待接入。'
-    : SCOPES[tab]
+  const scope = tab === 'home' && homeView === 'flow'
+    ? '业务流程只读展示后台已发布图谱，用于理解财务上下游单据关系。'
+    : tab === 'home' && homeView === 'analysis'
+      ? '合同、发票、付款申请与项目预算成本可下钻明细；公司级营收、利润、现金流、应收账龄与回款率为 C 类待接入。'
+      : SCOPES[tab]
   return <>
     <div className={styles.heading}>
       <ManagementTabs label="财务工作台信息范围" value={tab} variant="segmented"
@@ -136,6 +141,7 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
           access={access} onRequestWrite={onRequestWrite} />
       </>}
       {tab === 'home' && homeView === 'analysis' && <FinanceAnalysisView model={analysis} onDetails={onDetails} />}
+      {tab === 'home' && homeView === 'flow' && <RoleBusinessFlow role="finance" />}
       {tab === 'documents' && documentView === 'contracts' && <FinanceLedgerView key="contracts" kind="contract"
         ledger={ledger} loading={loading} onAskAssistant={onAskAssistant} />}
       {tab === 'documents' && documentView === 'invoices' && <FinanceLedgerView key="invoices" kind="invoice"

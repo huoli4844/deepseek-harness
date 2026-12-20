@@ -8,6 +8,7 @@ vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', async () => {
   const React = await import('react')
   return {
     ProjectTemplateBrowser: () => React.createElement('div', { 'data-testid': 'template-browser' }, '项目文档模板'),
+    RoleBusinessFlow: ({ role }: { readonly role: string }) => React.createElement('div', { 'data-testid': 'role-business-flow' }, role),
     en: {}, zh: {},
   }
 })
@@ -76,6 +77,7 @@ it('渲染六个一级页签，工作台缺失个人字段时说明，项目分�
   expect(within(nav).getAllByRole('tab').map(item => item.textContent)).toEqual([
     '工作台', '项目总览', '任务与执行', '风险与变更', '交付与验收', '文档与流程',
   ])
+  expect(within(nav).queryByRole('tab', { name: '业务流程' })).toBeNull()
   expect(await screen.findByText('当前没有分配给你的任务。')).toBeDefined()
   expect(screen.getByText('当前没有分配给你的风险。')).toBeDefined()
   expect(screen.queryByText('当前岗位投影未返回个人任务、风险、门禁或里程碑字段')).toBeNull()
@@ -89,6 +91,16 @@ it('渲染六个一级页签，工作台缺失个人字段时说明，项目分�
   fireEvent.click(screen.getByRole('button', { name: '解读当前项目分析指标' }))
   expect(ask).toHaveBeenCalledWith(expect.stringContaining('在管项目：2 个'))
   expect(ask).toHaveBeenCalledWith(expect.stringContaining('解读当前项目分析指标'))
+})
+
+it('工作台二级页签提供业务流程视图并加载研发流程图谱', async () => {
+  seedSession()
+  mockFetch()
+  render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
+  const views = await screen.findByRole('tablist', { name: '项目工作台视图' })
+  expect(within(views).getAllByRole('tab').map(item => item.textContent)).toEqual(['我的工作台', '项目分析', '业务流程'])
+  fireEvent.click(within(views).getByRole('tab', { name: '业务流程' }))
+  expect((await screen.findByTestId('role-business-flow')).textContent).toBe('engineering')
 })
 
 it('我的工作台只使用返回的个人字段，并带入当前事项向项目助手提问', async () => {

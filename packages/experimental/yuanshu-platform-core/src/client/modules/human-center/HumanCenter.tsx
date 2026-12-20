@@ -1,6 +1,7 @@
 /** 人力中心容器：统一一级页签，组合工作台、生命周期、资源页与项目投入。 */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import { HrBusinessFlowGraph } from './HrBusinessFlowGraph.tsx'
 import { fetchHrLifecycleOverview } from './lifecycle-source.ts'
 import type { HrLifecycleOverview } from './lifecycle-source.ts'
@@ -29,7 +30,7 @@ import { fetchHrSchema } from './hr-resource-source.ts'
 import { parseHrSchemaMap } from './hr-resource-viewmodel.ts'
 import css from './human-center.module.css'
 
-type HomeViewId = 'overview' | 'analysis'
+type HomeViewId = 'overview' | 'analysis' | 'flow'
 type ProjectViewId = 'labor' | 'equipment'
 
 const VIEWS: readonly { readonly id: HrTabId; readonly label: string }[] = [
@@ -42,6 +43,7 @@ const VIEWS: readonly { readonly id: HrTabId; readonly label: string }[] = [
 const HOME_VIEWS: readonly { readonly id: HomeViewId; readonly label: string }[] = [
   { id: 'overview', label: '运营总览' },
   { id: 'analysis', label: '人力分析' },
+  { id: 'flow', label: '业务流程' },
 ]
 
 const PROJECT_VIEWS: readonly { readonly id: ProjectViewId; readonly label: string }[] = [
@@ -54,7 +56,7 @@ function isHrTabId(value: string): value is HrTabId {
 }
 
 function isHomeViewId(value: string): value is HomeViewId {
-  return value === 'overview' || value === 'analysis'
+  return value === 'overview' || value === 'analysis' || value === 'flow'
 }
 
 function isProjectViewId(value: string): value is ProjectViewId {
@@ -153,6 +155,7 @@ export function HumanCenter({ onAskAssistant }: {
           loading={loading} error={error} onOpen={openResource} />}
         {homeView === 'analysis' && <HomeAnalysisView board={board} records={humanRecordItems(recordCounts)}
           loading={loading} recordsLoading={recordCounts === undefined} error={error} decision={decision} />}
+        {homeView === 'flow' && <RoleBusinessFlow role="hr" />}
       </>}
       {view === 'lifecycle' && <HrStageWorkbench board={board} counts={recordCounts} loading={loading} error={error}
         onOpen={openResource} onOpenFlow={openFlow} onAskAssistant={onAskAssistant} />}

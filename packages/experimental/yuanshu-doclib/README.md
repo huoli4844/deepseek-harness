@@ -116,6 +116,10 @@ None.
 
 The plugin owns its locale and output-sync mount. The workbench links to this independent panel; project template components remain exported for reuse. Disabling the plugin releases its contributions and directory watchers. Enterprise documents still require the current account and tenant authorization.
 
+### Role business-flow views
+
+`RoleBusinessFlow` maps a workbench role to one published business-flow key and renders `BusinessFlowScreen`. Business-flow graphs render with the SVG map renderer (SVG icons, labeled connectors, selected-node highlighting) and load node totals from `/yuanshu-workbench/business-flows/{key}/counts`; when the counts request is unavailable, the graph remains visible without fabricated zero totals. Fixed flow keys load the flow detail directly without reading the flow list. Flow catalogs, node totals, and `hr` all read the Shaoshi business-flow routes through the workbench proxy, while the executive role omits `flowKey` so users can switch among all accessible flows. All views are read-only.
+
 ### 紧凑协作关系图
 
 共享 `agent-network` 图表支持 `layout: radial`，供原生右侧栏展示实际会话关系。此布局使用主题配色与节点标签，不绘制装饰球体和虚构节点；切换 Harness 深浅色主题时同步刷新图表颜色。

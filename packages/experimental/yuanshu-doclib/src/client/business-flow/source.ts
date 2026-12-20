@@ -31,6 +31,18 @@ export async function listFlows(signal: AbortSignal): Promise<readonly FlowSumma
     && typeof item.key === 'string' && typeof item.title === 'string')
 }
 
+/** 获取流程节点的业务记录数量；数量接口失败由调用方决定是否降级。 */
+export async function getFlowCounts(key: string, signal: AbortSignal): Promise<Readonly<Record<string, number>>> {
+  if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/u.test(key)) throw new Error('流程标识无效')
+  const data = await read(`/${encodeURIComponent(key)}/counts`, signal)
+  if (!object(data) || !object(data.nodeTotals)) throw new Error('流程节点数量格式无效')
+  const totals: Record<string, number> = {}
+  for (const [nodeKey, value] of Object.entries(data.nodeTotals)) {
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0) totals[nodeKey] = value
+  }
+  return totals
+}
+
 /** 获取流程完整的节点和发布关系；不裁剪节点与连线。 */
 export async function getFlow(key: string, signal: AbortSignal): Promise<FlowCatalog> {
   if (!/^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/u.test(key)) throw new Error('流程标识无效')

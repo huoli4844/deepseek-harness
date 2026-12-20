@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: () => null }))
+vi.mock('@deepseek-ai/dsh-yuanshu-doclib/client', () => ({ RoleBusinessFlow: () => null }))
 import { MaterialCenter } from '../src/client/modules/material-center/index.ts'
 import type { MaterialSnapshot } from '../src/client/modules/material-center/model.ts'
 import { personalMaterialWorkbench } from '../src/client/modules/material-center/material-personal.ts'

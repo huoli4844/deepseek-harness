@@ -113,6 +113,12 @@ describe('经营工作台视图模型', () => {
       ['domain-quality-ncm', '4 条'],
       ['domain-quality-exceptions', '2 条'],
     ])
+    expect(overview.domains.find(domain => domain.id === 'human')?.metrics.map(metric => [metric.id, metric.field.value])).toEqual([
+      ['domain-human-users', '30 条'],
+      ['domain-human-headcount', '42 人'],
+      ['domain-human-departures', '2 人'],
+      ['domain-human-contract-due', '3 份'],
+    ])
     expect(overview.domains.find(domain => domain.id === 'finance')?.metrics.find(metric => metric.id === 'domain-finance-contract')?.field.value).toBe('620,000 元')
     expect(overview.flowPlaceholder.tier).toBe('schema-pending')
     expect(overview.flowPlaceholder.source).toContain('待接入')
@@ -120,7 +126,7 @@ describe('经营工作台视图模型', () => {
     expect(overview.salesMonths.rows).toHaveLength(2)
   })
 
-  it('风险与协同复用风险任务和决策投影，待审批任务保持 B 类说明', () => {
+  it('风险与协同复用风险任务和决策投影，待审批任务展示 DAG 只读任务', () => {
     const vm = buildExecutiveViewModel(readySnapshot())
     const risks = vm.risks
     expect(risks.risks).toHaveLength(1)
@@ -129,7 +135,11 @@ describe('经营工作台视图模型', () => {
     expect(risks.tasks).toHaveLength(1)
     expect(risks.tasks[0]?.meta.some(entry => entry.label === '负责人')).toBe(true)
     expect(risks.decisions.total).toBe(2)
-    expect(risks.approvalsPlaceholder.tier).toBe('schema-pending')
+    expect(risks.approvalsState).toBe('ready')
+    expect(risks.approvals).toHaveLength(2)
+    expect(risks.approvals[0]?.title).toBe('采购付款审批')
+    expect(risks.approvals[0]?.meta.find(entry => entry.label === '类型')?.value).toBe('DAG 审批任务')
+    expect(risks.approvals[0]?.meta.find(entry => entry.label === '审批人')?.value).toBe('财务负责人')
     expect(risks.approvalsNote).toContain('不提供审批按钮')
   })
 
