@@ -6,6 +6,9 @@
  * 白名单内）。refresh_token 是轮换令牌：每次成功刷新都会同时换出新 access_token 和
  * refresh_token，两份都必须写回，旧值立即作废。
  */
+import { recordRefreshedAccess, sameRefreshedAccess } from '@deepseek-ai/dsh-yuanshu-doclib/client'
+
+export { sameRefreshedAccess }
 
 /** 登录页与工作台共享的刷新令牌键。 */
 export const REFRESH_TOKEN_KEY = 'workbench-refresh-token'
@@ -39,22 +42,13 @@ function replayInit(init: RequestInit | undefined): RequestInit | undefined {
   return { ...init, headers }
 }
 
-let refreshInFlight: Promise<boolean> | undefined
-const refreshedAccess = new Map<string, string>()
-
-/** 仅接受刷新接口实际轮换出的后继令牌，人工切换账号不会沿用原会话。 */
-export function sameRefreshedAccess(initial: string | null, current: string | null): boolean {
-  if (!initial || !current) return false
-  if (initial === current) return true
-  let token = initial
-  for (let index = 0; index < refreshedAccess.size; index++) {
-    const next = refreshedAccess.get(token)
-    if (!next) return false
-    if (next === current) return true
-    token = next
-  }
-  return false
+/** 读取请求实际携带的访问令牌，用于识别已轮换但仍返回 401 的在途请求。 */
+function requestAccessToken(init: RequestInit | undefined): string | undefined {
+  const authorization = new Headers(init?.headers).get('authorization')
+  return authorization !== null && authorization.startsWith('Bearer ') ? authorization.slice(7) : undefined
 }
+
+let refreshInFlight: Promise<boolean> | undefined
 
 /**
  * 用存储的 refresh_token 轮换新令牌。并发调用共享同一次请求（单飞）。
@@ -99,7 +93,7 @@ function startRefresh(): Promise<boolean> {
       localStorage.setItem(ACCESS_TOKEN_KEY, access)
       localStorage.setItem(LEGACY_TOKEN_KEY, access)
       localStorage.setItem(REFRESH_TOKEN_KEY, rotated)
-      if (previousAccess && previousAccess !== access) refreshedAccess.set(previousAccess, access)
+      recordRefreshedAccess(previousAccess, access)
       return true
     } catch {
       return false
@@ -127,6 +121,11 @@ export function installTokenRefreshFetch(target?: { fetch: typeof fetch }): () =
     original(input, init).then(async (response) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       if (response.status !== 401 || !isYuanshuRequest(url) || !retryable(input, init)) return response
+      // 若该请求用的令牌已被其他请求轮换，直接用当前令牌重放，避免再次刷新吊销在途令牌形成循环。
+      const sent = requestAccessToken(init), current = localStorage.getItem(ACCESS_TOKEN_KEY)
+      if (sent !== undefined && current !== null && sent !== current) {
+        return sameRefreshedAccess(sent, current) ? original(input, replayInit(init)) : response
+      }
       if (!await refreshAccessToken()) return response
       return original(input, replayInit(init))
     })

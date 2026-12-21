@@ -97,10 +97,10 @@ export function HrStageWorkbench({ board, counts, loading, error, onOpen, onOpen
         : <aside className={css.hrDetailPanel}><p className={css.hrEmpty}>选择左侧员工或阶段查看生命周期时间线与证据。</p></aside>}
     </div>
     <div className={css.hrAuxStrip}>
-      <span>人员结构、司龄分布与最近变更已移至“员工与合同”页签；当前页专注员工生命周期阶段与时间线。</span>
+      <span>当前页为员工全生命周期阶段总览与时间线；办理视图与单据台账可在页内切换。</span>
       <span className={css.hrAuxActions}>
         {onOpen !== undefined && <button type="button" className={css.hrAuxButton}
-          onClick={() => { onOpen('employee', 'contracts') }}>查看人员结构</button>}
+          onClick={() => { onOpen('employee', 'contracts') }}>查看合同台账</button>}
         {onOpenFlow !== undefined && <button type="button" className={css.hrAuxButton} onClick={onOpenFlow}>业务图谱</button>}
       </span>
     </div>

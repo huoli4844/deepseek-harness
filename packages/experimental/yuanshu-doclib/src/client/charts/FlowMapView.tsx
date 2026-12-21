@@ -6,7 +6,7 @@ import {
 import type { ChartSpec } from './model.ts'
 import {
   FLOW_CARD_HALF_HEIGHT, FLOW_CARD_HALF_WIDTH, FLOW_CARD_HEIGHT, FLOW_CARD_WIDTH,
-  layoutFlowMap, type FlowMapLabel,
+  FLOW_LABEL_LINE_HEIGHT, layoutFlowMap, type FlowMapLabel,
 } from './flow-map-layout.ts'
 import { flowIconBody } from './flow-icons.ts'
 import { exportFlowMapImage } from './flow-map-export.ts'
@@ -15,7 +15,6 @@ import { FLOW_MAP_STYLES } from './flow-map-styles.ts'
 type FlowSpec = Extract<ChartSpec, { kind: 'business-flow' }>
 type FlowNode = FlowSpec['nodes'][number]
 
-const LABEL_LINE_STEP = 20
 const ICON_BOX_SIZE = 38
 const ICON_BOX_INSET = 12
 const ICON_GLYPH_SCALE = 22 / 24
@@ -68,7 +67,7 @@ function FlowMapLabelView({ label }: { readonly label: FlowMapLabel }) {
       x={label.x - label.width / 2} y={top} width={label.width} height={label.height} rx={6} />
     {lines.map((line, index) => <text key={line}
       className={label.highlight ? 'dsh-flow-label-text dsh-flow-label-text-active' : 'dsh-flow-label-text'}
-      x={label.x} y={label.y + (index - (lines.length - 1) / 2) * LABEL_LINE_STEP}
+      x={label.x} y={label.y + (index - (lines.length - 1) / 2) * FLOW_LABEL_LINE_HEIGHT}
       textAnchor="middle" dominantBaseline="central">{line}</text>)}
   </g>
 }

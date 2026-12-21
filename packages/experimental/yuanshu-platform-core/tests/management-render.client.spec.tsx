@@ -42,7 +42,7 @@ it('人力统计卡隐藏说明，工具栏可关闭汇报入口', () => {
   expect(screen.queryByRole('region', { name: '月度工资核算' })).toBeNull()
   expect(screen.getByRole('region', { name: '项目人员投入核对' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '项目人力投入与计价成本' })).toBeTruthy()
-  expect(screen.getByRole('region', { name: '在职与关键岗位核对' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '关键岗位人员核对' })).toBeTruthy()
   render(<ManagementToolbar showReport={false} month="2026-12" onMonth={() => {}} scope="" report="" reportName="" />)
   expect(screen.queryByRole('button', { name: '生成汇报摘要' })).toBeNull()
 })
@@ -53,7 +53,7 @@ it('人力分组只展示对应主题图表，概览不再堆叠投入与岗位�
   expect(screen.queryByRole('region', { name: '项目人员投入核对' })).toBeNull()
   view.rerender(<HumanDecisionScreen board={board} section="projects" />)
   expect(screen.getByRole('region', { name: '项目人员投入核对' })).toBeTruthy()
-  expect(screen.queryByRole('region', { name: '在职与关键岗位核对' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '关键岗位人员核对' })).toBeNull()
 })
 it('页内标签支持键盘切换主题', () => {
   const changed = vi.fn()

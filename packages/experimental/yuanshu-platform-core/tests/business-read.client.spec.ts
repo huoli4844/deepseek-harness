@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** 业务读取路径选择：人力单据走组织代理，其他资源仍走只读数据目录。 */
 import { afterEach, expect, it, vi } from 'vitest'
+import { recordRefreshedAccess } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import { BusinessReadError, queryBusinessResource } from '../src/client/shared/business-read.ts'
 
 afterEach(() => {
@@ -41,4 +42,22 @@ it('人力单据业务码失败时不返回数据', async () => {
 it('缺少登录身份时拒绝读取', async () => {
   await expect(queryBusinessResource('projects', {}, new AbortController().signal))
     .rejects.toBeInstanceOf(BusinessReadError)
+})
+
+it('请求期间静默刷新令牌后继续返回读取结果，人工切换身份时仍拒绝', async () => {
+  localStorage.setItem('workbench-client-token', 'refresh-old')
+  localStorage.setItem('yuanshu-active-tenant', '3')
+  vi.stubGlobal('fetch', vi.fn(async () => {
+    recordRefreshedAccess('refresh-old', 'refresh-new')
+    localStorage.setItem('workbench-client-token', 'refresh-new')
+    return Response.json({ code: 200, data: { items: [], total: 0 } })
+  }))
+  await expect(queryBusinessResource('projects', {}, new AbortController().signal)).resolves.toEqual({ items: [], total: 0 })
+
+  localStorage.setItem('workbench-client-token', 'account-before')
+  vi.stubGlobal('fetch', vi.fn(async () => {
+    localStorage.setItem('workbench-client-token', 'account-after')
+    return Response.json({ code: 200, data: { items: [], total: 0 } })
+  }))
+  await expect(queryBusinessResource('projects', {}, new AbortController().signal)).rejects.toMatchObject({ status: 409 })
 })

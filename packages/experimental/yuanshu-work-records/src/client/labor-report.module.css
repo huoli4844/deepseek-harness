@@ -1,0 +1,349 @@
+/** 工时填报视图：工具栏筛选、编辑表单与月度记录表格。 */
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.inlineField {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.inlineField select,
+.monthInput,
+.field select,
+.field input,
+.field textarea {
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.notice,
+.alert {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--dsw-radius-sm);
+  font-size: 12px;
+}
+
+.notice {
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent);
+}
+
+.alert {
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, transparent);
+}
+
+.editor,
+.listCard {
+  min-width: 0;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent);
+}
+
+.editor {
+  padding: 12px 14px;
+}
+
+.editorHead h2,
+.listHead h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 4px 0 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.form {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.dateField {
+  max-width: 260px;
+}
+
+.allocations {
+  display: grid;
+  gap: 8px;
+}
+
+.allocationRow {
+  display: grid;
+  grid-template-columns: minmax(170px, 1.4fr) minmax(110px, 0.8fr) minmax(96px, 0.6fr) minmax(170px, 1.4fr) auto;
+  align-items: end;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.field select:disabled,
+.field input:disabled,
+.field textarea:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.formActions {
+  display: flex;
+  gap: 8px;
+}
+
+.removeAllocation {
+  padding: 6px 8px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-state-error-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.removeAllocation:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.editorFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.dayTotal {
+  margin-inline-start: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dayGroupRow td {
+  padding: 0;
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.dayGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.dayTitle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.dayTitle strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dayTitle span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.listCard {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.listHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.listHead span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.state,
+.errorBox {
+  margin: 0;
+  padding: 18px 14px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.errorBox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table th,
+.table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--dsw-alias-border-l4);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table th {
+  color: var(--dsw-alias-label-tertiary);
+  font-weight: 500;
+  white-space: nowrap;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table tr[data-editing='true'] td {
+  background: var(--dsw-alias-fill-selected);
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.description {
+  min-width: 180px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  color: var(--dsw-alias-label-secondary);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.status[data-status='approved'],
+.status[data-status='submitted'] {
+  color: var(--dsw-alias-state-success-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-success-primary) 12%, transparent);
+}
+
+.status[data-status='draft'] {
+  color: var(--dsw-alias-state-warn-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 12%, transparent);
+}
+
+.status[data-status='rejected'] {
+  color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 12%, transparent);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actionButton,
+.dangerButton {
+  padding: 3px 9px;
+  border: 1px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.dangerText {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.dangerButton {
+  border-color: var(--dsw-alias-state-error-primary);
+  color: var(--dsw-alias-label-primary-inverted);
+  background: var(--dsw-alias-state-error-primary);
+}
+
+.actionButton:disabled,
+.dangerButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .actionButton:hover:not(:disabled) { background: var(--dsw-alias-bg-secondary); }
+  .dangerButton:hover:not(:disabled) { filter: brightness(0.95); }
+}
+
+@media (max-width: 900px) {
+  .allocationRow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .allocationDescription { grid-column: 1 / -1; }
+  .removeAllocation { grid-column: 1 / -1; justify-self: start; }
+}
+
+@media (max-width: 720px) {
+  .allocationRow { grid-template-columns: minmax(0, 1fr); }
+  .dateField { max-width: none; }
+  .dayTotal { margin-inline-start: 0; }
+  .toolbarActions { width: 100%; }
+  .inlineField { flex: 1 1 100%; }
+  .inlineField select, .monthInput { flex: 1 1 auto; }
+}

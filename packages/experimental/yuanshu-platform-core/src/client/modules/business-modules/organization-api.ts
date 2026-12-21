@@ -42,6 +42,7 @@ function parseDepartment(value: unknown, depth: number): DepartmentNode {
   return {
     id,
     name: text(field(value, 'name')),
+    code: text(field(value, 'code')),
     parentId: integer(field(value, 'parent_id')) ?? 0,
     leader: text(field(value, 'leader')),
     status: integer(field(value, 'status')) ?? 0,

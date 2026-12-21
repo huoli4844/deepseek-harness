@@ -84,11 +84,22 @@ export interface CatalogPage {
   readonly items: readonly CatalogItem[]
 }
 
+/** 目录或定义请求失败，携带状态码和宿主错误码供界面给出可操作提示。 */
+export class CatalogRequestError extends Error {
+  constructor(readonly status: number, readonly code: string | undefined) { super(`catalog ${String(status)}`) }
+}
+
+async function catalogFailure(response: Response): Promise<CatalogRequestError> {
+  const data: unknown = await response.json().catch(() => null)
+  const code = typeof data === 'object' && data !== null ? (data as { error?: unknown }).error : undefined
+  return new CatalogRequestError(response.status, typeof code === 'string' ? code : undefined)
+}
+
 /** 按当前登录身份从宿主读取实时目录页，不把凭据传给后台详情内容。 */
 export async function fetchIntegrationCatalog(target: IntegrationTarget, search: string, offset: number): Promise<CatalogPage> {
   const params = new URLSearchParams({ target, q: search, offset: String(offset) })
   const response = await fetch(`${STATUS_PATH}/catalog?${params}`, { headers: headers(false) })
-  if (!response.ok) throw new Error(`catalog ${String(response.status)}`)
+  if (!response.ok) throw await catalogFailure(response)
   return await response.json() as CatalogPage
 }
 
@@ -98,7 +109,7 @@ export async function fetchIntegrationDefinition(target: IntegrationTarget, item
   if (target === 'knowledge') params.set('name', item.name ?? '')
   else { params.set('path', item.path ?? ''); params.set('method', item.method ?? '') }
   const response = await fetch(`${STATUS_PATH}/definition?${params}`, { headers: headers(false) })
-  if (!response.ok) throw new Error(`definition ${String(response.status)}`)
+  if (!response.ok) throw await catalogFailure(response)
   const data = await response.json() as { definition: Record<string, unknown> }
   return data.definition
 }

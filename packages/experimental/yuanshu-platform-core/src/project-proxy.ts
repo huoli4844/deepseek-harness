@@ -50,6 +50,6 @@ export function projectProxyRoute(pathname: string): { readonly path: string; re
   }
   return {
     path: `/api/v1/apps/shaoshi${pathname.slice('/yuanshu-workbench'.length)}`,
-    methods: id !== undefined ? ['PUT'] : ['GET', 'POST'],
+    methods: id !== undefined ? ['PUT', 'DELETE'] : ['GET', 'POST'],
   }
 }

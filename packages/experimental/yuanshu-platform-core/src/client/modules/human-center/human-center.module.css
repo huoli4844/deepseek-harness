@@ -279,6 +279,9 @@
 .hrTag[data-tone='ok'] { border-color: color-mix(in srgb, var(--hc-ok) 35%, var(--dsw-alias-border-l4)); background: var(--hc-ok-soft); color: var(--hc-ok); }
 .hrDetailHeader { display: grid; gap: 3px; padding: 12px; border-bottom: 0.5px solid var(--dsw-alias-border-l4); background: var(--dsw-alias-bg-secondary); }
 .hrDetailTitleRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.hrDetailTitleGroup { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.hrDetailActions { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+.hrDangerButton { color: var(--dsw-alias-state-error-primary); }
 .hrDetailTitleRow h2 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .hrDetailMeta { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
 .hrDetailBody { display: grid; gap: var(--dsw-space-2, 8px); padding: 12px; }
@@ -334,14 +337,13 @@
 .hrPrimaryLink { padding: 4px 9px; border: 0.5px solid color-mix(in srgb, var(--hc-accent) 35%, var(--dsw-alias-border-l4)); border-radius: var(--dsw-radius-sm); background: var(--hc-accent-soft); color: var(--hc-accent); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .hrResourceCount { margin-inline-start: auto; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .hrResourceRows { display: grid; align-content: start; }
-.hrResourceRow { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; width: 100%; padding: 9px 12px; border: 0; border-top: 0.5px solid var(--dsw-alias-border-l4); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hrResourceRow { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; width: 100%; padding: 9px 12px; border: 0; border-top: 0.5px solid var(--dsw-alias-border-l4); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .hrResourceRow:first-child { border-top: 0; }
 .hrResourceRow:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .hrResourceRow[aria-current='true'] { background: color-mix(in srgb, var(--hc-accent) 7%, var(--dsw-alias-bg-primary)); box-shadow: inset 3px 0 0 var(--hc-accent); }
 .hrResourceRowMain { display: grid; gap: 2px; min-width: 0; }
 .hrResourceRowTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
-.hrResourceRowMeta { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
-.hrResourceRowSide { color: var(--dsw-alias-label-tertiary); font-size: 10px; white-space: nowrap; }
+.hrResourceRowMeta { display: block; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.45; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hrFields { display: grid; gap: 5px 12px; margin: 0; }
 .hrFields > div { display: grid; grid-template-columns: minmax(88px, auto) minmax(0, 1fr); gap: 8px; align-items: baseline; }
 .hrFields dt { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
@@ -364,6 +366,21 @@
 @media (hover: hover) { .hrFocusCard:hover, .hrActionButton:hover, .hrAssistantPrompt:hover:not(:disabled), .hrAuxButton:hover { border-color: var(--hc-accent); } }
 @media (max-width: 1180px) { .hrFocusRow { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hrWorkbenchLayout, .hrResourceWorkbench { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 680px) { .hrFacts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hrPersonRow { grid-template-columns: minmax(0, 1fr); } .hrPersonSide { justify-items: start; } }
+
+.hrDomainPage { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; min-height: 0; }
+.hrDomainHeader { display: grid; gap: 2px; min-width: 0; }
+.hrDomainHeaderRow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--dsw-space-2, 8px); min-width: 0; }
+.hrDomainHeading { display: grid; gap: 2px; min-width: 0; }
+.hrDomainHeaderControls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--dsw-space-2, 8px); font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.hrDomainHeaderControls label { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hrDomainHeaderControls select { max-width: 240px; padding: 4px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; }
+.hrDomainHeader h1 { margin: 0; color: var(--dsw-alias-label-primary); font-size: 15px; font-weight: 650; line-height: 1.35; }
+.hrDomainHeader p { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 1.45; }
+.hrDomainContent { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; min-height: 0; overflow: auto; }
+.hrDomainView { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.fillScroll > .hrDomainPage { flex: 1 1 0; }
+.fillScroll .hrDomainContent > .hrWorkbench,
+.fillScroll .hrDomainContent > .hrResourceWorkbench { flex: 1 1 0; min-height: 260px; }
 
 .fillScroll { overflow-y: auto; overflow-x: hidden; }
 .fillScroll > .hrWorkbench, .fillScroll > .hrResourceWorkbench { flex: 1 1 0; min-height: 260px; }
@@ -397,7 +414,6 @@
 .fields dt, .hrFields dt { color: var(--dsw-alias-label-tertiary); }
 .fields dd, .hrFields dd { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
 .hrResourceRow[aria-current='true'] { background: var(--hc-accent-soft); }
-.hrResourceRowSide { color: var(--hc-accent); }
 .hrPrimaryLink:hover { border-color: var(--hc-accent); background: var(--hc-accent-soft); }
 .stage { border-inline-start: 3px solid var(--hc-accent-soft); }
 .hrTag[data-tone='danger'] { border-color: color-mix(in srgb, var(--hc-danger) 35%, var(--dsw-alias-border-l4)); background: color-mix(in srgb, var(--hc-danger) 10%, var(--dsw-alias-bg-primary)); color: var(--hc-danger); }

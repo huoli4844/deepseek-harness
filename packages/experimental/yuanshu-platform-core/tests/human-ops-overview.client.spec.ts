@@ -1,7 +1,8 @@
 /** 人力运营总览视图模型：验证指标、图表、关注项与资源入口只使用真实数据。 */
 import { expect, it } from 'vitest'
+import { humanDecisionBoard } from '../src/client/modules/human-center/decision-viewmodel.ts'
 import { humanBoard } from '../src/client/modules/human-center/viewmodel.ts'
-import { humanOpsCharts, humanOpsFocuses, humanOpsKpis, humanOpsShortcuts }
+import { humanCrossDomainIssues, humanOpsCharts, humanOpsFocuses, humanOpsKpis, humanOpsShortcuts }
   from '../src/client/modules/human-center/home-ops-viewmodel.ts'
 
 const overview = {
@@ -62,6 +63,13 @@ it('四张图表只在数据就绪时生成，单据统计部分缺失时不绘�
   expect(empty.every(chart => chart.spec === undefined)).toBe(true)
   const partial = humanOpsCharts(humanBoard(overview), [{ label: '候选人', total: undefined, state: 'denied' }])
   expect(partial[3]?.spec).toBeUndefined()
+})
+
+it('跨业务域关注只保留项目工时与工资核算问题，不重复生命周期关注', () => {
+  const board = humanBoard(overview)
+  const decision = humanDecisionBoard(board, undefined, '2026-12')
+  expect(humanCrossDomainIssues(decision).map(issue => issue.key)).toEqual(['labor', 'payroll'])
+  expect(humanCrossDomainIssues(undefined)).toEqual([])
 })
 
 it('资源入口展示真实总数并区分权限、失败、加载与缺数状态', () => {

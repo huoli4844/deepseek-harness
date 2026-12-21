@@ -1,10 +1,10 @@
 /** 按发布关系分层排布图谱，分组仅改变展示范围；不依赖 React、网络或图表引擎。 */
 import type { FlowCatalog, FlowEdge, FlowNode } from './model.ts'
 
-const COLUMN_GAP = 350
-const ROW_GAP = 138
-const LEFT = 160
-const TOP = 100
+const COLUMN_GAP = 365
+const ROW_GAP = 146
+const LEFT = 148
+const TOP = 72
 
 /** 图谱画布节点及关系。 */
 export interface GraphLayout {

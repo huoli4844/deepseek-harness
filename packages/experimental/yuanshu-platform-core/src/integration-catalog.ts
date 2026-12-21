@@ -4,7 +4,7 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { createSwaggerLookup } from './plugins/yuanshu-equipment-intake/swagger-create-catalog.ts'
 import { apiDefinition, apiOperations, mcpDefinition } from './integration-catalog-model.ts'
-import { loadEmployee } from './employee.ts'
+import { loadEmployee, YuanShuIdentityUnavailable, YuanShuSessionExpired } from './employee.ts'
 import { field } from './business-forms/model.ts'
 
 const listPath = '/yuanshu-workbench/integration-status/catalog'
@@ -39,10 +39,26 @@ export function registerIntegrationCatalog(scope: Context, server: string, api: 
         try {
           if (target === 'knowledge') {
             const authorization = req.headers.authorization ?? '', tenant = String(req.headers['x-active-tenant'])
-            const employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, AbortSignal.timeout(10_000))
-            const result = await scope.mcpManager.projectionReader(server)('workbench_profile', AbortSignal.timeout(10_000))
+            let employee: Awaited<ReturnType<typeof loadEmployee>>
+            try {
+              employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, AbortSignal.timeout(10_000))
+            } catch (error) {
+              // 访问令牌失效返回 401 交给客户端静默刷新后重放；其余身份读取失败按目录不可用处理。
+              if (error instanceof YuanShuSessionExpired) { send(res, 401, { error: 'credentials_expired' }); return }
+              if (error instanceof YuanShuIdentityUnavailable && error.upstream === 403) {
+                send(res, 403, { error: 'identity_unavailable' }); return
+              }
+              throw error
+            }
+            let result: unknown
+            try {
+              result = await scope.mcpManager.projectionReader(server)('workbench_profile', AbortSignal.timeout(10_000))
+            } catch (error) {
+              scope.logger.warn('元枢知识库工具目录读取失败：%s', error instanceof Error ? error.message : String(error))
+              send(res, 503, { error: 'knowledge_unavailable' }); return
+            }
             const profile = field(field(result, 'structuredContent'), 'data')
-            if (field(profile, 'user_id') !== employee.userId || field(profile, 'tenant_id') !== employee.tenantId) {
+            if (field(profile, 'user_id') !== employee.userId || String(field(profile, 'tenant_id')) !== employee.tenantId) {
               send(res, 403, { error: 'identity_mismatch' }); return
             }
             const tools = scope.mcpManager.catalogTools(server)

@@ -57,11 +57,11 @@ export class BusinessForms {
     this.leases.set(lease.session.id, { ...lease, ...(old?.evidence === undefined ? {} : { evidence: old.evidence }) })
     this.prune()
   }
-  /** 模型执行和界面读取均要求当前账号租约仍然有效。 */
+  /** 模型执行和界面读取均要求当前账号租约仍然有效；租约缺失或过期返回 403 以便客户端重新绑定。 */
   require(session: string): FormLease {
     if (this.closing) throw new ReportRequestError(503)
     const lease = this.leases.get(session)
-    if (lease === undefined || Date.now() - lease.verifiedAt > 120_000) throw new ReportRequestError(401)
+    if (lease === undefined || Date.now() - lease.verifiedAt > 120_000) throw new ReportRequestError(403)
     return lease
   }
   /** 校验浏览器凭证与绑定一致；真正写入时后台仍重新鉴权。 */

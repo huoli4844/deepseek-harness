@@ -1,0 +1,199 @@
+/** 人力业务域运行总览样式：周期节点、核对清单、批次节点与两栏布局，沿用人力中心设计变量。 */
+.twoColumn {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--dsw-space-3, 12px);
+  min-width: 0;
+}
+
+.riskButton {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.riskButton:hover {
+  border-color: var(--hc-accent);
+}
+
+.stageList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: var(--dsw-space-2, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stageItem {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.stageItem[data-state='current'] {
+  border-color: color-mix(in srgb, var(--hc-accent) 35%, var(--dsw-alias-border-l4));
+  background: color-mix(in srgb, var(--hc-accent) 7%, var(--dsw-alias-bg-primary));
+}
+
+.stageItem[data-state='done'] {
+  opacity: 0.8;
+}
+
+.stageHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stageLabel {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.stageBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stageItem[data-state='current'] .stageBadge {
+  color: var(--hc-accent);
+}
+
+.stageItem[data-state='done'] .stageBadge {
+  color: var(--hc-warn);
+}
+
+.stageMeta,
+.stageRemaining {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.stageRemaining {
+  font-variant-numeric: tabular-nums;
+}
+
+.checkList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkItem {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.checkHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.checkHead strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.checkBadge {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.checkBadge[data-state='ok'] {
+  color: var(--hc-ok);
+}
+
+.checkBadge[data-state='warn'] {
+  color: var(--hc-warn);
+}
+
+.checkDetail {
+  color: var(--dsw-alias-label-primary);
+  font-size: 11px;
+}
+
+.checkNote {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.milestoneList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: var(--dsw-space-2, 8px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.milestoneItem {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.milestoneItem span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.milestoneItem strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.milestoneItem[data-done='true'] strong {
+  color: var(--hc-ok);
+}
+
+.ruleList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-inline-start: 16px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+@media (max-width: 980px) {
+  .twoColumn {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

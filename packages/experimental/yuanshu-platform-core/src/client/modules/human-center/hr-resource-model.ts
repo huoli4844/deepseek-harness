@@ -1,7 +1,7 @@
 /** 人力中心单据资源模型：按 HRBP 生命周期分组，定义通用单据查询与表单契约类型。 */
 
 /** 人力中心一级页签标识。 */
-export type HrTabId = 'home' | 'lifecycle' | 'recruit' | 'employee' | 'performance' | 'payroll' | 'exit' | 'projects'
+export type HrTabId = 'home' | 'organization' | 'recruit' | 'employee' | 'performance' | 'payroll' | 'exit' | 'projects'
 
 /** 一个可查询的人力资源工作台单据资源。 */
 export interface HrResourceRef {
@@ -11,10 +11,17 @@ export interface HrResourceRef {
   readonly label: string
 }
 
+/** 单据台账资源分组：资源较多时先按业务分组再选择具体单据类型。 */
+export interface HrResourceSubgroup {
+  readonly id: string
+  readonly label: string
+  readonly resources: readonly string[]
+}
+
 /** 一个业务分组的单据资源集合。 */
 export interface HrResourceGroup {
   /** 分组对应的页签。 */
-  readonly tab: Exclude<HrTabId, 'home' | 'lifecycle' | 'projects'>
+  readonly tab: Exclude<HrTabId, 'home' | 'projects'>
   /** 页签标题。 */
   readonly label: string
   /** 分组说明。 */
@@ -23,6 +30,8 @@ export interface HrResourceGroup {
   readonly defaultResource: string
   /** 该分组可切换的全部单据资源。 */
   readonly resources: readonly HrResourceRef[]
+  /** 资源较多时的分组导航；不设置时直接展示全部资源页签。 */
+  readonly subgroups?: readonly HrResourceSubgroup[]
 }
 
 /** 首页待办风险的定义，目标资源与后台单据标识一致。 */
@@ -63,6 +72,12 @@ export interface HrRecordShortcutDefinition {
   readonly tab: HrTabId
 }
 
+/** 字段下拉选项。 */
+export interface HrFieldOption {
+  readonly value: string
+  readonly label: string
+}
+
 /** 单个字段的中文标题、类型与字典枚举含义。 */
 export interface HrFieldDef {
   readonly name: string
@@ -71,6 +86,16 @@ export interface HrFieldDef {
   readonly widget: string | undefined
   /** 字段枚举原值到中文含义的映射，来源于后台字典表。 */
   readonly enumLabels: Readonly<Record<string, string>>
+  readonly required?: boolean
+  readonly format?: string
+  readonly options?: readonly HrFieldOption[]
+  /** 关联字段关联的后台域标识；存在时通过 options 接口加载候选。 */
+  readonly reference?: string
+  readonly referenceParent?: string
+  readonly min?: number
+  readonly max?: number
+  readonly maxLength?: number
+  readonly description?: string
 }
 
 /** 状态枚举的原值与中文含义。 */
@@ -95,12 +120,14 @@ export interface HrCardField {
   readonly value: string
 }
 
-/** 一张人力单据摘要卡片；仅展示关键字段，操作与详情由后台页面承载。 */
+/** 一张人力单据摘要卡片；完整字段进入详情与助手，列表只展示人员、部门与岗位摘要。 */
 export interface HrRecordCard {
   readonly key: string | number
   readonly heading: string
   readonly statusLabel: string | undefined
   readonly fields: readonly HrCardField[]
+  /** 左侧列表摘要：只保留人员、部门与岗位相关字段，避免与右侧详情重复。 */
+  readonly listFields: readonly HrCardField[]
 }
 
 /** 通用单据卡片列表的展示模型。 */
@@ -129,33 +156,60 @@ export interface HrRecordQuery {
 /** 单据列表加载状态。 */
 export type HrLoadState = 'loading' | 'ready' | 'denied' | 'failure'
 
+/** 业务域运行总览中单个资源数据块的加载状态。 */
+export type HrOverviewPart =
+  | { readonly state: 'loading' }
+  | { readonly state: 'ready'; readonly rows: readonly HrRecordRow[] }
+  | { readonly state: 'denied' | 'failure' }
+
 /** 按员工生命周期组织的人力资源工作台单据资源。 */
 export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
   {
-    tab: 'recruit', label: '招聘与入职', defaultResource: 'candidates',
-    description: '候选人、面试、录用与入职办理进度',
+    tab: 'organization', label: '组织与编制', defaultResource: 'salary-bands',
+    description: '组织架构、部门岗位、职级带宽与组织编制',
+    resources: [{ id: 'salary-bands', label: '岗位薪酬带宽' }],
+  },
+  {
+    tab: 'recruit', label: '招聘与配置', defaultResource: 'candidates',
+    description: '招聘需求、候选人、面试与录用衔接',
     resources: [
       { id: 'candidates', label: '候选人' }, { id: 'applications', label: '岗位应聘记录' },
       { id: 'interviews', label: '面试安排' }, { id: 'offers', label: '录用单' },
-      { id: 'onboarding-tasks', label: '入职任务' }, { id: 'onboarding-verifications', label: '入职材料核验' },
-      { id: 'medical-checks', label: '录用体检' }, { id: 'background-checks', label: '背景调查' },
     ],
   },
   {
-    tab: 'employee', label: '员工与合同', defaultResource: 'contracts',
-    description: '劳动合同、试用评估、人员变动与岗位薪酬带宽',
+    tab: 'employee', label: '员工全生命周期', defaultResource: 'contracts',
+    description: '入职办理、试用转正、劳动合同与员工异动',
     resources: [
+      { id: 'onboarding-tasks', label: '入职任务' }, { id: 'onboarding-verifications', label: '入职材料核验' },
+      { id: 'medical-checks', label: '录用体检' }, { id: 'background-checks', label: '背景调查' },
       { id: 'contracts', label: '劳动合同' }, { id: 'probation-reviews', label: '试用评估' },
-      { id: 'employee-changes', label: '员工变动' }, { id: 'salary-bands', label: '岗位薪酬带宽' },
+      { id: 'employee-changes', label: '员工变动' },
     ],
   },
   {
     tab: 'performance', label: '绩效与培养', defaultResource: 'performance-results',
-    description: '绩效结果、申诉、改进计划、培训与继任',
+    description: '绩效、目标、评分、改进、补救、培训与继任',
     resources: [
       { id: 'performance-results', label: '绩效结果' }, { id: 'performance-appeals', label: '绩效申诉' },
-      { id: 'performance-cycles', label: '绩效周期' }, { id: 'improvement-plans', label: '改进计划' },
+      { id: 'performance-cycles', label: '绩效周期' }, { id: 'performance-goals', label: '月度目标' },
+      { id: 'performance-assignments', label: '评分任务' }, { id: 'performance-scores', label: '绩效评分' },
+      { id: 'performance-score-dimensions', label: '评分维度' }, { id: 'improvement-plans', label: '改进计划' },
+      { id: 'improvement-tasks', label: '改进任务' }, { id: 'performance-recoveries', label: '补救与补发' },
+      { id: 'training-courses', label: '培训课程' }, { id: 'training-assignments', label: '培训指派' },
       { id: 'training-records', label: '培训记录' }, { id: 'succession-plans', label: '关键岗位继任计划' },
+    ],
+    subgroups: [
+      {
+        id: 'goal-scoring', label: '目标与评分',
+        resources: ['performance-goals', 'performance-assignments', 'performance-scores', 'performance-score-dimensions', 'performance-cycles'],
+      },
+      { id: 'result-appeal', label: '结果与申诉', resources: ['performance-results', 'performance-appeals'] },
+      { id: 'improvement-recovery', label: '改进与补救', resources: ['improvement-plans', 'improvement-tasks', 'performance-recoveries'] },
+      {
+        id: 'development-succession', label: '培养与继任',
+        resources: ['training-courses', 'training-assignments', 'training-records', 'succession-plans'],
+      },
     ],
   },
   {
@@ -168,8 +222,8 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
     ],
   },
   {
-    tab: 'exit', label: '离职交接', defaultResource: 'offboardings',
-    description: '离职单、交接任务与离职后跟踪',
+    tab: 'exit', label: '离职与交接', defaultResource: 'offboardings',
+    description: '离职办理、交接任务与离职后跟踪',
     resources: [
       { id: 'offboardings', label: '离职单' }, { id: 'offboarding-tasks', label: '离职交接' },
       { id: 'post-employment', label: '离职后跟踪' },
@@ -190,7 +244,7 @@ export const HR_RISK_DEFINITIONS: readonly HrRiskDefinition[] = [
 export const HR_RECORD_SHORTCUTS: readonly HrRecordShortcutDefinition[] = [
   { resource: 'candidates', label: '候选人', tab: 'recruit' },
   { resource: 'offers', label: '录用单', tab: 'recruit' },
-  { resource: 'onboarding-tasks', label: '入职任务', tab: 'recruit' },
+  { resource: 'onboarding-tasks', label: '入职任务', tab: 'employee' },
   { resource: 'contracts', label: '劳动合同', tab: 'employee' },
   { resource: 'performance-results', label: '绩效结果', tab: 'performance' },
   { resource: 'training-records', label: '培训记录', tab: 'performance' },

@@ -132,7 +132,7 @@ export function BusinessFlowScreen({ flowKey }: { readonly flowKey?: string } = 
   } : null
   return <section className={`${css.root} ${full ? css.full : ''}`}>
     <div className={css.toolbar}>
-      <div className={css.heading}><span className={css.mark} aria-hidden="true">◇</span><strong>业务流程图谱</strong></div>
+      <div className={css.heading}><strong>业务流程图谱</strong></div>
       <div className={css.filters}>
         {!flowKey && <select aria-label="选择业务流程" value={key} onChange={(event) => {
           setKey(event.target.value); setQuery(''); setZoom(1); setDetailOpen(false)

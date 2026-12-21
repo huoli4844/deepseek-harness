@@ -1,4 +1,5 @@
 /** 元枢业务写操作客户端：经同源白名单代理提交，校验凭证与回执；不依赖 React 或业务模型。 */
+import { sameRefreshedAccess } from '../token-refresh.ts'
 import { businessObject, BusinessReadError } from './business-read.ts'
 
 /** 写操作表单字段定义；只描述控件与展示标签，不包含默认业务值。 */
@@ -65,7 +66,8 @@ export async function writeBusinessResource(path: string, method: 'POST' | 'PUT'
     headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant, 'content-type': 'application/json' },
     body: JSON.stringify({ path, method, body }),
   })
-  if (token !== localStorage.getItem('workbench-client-token') || tenant !== localStorage.getItem('yuanshu-active-tenant')) {
+  if (!sameRefreshedAccess(token, localStorage.getItem('workbench-client-token'))
+    || tenant !== localStorage.getItem('yuanshu-active-tenant')) {
     throw new BusinessWriteError(409, '登录身份或租户已变化，请刷新页面后重试。')
   }
   const raw: unknown = await response.json().catch(() => undefined)

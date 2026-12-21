@@ -10,7 +10,9 @@ export const FLOW_CARD_HALF_WIDTH = FLOW_CARD_WIDTH / 2
 /** 图谱卡片半高。 */
 export const FLOW_CARD_HALF_HEIGHT = FLOW_CARD_HEIGHT / 2
 /** 图谱画布右侧与底部留白。 */
-export const FLOW_MAP_PADDING = 56
+export const FLOW_MAP_PADDING = 36
+/** 关系标签每行文字高度（逻辑像素）。 */
+export const FLOW_LABEL_LINE_HEIGHT = 16
 
 type FlowSpec = Extract<ChartSpec, { kind: 'business-flow' }>
 type FlowNode = FlowSpec['nodes'][number]
@@ -94,13 +96,12 @@ interface LabelSize {
 const TRUNK_GAP = 46
 const CORNER_RADIUS = 10
 const VERTICAL_RATIO = 0.42
-const LABEL_FONT_SIZE = 16
-const LABEL_LINE_HEIGHT = 20
-const LABEL_PADDING_X = 7
-const LABEL_PADDING_Y = 3
-const LABEL_MAX_TEXT_WIDTH = 160
-const NODE_EXCLUDE_MARGIN = 2
-const LABEL_EXCLUDE_MARGIN = 3
+const LABEL_FONT_SIZE = 12
+const LABEL_PADDING_X = 6
+const LABEL_PADDING_Y = 2
+const LABEL_MAX_TEXT_WIDTH = 96
+const NODE_EXCLUDE_MARGIN = 4
+const LABEL_EXCLUDE_MARGIN = 4
 
 function round(value: number): number {
   return Math.round(value * 100) / 100
@@ -126,10 +127,6 @@ function expand(box: Box, margin: number): Box {
     right: box.right + margin,
     bottom: box.bottom + margin,
   }
-}
-
-function overlaps(a: Box, b: Box): boolean {
-  return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
 }
 
 function contains(box: Box, value: FlowMapPoint): boolean {
@@ -375,7 +372,7 @@ function measureLabel(text: string): LabelSize {
   return {
     lines,
     width: Math.ceil(widest + LABEL_PADDING_X * 2),
-    height: lines.length * LABEL_LINE_HEIGHT + LABEL_PADDING_Y * 2,
+    height: lines.length * FLOW_LABEL_LINE_HEIGHT + LABEL_PADDING_Y * 2,
   }
 }
 
@@ -394,55 +391,94 @@ function makeLabel(
   }
 }
 
-function freeAt(
+function overlapArea(left: Box, right: Box): number {
+  const width = Math.min(left.right, right.right) - Math.max(left.left, right.left)
+  const height = Math.min(left.bottom, right.bottom) - Math.max(left.top, right.top)
+  return width > 0 && height > 0 ? width * height : 0
+}
+
+function collisionScore(
   x: number, y: number, width: number, height: number, obstacles: readonly Box[], placed: readonly FlowMapLabel[],
-): boolean {
-  const candidate = expand({
-    left: x - width / 2, top: y - height / 2, right: x + width / 2, bottom: y + height / 2,
-  }, 0)
-  if (obstacles.some(box => overlaps(candidate, box))) return false
-  return !placed.some(label => overlaps(candidate, labelBox(label, LABEL_EXCLUDE_MARGIN)))
+): number {
+  const candidate: Box = { left: x - width / 2, top: y - height / 2, right: x + width / 2, bottom: y + height / 2 }
+  let score = 0
+  for (const obstacle of obstacles) score += overlapArea(candidate, obstacle)
+  for (const label of placed) score += overlapArea(candidate, labelBox(label, LABEL_EXCLUDE_MARGIN)) * 2
+  return score
+}
+
+interface LabelCandidate {
+  readonly x: number
+  readonly y: number
+  readonly leader?: { readonly from: FlowMapPoint; readonly to: FlowMapPoint }
+}
+
+function pickLabel(
+  edge: FlowEdge, size: LabelSize, candidates: readonly LabelCandidate[], obstacles: readonly Box[], placed: readonly FlowMapLabel[],
+): FlowMapLabel {
+  let best: LabelCandidate | undefined
+  let bestScore = Infinity
+  for (const candidate of candidates) {
+    const score = collisionScore(candidate.x, candidate.y, size.width, size.height, obstacles, placed)
+    if (score === 0) return makeLabel(edge, size, candidate.x, candidate.y, candidate.leader)
+    if (score < bestScore) { best = candidate; bestScore = score }
+  }
+  const chosen = best ?? candidates[0] ?? { x: 0, y: 0 }
+  return makeLabel(edge, size, chosen.x, chosen.y, chosen.leader)
 }
 
 function placeAlongCurve(
   edge: FlowEdge, shape: RouteShape, size: LabelSize, obstacles: readonly Box[], placed: readonly FlowMapLabel[],
 ): FlowMapLabel {
-  const anchor = shapePoint(shape, 0.5)
-  if (freeAt(anchor.x, anchor.y, size.width, size.height, obstacles, placed)) {
-    return makeLabel(edge, size, anchor.x, anchor.y)
-  }
-  for (const offset of [
-    -(size.height / 2 + 12), size.height / 2 + 12,
-    -(size.height / 2 + 34), size.height / 2 + 34,
-  ]) {
-    const y = anchor.y + offset
-    if (freeAt(anchor.x, y, size.width, size.height, obstacles, placed)) {
-      const near = y < anchor.y ? y + size.height / 2 : y - size.height / 2
-      return makeLabel(edge, size, anchor.x, y, { from: point(anchor.x, near), to: anchor })
+  const candidates: LabelCandidate[] = []
+  for (const t of [0.5, 0.38, 0.62, 0.28, 0.72, 0.18, 0.82, 0.1, 0.9]) {
+    const anchor = shapePoint(shape, t)
+    candidates.push({ x: anchor.x, y: anchor.y })
+    for (const gap of [8, 24]) {
+      for (const sign of [-1, 1]) {
+        const y = anchor.y + sign * (size.height / 2 + gap)
+        candidates.push({
+          x: anchor.x, y,
+          leader: { from: point(anchor.x, sign < 0 ? y + size.height / 2 : y - size.height / 2), to: anchor },
+        })
+      }
     }
   }
-  for (const t of [0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82]) {
-    const value = shapePoint(shape, t)
-    if (freeAt(value.x, value.y, size.width, size.height, obstacles, placed)) {
-      return makeLabel(edge, size, value.x, value.y)
-    }
-  }
-  return makeLabel(edge, size, anchor.x, anchor.y)
+  return pickLabel(edge, size, candidates, obstacles, placed)
 }
 
 function placeAlongTrunk(
   edge: FlowEdge, trunk: Trunk, size: LabelSize, obstacles: readonly Box[], placed: readonly FlowMapLabel[],
 ): FlowMapLabel {
   const middle = (trunk.start + trunk.end) / 2
-  for (const offset of [0, -24, 24, -48, 48, -72, 72, -96, 96, -120, 120]) {
-    const minimum = Math.min(trunk.start, trunk.end) + size.height / 2
-    const maximum = Math.max(trunk.start, trunk.end) - size.height / 2
-    const value = clamp(middle + offset, minimum, maximum)
+  const minimum = Math.min(trunk.start, trunk.end) + (trunk.vertical ? size.height : size.width) / 2
+  const maximum = Math.max(trunk.start, trunk.end) - (trunk.vertical ? size.height : size.width) / 2
+  const candidates: LabelCandidate[] = []
+  for (const offset of [0, -24, 24, -48, 48, -72, 72, -96, 96, -120, 120, -144, 144]) {
+    const value = clamp(middle + offset, minimum, minimum <= maximum ? maximum : minimum)
     const x = trunk.vertical ? trunk.fixed : value
     const y = trunk.vertical ? value : trunk.fixed
-    if (freeAt(x, y, size.width, size.height, obstacles, placed)) return makeLabel(edge, size, x, y)
+    candidates.push({ x, y })
+    const anchor = point(x, y)
+    if (trunk.vertical) {
+      for (const sign of [-1, 1]) {
+        const shifted = x + sign * (size.width / 2 + 10)
+        candidates.push({
+          x: shifted, y,
+          leader: { from: point(sign < 0 ? shifted + size.width / 2 : shifted - size.width / 2, y), to: anchor },
+        })
+      }
+    } else {
+      for (const sign of [-1, 1]) {
+        const shifted = y + sign * (size.height / 2 + 8)
+        candidates.push({
+          x, y: shifted,
+          leader: { from: point(x, sign < 0 ? shifted + size.height / 2 : shifted - size.height / 2), to: anchor },
+        })
+      }
+    }
   }
-  return makeLabel(edge, size, trunk.vertical ? trunk.fixed : middle, trunk.vertical ? middle : trunk.fixed)
+  return pickLabel(edge, size, candidates, obstacles, placed)
 }
 
 /**

@@ -26,6 +26,7 @@ vi.mock('../src/client/charts/ChartView.tsx', () => ({
 import { BusinessFlowScreen } from '../src/client/business-flow/BusinessFlowScreen.tsx'
 import { RoleBusinessFlow } from '../src/client/business-flow/RoleBusinessFlow.tsx'
 import { ROLE_BUSINESS_FLOWS } from '../src/client/business-flow/role-flows.ts'
+import { recordRefreshedAccess } from '../src/client/access-identity.ts'
 
 const catalog = {
   key: 'procurement', revision: 1, title: '采购业务链路',
@@ -122,6 +123,32 @@ it('经营岗位省略流程标识时读取流程列表并加载首个流程', a
     '/yuanshu-workbench/business-flows/procurement',
     '/yuanshu-workbench/business-flows/procurement/counts',
   ])
+})
+
+it('请求期间静默刷新令牌后仍展示同一登录的图谱', async () => {
+  localStorage.setItem('workbench-client-token', 'refresh-before')
+  localStorage.setItem('yuanshu-active-tenant', 'shaoshi')
+  vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+    localStorage.setItem('workbench-client-token', 'refresh-after')
+    recordRefreshedAccess('refresh-before', 'refresh-after')
+    if (input.endsWith('/counts')) return Response.json({ code: 200, data: { nodeTotals: {} } })
+    return Response.json({ code: 200, data: { catalog } })
+  }))
+  render(<BusinessFlowScreen flowKey="procurement" />)
+  expect(await screen.findByRole('img', { name: '采购业务链路' })).toBeTruthy()
+})
+
+it('请求期间手动切换登录凭证时拒绝展示旧身份图谱', async () => {
+  localStorage.setItem('workbench-client-token', 'account-a')
+  localStorage.setItem('yuanshu-active-tenant', 'shaoshi')
+  vi.stubGlobal('fetch', vi.fn(async (input: string) => {
+    localStorage.setItem('workbench-client-token', 'account-b')
+    if (input.endsWith('/counts')) return Response.json({ code: 200, data: { nodeTotals: {} } })
+    return Response.json({ code: 200, data: { catalog } })
+  }))
+  render(<BusinessFlowScreen flowKey="procurement" />)
+  expect(await screen.findByText(/登录身份已切换/)).toBeTruthy()
+  expect(screen.queryByRole('img')).toBeNull()
 })
 
 it('岗位流程映射覆盖各角色工作台，经营工作台可切换全部已发布流程', () => {

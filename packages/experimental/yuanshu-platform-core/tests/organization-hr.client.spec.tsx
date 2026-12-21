@@ -1,12 +1,10 @@
 // @vitest-environment jsdom
 /** 人力概览卡片验证：真实指标映射、缺失占位和组织代理路由。 */
-import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { HumanMetrics } from '../src/client/modules/human-center/HumanMetrics.tsx'
 import { fetchHrLifecycleOverview } from '../src/client/modules/human-center/lifecycle-source.ts'
 import { buildHrMetricCards } from '../src/client/modules/human-center/lifecycle-viewmodel.ts'
 
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); localStorage.clear() })
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
 it('只读取员工生命周期概览，并保留返回的业务数据', async () => {
   localStorage.setItem('workbench-client-token', 'test-token')
@@ -33,14 +31,10 @@ it('按员工生命周期概览的阶段、指标与流失口径展示卡片', (
   expect(cards.find(card => card.label === '试用期流失率')?.value).toBe('0.0%')
   expect(cards.find(card => card.label === '合同 60 天内到期')?.value).toBe('0')
   expect(cards.find(card => card.label === '本月异动')?.value).toBe('4')
-  render(<HumanMetrics cards={cards} />)
-  expect(screen.getByText('全部在职')).toBeTruthy()
-  expect(screen.queryByText('—')).toBeNull()
 })
 
 it('接口缺少数据时保持占位，不把账号启用人数代入员工阶段', () => {
   const cards = buildHrMetricCards({})
+  expect(cards).toHaveLength(13)
   expect(cards.every(card => card.value === undefined)).toBe(true)
-  render(<HumanMetrics cards={cards} />)
-  expect(screen.getAllByText('—')).toHaveLength(13)
 })

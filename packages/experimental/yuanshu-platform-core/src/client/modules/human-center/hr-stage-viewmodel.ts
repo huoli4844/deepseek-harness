@@ -1,4 +1,4 @@
-/** 员工与生命周期工作台投影：把生命周期概览与最近事件转成阶段列、员工时间线和助手上下文。 */
+/** 员工全生命周期阶段总览投影：把生命周期概览与最近事件转成阶段列、员工时间线和助手上下文。 */
 import type { HumanRecordCount } from './records-source.ts'
 import type { HrObjectDetail, HrStageBoard, HrStageColumn, HrStageFocus, HrStageKey, HrStagePerson, HrTimelineStep } from './hr-stage-model.ts'
 import type { HumanBoard } from './model.ts'
@@ -17,7 +17,7 @@ interface StageMeta {
 
 const STAGE_META: readonly StageMeta[] = [
   { key: 'onboarding', label: '待入职', description: '入职准备与办理', statuses: ['候选人', '已录用', '待入职'],
-    countLabel: '待入职', resource: 'onboarding-tasks', resourceLabel: '入职任务', tab: 'recruit' },
+    countLabel: '待入职', resource: 'onboarding-tasks', resourceLabel: '入职任务', tab: 'employee' },
   { key: 'probation', label: '试用期', description: '试用期评估与转正节点', statuses: ['试用期'],
     countLabel: '试用期', resource: 'probation-reviews', resourceLabel: '试用评估', tab: 'employee' },
   { key: 'regular', label: '在职合同', description: '劳动合同与续签管理', statuses: ['正式在职'],
@@ -146,7 +146,7 @@ function personDetail(board: HumanBoard, person: { readonly id: string }, stage:
     assistantPrompts: PROMPTS[stage.key],
     actions: stage.tab === 'employee'
       ? [stageAction(stage)]
-      : [stageAction(stage), { label: '查看员工与合同', tab: 'employee', resource: 'contracts' }],
+      : [stageAction(stage), { label: '查看劳动合同', tab: 'employee', resource: 'contracts' }],
   }
 }
 

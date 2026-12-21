@@ -1,0 +1,254 @@
+/** 组织与编制域样式：关注卡、组织树与部门详情布局，沿用人力中心设计变量。 */
+.focusGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--dsw-space-2, 8px);
+}
+
+.focusCard {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.focusCard[data-tone='warn'] {
+  border-inline-start: 3px solid var(--hc-warn-border);
+  background: var(--hc-warn-soft);
+}
+
+.focusCard span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.focusCard strong {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.focusCard small {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.focusCard[data-tone='warn'] small {
+  color: var(--hc-warn);
+}
+
+.focusCard button {
+  margin-top: 2px;
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--dsw-space-2, 8px);
+}
+
+.treeLayout {
+  display: grid;
+  grid-template-columns: minmax(220px, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: var(--dsw-space-3, 12px);
+  min-width: 0;
+}
+
+.treePanel,
+.detail {
+  display: grid;
+  align-content: start;
+  gap: var(--dsw-space-2, 8px);
+  min-width: 0;
+  padding: var(--dsw-space-3, 12px);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+}
+
+.treeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--dsw-space-2, 8px);
+}
+
+.treeHead > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.treeHead strong {
+  font-size: 13px;
+}
+
+.treeHead span {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.treeActions {
+  display: flex;
+  gap: 6px;
+}
+
+.treeList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.treeRow {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  border: 0.5px solid transparent;
+  border-radius: var(--dsw-radius-sm);
+}
+
+.treeRow[data-selected='true'] {
+  border-color: color-mix(in srgb, var(--hc-accent) 35%, var(--dsw-alias-border-l4));
+  background: color-mix(in srgb, var(--hc-accent) 7%, var(--dsw-alias-bg-primary));
+}
+
+.treeToggle,
+.treeTogglePlaceholder {
+  display: inline-flex;
+  flex: 0 0 22px;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.treeToggle {
+  cursor: pointer;
+}
+
+.treeToggle:hover {
+  color: var(--hc-accent);
+}
+
+.treeSelect {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 1px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.treeSelect:hover {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.treeName {
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.treeMeta {
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detailHead h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.detailHead p {
+  margin: 2px 0 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: var(--dsw-space-2, 8px);
+  margin: 0;
+}
+
+.facts > div {
+  display: grid;
+  gap: 2px;
+  padding: 7px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.facts dt {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.members {
+  display: grid;
+  gap: var(--dsw-space-2, 8px);
+  min-width: 0;
+}
+
+.members > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.members h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.members header span {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+@media (max-width: 880px) {
+  .treeLayout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

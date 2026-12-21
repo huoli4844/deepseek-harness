@@ -2,6 +2,7 @@
  * 元枢企业只读请求边界。
  * 这里只负责同源代理、身份快照和响应形状，不负责业务展示、React 或具体业务规则。
  */
+import { sameRefreshedAccess } from '../token-refresh.ts'
 
 /** 判断响应是否为普通数据对象。 */
 export function businessObject(value: unknown): value is Record<string, unknown> {
@@ -38,7 +39,8 @@ export async function queryBusinessResource(resource: string,
   const response = await fetch(url, {
     signal, cache: 'no-store', headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant },
   })
-  if (token !== localStorage.getItem('workbench-client-token') || tenant !== localStorage.getItem('yuanshu-active-tenant')) {
+  if (!sameRefreshedAccess(token, localStorage.getItem('workbench-client-token'))
+    || tenant !== localStorage.getItem('yuanshu-active-tenant')) {
     throw new BusinessReadError(409)
   }
   if (!response.ok) throw new BusinessReadError(response.status)
@@ -57,7 +59,7 @@ export function scopedBusinessRead(read = queryBusinessResource): typeof queryBu
   const employee = localStorage.getItem('workbench-client-token')
   const tenant = localStorage.getItem('yuanshu-active-tenant')
   return async (resource, params, signal) => {
-    const unchanged = () => employee === localStorage.getItem('workbench-client-token')
+    const unchanged = () => sameRefreshedAccess(employee, localStorage.getItem('workbench-client-token'))
       && tenant === localStorage.getItem('yuanshu-active-tenant')
     if (!unchanged()) throw new BusinessReadError(409)
     const result = await read(resource, params, signal)

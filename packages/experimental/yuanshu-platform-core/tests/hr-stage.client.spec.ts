@@ -53,7 +53,8 @@ it('员工详情生成生命周期时间线、阶段证据与助手上下文', (
   expect(person.detail.evidence.map(item => item.title)).toContain('阶段关注')
   expect(person.detail.actions[0]).toMatchObject({ tab: 'employee', resource: 'probation-reviews' })
   const onboarding = board.stages.find(stage => stage.key === 'onboarding')?.people[0]
-  expect(onboarding?.detail.actions.map(action => [action.tab, action.resource])).toContainEqual(['employee', 'contracts'])
+  expect(onboarding?.detail.actions.map(action => [action.tab, action.resource]))
+    .toEqual([['employee', 'onboarding-tasks']])
   expect(hrAssistantPrompt(person.detail, '下一步做什么')).toContain('员工 #1024')
   expect(person.detail.assistantPrompts).toContain('生成试用期评估跟进摘要')
 })

@@ -1,4 +1,5 @@
 /** 图谱数据只经工作台同源只读代理获取；不依赖 React 或图表引擎。 */
+import { sameRefreshedAccess } from '../access-identity.ts'
 import type { FlowCatalog, FlowSummary } from './model.ts'
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -12,7 +13,7 @@ async function read(path: string, signal: AbortSignal): Promise<unknown> {
   const response = await fetch(`/yuanshu-workbench/business-flows${path}`, {
     signal, cache: 'no-store', headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant },
   })
-  if (token !== localStorage.getItem('workbench-client-token')
+  if (!sameRefreshedAccess(token, localStorage.getItem('workbench-client-token'))
     || tenant !== localStorage.getItem('yuanshu-active-tenant')) throw new Error('登录身份已切换，请重新加载')
   if (!response.ok) throw new Error(response.status === 403 ? '当前账号没有流程图谱读取权限'
     : response.status === 404 ? '后台尚未发布流程图谱接口' : `流程图谱读取失败（HTTP ${response.status}）`)

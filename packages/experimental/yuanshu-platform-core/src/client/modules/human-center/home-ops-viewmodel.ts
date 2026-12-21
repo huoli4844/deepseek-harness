@@ -1,5 +1,6 @@
 /** 人力运营总览视图模型：把生命周期概览与单据统计整理成 KPI、图表、用工关注与资源入口。 */
 import type { ChartSpec } from '../../charts/model.ts'
+import type { HumanDecisionBoard } from './decision-model.ts'
 import type { HumanBoard, HumanRecordItem } from './model.ts'
 import { HR_RECORD_SHORTCUTS } from './hr-resource-model.ts'
 import type { HrTabId } from './hr-resource-model.ts'
@@ -32,8 +33,8 @@ interface KpiDefinition {
 }
 
 const KPI_DEFINITIONS: readonly KpiDefinition[] = [
-  { id: 'headcount', label: '全部在职', detail: '试用期、正式在职、变动中与离职办理中合计', tone: 'primary', tab: 'lifecycle' },
-  { id: 'pending-onboard', label: '待入职', detail: '已录用待办理入职', tone: 'info', tab: 'recruit', resource: 'onboarding-tasks' },
+  { id: 'headcount', label: '全部在职', detail: '试用期、正式在职、变动中与离职办理中合计', tone: 'primary', tab: 'employee' },
+  { id: 'pending-onboard', label: '待入职', detail: '已录用待办理入职', tone: 'info', tab: 'employee', resource: 'onboarding-tasks' },
   { id: 'probation', label: '试用期', detail: '当前处于试用期阶段的员工', tone: 'info', tab: 'employee', resource: 'probation-reviews' },
   { id: 'regular', label: '正式在职', detail: '已完成转正的正式员工', tone: 'success', tab: 'employee', resource: 'contracts' },
   { id: 'changing', label: '变动中', detail: '调岗或人员异动办理中', tone: 'warn', tab: 'employee', resource: 'employee-changes' },
@@ -183,6 +184,33 @@ export function humanOpsCharts(board: HumanBoard, records?: readonly HumanRecord
     { id: 'records', title: '人力业务单据分布', note: '各资源分页记录总数，全部就绪时展示', spec: recordSpec(records),
       empty: '人力资源单据暂未全部就绪，暂不绘图' },
   ]
+}
+
+/** 跨业务域关注项：来自人力决策问题清单中项目工时与工资核算两类。 */
+export interface HumanCrossDomainIssue {
+  readonly key: string
+  readonly title: string
+  readonly fact: string
+  readonly action: string
+  readonly tone: 'warn' | 'neutral'
+}
+
+const CROSS_DOMAIN_ISSUE_KEYS = new Set(['labor', 'payroll'])
+
+/**
+ * 从人力决策问题清单提取跨业务域关注项，排除生命周期阶段已展示的重复项。
+ * @param decision - 人力决策看板；尚未读取时为 undefined。
+ * @returns 项目工时证据与工资核算两类关注项。
+ */
+export function humanCrossDomainIssues(decision: HumanDecisionBoard | undefined): readonly HumanCrossDomainIssue[] {
+  if (decision === undefined) return []
+  return decision.issues.filter(issue => CROSS_DOMAIN_ISSUE_KEYS.has(issue.key)).map(issue => ({
+    key: issue.key,
+    title: issue.title,
+    fact: issue.fact,
+    action: issue.action,
+    tone: issue.tone,
+  }))
 }
 
 /**

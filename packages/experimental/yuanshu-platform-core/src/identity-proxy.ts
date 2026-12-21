@@ -37,6 +37,7 @@ function upstreamUrl(incoming: ProxyRequest, authApi: string, dataApi: string): 
   if (endpoint === 'profile') return new URL(`${authApi}/api/v1/apps/shaoshi/workbench/profile`)
   if (endpoint === 'position') return new URL(`${authApi}/api/v1/apps/shaoshi/workbench/position`)
   if (endpoint === 'positions') return new URL(`${authApi}/api/v1/positions/all`)
+  if (endpoint === 'job-grades') return new URL(`${authApi}/api/v1/job-grades/all`)
   if (endpoint === 'labor-hours') {
     const code = url.searchParams.get('code') ?? DEFAULT_PROJECT_CODE
     if (!PROJECT_CODE.test(code)) return undefined

@@ -1,30 +1,58 @@
-/** 人力单据对象工作区：加载分页记录与筛选，左侧对象列表、右侧详情与对象助手。 */
+/** 人力单据对象工作区：加载分页记录与筛选，支持新增、编辑、删除、查看详情与对象助手。 */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { ManagementTabs } from '../../shared/management/ManagementTabs.tsx'
+import { WorkbenchModal } from '../../shared/BusinessFormModal.tsx'
 import { BusinessReadError } from '../../shared/business-read.ts'
-import { fetchHrRecordPage } from './hr-resource-source.ts'
+import { HrRecordForm } from './HrRecordForm.tsx'
+import { deleteHrRecord, fetchHrRecordPage } from './hr-resource-source.ts'
 import { hrResourceCards } from './hr-resource-viewmodel.ts'
-import type { HrLoadState, HrRecordCard, HrRecordPage, HrResourceRef, HrResourceSchema } from './hr-resource-model.ts'
+import type { HrLoadState, HrRecordCard, HrRecordPage, HrRecordRow, HrResourceRef, HrResourceSchema } from './hr-resource-model.ts'
 import { LIST_PAGE_SIZE, ListPagination } from '../../shared/ListPagination.tsx'
 import css from './human-center.module.css'
+import formCss from './hr-record-form.module.css'
+
+function recordKey(row: HrRecordRow, index: number): string {
+  const id = row.id
+  return String(typeof id === 'number' || typeof id === 'string' ? id : index)
+}
+
+function recordIdOf(row: HrRecordRow | undefined): number | string | undefined {
+  const id = row?.id
+  return typeof id === 'number' || typeof id === 'string' ? id : undefined
+}
+
+function savedRecordId(result: unknown): string | undefined {
+  if (typeof result === 'number' || typeof result === 'string') return String(result)
+  if (typeof result !== 'object' || result === null || Array.isArray(result)) return undefined
+  const id = (result as Record<string, unknown>).id
+  return typeof id === 'number' || typeof id === 'string' ? String(id) : undefined
+}
 
 /** 挂载时按资源读取一页单据；资源切换由父级 key 重新挂载，避免混用旧分页。 */
-export function HrResourcePanel({ resources, resource, schema, onResourceChange, intro, onAskAssistant }: {
+export function HrResourcePanel({ resources, resource, schema, onResourceChange, intro, onAskAssistant, hideTabs = false, initialKeyword = '' }: {
   readonly resources: readonly HrResourceRef[]
   readonly resource: string
   readonly schema: HrResourceSchema | undefined
   readonly onResourceChange: (resource: string) => void
   readonly intro?: ReactNode
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
+  readonly hideTabs?: boolean | undefined
+  readonly initialKeyword?: string | undefined
 }) {
   const [page, setPage] = useState(1)
   const [status, setStatus] = useState('')
-  const [keyword, setKeyword] = useState('')
+  const [keyword, setKeyword] = useState(initialKeyword)
   const [attempt, setAttempt] = useState(0)
   const [result, setResult] = useState<HrRecordPage>()
   const [state, setState] = useState<HrLoadState>('loading')
   const [selectedKey, setSelectedKey] = useState('')
   const [question, setQuestion] = useState('')
+  const [editor, setEditor] = useState<{ readonly key: string; readonly mode: 'create' | 'edit'; readonly record?: HrRecordRow }>()
+  const [deleteTarget, setDeleteTarget] = useState<{ readonly card: HrRecordCard; readonly row: HrRecordRow }>()
+  const [deleteError, setDeleteError] = useState('')
+  const [deleting, setDeleting] = useState(false)
+  const [notice, setNotice] = useState<{ readonly text: string; readonly error: boolean }>()
   const selectedLabel = resources.find(item => item.id === resource)?.label ?? schema?.title ?? '单据'
   useEffect(() => {
     const controller = new AbortController()
@@ -44,9 +72,44 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
   const title = schema?.title ?? selectedLabel
   const cards = model.cards
   const selected = cards.find(card => String(card.key) === selectedKey) ?? cards[0]
+  const selectedRow = selected === undefined ? undefined
+    : result?.items.find((row, index) => recordKey(row, index) === String(selected.key))
   const total = result?.total
   const pageCount = total === undefined ? undefined : Math.max(1, Math.ceil(total / LIST_PAGE_SIZE))
   const changePage = useCallback((next: number) => { setPage(next); setSelectedKey('') }, [])
+  const closeEditor = useCallback(() => { setEditor(undefined) }, [])
+  const handleSaved = useCallback((saved: unknown) => {
+    const mode = editor?.mode
+    const id = savedRecordId(saved)
+    setEditor(undefined)
+    if (id !== undefined) setSelectedKey(id)
+    setNotice({ text: mode === 'create' ? '记录已新增，列表已刷新。' : '记录已保存，列表已刷新。', error: false })
+    setAttempt(value => value + 1)
+  }, [editor])
+  const closeDelete = useCallback(() => {
+    if (deleting) return
+    setDeleteTarget(undefined)
+    setDeleteError('')
+  }, [deleting])
+  const confirmDelete = useCallback(async () => {
+    if (deleteTarget === undefined || deleting) return
+    const id = recordIdOf(deleteTarget.row)
+    if (id === undefined) { setDeleteError('当前记录缺少有效标识，无法删除。'); return }
+    setDeleting(true)
+    setDeleteError('')
+    try {
+      await deleteHrRecord(resource, id, AbortSignal.timeout(30_000))
+      setDeleteTarget(undefined)
+      setSelectedKey('')
+      setNotice({ text: '记录已删除，列表已刷新。', error: false })
+      setAttempt(value => value + 1)
+    } catch (failure) {
+      setDeleteError(failure instanceof Error && failure.message.trim() !== '' ? failure.message : '删除失败，请稍后重试。')
+    } finally {
+      setDeleting(false)
+    }
+  }, [deleteTarget, deleting, resource])
+  const runDelete = useCallback(() => { void confirmDelete() }, [confirmDelete])
   const ask = (card: HrRecordCard, prompt: string): void => {
     const context = `当前对象：${title} · ${card.heading}${card.statusLabel === undefined ? '' : `（${card.statusLabel}）`}；`
       + (card.fields.length > 0 ? `字段：${card.fields.map(field => `${field.label}=${field.value}`).join('；')}。` : '暂无更多字段。')
@@ -54,12 +117,16 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
   }
   return <>
     {intro}
-    {resources.length > 1 && <ManagementTabs label="人力单据类型" value={resource} variant="segmented"
+    {!hideTabs && resources.length > 1 && <ManagementTabs label="人力单据类型" value={resource} variant="segmented"
       onChange={onResourceChange} items={resources.map(item => ({ id: item.id, label: item.label }))} />}
     <div className={css.hrResourceWorkbench}>
       <section className={css.hrResourceList} aria-label={title}>
         <header className={css.hrResourceHeader}>
           <div><h2>{title}</h2><span>{total === undefined ? '正在读取记录' : `共 ${total} 条`}</span></div>
+          <button type="button" className={css.hrPrimaryLink} disabled={schema === undefined || state !== 'ready'}
+            onClick={() => { setEditor({ key: `create-${String(Date.now())}`, mode: 'create' }); setNotice(undefined) }}>
+            新增记录
+          </button>
           {schema?.description !== undefined && schema.description !== '' && <small>{schema.description}</small>}
         </header>
         <form className={css.hrResourceFilters} onSubmit={(event) => {
@@ -78,6 +145,7 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
           <button type="submit" className={css.hrPrimaryLink}>查询</button>
           {total !== undefined && <span className={css.hrResourceCount}>共 {total} 条</span>}
         </form>
+        {notice !== undefined && <p className={notice.error ? css.alert : css.hrNotice} role={notice.error ? 'alert' : 'status'}>{notice.text}</p>}
         {state === 'denied' && <p className={css.alert} role="alert">当前账号没有该单据的查询权限。</p>}
         {state === 'failure' && <p className={css.alert} role="alert">单据读取失败。
           <button type="button" className={css.hrPrimaryLink} onClick={() => { setAttempt(value => value + 1) }}>重试</button></p>}
@@ -91,11 +159,11 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
               <span className={css.hrResourceRowTitle}>{card.heading}
                 {card.statusLabel !== undefined && <span className={css.hrTag} data-tone="accent">{card.statusLabel}</span>}
               </span>
-              {card.fields.length > 0 && <span className={css.hrResourceRowMeta}>
-                {card.fields.slice(0, 3).map(field => `${field.label}：${field.value}`).join(' · ')}
+              {card.listFields.length > 0 && <span className={css.hrResourceRowMeta}
+                title={card.listFields.map(field => `${field.label}：${field.value}`).join(' · ')}>
+                {card.listFields.map(field => `${field.label}：${field.value}`).join(' · ')}
               </span>}
             </span>
-            <span className={css.hrResourceRowSide}>{card.fields.length > 3 ? `+${card.fields.length - 3} 项` : ''}</span>
           </button>)}
         </div>}
         {pageCount !== undefined && <ListPagination page={Math.min(page, pageCount)} pageCount={pageCount}
@@ -105,8 +173,22 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
         {selected === undefined ? <p className={css.hrEmpty}>选择左侧记录查看字段与对象助手。</p> : <>
           <header className={css.hrDetailHeader}>
             <div className={css.hrDetailTitleRow}>
-              <h2>{selected.heading}</h2>
-              {selected.statusLabel !== undefined && <span className={css.hrTag} data-tone="accent">{selected.statusLabel}</span>}
+              <div className={css.hrDetailTitleGroup}>
+                <h2>{selected.heading}</h2>
+                {selected.statusLabel !== undefined && <span className={css.hrTag} data-tone="accent">{selected.statusLabel}</span>}
+              </div>
+              <div className={css.hrDetailActions}>
+                <button type="button" className={css.hrPrimaryLink} disabled={schema === undefined || selectedRow === undefined}
+                  onClick={() => { if (selectedRow !== undefined) { setEditor({
+                    key: `edit-${String(selected.key)}-${String(Date.now())}`, mode: 'edit', record: selectedRow,
+                  }); setNotice(undefined) } }}>
+                  编辑
+                </button>
+                <button type="button" className={`${css.hrAuxButton} ${css.hrDangerButton}`} disabled={selectedRow === undefined}
+                  onClick={() => { if (selectedRow !== undefined) { setDeleteTarget({ card: selected, row: selectedRow }); setDeleteError('') } }}>
+                  删除
+                </button>
+              </div>
             </div>
             <p className={css.hrDetailMeta}>{title}{schema?.description !== undefined && schema.description !== '' ? ` · ${schema.description}` : ''}</p>
           </header>
@@ -140,5 +222,19 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
         </>}
       </aside>
     </div>
+    {editor !== undefined && <HrRecordForm key={editor.key} resource={resource} schema={schema} mode={editor.mode}
+      record={editor.record} onClose={closeEditor} onSaved={handleSaved} />}
+    {deleteTarget !== undefined && <WorkbenchModal open title={`删除${title}`} closeLabel="关闭" onClose={closeDelete} maxWidth={420}>
+      <div className={formCss.confirm}>
+        <p>{`确认删除「${deleteTarget.card.heading}」吗？删除后不可恢复；已生效或存在下游关联的单据可能被后台拒绝。`}</p>
+        {deleteError !== '' && <p role="alert" className={formCss.error}>{deleteError}</p>}
+        <div className={formCss.confirmActions}>
+          <Button type="button" size="sm" variant="outline" disabled={deleting} onClick={closeDelete}>取消</Button>
+          <Button type="button" size="sm" variant="primary" disabled={deleting} onClick={runDelete}>
+            {deleting ? '正在删除…' : '确认删除'}
+          </Button>
+        </div>
+      </div>
+    </WorkbenchModal>}
   </>
 }

@@ -1,6 +1,6 @@
 /** 人力单据卡片投影：按 schema 的中文字段名与字典枚举把记录行转为摘要卡片，不访问网络。 */
 import { businessObject } from '../../shared/business-read.ts'
-import type { HrCardField, HrFieldDef, HrRecordCard, HrRecordRow, HrResourceCardsModel, HrResourceSchema, HrStatusOption } from './hr-resource-model.ts'
+import type { HrCardField, HrFieldDef, HrFieldOption, HrRecordCard, HrRecordRow, HrResourceCardsModel, HrResourceSchema, HrStatusOption } from './hr-resource-model.ts'
 
 const MAX_CARD_FIELDS = 5
 
@@ -24,7 +24,24 @@ function parseEnumLabels(value: unknown): Readonly<Record<string, string>> {
   return labels
 }
 
-function parseFieldDefs(value: unknown): readonly HrFieldDef[] {
+function parseFieldOptions(value: unknown, labels: Readonly<Record<string, string>>): readonly HrFieldOption[] {
+  if (Array.isArray(value)) {
+    const options: HrFieldOption[] = []
+    for (const entry of value) {
+      const row = object(entry)
+      if (row === undefined) continue
+      const raw = row.value
+      if (typeof raw !== 'string' && typeof raw !== 'number') continue
+      const optionValue = String(raw)
+      options.push({ value: optionValue, label: typeof row.label === 'string' && row.label !== '' ? row.label : optionValue })
+    }
+    return options
+  }
+  const entries = Object.entries(labels)
+  return entries.length > 0 ? entries.map(([value, label]) => ({ value, label })) : []
+}
+
+function parseFieldDefs(value: unknown, requiredNames: ReadonlySet<string>): readonly HrFieldDef[] {
   if (!Array.isArray(value)) return []
   const fields: HrFieldDef[] = []
   for (const entry of value) {
@@ -32,12 +49,29 @@ function parseFieldDefs(value: unknown): readonly HrFieldDef[] {
     if (field === undefined) continue
     const name = field.name
     if (typeof name !== 'string' || name === '' || fields.some(item => item.name === name)) continue
+    const enumLabels = parseEnumLabels(field.enum)
+    const options = parseFieldOptions(field.enum, enumLabels)
+    const reference = object(field.reference)
+    const domain = reference !== undefined && typeof reference.domain === 'string' && reference.domain !== '' ? reference.domain : undefined
+    const parent = reference !== undefined && typeof reference.parent === 'string' && reference.parent !== '' ? reference.parent : undefined
+    const min = typeof field.min === 'number' && Number.isFinite(field.min) ? field.min : undefined
+    const max = typeof field.max === 'number' && Number.isFinite(field.max) ? field.max : undefined
+    const maxLength = typeof field.max_length === 'number' && Number.isSafeInteger(field.max_length) && field.max_length > 0 ? field.max_length : undefined
     fields.push({
       name,
       title: typeof field.title === 'string' && field.title !== '' ? field.title : name,
       type: typeof field.type === 'string' ? field.type : undefined,
       widget: typeof field.widget === 'string' ? field.widget : undefined,
-      enumLabels: parseEnumLabels(field.enum),
+      enumLabels,
+      required: field.required === true || requiredNames.has(name),
+      ...(typeof field.format === 'string' && field.format !== '' ? { format: field.format } : {}),
+      ...(options.length > 0 ? { options } : {}),
+      ...(domain === undefined ? {} : { reference: domain }),
+      ...(parent === undefined ? {} : { referenceParent: parent }),
+      ...(min === undefined ? {} : { min }),
+      ...(max === undefined ? {} : { max }),
+      ...(maxLength === undefined ? {} : { maxLength }),
+      ...(typeof field.description === 'string' && field.description !== '' ? { description: field.description } : {}),
     })
   }
   return fields
@@ -49,13 +83,16 @@ function parseSchema(value: unknown): HrResourceSchema | undefined {
   const states = Array.isArray(schema.states)
     ? schema.states.filter((state): state is string => typeof state === 'string')
     : []
+  const requiredNames = new Set(Array.isArray(schema.required)
+    ? schema.required.filter((name): name is string => typeof name === 'string')
+    : [])
   return {
     title: typeof schema.title === 'string' ? schema.title : '',
     description: typeof schema.description === 'string' ? schema.description : '',
     statusField: typeof schema.status_field === 'string' && schema.status_field !== '' ? schema.status_field : undefined,
     states,
     statusLabels: parseEnumLabels(schema.status_labels),
-    fields: parseFieldDefs(schema.field_defs),
+    fields: parseFieldDefs(schema.field_defs, requiredNames),
   }
 }
 
@@ -106,6 +143,14 @@ function isCompactField(field: HrFieldDef): boolean {
   return field.widget !== 'json' && field.type !== 'object' && field.type !== 'array'
 }
 
+const SUMMARY_PERSON_FIELD = /^(?:employee_id|candidate_id|successor_user_id|owner_user_id)$/u
+const SUMMARY_ORG_FIELD = /^(?:(?:target_)?department_id|(?:target_)?position_id)$/u
+
+/** 列表摘要只保留人员、部门与岗位字段；其余字段放入右侧详情。 */
+function isListSummaryField(field: HrFieldDef): boolean {
+  return SUMMARY_PERSON_FIELD.test(field.name) || SUMMARY_ORG_FIELD.test(field.name)
+}
+
 function cardFor(row: HrRecordRow, index: number, schema: HrResourceSchema | undefined): HrRecordCard {
   const id = row.id
   const key = typeof id === 'number' || typeof id === 'string' ? id : index
@@ -118,7 +163,7 @@ function cardFor(row: HrRecordRow, index: number, schema: HrResourceSchema | und
         const text = formatRaw(value)
         return text === undefined ? [] : [{ label: name, value: text }]
       })
-    return { key, heading: `记录 #${String(key)}`, statusLabel: undefined, fields }
+    return { key, heading: `记录 #${String(key)}`, statusLabel: undefined, fields, listFields: fields.slice(0, 3) }
   }
   const statusField = schema.statusField
   const statusOption = statusField === undefined ? undefined : schema.fields.find(field => field.name === statusField)
@@ -133,14 +178,19 @@ function cardFor(row: HrRecordRow, index: number, schema: HrResourceSchema | und
   })
   const short = valued.filter(entry => entry.value.length <= 40)
   const headingEntry = short.find(entry => /(^|_)(name|title)$/u.test(entry.field.name))
-    ?? short.find(entry => /_no$/u.test(entry.field.name))
+    ?? short.find(entry => /_no$/u.test(entry.field.name) && entry.field.name !== 'version_no')
+    ?? short.find(entry => /_code$/u.test(entry.field.name))
     ?? short[0]
   const heading = headingEntry === undefined ? `记录 #${String(key)}` : headingEntry.value
   const fields = valued
     .filter(entry => entry !== headingEntry && entry.value.length <= 80)
     .slice(0, MAX_CARD_FIELDS)
     .map(entry => ({ label: entry.field.title, value: entry.value }))
-  return { key, heading, statusLabel, fields }
+  const listFields = valued
+    .filter(entry => entry !== headingEntry && isListSummaryField(entry.field) && entry.value.length <= 80)
+    .slice(0, 3)
+    .map(entry => ({ label: entry.field.title, value: entry.value }))
+  return { key, heading, statusLabel, fields, listFields }
 }
 
 /**

@@ -2,7 +2,7 @@
 .root {
   display: flex;
   flex-direction: column;
-  min-height: 520px;
+  min-height: 460px;
   overflow: hidden;
   border: 0;
   border-radius: 0;
@@ -31,28 +31,20 @@
 .heading, .filters, .actions { display: flex; align-items: center; gap: 10px; }
 .heading { white-space: nowrap; }
 .heading strong { font-size: 13px; font-weight: 650; letter-spacing: .01em; }
-.mark {
-  display: inline-grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border-radius: var(--dsw-radius-sm);
-  background: var(--dsw-alias-fill-selected);
-  color: var(--dsw-alias-brand-primary);
-  font-size: 21px;
-  line-height: 1;
-}
 .filters { flex: 1 1 340px; min-width: 0; flex-wrap: wrap; }
 .actions { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
 .toolbar select, .toolbar input, .toolbar button {
+  box-sizing: border-box;
+  height: 34px;
   min-height: 34px;
   border: 1px solid var(--dsw-alias-border-l4);
   border-radius: 7px;
   background: var(--dsw-alias-bg-primary);
   color: var(--dsw-alias-label-primary);
-  padding: 5px 10px;
+  padding: 0 10px;
   font: inherit;
   font-size: 12px;
+  line-height: normal;
 }
 .filters select { min-width: 0; max-width: 100%; flex: 1 1 130px; }
 .filters input { min-width: 110px; flex: 1; }
@@ -71,8 +63,10 @@
   border: 1px solid var(--dsw-alias-border-l4);
   border-radius: 7px;
   background: var(--dsw-alias-bg-secondary);
+  box-sizing: border-box;
+  height: 34px;
   color: var(--dsw-alias-label-secondary);
-  padding: 7px 10px;
+  padding: 0 10px;
   font-size: 11px;
 }
 .count b { color: var(--dsw-alias-brand-primary); font-size: 12px; }
@@ -81,11 +75,11 @@
 .canvas {
   position: relative;
   flex: 1;
-  min-height: 520px;
+  min-height: 460px;
   max-height: none;
   overflow: hidden;
   cursor: grab;
-  --work-chart-min-height: 570px;
+  --work-chart-min-height: 500px;
   background-color: var(--dsw-alias-bg-layer-1);
   background-image: radial-gradient(var(--dsw-alias-border-l4) .85px, transparent .85px);
   background-size: 23px 23px;

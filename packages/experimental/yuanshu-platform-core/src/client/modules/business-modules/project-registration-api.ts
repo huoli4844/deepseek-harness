@@ -233,17 +233,44 @@ async function laborMonthRecords(
   return records
 }
 
-/** 依次写入整批工时并返回后台记录；任一条失败即停止并抛出。 */
-export async function saveLaborBatch(entries: readonly LaborBatchEntry[], signal: AbortSignal): Promise<readonly LaborRecord[]> {
-  const records: LaborRecord[] = []
+/** 工时写入成功后后台返回的精简结果。 */
+export interface LaborWriteResult {
+  readonly id: number
+  readonly code?: string
+  readonly status?: string
+}
+
+function laborWrite(value: unknown): LaborWriteResult {
+  const identifier = id(value, 'id')
+  const code = string(value, 'code')
+  const status = string(value, 'status')
+  return {
+    id: identifier,
+    ...(code === '' ? {} : { code }),
+    ...(status === '' ? {} : { status }),
+  }
+}
+
+/** 依次写入整批工时并返回后台确认结果；任一条失败即停止并抛出。 */
+export async function saveLaborBatch(entries: readonly LaborBatchEntry[], signal: AbortSignal): Promise<readonly LaborWriteResult[]> {
+  const records: LaborWriteResult[] = []
   for (const entry of entries) records.push(await saveLabor(entry.projectCode, entry.recordId, entry.draft, signal))
   return records
 }
 
-/** 新增或更新工时草稿。 */
+/** 新增或更新工时草稿；后台工时应收敛为数字类型。 */
 export async function saveLabor(projectCode: string, recordId: number | undefined, draft: LaborDraft, signal: AbortSignal) {
   const path = `/${encodeURIComponent(projectCode)}/labor-hours`
-  return labor(await request(recordId === undefined ? path : `${path}/${recordId}`, signal, recordId === undefined ? 'POST' : 'PUT', draft))
+  return laborWrite(await request(recordId === undefined ? path : `${path}/${recordId}`, signal,
+    recordId === undefined ? 'POST' : 'PUT', { ...draft, hours: Number(draft.hours) }))
+}
+
+/** 删除一条工时记录，返回后台确认删除的记录标识。 */
+export async function deleteLabor(projectCode: string, recordId: number, signal: AbortSignal): Promise<number> {
+  const result = await request(`/${encodeURIComponent(projectCode)}/labor-hours/${recordId}`, signal, 'DELETE')
+  const id = integer(result, 'id')
+  if (id === undefined) throw new Error('Invalid response identifier')
+  return id
 }
 
 /** 提交当前员工的工时草稿。 */

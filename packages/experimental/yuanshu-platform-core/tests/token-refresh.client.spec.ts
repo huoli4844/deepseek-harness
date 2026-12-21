@@ -136,6 +136,24 @@ describe('云端令牌静默刷新', () => {
     expect(refreshCalls).toHaveLength(1)
   })
 
+  it('在途请求的旧令牌已被其他请求轮换时直接重放而不重复刷新', async () => {
+    localStorage.setItem('workbench-client-token', 'old-access')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh')
+    const { call, fetchMock } = setup()
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      if (url === '/yuanshu-api/api/v1/refresh') return refreshResponse()
+      return new Headers(init?.headers).get('authorization') === 'Bearer new-access'
+        ? Response.json({ data: { ok: true } }) : new Response(null, { status: 401 })
+    })
+    await call('/yuanshu-workbench/customers', { headers: { authorization: 'Bearer old-access' } })
+    fetchMock.mockClear()
+    const response = await call('/yuanshu-workbench/todos', { headers: { authorization: 'Bearer old-access' } })
+    expect(response.status).toBe(200)
+    expect(fetchMock.mock.calls.some(([input]) => input === '/yuanshu-api/api/v1/refresh')).toBe(false)
+    expect(fetchMock.mock.calls).toHaveLength(2)
+  })
+
   it('refreshAccessToken 对缺字段的响应返回 false 且不写回令牌', async () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh')
     const fetchMock = vi.fn<typeof fetch>()

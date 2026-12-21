@@ -49,3 +49,13 @@ it('接口列表点击后读取并显示对应定义', async () => {
   expect(await screen.findByRole('heading', { name: 'POST /api/v1/projects' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: '请求体' })).toBeTruthy()
 })
+
+it('目录失败时区分登录失效和知识库未连接', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'credentials_expired' }, { status: 401 })))
+  render(<IntegrationCatalogDialog target="knowledge" onClose={() => {}} t={t as never} />)
+  expect(await screen.findByText('登录状态已失效，请重新登录后重试')).toBeTruthy()
+  cleanup()
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'knowledge_unavailable' }, { status: 503 })))
+  render(<IntegrationCatalogDialog target="knowledge" onClose={() => {}} t={t as never} />)
+  expect(await screen.findByText('知识库尚未连接或授权，请先在接入状态中重新检测知识库连接')).toBeTruthy()
+})

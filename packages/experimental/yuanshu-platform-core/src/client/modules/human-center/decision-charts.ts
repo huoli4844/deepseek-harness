@@ -39,6 +39,6 @@ export function humanDecisionCharts(board: HumanDecisionBoard): readonly (readon
       bars('当前项目分配比例', '%', board.assignments, 'name', [{ key: 'load', name: '分配比例' }])],
     [bars('项目已批准工时', '小时', board.projects, 'name', [{ key: 'hours', name: '已批准工时' }]),
       bars('项目工时计价成本', '元', board.projects, 'name', [{ key: 'cost', name: '计价成本' }])],
-    [counts('在职人员状态分布', board.people, 'status'), counts('关键岗位人员分布', board.people, 'key')],
+    [counts('关键岗位人员分布', board.people, 'key')],
   ]
 }

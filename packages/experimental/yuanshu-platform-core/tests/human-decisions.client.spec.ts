@@ -90,7 +90,9 @@ it('人力图表分开工时与比例，缺失成本不画成零，岗位按人�
   expect(charts[0]?.[0]?.spec).toMatchObject({ kind: 'bar', unit: '小时' })
   expect(charts[0]?.[1]?.spec).toMatchObject({ unit: '%' })
   expect(charts[1]?.[1]?.spec).toBeUndefined()
-  expect(charts[2]?.[0]?.spec).toMatchObject({ data: { labels: ['正式在职'], series: [{ values: [1] }] } })
+  expect(charts[2]).toHaveLength(1)
+  expect(charts[2]?.[0]?.title).toBe('关键岗位人员分布')
+  expect(charts[2]?.[0]?.spec).toMatchObject({ data: { labels: ['岗位标记待核实'], series: [{ values: [1] }] } })
 })
 
 it('半年与全年累计批准工时及月度工资，仍排除年终奖并去重员工', () => {

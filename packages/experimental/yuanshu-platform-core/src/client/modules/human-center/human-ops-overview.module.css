@@ -129,6 +129,44 @@
   align-items: start;
   gap: var(--dsw-space-3, 12px);
 }
+.issueGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dsw-space-2, 8px);
+}
+.issueCard {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+}
+.issueCard[data-tone='warn'] {
+  border-inline-start: 3px solid var(--ops-warn-border);
+  background: var(--ops-warn-soft);
+}
+.issueCard strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.issueCard p {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.issueCard small {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.issueCard[data-tone='warn'] small {
+  color: var(--ops-warn);
+}
 .focusGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

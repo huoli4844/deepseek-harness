@@ -22,6 +22,6 @@ export const FLOW_MAP_STYLES = `
 .dsh-flow-leader { fill: none; stroke: var(--dsw-alias-label-tertiary); stroke-width: 1; stroke-dasharray: 2 3; opacity: .6; }
 .dsh-flow-label-bg { fill: var(--dsw-alias-bg-primary); stroke: var(--dsw-alias-border-l2); stroke-width: 1; }
 .dsh-flow-label-bg-active { stroke: var(--dsw-alias-state-info-primary); }
-.dsh-flow-label-text { fill: var(--dsw-alias-label-primary); font-size: 16px; font-weight: 500; }
+.dsh-flow-label-text { fill: var(--dsw-alias-label-primary); font-size: 12px; font-weight: 500; }
 .dsh-flow-label-text-active { fill: var(--dsw-alias-state-info-primary); font-weight: 600; }
 `

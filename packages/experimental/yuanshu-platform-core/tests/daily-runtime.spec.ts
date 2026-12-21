@@ -126,7 +126,9 @@ it('租约过期与卸载停止新操作，不保留可用凭证', () => {
   vi.useFakeTimers()
   const { forms, session } = fixture()
   vi.advanceTimersByTime(120_001)
-  expect(() => forms.require(session.id)).toThrow()
+  let expired: unknown
+  try { forms.require(session.id) } catch (error) { expired = error }
+  expect(expired).toMatchObject({ status: 403 })
   forms.dispose()
   expect(() => forms.require(session.id)).toThrow()
 })

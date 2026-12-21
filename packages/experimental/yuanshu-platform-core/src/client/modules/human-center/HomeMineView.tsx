@@ -1,4 +1,4 @@
-/** 人力运营总览：顶部 KPI、两栏真实数据图表、用工关注与资源入口。 */
+/** 人力运营总览：顶部 KPI、用工关注与资源入口；分析图表统一放在人力分析。 */
 import type { ReactNode } from 'react'
 import {
   IconCheckCircleOutlineRegular,
@@ -10,9 +10,9 @@ import {
   IconUsersOutlineRegular,
   IconWarningTriangleOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { ChartView } from '../../charts/ChartView.tsx'
+import type { HumanDecisionBoard } from './decision-model.ts'
 import type { HumanBoard, HumanRecordItem } from './model.ts'
-import { humanOpsCharts, humanOpsFocuses, humanOpsKpis, humanOpsShortcuts } from './home-ops-viewmodel.ts'
+import { humanCrossDomainIssues, humanOpsFocuses, humanOpsKpis, humanOpsShortcuts } from './home-ops-viewmodel.ts'
 import type { HrTabId } from './hr-resource-model.ts'
 import css from './human-ops-overview.module.css'
 
@@ -32,17 +32,18 @@ const KPI_ICONS: Readonly<Record<string, ReactNode>> = {
  * @param props - 看板模型、单据计数、加载/失败状态与资源跳转回调。
  * @returns 人力运营总览页面。
  */
-export function HomeMineView({ board, records, loading = false, error = false, onOpen }: {
+export function HomeMineView({ board, records, decision, loading = false, error = false, onOpen }: {
   readonly board: HumanBoard
   readonly records?: readonly HumanRecordItem[] | undefined
+  readonly decision?: HumanDecisionBoard | undefined
   readonly loading?: boolean | undefined
   readonly error?: boolean | undefined
   readonly onOpen?: ((tab: HrTabId, resource: string | undefined) => void) | undefined
 }) {
   const kpis = humanOpsKpis(board)
   const focuses = humanOpsFocuses(board)
-  const charts = humanOpsCharts(board, records)
   const shortcuts = humanOpsShortcuts(records)
+  const crossDomain = humanCrossDomainIssues(decision)
   const open = (tab: HrTabId, resource: string | undefined): void => { onOpen?.(tab, resource) }
   return <div className={css.root} aria-label="人力运营总览">
     {error && <p className={css.alert} role="alert">员工生命周期概览读取失败，请刷新重试。</p>}
@@ -68,17 +69,6 @@ export function HomeMineView({ board, records, loading = false, error = false, o
         </button>)}
       </div>
     </section>
-    <div className={css.chartGrid}>
-      {charts.map(chart => <section key={chart.id} className={css.panel} aria-label={chart.title}>
-        <header className={css.panelHeader}>
-          <h2>{chart.title}</h2>
-          <span>{chart.note}</span>
-        </header>
-        {chart.spec !== undefined
-          ? <div className={css.chart}><ChartView spec={chart.spec} /></div>
-          : <p className={css.empty}>{loading ? '正在读取数据…' : chart.empty}</p>}
-      </section>)}
-    </div>
     <div className={css.bottomGrid}>
       <section className={css.panel} aria-label="岗位公共关注">
         <header className={css.panelHeader}>
@@ -114,5 +104,18 @@ export function HomeMineView({ board, records, loading = false, error = false, o
         </div>
       </section>
     </div>
+    {crossDomain.length > 0 && <section className={css.panel} aria-label="跨业务域关注">
+      <header className={css.panelHeader}>
+        <h2>跨业务域关注</h2>
+        <span>来自项目投入与工资批次数据 · 非个人待办</span>
+      </header>
+      <div className={css.issueGrid}>
+        {crossDomain.map(issue => <article key={issue.key} className={css.issueCard} data-tone={issue.tone}>
+          <strong>{issue.title}</strong>
+          <p>{issue.fact}</p>
+          <small>{issue.action}</small>
+        </article>)}
+      </div>
+    </section>}
   </div>
 }

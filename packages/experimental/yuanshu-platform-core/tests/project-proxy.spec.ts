@@ -9,7 +9,7 @@ it('项目与工时通过少仕接口，周报按用户每周走独立应用接�
   expect(projectProxyRoute('/yuanshu-workbench/projects')).toEqual({ path: '/api/v1/apps/shaoshi/projects', methods: ['GET', 'POST'] })
   expect(projectProxyRoute('/yuanshu-workbench/projects/EP220501')).toEqual({ path: '/api/v1/apps/shaoshi/projects/EP220501', methods: ['GET'] })
   expect(projectProxyRoute('/yuanshu-workbench/projects/P-1/labor-hours/42')).toEqual({
-    path: '/api/v1/apps/shaoshi/projects/P-1/labor-hours/42', methods: ['PUT'],
+    path: '/api/v1/apps/shaoshi/projects/P-1/labor-hours/42', methods: ['PUT', 'DELETE'],
   })
   expect(projectProxyRoute('/yuanshu-workbench/weekly-reports')).toEqual({
     path: '/api/v1/apps/deepseek-harness/weekly-reports', methods: ['GET', 'PUT'],

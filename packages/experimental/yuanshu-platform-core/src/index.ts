@@ -324,15 +324,19 @@ async function proxyOrganizationRequest(
   remote.search = incoming.search
   const headers = forwardHeaders()
   const method = req.method ?? 'GET'
-  if (method === 'PUT' || method === 'POST') {
-    const body = await requestBody(req)
-    if (body === undefined || body.byteLength > ORGANIZATION_WRITE_BODY_LIMIT) {
-      res.writeHead(400, { 'cache-control': 'no-store' })
-      res.end()
-      return
+  if (decision.type === 'write') {
+    let body: Buffer<ArrayBuffer> | undefined
+    if (method === 'PUT' || method === 'POST') {
+      const payload = await requestBody(req)
+      if (payload === undefined || payload.byteLength > ORGANIZATION_WRITE_BODY_LIMIT) {
+        res.writeHead(400, { 'cache-control': 'no-store' })
+        res.end()
+        return
+      }
+      body = payload
+      headers['content-type'] = 'application/json'
     }
-    headers['content-type'] = 'application/json'
-    const response = await fetch(remote, { method, headers, body, signal, redirect: 'error' })
+    const response = await fetch(remote, { method, headers, ...(body === undefined ? {} : { body }), signal, redirect: 'error' })
     if (response.ok) invalidateProxyCache()
     await respond(response)
     return
