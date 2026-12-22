@@ -1,10 +1,27 @@
 /** 元枢发行包资源检查：阻止缺少业务代码或技能正文的包进入安装器，不执行包代码。 */
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+
+/** 判断业务包清单是否声明了 `dsh.client` 客户端入口；宿主专用包不需要 `lib/client.js`。 */
+function declaresClientEntry(name: string, repository: string): boolean {
+  for (const group of ['experimental', 'yuanshu']) {
+    const root = join(repository, 'packages', group)
+    if (!existsSync(root)) continue
+    for (const entry of readdirSync(root, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const manifest = join(root, entry.name, 'package.json')
+      if (!existsSync(manifest)) continue
+      const parsed = JSON.parse(readFileSync(manifest, 'utf8')) as { name?: unknown; dsh?: { client?: unknown } }
+      if (parsed.name === name) return parsed.dsh?.client !== undefined && parsed.dsh.client !== null
+    }
+  }
+  return true
+}
 
 /** 校验业务包的宿主、客户端、配置和工作台全部随包技能。 */
 export function assertYuanshuPackageAssets(name: string, files: readonly string[], repository: string): void {
-  const required = ['lib/index.js', 'lib/client.js', 'dsh/cordis.patch.yml']
+  const required = ['lib/index.js', 'dsh/cordis.patch.yml']
+  if (declaresClientEntry(name, repository)) required.push('lib/client.js')
   if (name === '@deepseek-ai/dsh-yuanshu-platform-core') {
     const root = join(repository, 'packages/experimental/yuanshu-platform-core/skills')
     for (const entry of readdirSync(root, { withFileTypes: true })) {

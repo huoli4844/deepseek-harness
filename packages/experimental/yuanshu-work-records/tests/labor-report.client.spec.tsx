@@ -94,6 +94,14 @@ function renderView(onMonth = vi.fn()) {
   return { onMonth }
 }
 
+function inputValue(label: string, index = 0): string {
+  return (screen.getAllByLabelText(label)[index] as HTMLInputElement).value
+}
+
+function inputDisabled(label: string, index = 0): boolean {
+  return (screen.getAllByLabelText(label)[index] as HTMLInputElement).disabled
+}
+
 it('按月份加载本人历史工时并支持项目筛选和月份切换', async () => {
   const { onMonth } = renderView()
   expect(await screen.findByText('完成设计')).toBeTruthy()
@@ -107,7 +115,7 @@ it('按月份加载本人历史工时并支持项目筛选和月份切换', asyn
     expect.objectContaining({ dateFrom: '2026-12-01', dateTo: '2026-12-31', userId: 12 }), expect.any(AbortSignal))
 
   fireEvent.click(screen.getByRole('button', { name: 'laborReport.addSameDay 2026-12-20' }))
-  expect(screen.getByLabelText('labor.work_date').value).toBe('2026-12-20')
+  expect(inputValue('labor.work_date')).toBe('2026-12-20')
 
   fireEvent.change(screen.getByLabelText('laborReport.projectFilter'), { target: { value: 'P2' } })
   expect(screen.queryByText('完成设计')).toBeNull()
@@ -150,7 +158,7 @@ it('同一天可在同一表单中添加多个项目并汇总当日工时', asyn
   fireEvent.change(screen.getAllByLabelText('labor.description')[0]!, { target: { value: '上午项目' } })
   fireEvent.click(screen.getByRole('button', { name: 'laborReport.addProject' }))
   expect(screen.getAllByLabelText('labor.project')).toHaveLength(2)
-  expect(screen.getAllByLabelText('labor.project')[1]!.value).toBe('P2')
+  expect(inputValue('labor.project', 1)).toBe('P2')
   fireEvent.change(screen.getAllByLabelText('labor.hours')[1]!, { target: { value: '5' } })
   fireEvent.change(screen.getAllByLabelText('labor.description')[1]!, { target: { value: '下午项目' } })
   expect(document.body.textContent).toContain('laborReport.dayTotal(8.00,2)')
@@ -171,8 +179,8 @@ it('编辑已有工时并提交更新请求', async () => {
   renderView()
   await screen.findByText('完成设计')
   fireEvent.click(screen.getByRole('button', { name: 'labor.edit 2026-12-20' }))
-  expect(screen.getAllByLabelText('labor.hours')[0]!.value).toBe('8')
-  expect(screen.getAllByLabelText('labor.project')[0]!.disabled).toBe(true)
+  expect(inputValue('labor.hours')).toBe('8')
+  expect(inputDisabled('labor.project')).toBe(true)
   fireEvent.change(screen.getAllByLabelText('labor.hours')[0]!, { target: { value: '7.5' } })
   fireEvent.change(screen.getAllByLabelText('labor.description')[0]!, { target: { value: '完成设计（修订）' } })
   fireEvent.click(screen.getByRole('button', { name: 'registration.save' }))

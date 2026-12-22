@@ -2,7 +2,6 @@
 /** 组织与编制数据源与展示回归：按目录隔离权限/失败状态，缺失数据不填假值。 */
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { proxyIdentityRequest } from '../src/identity-proxy.ts'
 import { fetchHrOrgSnapshot } from '../src/client/modules/human-center/hr-org-source.ts'
 import { HrOrgCatalogView } from '../src/client/modules/human-center/HrOrgCatalogView.tsx'
 import { HrOrgTreeView } from '../src/client/modules/human-center/HrOrgTreeView.tsx'
@@ -88,21 +87,4 @@ it('组织树在权限受限时显示专用提示，不渲染虚构部门', () =
     reload={() => {}} selectedDepartmentId={undefined} onSelectDepartment={() => {}} />)
   expect(screen.getByText('当前账号没有读取组织架构的权限。')).toBeTruthy()
   expect(screen.queryByRole('region', { name: '部门层级' })).toBeNull()
-})
-
-it('身份代理把职级目录路由转发到平台接口并保留租户头', async () => {
-  const request = vi.fn<typeof fetch>(async () => Response.json({ data: [] }))
-  vi.stubGlobal('fetch', request)
-  const response = {
-    writeHead: vi.fn(),
-    end: vi.fn(),
-  }
-  await proxyIdentityRequest({ url: '/yuanshu-workbench/identity/job-grades', method: 'GET' },
-    response, 'https://auth.test', 'https://data.test', 'Bearer token', '3', new AbortController().signal)
-  const call = request.mock.calls[0]
-  const target = call?.[0]
-  const url = typeof target === 'string' ? target : target instanceof URL ? target.href : target?.url
-  expect(url).toBe('https://auth.test/api/v1/job-grades/all')
-  expect(call?.[1]).toMatchObject({ headers: { authorization: 'Bearer token', 'X-Active-Tenant': '3' } })
-  expect(response.writeHead).toHaveBeenCalledWith(200, expect.objectContaining({ 'content-type': 'application/json; charset=utf-8' }))
 })

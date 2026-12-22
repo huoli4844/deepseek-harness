@@ -142,7 +142,8 @@ it('绩效周期切换影响总览，风险卡下钻带筛选并可跳转台账'
   fireEvent.click(screen.getByRole('tab', { name: '绩效与培养' }))
   await screen.findByRole('tablist', { name: '绩效与培养办理视图' })
   await waitFor(() => {
-    expect(screen.getByRole('combobox', { name: '选择绩效周期' }).value).toBe('12')
+    const periodSelect = screen.getByRole('combobox', { name: '选择绩效周期' }) as HTMLSelectElement
+    expect(periodSelect.value).toBe('12')
   })
   const returnedSections = within(screen.getByRole('tablist', { name: '绩效与培养页面分区' }))
   expect(returnedSections.getByRole('tab', { name: '办理视图' }).getAttribute('aria-selected')).toBe('true')
@@ -213,7 +214,8 @@ it('薪酬周期切换影响总览与办理视图，风险卡下钻带风险筛�
   fireEvent.click(screen.getByRole('tab', { name: '薪酬核算' }))
   await screen.findByRole('tablist', { name: '薪酬核算办理视图' })
   await waitFor(() => {
-    expect(screen.getByRole('combobox', { name: '选择薪酬周期' }).value).toBe('2026-12')
+    const periodSelect = screen.getByRole('combobox', { name: '选择薪酬周期' }) as HTMLSelectElement
+    expect(periodSelect.value).toBe('2026-12')
   })
   expect(within(screen.getByRole('tablist', { name: '薪酬核算页面分区' }))
     .getByRole('tab', { name: '办理视图' }).getAttribute('aria-selected')).toBe('true')

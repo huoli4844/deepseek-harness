@@ -1,5 +1,5 @@
 /** Validate the assembled application, including native Office conversion outside ASAR. */
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { parseArgs } from 'node:util'
 import { desktopArtifactOutput, resolveDesktopBuildTarget, resolveDesktopTargetBuildPaths, unpackedDesktopPaths } from './desktop-build-paths.mjs'
 import { readDesktopRuntime, verifyDesktopRuntime } from '../src/runtime-tree.ts'
@@ -12,11 +12,10 @@ const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default: 
 const target = resolveDesktopBuildTarget()
 const windows = target === 'win-x64'
 const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
-const unpacked = unpackedDesktopPaths(artifacts, target)
+const productName = process.env.DSH_DESKTOP_PRODUCT_NAME?.trim() || '元枢 · AI 智慧领域大脑'
+const unpacked = unpackedDesktopPaths(artifacts, target, productName)
 const resources = unpacked.resources
-const executable = target === 'mac-arm64' || target === 'mac-x64'
-  ? join(dirname(unpacked.executable), process.env.DSH_DESKTOP_PRODUCT_NAME ?? '元枢 · AI 智慧领域大脑')
-  : unpacked.executable
+const executable = unpacked.executable
 const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
   resolveDesktopPackageTarget(target))
 if (windows && !values.unsigned) await verifyWindowsCode(dirname(executable))

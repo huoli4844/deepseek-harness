@@ -96,7 +96,7 @@ it('总览指标与关注项来自实际目录，失败目录使用占位与状�
   const partial: HrOrgSnapshot = {
     organization: { state: 'denied', data: undefined },
     positions: { state: 'failure', data: undefined },
-    jobGrades: { state: 'ready', data: ready.jobGrades.data },
+    jobGrades: { state: 'ready', data: [{ id: '1', name: 'P5', code: 'G5', description: '骨干', rankOrder: 1 }] },
   }
   const unavailable = orgOverview(partial)
   expect(unavailable.kpis.slice(0, 3).map(card => card.value)).toEqual(['— — —', '— — —', '— — —'])

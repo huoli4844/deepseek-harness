@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
 it('新增、更新、删除人力单据使用对应同源路径与方法', async () => {
-  const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+  const fetcher = vi.fn(async (_url: string, init?: RequestInit) => {
     if (init?.method === 'DELETE') return Response.json({ code: 200, data: { id: 7 } })
     if (init?.method === 'PUT') return Response.json({ code: 200, data: { id: 7 } })
     return Response.json({ code: 200, data: { id: 8 } })
@@ -52,7 +52,7 @@ it('读取关联字段选项', async () => {
 })
 
 it('上传文件通过资料库同源代理并返回文件标识与名称', async () => {
-  const fetcher = vi.fn(async () => Response.json({ code: 200, data: { id: 321, name: '背调授权.pdf' } }))
+  const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ code: 200, data: { id: 321, name: '背调授权.pdf' } }))
   vi.stubGlobal('fetch', fetcher)
   const file = new File(['content'], '授权.pdf', { type: 'application/pdf' })
   await expect(uploadHrFile(file, new AbortController().signal)).resolves.toEqual({ id: 321, name: '背调授权.pdf' })

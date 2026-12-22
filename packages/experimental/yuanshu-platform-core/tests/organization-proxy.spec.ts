@@ -1,5 +1,6 @@
 /** 校验组织架构代理的路径映射与方法约束，不依赖实际后台。 */
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
+import { proxyIdentityRequest } from '../src/identity-proxy.ts'
 import { organizationProxyRoute } from '../src/organization-proxy.ts'
 
 it('组织查询走固定路由，成员写按 ID 与后缀转发', () => {
@@ -82,4 +83,25 @@ it('人力单据资源支持查询、新增、更新、删除与引用选项，�
   expect(organizationProxyRoute('/yuanshu-workbench/organization/hr-records/../users', 'GET')).toBeUndefined()
   expect(organizationProxyRoute('/yuanshu-workbench/organization/hr-records/Bad_Name', 'GET')).toBeUndefined()
   expect(organizationProxyRoute('/yuanshu-workbench/organization/hr-records/contracts/0', 'PUT')).toBeUndefined()
+})
+
+it('身份代理把职级目录路由转发到平台接口并保留租户头', async () => {
+  const request = vi.fn<typeof fetch>(async () => Response.json({ data: [] }))
+  vi.stubGlobal('fetch', request)
+  try {
+    const response = {
+      writeHead: vi.fn(),
+      end: vi.fn(),
+    }
+    await proxyIdentityRequest({ url: '/yuanshu-workbench/identity/job-grades', method: 'GET' },
+      response, 'https://auth.test', 'https://data.test', 'Bearer token', '3', new AbortController().signal)
+    const call = request.mock.calls[0]
+    const target = call?.[0]
+    const url = typeof target === 'string' ? target : target instanceof URL ? target.href : target?.url
+    expect(url).toBe('https://auth.test/api/v1/job-grades/all')
+    expect(call?.[1]).toMatchObject({ headers: { authorization: 'Bearer token', 'X-Active-Tenant': '3' } })
+    expect(response.writeHead).toHaveBeenCalledWith(200, expect.objectContaining({ 'content-type': 'application/json; charset=utf-8' }))
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

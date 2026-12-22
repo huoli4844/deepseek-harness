@@ -18,7 +18,11 @@ function release(tag: string, assets: Array<{ name: string; url?: string }>, bod
 }
 
 function providerWith(releases: unknown, platform: 'darwin' | 'win32' | 'linux' = 'darwin', arch = 'arm64', raw = false) {
-  const captured: Array<{ readonly path?: string; readonly hostname?: string; readonly headers?: Record<string, string> }> = []
+  const captured: Array<{
+    readonly path?: string | undefined
+    readonly hostname?: string | undefined
+    readonly headers?: Record<string, string> | undefined
+  }> = []
   const executor = {
     request: vi.fn(async (options: { readonly path?: string; readonly hostname?: string; readonly headers?: Record<string, string> }) => {
       captured.push({ path: options.path, hostname: options.hostname, headers: options.headers })
