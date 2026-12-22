@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-executive-center",
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "description": "元枢经营工作台独立插件",
   "type": "module",
   "main": "lib/index.js",

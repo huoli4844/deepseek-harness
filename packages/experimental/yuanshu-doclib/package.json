@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-doclib",
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "description": "YuanShu document library panel browsing enterprise knowledge-base documents",
   "type": "module",
   "main": "lib/index.js",

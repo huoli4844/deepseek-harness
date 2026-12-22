@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-public-center",
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "description": "元枢公共中心独立插件（我的工作、组织架构、个人中心）",
   "type": "module",
   "main": "lib/index.js",

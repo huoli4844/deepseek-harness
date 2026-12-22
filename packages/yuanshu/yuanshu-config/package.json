@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-config",
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "description": "元枢固定配置文件读取与校验：统一提供后台地址、软件更新和插件更新配置",
   "type": "module",
   "main": "lib/index.js",

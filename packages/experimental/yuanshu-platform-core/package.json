@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-platform-core",
-  "version": "0.3.0-rc.4",
+  "version": "0.3.0-rc.5",
   "description": "元枢基础服务：身份、设置、业务代理与 A2UI 通用能力",
   "type": "module",
   "main": "lib/index.js",
