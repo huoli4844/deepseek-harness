@@ -1,6 +1,7 @@
 /** 验证权限快照仅来自已登录员工及云端确认的租户。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { EmployeeAccessStore } from '../src/employee-access.ts'
+import { registerEmployeeAccess } from '../src/employee-access-route.ts'
 import { YuanShuSessionExpired } from '../src/employee.ts'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
@@ -48,5 +49,31 @@ it('拒绝租户不符与登录失效，失败结果不被复用', async () => {
   await expect(store.read('Bearer expired', '3')).rejects.toBeInstanceOf(YuanShuSessionExpired)
   await expect(store.read('Bearer expired', '3')).rejects.toBeInstanceOf(YuanShuSessionExpired)
   expect(mock).toHaveBeenCalledTimes(6)
+  store.dispose()
+})
+
+it('权限同步路由确认浏览器账号后通知会话权限监听者', async () => {
+  vi.stubGlobal('fetch', upstream())
+  const store = new EmployeeAccessStore('https://yuan.example')
+  const seen = vi.fn()
+  const stop = store.observeIdentity(seen)
+  type Handler = (req: unknown, res: unknown) => Promise<void>
+  let handler: Handler | undefined
+  const ctx = {
+    effect: (fn: () => void) => { fn() },
+    webServer: { register: (route: { handler: Handler }) => { handler = route.handler } },
+    logger: { info: vi.fn(), warn: vi.fn() },
+  }
+  registerEmployeeAccess(ctx as never, store)
+  const res = { writeHead: vi.fn(), end: vi.fn() }
+  await handler?.({
+    method: 'POST',
+    headers: { authorization: 'Bearer employee', 'x-active-tenant': '3', 'sec-fetch-site': 'same-origin' },
+  }, res)
+  expect(res.writeHead).toHaveBeenCalledWith(200, expect.any(Object))
+  expect(seen).toHaveBeenCalledWith({ user: 42, tenant: 3 })
+  stop()
+  store.notifyIdentity(42, '3')
+  expect(seen).toHaveBeenCalledTimes(1)
   store.dispose()
 })

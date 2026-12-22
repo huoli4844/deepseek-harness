@@ -42,6 +42,7 @@ import { assistantAccountKey, bindAssistantSession, BusinessFormError, Conversat
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
 import { installTokenRefreshFetch } from './token-refresh.ts'
 import { syncTenantRuntime } from './tenant-runtime-sync.ts'
+import { installAccountChangeWatch } from './account-change-watch.ts'
 import { watchConversation } from './conversation-sync-source.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -107,6 +108,8 @@ export function apply(ctx: Context): void {
     window.addEventListener('storage', onStorage)
     return () => { window.removeEventListener('storage', onStorage) }
   }, 'yuanshu: tenant runtime sync')
+  // 其他窗口或标签页切换账号、退出，或当前页面凭证被替换时整页重新加载，避免继续展示上一账号内容。
+  ctx.effect(() => installAccountChangeWatch(), 'yuanshu: account change reload')
   ctx.effect(() => ctx.locale.register('yuanshu.workbench', { en, zh }), 'yuanshu: locale')
   const t = ctx.locale.bind('yuanshu.workbench')
   const settingsRuntime = registerWorkbenchSettings(ctx, settingsSource)

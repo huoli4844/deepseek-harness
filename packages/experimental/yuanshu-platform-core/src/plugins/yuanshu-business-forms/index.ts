@@ -77,6 +77,18 @@ export class BusinessForms {
     return [...this.leases.values()].filter(item => sameOwner(item.identity, lease.identity)
       && Date.now() - item.verifiedAt <= 120_000).map(item => item.session)
   }
+  /** 当前浏览器登录账号确认后，撤销其他账号的会话租约和待确认表单，旧会话工具随即失效。 */
+  revokeOtherAccounts(identity: DailyIdentity): void {
+    for (const [id, lease] of this.leases) {
+      if (!sameOwner(lease.identity, identity)) this.leases.delete(id)
+    }
+    for (const [id, state] of this.forms) {
+      if (!sameOwner(state.owner, identity)) this.forms.delete(id)
+    }
+    for (const [id, state] of this.weeklyForms) {
+      if (!sameOwner(state.owner, identity)) this.weeklyForms.delete(id)
+    }
+  }
   /** 缓存实际返回的依据，用于核验模型引用，不能由模型添加新出处。 */
   evidence(session: string, evidence: readonly WorkEvidence[]): void {
     this.leases.set(session, { ...this.require(session), evidence })
@@ -125,6 +137,7 @@ export class BusinessForms {
     const parsed = parseWeeklyContent(content)
     if (parsed.period_start !== start || refs.length > 200 || refs.some(ref => !lease.evidence?.some(item => item.session_id === ref.session_id && item.seq === ref.seq))) throw new ReportRequestError(400)
     const [saved, projects] = await Promise.all([this.records.weekly(start, lease.credential, signal), this.records.projects(lease.credential, signal)])
+    this.browser(session, lease.credential)
     if (saved.status === 'submitted') throw new ReportRequestError(409)
     const report = saved.report
     const projectNames = new Map(projects.map(project => [project.code, project.name]))
@@ -154,10 +167,14 @@ export class BusinessForms {
     try {
       const report = await this.records.saveWeekly(state.form.period_start, lease.credential, { content: decision.content,
         status: decision.action === 'submit' ? 'submitted' : 'draft' }, signal)
-      this.weeklyForms.set(state.form.id, { ...state, decision: fingerprint, status: decision.action === 'submit' ? 'submitted' : 'saved', report })
+      if (this.ownerActive(state.session, state.owner)) {
+        this.weeklyForms.set(state.form.id, { ...state, decision: fingerprint, status: decision.action === 'submit' ? 'submitted' : 'saved', report })
+      }
       return report
     } catch (error) {
-      if (error instanceof ReportRequestError && error.status < 500) this.weeklyForms.set(state.form.id, state)
+      if (error instanceof ReportRequestError && error.status < 500 && this.ownerActive(state.session, state.owner)) {
+        this.weeklyForms.set(state.form.id, state)
+      }
       throw error
     }
   }
@@ -193,7 +210,12 @@ export class BusinessForms {
     if (!state || state.session !== session || !sameOwner(state.owner, lease.identity)) throw new ReportRequestError(404)
     return { status: state.status, work_date: state.form.work_date, report: state.report ?? null }
   }
-  async projects(lease: FormLease, signal: AbortSignal) { this.require(lease.session.id); return this.records.projects(lease.credential, signal) }
+  async projects(lease: FormLease, signal: AbortSignal) {
+    this.require(lease.session.id)
+    const projects = await this.records.projects(lease.credential, signal)
+    this.browser(lease.session.id, lease.credential)
+    return projects
+  }
   /** 读取周报人工决定和后台回执。 */
   weeklyStatus(session: string, id: string): object {
     const lease = this.require(session), state = this.weeklyForms.get(id)
@@ -227,13 +249,20 @@ export class BusinessForms {
       const report = await this.records.save(state.form.work_date, lease.credential, { content: decision.content,
         evidence: state.form.evidence_refs, version: state.form.expected_version, request: decision.request_id,
         status: decision.action === 'submit' ? 'submitted' : 'draft' }, signal)
-      if (!this.closing) this.forms.set(state.form.id, { ...state, decision: fingerprint, status: report.status === 'submitted' ? 'submitted' : 'saved', report })
+      if (!this.closing && this.ownerActive(state.session, state.owner)) {
+        this.forms.set(state.form.id, { ...state, decision: fingerprint, status: report.status === 'submitted' ? 'submitted' : 'saved', report })
+      }
       return report
     } catch (error) {
       // 服务端可能已提交而响应丢失，只能重试相同幂等请求，不能改正文后覆盖。
-      if (!this.closing && error instanceof ReportRequestError && error.status < 500) this.forms.set(state.form.id, state)
+      if (!this.closing && error instanceof ReportRequestError && error.status < 500
+        && this.ownerActive(state.session, state.owner)) this.forms.set(state.form.id, state)
       throw error
     }
+  }
+  private ownerActive(session: string, owner: DailyIdentity): boolean {
+    const lease = this.leases.get(session)
+    return lease !== undefined && sameOwner(lease.identity, owner)
   }
   private prune(): void {
     const now = Date.now()

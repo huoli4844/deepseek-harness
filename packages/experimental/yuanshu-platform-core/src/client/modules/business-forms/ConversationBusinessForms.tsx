@@ -7,7 +7,7 @@ import { ConversationBatchImport } from '../batch-import/index.ts'
 import { ConversationPersonalPages } from '../personal-pages/index.ts'
 import { ConversationProjectDocument } from '../project-document/index.ts'
 import { BusinessFormsContainer } from './BusinessFormsContainer.tsx'
-import { hasEnterpriseLogin } from './source.ts'
+import { bindAssistantSession, hasEnterpriseLogin } from './source.ts'
 import { ConversationEquipment } from './ConversationEquipment.tsx'
 import { ConversationProjectReports } from './ConversationProjectReports.tsx'
 import { ConversationRecordChange } from './ConversationRecordChange.tsx'
@@ -24,6 +24,16 @@ export function ConversationBusinessForms({ sessionId, useSession, useSessions, 
   const active = useSession(session => session.openState === 'open' && session.subagent === null && !session.removed)
   const hangyu = useSessions(state => hasHangyuConversation(state.byId[sessionId]?.retainedBy))
   const [reportRequested, setReportRequested] = useState(false)
+  // 打开会话时按当前账号绑定或续租归属，切换账号后的旧会话读取当前账号最新权限。
+  useEffect(() => {
+    if (!active || hangyu || !hasEnterpriseLogin()) return
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)])
+    void bindAssistantSession(sessionId, signal).catch(() => {
+      /* 身份或网络不可用时由需要权限的业务组件提示，不阻塞普通对话。 */
+    })
+    return () => { controller.abort() }
+  }, [active, hangyu, sessionId])
   useEffect(() => {
     if (!active || hangyu || !hasEnterpriseLogin()) return
     const controller = new AbortController()

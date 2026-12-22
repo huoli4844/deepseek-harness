@@ -1,6 +1,6 @@
 /** 读取云端确认的员工角色与有效权限，按登录凭证和租户在宿主内短期复用。 */
 import { createHash } from 'node:crypto'
-import { field } from './business-forms/model.ts'
+import { field, type DailyIdentity } from './business-forms/model.ts'
 import { loadEmployeeProfile, YuanShuIdentityUnavailable } from './employee.ts'
 
 interface EmployeeRole {
@@ -47,9 +47,31 @@ function parsePermissions(value: unknown): readonly string[] | null {
 /** 同一登录的初始化和会话查询可共用一次读取。记录仅保留在宿主内存。 */
 export class EmployeeAccessStore {
   private readonly entries = new Map<string, Entry>()
+  private readonly identityListeners = new Set<(identity: DailyIdentity) => void>()
   private readonly lifetime = new AbortController()
 
   constructor(private readonly api: string) {}
+
+  /**
+   * 订阅浏览器请求确认的员工身份，用于账号变化时撤销其他账号的会话租约。
+   * @param listener - 收到当前浏览器账号身份的回调。
+   * @returns 取消订阅函数。
+   */
+  observeIdentity(listener: (identity: DailyIdentity) => void): () => void {
+    this.identityListeners.add(listener)
+    return () => { this.identityListeners.delete(listener) }
+  }
+
+  /**
+   * 权限同步确认当前浏览器账号后通知监听者；只能由浏览器请求路由调用。
+   * @param userId - 当前登录员工标识。
+   * @param tenantId - 当前登录租户标识。
+   */
+  notifyIdentity(userId: number, tenantId: string): void {
+    const tenant = Number(tenantId)
+    if (!Number.isSafeInteger(userId) || userId <= 0 || !Number.isSafeInteger(tenant) || tenant <= 0) return
+    for (const listener of [...this.identityListeners]) listener({ user: userId, tenant })
+  }
 
   /** 读取有效权限，租户不一致时拒绝，过期后以云端新结果为准。 */
   read(authorization: string, tenant: string): Promise<EmployeeAccess> {
@@ -89,5 +111,6 @@ export class EmployeeAccessStore {
   dispose(): void {
     this.lifetime.abort()
     this.entries.clear()
+    this.identityListeners.clear()
   }
 }

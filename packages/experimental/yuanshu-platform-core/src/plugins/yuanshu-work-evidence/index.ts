@@ -28,22 +28,26 @@ export function recordedOwners(events: readonly SessionEvent[]) {
   })
 }
 
+/**
+ * 读取会话当前归属：同一会话多次绑定时以最后一条归属记录为准。
+ * @param events - 会话事件序列。
+ * @returns 当前归属账号；无归属记录时返回 undefined。
+ */
+export function currentOwner(events: readonly SessionEvent[]) {
+  return recordedOwners(events).at(-1)
+}
+
 /** 仅表示此会话必须另开；基础设施失败不应被误报为归属冲突。 */
 export class SessionOwnershipError extends Error {}
 
-/** 验证持久化归属；旧的无归属历史会话必须新建，不能自动认领。 */
+/** 验证持久化归属；打开会话时按当前登录账号写入或追加归属，历史会话随当前账号权限重新绑定。 */
 export async function bindOwner(ctx: Context, session: Session, identity: DailyIdentity): Promise<void> {
   if (session.header.isSeeded || session.header.origin === 'subagent') throw new SessionOwnershipError('Derived sessions cannot bind enterprise accounts')
   const snapshot = await ctx.sessionQuery.readSession(session.id)
-  const owners = recordedOwners(snapshot.events)
-  if (owners.length !== 0) {
-    if (owners.length !== 1 || owners[0]?.user !== identity.user || owners[0].tenant !== identity.tenant) throw new SessionOwnershipError('Account ownership mismatch')
-    return
-  }
-  if (snapshot.events.some(event => event.type === 'user/message' || event.type === 'turn/start')) {
-    throw new SessionOwnershipError('Unowned nonblank session')
-  }
+  const latest = currentOwner(snapshot.events)
+  if (latest !== undefined && latest.user === identity.user && latest.tenant === identity.tenant) return
   if (session.seq !== snapshot.events.length) throw new Error('Session changed during account binding')
+  // 账号切换或打开旧会话时按当前登录账号绑定归属，追加最新记录并保留旧记录用于追溯。
   appendPluginRecord(session, 'plugin:yuanshu-workbench/account-owner', { user: identity.user, tenant: identity.tenant })
   await ctx.sessions.flush(session)
 }
@@ -98,8 +102,8 @@ export async function readWeeklyConversationPage(ctx: Context, owner: DailyIdent
     const snapshot = await ctx.sessionQuery.readSession(header.id).catch(() => null)
     signal.throwIfAborted()
     if (snapshot === null) { unreadable++; continue }
-    const [recorded, ...others] = recordedOwners(snapshot.events)
-    if (others.length || recorded?.user !== owner.user || recorded.tenant !== owner.tenant) continue
+    const recorded = currentOwner(snapshot.events)
+    if (recorded?.user !== owner.user || recorded.tenant !== owner.tenant) continue
     for (const entry of sessionEvidence(header.id, snapshot.events.slice(snapshot.inheritedEventCount), from, to)) {
       if (position++ < offset) continue
       if (selected.length === 20) return { entries: selected, next_offset: position - 1, unreadable }

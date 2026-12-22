@@ -5,11 +5,17 @@ import { registerAssistantSessions } from '../src/assistant-session-routes.ts'
 import { BusinessForms } from '../src/plugins/yuanshu-business-forms/index.ts'
 import { WorkRecords } from '../src/plugins/yuanshu-work-records/index.ts'
 
+vi.mock('@deepseek-ai/dsh-session-store', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@deepseek-ai/dsh-session-store')>()
+  return { ...actual, appendPluginRecord: vi.fn() }
+})
+
 afterEach(() => { vi.unstubAllGlobals() })
 
 function setup(status = 200) {
+  let userId = 8
   const request = vi.fn(async (url: string) => {
-    if (url.endsWith('/user/me')) return Response.json({ data: { id: 8 } }, { status })
+    if (url.endsWith('/user/me')) return Response.json({ data: { id: userId } }, { status })
     if (url.endsWith('/user/tenants')) return Response.json({ data: { current: { id: 7, code: 'test' } } })
     if (url.includes('/weekly-reports?')) return Response.json({ data: { report: null } })
     return new Response(null, { status: 403 })
@@ -18,10 +24,11 @@ function setup(status = 200) {
   const forms = new BusinessForms(new WorkRecords('https://test.invalid'))
   type Handler = (req: unknown, res: unknown) => Promise<void>
   let handle: Handler | undefined
+  const session = { id: 'demo', header: {}, seq: 1 }
   const ctx = {
     effect: (fn: () => void) => { fn() },
     webServer: { register: (route: { handler: Handler }) => { handle = route.handler } },
-    sessions: { list: () => [{ id: 'demo', header: {}, seq: 1 }] },
+    sessions: { list: () => [session], flush: vi.fn() },
     sessionQuery: { readSession: async () => ({ events: [
       { type: 'plugin:yuanshu-workbench/account-owner', ignorable: true, data: { user: 8, tenant: 7 } },
     ] }) },
@@ -34,7 +41,7 @@ function setup(status = 200) {
       headers: { authorization: 'Bearer test', 'x-active-tenant': tenant, 'sec-fetch-site': 'same-origin' } }, res)
     return res.writeHead.mock.calls[0]?.[0] as number
   }
-  return { run, request, forms }
+  return { run, request, forms, setUser: (next: number) => { userId = next } }
 }
 
 it('无日报权限仍能验证身份、绑定会话并读取本人周报', async () => {
@@ -54,4 +61,28 @@ it('拒绝租户或账号不一致的绑定，登录过期返回 401', async () 
   expect(await run('bind?session_id=demo&account=7:9')).toBe(403)
   expect(() => forms.require('demo')).toThrow()
   expect(await setup(401).run('context')).toBe(401)
+})
+
+it('切换浏览器账号后撤销旧账号租约，旧会话重新绑定后使用新账号身份', async () => {
+  const { run, forms, setUser } = setup()
+  expect(await run('bind?session_id=demo&account=7:8')).toBe(200)
+  expect(forms.require('demo').identity).toEqual({ user: 8, tenant: 7 })
+  setUser(9)
+  expect(await run('context')).toBe(200)
+  expect(() => forms.require('demo')).toThrow()
+  expect(await run('bind?session_id=demo')).toBe(200)
+  expect(forms.require('demo').identity).toEqual({ user: 9, tenant: 7 })
+})
+
+it('只撤销其他账号的会话租约，保留当前账号的租约', () => {
+  const forms = new BusinessForms(new WorkRecords('https://test.invalid'))
+  const now = Date.now()
+  forms.bind({ session: { id: 'old' } as never, identity: { user: 8, tenant: 7 },
+    credential: { authorization: 'Bearer old', tenant: '7' }, verifiedAt: now })
+  forms.bind({ session: { id: 'current' } as never, identity: { user: 9, tenant: 7 },
+    credential: { authorization: 'Bearer current', tenant: '7' }, verifiedAt: now })
+  forms.revokeOtherAccounts({ user: 9, tenant: 7 })
+  expect(() => forms.require('old')).toThrow()
+  expect(forms.require('current').identity).toEqual({ user: 9, tenant: 7 })
+  forms.dispose()
 })

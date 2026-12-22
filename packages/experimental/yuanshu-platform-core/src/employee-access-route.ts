@@ -36,6 +36,7 @@ export function registerEmployeeAccess(ctx: Context, store: EmployeeAccessStore)
         } else {
           ctx.logger.info('元枢员工权限已同步，共 %s 个角色、%s 项权限', access.roles.length, access.permissions.length)
         }
+        store.notifyIdentity(access.userId, access.tenantId)
         send(200, access)
       } catch (error) {
         const status = error instanceof YuanShuSessionExpired ? 401

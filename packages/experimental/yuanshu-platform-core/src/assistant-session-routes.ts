@@ -33,6 +33,8 @@ export function registerAssistantSessions(ctx: Context, api: string, business?: 
       const { employee } = profile
       if (tenant !== employee.tenantId && tenant !== employee.tenantCode) { send(403); return }
       const identity = { user: employee.userId, tenant: Number(employee.tenantId) }
+      // 浏览器请求确认了当前账号；切换账号后立即撤销其他账号的会话租约，旧会话工具不能再沿用旧权限。
+      business?.forms.revokeOtherAccounts(identity)
       if (!bind) { send(200, identity); return }
       const account = `${identity.tenant}:${identity.user}`
       if (url.searchParams.has('account') && url.searchParams.get('account') !== account) { send(403); return }

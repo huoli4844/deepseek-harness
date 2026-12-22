@@ -7,7 +7,7 @@ import SessionProjectionRegistry from '@deepseek-ai/dsh-session-projection'
 import SessionQueryEngine from '@deepseek-ai/dsh-session-query'
 import { afterEach, expect, it, vi } from 'vitest'
 import { createMessage, createToolResultMessage, createUserMessage, ToolCallId } from '@deepseek-ai/dsh-llm'
-import { bindOwner, readDailyEvidence } from '../src/plugins/yuanshu-work-evidence/index.ts'
+import { bindOwner, readDailyEvidence, recordedOwners } from '../src/plugins/yuanshu-work-evidence/index.ts'
 
 class QueryFixture extends SessionQueryEngine {
   override searchSessions(): Promise<never> { return Promise.reject(new Error('此测试不允许全局搜索')) }
@@ -20,7 +20,7 @@ afterEach(async () => {
   for (const ctx of contexts.splice(0)) await ctx.fiber.dispose()
 })
 
-it('空白会话持久化账号归属，同账号可恢复，其他用户和租户均不可认领', async () => {
+it('空白会话持久化账号归属，同账号可恢复，切换账号后追加最新归属接管旧会话', async () => {
   const ctx = new Context()
   contexts.push(ctx)
   await ctx.plugin(MemorySessionDataService)
@@ -31,13 +31,17 @@ it('空白会话持久化账号归属，同账号可恢复，其他用户和租�
   const identity = { tenant: 7, user: 8, canWrite: true }
   await bindOwner(ctx, session, identity)
   await bindOwner(ctx, session, identity)
-  const saved = await ctx.sessionQuery.readSession(session.id)
-  expect(saved.events.filter(event => event.type.startsWith('plugin:yuanshu-workbench/account-owner'))).toHaveLength(1)
-  await expect(bindOwner(ctx, session, { ...identity, user: 9 })).rejects.toThrow('ownership mismatch')
-  await expect(bindOwner(ctx, session, { ...identity, tenant: 9 })).rejects.toThrow('ownership mismatch')
+  let saved = await ctx.sessionQuery.readSession(session.id)
+  expect(recordedOwners(saved.events)).toHaveLength(1)
+  await bindOwner(ctx, session, { ...identity, user: 9 })
+  saved = await ctx.sessionQuery.readSession(session.id)
+  expect(recordedOwners(saved.events).at(-1)).toEqual({ user: 9, tenant: 7 })
+  await bindOwner(ctx, session, { ...identity, user: 9 })
+  saved = await ctx.sessionQuery.readSession(session.id)
+  expect(recordedOwners(saved.events)).toHaveLength(2)
 })
 
-it('不能自动把存在工作历史但无归属的旧会话分配给当前登录人', async () => {
+it('打开存在工作历史但无归属的旧会话时按当前账号写入归属', async () => {
   const ctx = new Context()
   contexts.push(ctx)
   await ctx.plugin(MemorySessionDataService)
@@ -46,7 +50,9 @@ it('不能自动把存在工作历史但无归属的旧会话分配给当前登�
   await ctx.plugin(QueryFixture)
   const session = await createLiveSession(ctx, { id: SessionId('legacy-unowned-session') })
   session.append('turn/start', { turn: 1 })
-  await expect(bindOwner(ctx, session, { tenant: 7, user: 8, canWrite: true })).rejects.toThrow('Unowned nonblank session')
+  await bindOwner(ctx, session, { tenant: 7, user: 8, canWrite: true })
+  const saved = await ctx.sessionQuery.readSession(session.id)
+  expect(recordedOwners(saved.events).at(-1)).toEqual({ user: 8, tenant: 7 })
 })
 
 it('工作依据直接读取本地会话日志，读取过程不发起网络或 MCP 查询', async () => {

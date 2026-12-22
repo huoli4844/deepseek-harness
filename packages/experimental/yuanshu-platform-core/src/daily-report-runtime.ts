@@ -38,6 +38,10 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
   ctx.inject(['webServer', 'tools', 'skills', 'sessionQuery', 'sessions'], (scope) => {
     const records = new WorkRecords(api, fetch, mcpCatalog?.api ?? api)
     const forms = new BusinessForms(records)
+    if (access !== undefined) {
+      scope.effect(() => access.observeIdentity((identity) => { forms.revokeOtherAccounts(identity) }),
+        'daily-report: revoke other account sessions')
+    }
     registerWorkbenchNavigation(scope, forms)
     scope.effect(() => () => { forms.dispose() }, 'daily-report: clear runtime')
     const journal = new WorkJournal(scope)

@@ -5,7 +5,7 @@ import type { SessionEvent, SessionId } from '@deepseek-ai/dsh-session/types'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { DailyIdentity } from '../../business-forms/model.ts'
-import { recordedOwners, sameOwner } from '../yuanshu-work-evidence/index.ts'
+import { currentOwner, sameOwner } from '../yuanshu-work-evidence/index.ts'
 import { JournalProjection, type JournalEntry } from './entries.ts'
 import { accountKey, readSegments, segmentName, writeSegment } from './storage.ts'
 
@@ -44,6 +44,8 @@ export class WorkJournal {
     if (this.closing || this.ctx.sessions.get(session.id) !== session
       || session.header.isSeeded || session.header.origin === 'subagent') throw new Error('Invalid journal session')
     const key = accountKey(owner)
+    const existing = this.live.get(session)
+    if (existing !== undefined && !sameOwner(existing.owner, owner)) this.live.delete(session)
     if (this.live.get(session) === undefined) {
       // 读取归属的同时暂存新事件；快照已包含的事件由序号去重。
       const buffered: SessionEvent[] = []
@@ -98,8 +100,8 @@ export class WorkJournal {
   }
 
   private owned(events: readonly SessionEvent[], owner: DailyIdentity): boolean {
-    const owners = recordedOwners(events)
-    return owners.length === 1 && owners[0]?.user === owner.user && owners[0].tenant === owner.tenant
+    const current = currentOwner(events)
+    return current?.user === owner.user && current.tenant === owner.tenant
   }
 
   private async recover(owner: DailyIdentity, current: SessionId): Promise<void> {

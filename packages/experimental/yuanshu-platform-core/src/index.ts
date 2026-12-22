@@ -876,6 +876,10 @@ export function apply(ctx: Context, config: Config): void {
             return
           }
           if (error instanceof YuanShuGrantMismatch) {
+            // MCP 仍绑定上一账号时撤销旧授权，由登录态监听按当前账号重新授权。
+            void scope.mcpManager.signOut(name).catch((cause: unknown) => {
+              scope.logger.warn('元枢 MCP 旧授权撤销失败（%s）', cause instanceof Error ? cause.message : String(cause))
+            })
             send(424)
             return
           }

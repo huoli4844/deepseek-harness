@@ -16,6 +16,27 @@ export interface CapabilityListing {
   readonly truncated: boolean
 }
 
+/**
+ * 判断 MCP 工作台投影是否属于当前登录员工。
+ * @param profile - workbench_profile 返回的数据。
+ * @param employee - 由当前浏览器登录凭证确认的员工。
+ * @returns 员工标识和租户均一致时返回 true。
+ */
+export function mcpProfileMatches(profile: unknown,
+  employee: { readonly userId: number; readonly tenantId: string }): boolean {
+  return field(profile, 'user_id') === employee.userId && field(profile, 'tenant_id') === employee.tenantId
+}
+
+/**
+ * 解包 MCP 工作台资料投影结果，兼容结构化内容与业务结果包装。
+ * @param result - MCP 工具返回结果。
+ * @returns 工作台资料数据。
+ */
+export function parseWorkbenchProfile(result: unknown): unknown {
+  const data = field(field(result, 'structuredContent'), 'data')
+  return data !== undefined ? data : mcpBusinessData(result)
+}
+
 function loginKey(req: IncomingMessage): string | undefined {
   const { authorization, 'x-active-tenant': tenant } = req.headers
   if (!authorization || !/^Bearer [^\s]+$/u.test(authorization) || typeof tenant !== 'string' || !tenant) return undefined
@@ -62,9 +83,18 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string,
           const employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, signal)
           if (current?.key !== key) return undefined
           const read = ctx.mcpManager.projectionReader(name)
-          const profile = mcpBusinessData(await read('workbench_profile', signal))
+          const profile = parseWorkbenchProfile(await read('workbench_profile', signal))
           signal.throwIfAborted()
-          if (field(profile, 'user_id') !== employee.userId || field(profile, 'tenant_id') !== employee.tenantId) return undefined
+          if (!mcpProfileMatches(profile, employee)) {
+            // 当前 MCP 授权仍属于上一登录账号：撤销旧授权，让连接回到等待授权状态并由新账号重新预授权。
+            ctx.logger.info('元枢 MCP 授权账号与当前登录账号不一致，撤销旧授权并重新授权')
+            try {
+              await ctx.mcpManager.signOut(name)
+            } catch (error) {
+              ctx.logger.warn('元枢 MCP 旧授权撤销失败（%s）', error instanceof Error ? error.message : String(error))
+            }
+            return undefined
+          }
           const toolNames = await ctx.mcpManager.refreshCatalog(name)
           signal.throwIfAborted()
           signal.throwIfAborted()
@@ -119,6 +149,7 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string,
               if (!wasConnected) await entry.cache.read(load)
               wasConnected = true
             } else {
+              if (status?.state === 'waiting-authorization') entry.cache.reset()
               wasConnected = false
             }
           }
@@ -143,6 +174,12 @@ export class McpCapabilities {
   private lastAttempt = -Infinity
   private pending?: Promise<CapabilityListing | undefined>
   private value?: { readonly at: number; readonly listing: CapabilityListing }
+
+  /** 丢弃目录缓存并解除刷新频率限制，供账号切换重新授权后立即读取。 */
+  reset(): void {
+    delete this.value
+    this.lastAttempt = -Infinity
+  }
 
   /** 优先返回五分钟内的成功目录，过期后最多并发一次请求。 */
   read(load: () => Promise<CapabilityListing | undefined>, now = Date.now): Promise<CapabilityListing | undefined> {
