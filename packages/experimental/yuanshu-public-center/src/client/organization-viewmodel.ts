@@ -30,14 +30,14 @@ export interface OrganizationViewModelInput {
   readonly keyword: string
 }
 
-/** 部门树列表行；depth 用于缩进展示层级，parentId 与 hasChildren 用于折叠树渲染。 */
+/** 部门树列表行；depth 用于缩进展示层级，parentId 与 hasChildren 用于折叠树渲染，totalCount 含全部下级部门成员。 */
 export interface DepartmentRowModel {
   readonly id: number
   readonly name: string
   readonly depth: number
   readonly parentId: number
   readonly hasChildren: boolean
-  readonly directCount: string | undefined
+  readonly totalCount: string | undefined
 }
 
 /** 选中部门信息模型。 */
@@ -128,6 +128,22 @@ export function paginationWindow(page: number, pageCount: number): {
   return { page: current, pages }
 }
 
+/** 按部门树汇总每个部门及其全部下级部门的成员数量。 */
+function subtreeMemberCounts(
+  nodes: readonly RawDepartment[],
+  counts: ReadonlyMap<number, number>,
+): ReadonlyMap<number, number> {
+  const totals = new Map<number, number>()
+  const walk = (node: RawDepartment): number => {
+    const direct = counts.get(node.id) ?? 0
+    const total = direct + node.children.reduce((sum, child) => sum + walk(child), 0)
+    totals.set(node.id, total)
+    return total
+  }
+  for (const node of nodes) walk(node)
+  return totals
+}
+
 /** 构造部门树行与部门名称映射。 */
 function buildDepartments(
   input: OrganizationViewModelInput,
@@ -143,20 +159,22 @@ function buildDepartments(
   }
   const nameMap = new Map<number, string>()
   const nodeMap = new Map<number, RawDepartment>()
-  const counts = input.counts.state === 'ready' ? input.counts.data : undefined
+  const totals = input.counts.state === 'ready'
+    ? subtreeMemberCounts(input.departments.data, input.counts.data)
+    : undefined
   const rows: DepartmentRowModel[] = []
   for (const entry of flattenDepartments(input.departments.data)) {
     const { node, depth } = entry
     nameMap.set(node.id, node.name)
     nodeMap.set(node.id, node)
-    const count = counts === undefined ? undefined : counts.get(node.id) ?? 0
+    const total = totals === undefined ? undefined : totals.get(node.id) ?? 0
     rows.push({
       id: node.id,
       name: node.name.trim() === '' ? `部门 #${node.id}` : node.name,
       depth,
       parentId: node.parentId,
       hasChildren: node.children.length > 0,
-      directCount: count === undefined ? undefined : `${count} 人`,
+      totalCount: total === undefined ? undefined : `${total} 人`,
     })
   }
   return { rows, names: nameMap, nodes: nodeMap, state }

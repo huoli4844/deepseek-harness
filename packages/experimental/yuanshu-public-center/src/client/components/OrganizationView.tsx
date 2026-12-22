@@ -75,7 +75,7 @@ function DepartmentTree({ model, onSelectDepartment }: {
             onClick={() => { onSelectDepartment(row.id) }}
           >
             <span className={css.treeName}>{row.name}</span>
-            {row.directCount !== undefined && <span className={css.treeCount}>{row.directCount}</span>}
+            {row.totalCount !== undefined && <span className={css.treeCount}>{row.totalCount}</span>}
           </button>
         </div>
         {hasChildren && expanded && (
@@ -87,7 +87,7 @@ function DepartmentTree({ model, onSelectDepartment }: {
     )
   }
   return (
-    <SectionCard title="组织部门" note="展示当前账号可见的部门树；不展示部门电话与邮箱等敏感字段。" className={css.orgTreePanel}>
+    <SectionCard title="组织部门" note="展示当前账号可见的部门树，人数包含全部下级部门；不展示部门电话与邮箱等敏感字段。" className={css.orgTreePanel}>
       {model.departments.state !== 'ready'
         ? <SectionNotice state={model.departments.state} what="组织部门" />
         : model.departments.rows.length === 0

@@ -98,7 +98,8 @@ describe('组织架构视图模型', () => {
     }
     const vm = buildOrganizationViewModel(base)
     expect(vm.departments.rows.map(row => `${row.name}:${row.depth}`)).toEqual(['少仕制造有限公司:0', '项目管理部:1'])
-    expect(vm.departments.rows[0]?.directCount).toBe('0 人')
+    expect(vm.departments.rows[0]?.totalCount).toBe('1 人')
+    expect(vm.departments.rows[1]?.totalCount).toBe('1 人')
     expect(vm.departments.rows[0]).toMatchObject({ parentId: 0, hasChildren: true })
     expect(vm.departments.rows[1]).toMatchObject({ parentId: 1, hasChildren: false })
     expect(vm.selected.department?.name).toBe('少仕制造有限公司')
@@ -120,6 +121,26 @@ describe('组织架构视图模型', () => {
     expect(selected.members.rows[1]?.statusLabel).toBe('停用')
     expect(selected.members.rows[1]?.rolesLabel).toBe('— — —')
     expect(selected.members.pageCount).toBe(3)
+  })
+
+  it('父部门人数包含本级直属与全部下级部门，选中部门仍保留直属人数口径', () => {
+    const departments = [{
+      id: 1, name: '少仕科技总部', parentId: 0, children: [
+        { id: 2, name: '职能中心', parentId: 1, children: [] },
+        { id: 3, name: '审计审价组', parentId: 1, children: [] },
+      ],
+    }]
+    const vm = buildOrganizationViewModel({
+      departments: { state: 'ready', data: departments },
+      counts: { state: 'ready', data: new Map([[1, 2], [2, 0], [3, 1]]) },
+      members: { state: 'ready', data: readyMemberPage() },
+      selectedDepartmentId: 1,
+      keyword: '',
+    })
+    expect(vm.departments.rows.map(row => `${row.name}:${row.totalCount}`)).toEqual([
+      '少仕科技总部:3 人', '职能中心:0 人', '审计审价组:1 人',
+    ])
+    expect(vm.selected.department?.directMembers.value).toBe('2 人')
   })
 
   it('分页窗口每次最多 10 个页码并按每 10 页分组', () => {
