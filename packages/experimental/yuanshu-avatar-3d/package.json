@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-avatar-3d",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.4",
   "description": "元枢 3D 数字人形象插件",
   "type": "module",
   "main": "lib/index.js",

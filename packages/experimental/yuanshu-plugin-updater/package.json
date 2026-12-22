@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-plugin-updater",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.4",
   "description": "元枢预制插件自动更新：按固定配置检查插件市场默认来源并更新可覆盖的预制插件",
   "type": "module",
   "main": "lib/index.js",

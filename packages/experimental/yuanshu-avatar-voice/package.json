@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-avatar-voice",
-  "version": "0.2.3-alpha.4",
+  "version": "0.3.0-rc.4",
   "description": "元枢数字人无弹窗语音对话",
   "type": "module",
   "main": "lib/index.js",
