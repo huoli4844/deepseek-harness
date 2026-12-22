@@ -98,6 +98,7 @@ const harness = await vi.hoisted(async () => {
       insertCSS: vi.fn(async () => 'blur'),
       removeInsertedCSS: vi.fn(async () => {}),
       openDevTools: vi.fn(),
+      reload: vi.fn(),
       getURL: () => this.urls.at(-1) ?? '',
       mainFrame: { url: '' },
       getZoomFactor: () => 1,
@@ -3191,14 +3192,20 @@ describe('desktop main startup', () => {
     expect(window.urls).toEqual(['dsh-app://app/'])
   })
 
-  it('ignores clean renderer exits and exits of a destroyed window', async () => {
+  it('reloads after a clean renderer exit and ignores exits without a live window', async () => {
     await import('../src/main.ts')
     await harness.preparing.promise
     const window = harness.windows[0]!
+    window.webContents.reload.mockClear()
     window.webContents.emit('render-process-gone', {}, { reason: 'clean-exit' })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(window.webContents.reload).toHaveBeenCalledOnce()
+    expect(harness.dialog.showMessageBox).not.toHaveBeenCalled()
     window.destroy()
+    window.webContents.emit('render-process-gone', {}, { reason: 'clean-exit' })
     window.webContents.emit('render-process-gone', {}, { reason: 'crashed' })
     await vi.advanceTimersByTimeAsync(0)
+    expect(window.webContents.reload).toHaveBeenCalledOnce()
     expect(harness.dialog.showMessageBox).not.toHaveBeenCalled()
   })
 

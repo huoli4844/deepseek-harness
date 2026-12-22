@@ -1696,9 +1696,18 @@ async function main(): Promise<void> {
     window.webContents.on('render-process-gone', (_event, details) => {
       void textures.reset().catch((error: unknown) => { console.error('Shared texture cleanup failed', error) })
       navigation = undefined
-      if (!quitting && !window.isDestroyed() && details.reason !== 'clean-exit') {
-        reportFatal(new Error(`Desktop renderer exited: ${details.reason}`), 'renderer')
+      if (quitting || window.isDestroyed()) return
+      if (details.reason === 'clean-exit') {
+        // A renderer that exits while its window remains open leaves a blank page whose
+        // completion is never announced again; reload after the exit settles so the window recovers.
+        setTimeout(() => {
+          if (quitting || window.isDestroyed() || window.webContents.isDestroyed()) return
+          console.warn('desktop: renderer exited cleanly while the window stayed open; reloading page')
+          window.webContents.reload()
+        }, 0).unref()
+        return
       }
+      reportFatal(new Error(`Desktop renderer exited: ${details.reason}`), 'renderer')
     })
     return window
   }
