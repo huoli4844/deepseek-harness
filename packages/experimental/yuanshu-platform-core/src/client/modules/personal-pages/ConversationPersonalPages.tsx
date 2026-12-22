@@ -1,6 +1,8 @@
 /** 在发起创建的对话中挂载预览和人工确认流程。 */
-import { useEffect, useRef, useState } from 'react'
+/* oxlint-disable react-perf/jsx-no-new-function-as-prop -- 个人页编辑器的关闭与发布回调需要捕获当前草稿。 */
+import { useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
+import { useConversationPoll } from '../business-forms/conversation-poll.ts'
 import { createCredentialGuard, dismissPersonalPage, pendingPersonalPage } from '../business-forms/source.ts'
 import { PersonalPageEditor } from './PersonalPageEditor.tsx'
 import { savePersonalPage } from './source.ts'
@@ -10,20 +12,13 @@ export function ConversationPersonalPages({ session, t }: { readonly session: st
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof pendingPersonalPage>>>()
   const [sameAccount] = useState(createCredentialGuard)
   const dismissed = useRef<string>(undefined)
-  useEffect(() => {
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const poll = async () => {
-      if (!sameAccount()) { setDraft(undefined); return }
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)])
-      const request = await pendingPersonalPage(session, signal).catch(() => undefined)
-      if (controller.signal.aborted) return
-      if (sameAccount()) setDraft(request?.id === dismissed.current ? undefined : request)
-      timer = setTimeout(() => { void poll() }, 2000)
-    }
-    void poll()
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [session, sameAccount])
+  useConversationPoll(async (signal) => {
+    if (!sameAccount()) { setDraft(undefined); return false }
+    const request = await pendingPersonalPage(session, AbortSignal.any([signal, AbortSignal.timeout(5000)]))
+    if (signal.aborted) return false
+    if (sameAccount()) setDraft(request?.id === dismissed.current ? undefined : request)
+    return true
+  }, session, { intervalMs: 2000, hiddenIntervalMs: 30_000 })
 
   if (!draft || !sameAccount()) return null
   const close = () => {

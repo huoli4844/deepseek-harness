@@ -1,27 +1,22 @@
 /** 挂载会话内预填业务登记弹窗；轮询独立于日报数据的读写状态。 */
-import { useEffect, useRef, useState } from 'react'
+/* oxlint-disable react-perf/jsx-no-new-function-as-prop -- 对话浮层的关闭回调和业务轮询共用当前会话闭包。 */
+import { useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { DynamicRecordDialog } from './DynamicRecordDialog.tsx'
+import { useConversationPoll } from './conversation-poll.ts'
 import { createCredentialGuard, dismissEquipment, pendingEquipment } from './source.ts'
 
 export function ConversationEquipment({ session, t }: { readonly session: string; readonly t: WorkbenchT }) {
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof pendingEquipment>>>()
+  const [sameAccount] = useState(createCredentialGuard)
   const dismissed = useRef<string>(undefined)
-  useEffect(() => {
-    const account = createCredentialGuard()
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const poll = async () => {
-      if (!account()) { setDraft(undefined); return }
-      const item = await pendingEquipment(session, AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]))
-        .catch(() => undefined)
-      if (controller.signal.aborted) return
-      if (item && item.id !== dismissed.current && account()) setDraft(item)
-      timer = setTimeout(() => { void poll() }, 2000)
-    }
-    timer = setTimeout(() => { void poll() }, 1500)
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [session])
+  useConversationPoll(async (signal) => {
+    if (!sameAccount()) { setDraft(undefined); return false }
+    const item = await pendingEquipment(session, AbortSignal.any([signal, AbortSignal.timeout(5000)]))
+    if (signal.aborted) return false
+    if (item && item.id !== dismissed.current && sameAccount()) setDraft(item)
+    return true
+  }, session, { intervalMs: 2000, hiddenIntervalMs: 30_000, initialDelayMs: 1500 })
   if (!draft) return null
   const close = () => {
     dismissed.current = draft.id

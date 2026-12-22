@@ -1,7 +1,9 @@
 /** 编排逐项目人工确认与 Excel 下载，不直接访问后台。 */
-import { useEffect, useRef, useState } from 'react'
+/* oxlint-disable react-perf/jsx-no-new-function-as-prop -- 项目周报步骤的事件处理器依赖当前草稿状态。 */
+import { useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { ProjectReportContent } from '../../../business-forms/project-report.ts'
+import { useConversationPoll } from './conversation-poll.ts'
 import { ProjectReportEditor } from './ProjectReportEditor.tsx'
 import { downloadProjectReports } from './project-report-export.ts'
 import { BusinessFormError, createCredentialGuard, decideProjectReport, pendingProjectReport } from './source.ts'
@@ -12,24 +14,18 @@ type Pending = NonNullable<Awaited<ReturnType<typeof pendingProjectReport>>>
 export function ConversationProjectReports({ session, t }: { readonly session: string; readonly t: WorkbenchT }) {
   const [item, setItem] = useState<Pending>()
   const [sameAccount] = useState(createCredentialGuard)
-  useEffect(() => {
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    async function poll() {
-      if (!sameAccount()) { setItem(undefined); return }
-      const result = await pendingProjectReport(session, AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]))
-        .then(data => ({ data }), () => undefined)
-      if (controller.signal.aborted || !sameAccount()) return
-      const data = result?.data
-      if (data) setItem((current) => {
+  useConversationPoll(async (signal) => {
+    if (!sameAccount()) { setItem(undefined); return false }
+    const data = await pendingProjectReport(session, AbortSignal.any([signal, AbortSignal.timeout(5000)]))
+    if (signal.aborted || !sameAccount()) return false
+    if (data) {
+      setItem((current) => {
         if (current?.draft.id === data.draft.id && current.draft.state === data.draft.state) return current
         return data
       })
-      timer = setTimeout(() => { void poll() }, 1000)
     }
-    void poll()
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [session, sameAccount])
+    return true
+  }, session, { intervalMs: 1000, hiddenIntervalMs: 30_000 })
   return item && sameAccount() ? <ProjectReportStep key={item.draft.id} item={item} session={session} t={t} sameAccount={sameAccount}
     onAdvance={() => { setItem(current => current?.draft.id === item.draft.id ? undefined : current) }} /> : null
 }
@@ -50,22 +46,13 @@ function ProjectReportStep({ item, session, t, sameAccount, onAdvance }: {
   const downloaded = useRef(false)
   const success = draft.state === 'submitted' || submitted
 
-  useEffect(() => {
-    if (!success) return
-    const controller = new AbortController()
-    const stopped = () => controller.signal.aborted || !sameAccount()
-    async function advance() {
-      if (stopped()) return
-      try {
-        await decideProjectReport(session, draft, 'advance', AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]))
-        if (!stopped()) onAdvance()
-      } catch {
-        if (!stopped()) timer = setTimeout(() => { void advance() }, 2000)
-      }
-    }
-    let timer = setTimeout(() => { void advance() }, 2000)
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [success, draft.id, session, sameAccount, onAdvance, draft])
+  useConversationPoll(async (signal) => {
+    if (!sameAccount()) return false
+    await decideProjectReport(session, draft, 'advance', AbortSignal.any([signal, AbortSignal.timeout(5000)]))
+    if (signal.aborted || !sameAccount()) return false
+    onAdvance()
+    return false
+  }, draft.id, { enabled: success, intervalMs: 2000, hiddenIntervalMs: 30_000, initialDelayMs: 2000 })
 
   async function act(submit: boolean) {
     if (inFlight.current || success || !sameAccount()) return

@@ -1,6 +1,8 @@
 /** 按会话轮询编辑和删除草稿，独立于新增表单。 */
-import { useEffect, useRef, useState } from 'react'
+/* oxlint-disable react-perf/jsx-no-new-function-as-prop -- 对话浮层的事件处理器需要捕获当前会话和草稿状态。 */
+import { useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
+import { useConversationPoll } from './conversation-poll.ts'
 import { createCredentialGuard, dismissRecordChange, pendingRecordChange } from './source.ts'
 import { BatchDeleteDialog } from './BatchDeleteDialog.tsx'
 import { RecordChangeDialog } from './RecordChangeDialog.tsx'
@@ -8,22 +10,15 @@ import { RecordChangeDialog } from './RecordChangeDialog.tsx'
 /** 只向当前登录账号展示当前会话的记录变更界面。 */
 export function ConversationRecordChange({ session, t }: { readonly session: string; readonly t: WorkbenchT }) {
   const [draft, setDraft] = useState<Awaited<ReturnType<typeof pendingRecordChange>>>()
+  const [sameAccount] = useState(createCredentialGuard)
   const dismissed = useRef<string>(undefined)
-  useEffect(() => {
-    const account = createCredentialGuard()
-    const controller = new AbortController()
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const poll = async () => {
-      if (!account()) { setDraft(undefined); return }
-      const item = await pendingRecordChange(session, AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]))
-        .catch(() => undefined)
-      if (controller.signal.aborted) return
-      if (item && item.id !== dismissed.current && account()) setDraft(item)
-      timer = setTimeout(() => { void poll() }, 2000)
-    }
-    timer = setTimeout(() => { void poll() }, 1500)
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [session])
+  useConversationPoll(async (signal) => {
+    if (!sameAccount()) { setDraft(undefined); return false }
+    const item = await pendingRecordChange(session, AbortSignal.any([signal, AbortSignal.timeout(5000)]))
+    if (signal.aborted) return false
+    if (item && item.id !== dismissed.current && sameAccount()) setDraft(item)
+    return true
+  }, session, { intervalMs: 2000, hiddenIntervalMs: 30_000, initialDelayMs: 1500 })
   if (!draft) return null
   const close = () => {
     dismissed.current = draft.id

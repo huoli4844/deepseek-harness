@@ -1,7 +1,9 @@
 /** 批量导入对话容器；上传原件副本、轮询进度和编排人工动作，不直接调用后台业务 API。 */
+/* oxlint-disable react-perf/jsx-no-new-function-as-prop -- 批量导入表格的事件处理器需要捕获当前导入视图。 */
 import { useEffect, useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import { ImportError, importContent, type ImportRow, type ImportView } from '../../../business-forms/batch-import.ts'
+import { useConversationPoll } from '../business-forms/conversation-poll.ts'
 import { createCredentialGuard } from '../business-forms/source.ts'
 import { importAction, pendingImport, uploadImportFile } from './source.ts'
 import { importErrorKey, importPage } from './viewmodel.ts'
@@ -38,21 +40,20 @@ export function ConversationBatchImport({ session, t }: { readonly session: stri
   useEffect(() => {
     const controller = new AbortController()
     lifetime.current = controller
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const poll = async () => {
-      if (!sameAccount()) { setView(null); return }
-      try {
-        if (!inFlight.current) {
-          const next = await pendingImport(session, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
-          if (!controller.signal.aborted && sameAccount() && next && next.id !== dismissed.current) accept(next)
-        }
-      } catch (failure) {
-        if (!controller.signal.aborted && shown.current) setError(t(importErrorKey(failure)))
-      } finally { if (!controller.signal.aborted) timer = setTimeout(() => { void poll() }, document.hidden ? 15_000 : 1500) }
+    return () => { controller.abort() }
+  }, [session])
+  useConversationPoll(async (signal) => {
+    if (!sameAccount()) { setView(null); return false }
+    if (inFlight.current) return true
+    try {
+      const next = await pendingImport(session, AbortSignal.any([signal, AbortSignal.timeout(8000)]))
+      if (!signal.aborted && sameAccount() && next && next.id !== dismissed.current) accept(next)
+      return true
+    } catch (failure) {
+      if (!signal.aborted && shown.current) setError(t(importErrorKey(failure)))
+      throw failure
     }
-    void poll()
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [session, sameAccount, t])
+  }, session, { intervalMs: 1500, hiddenIntervalMs: 15_000 })
   async function run(action: (signal: AbortSignal) => Promise<ImportView>) {
     if (inFlight.current || !sameAccount()) return
     inFlight.current = true; setBusy(true); setError('')

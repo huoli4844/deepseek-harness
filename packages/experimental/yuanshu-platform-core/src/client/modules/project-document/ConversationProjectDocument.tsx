@@ -1,9 +1,10 @@
 /** 项目文件对话容器：轮询受控 A2UI、管理异步状态，字段校验交给纯函数与宿主。 */
-/* oxlint-disable @stylistic/max-len */
+/* oxlint-disable @stylistic/max-len, react-perf/jsx-no-new-function-as-prop -- 项目文档编辑器的事件处理器需要捕获当前文档状态。 */
 import { useEffect, useRef, useState } from 'react'
 import type { WorkbenchT } from '../../app/page-api.ts'
 import type { DocumentSelection } from '../../../business-forms/project-document.ts'
 import type { DocumentOption, DocumentView } from '../../../business-forms/project-document-model.ts'
+import { useConversationPoll } from '../business-forms/conversation-poll.ts'
 import { createCredentialGuard } from '../business-forms/source.ts'
 import { documentAction, documentOptions, pendingDocument, previewDocument, releaseDocumentPreview, saveDocument, searchTemplates } from './source.ts'
 import { documentControls, documentErrorKey } from './viewmodel.ts'
@@ -38,31 +39,28 @@ export function ConversationProjectDocument({ session, t, fileActions }: {
   useEffect(() => {
     const controller = new AbortController()
     lifetime.current = controller
-    let timer: ReturnType<typeof setTimeout> | undefined
-    const poll = async () => {
-      if (!sameAccount()) { setJob(null); setSelection(null); return }
-      try {
-        if (!inFlight.current) {
-          const data = await pendingDocument(session, AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]))
-          if (controller.signal.aborted || !sameAccount()) return
-          if (data.job && data.job.id !== seen.current && data.job.id !== dismissed.current) {
-            seen.current = data.job.id; acceptJob(data.job)
-            const options = await documentOptions(session, controller.signal)
-            if (sameAccount()) setOptions(options)
-          } else if (!data.job && data.selection && data.selection.id !== seen.current) {
-            seen.current = data.selection.id; setSelection(data.selection); setJob(null)
-            setKeyword(data.selection.query); setOptions(data.selection.collections)
-          }
-        }
-      } catch (failure) {
-        if (!controller.signal.aborted && sameAccount() && seen.current) setError(t(documentErrorKey(failure)))
-      } finally {
-        if (!controller.signal.aborted) timer = setTimeout(() => { void poll() }, document.hidden ? 30_000 : 3000)
+    return () => { controller.abort() }
+  }, [session])
+  useConversationPoll(async (signal) => {
+    if (!sameAccount()) { setJob(null); setSelection(null); return false }
+    if (inFlight.current) return true
+    try {
+      const data = await pendingDocument(session, AbortSignal.any([signal, AbortSignal.timeout(8000)]))
+      if (signal.aborted || !sameAccount()) return false
+      if (data.job && data.job.id !== seen.current && data.job.id !== dismissed.current) {
+        seen.current = data.job.id; acceptJob(data.job)
+        const options = await documentOptions(session, signal)
+        if (sameAccount()) setOptions(options)
+      } else if (!data.job && data.selection && data.selection.id !== seen.current) {
+        seen.current = data.selection.id; setSelection(data.selection); setJob(null)
+        setKeyword(data.selection.query); setOptions(data.selection.collections)
       }
+      return true
+    } catch (failure) {
+      if (!signal.aborted && sameAccount() && seen.current) setError(t(documentErrorKey(failure)))
+      throw failure
     }
-    void poll()
-    return () => { controller.abort(); clearTimeout(timer) }
-  }, [session, sameAccount, t])
+  }, session, { intervalMs: 3000, hiddenIntervalMs: 30_000 })
   useEffect(() => () => { if (preview) releaseDocumentPreview(preview) }, [preview])
 
   async function run(operation: (signal: AbortSignal) => Promise<void>) {
