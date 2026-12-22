@@ -4,7 +4,7 @@ import { rm } from 'node:fs/promises'
 import { pipeline } from 'node:stream/promises'
 import { ElectronHttpExecutor } from 'electron-updater/out/electronHttpExecutor.js'
 import type { ClientRequest, IncomingMessage } from 'electron'
-import { decodeGiteeSplitUrl, type GiteeSplitDownload } from '../gitee/provider.ts'
+import { decodeReleaseSplitUrl, type ReleaseSplitDownload } from '../release-feed.ts'
 
 type DesktopDownloadOptions = Parameters<ElectronHttpExecutor['download']>[2]
 type DesktopDownloadProgress = Parameters<NonNullable<DesktopDownloadOptions['onProgress']>>[0]
@@ -40,12 +40,12 @@ export class DesktopUpdateHttpExecutor extends ElectronHttpExecutor {
   }
 
   override async download(url: URL, destination: string, options: DesktopDownloadOptions): Promise<string> {
-    const split = decodeGiteeSplitUrl(url)
+    const split = decodeReleaseSplitUrl(url)
     if (split === undefined) return super.download(url, destination, options)
     return this.downloadSplit(split, destination, options)
   }
 
-  private async downloadSplit(split: GiteeSplitDownload, destination: string, options: DesktopDownloadOptions): Promise<string> {
+  private async downloadSplit(split: ReleaseSplitDownload, destination: string, options: DesktopDownloadOptions): Promise<string> {
     const tempParts: string[] = []
     try {
       for (const [index, partUrl] of split.parts.entries()) {

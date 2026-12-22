@@ -19,8 +19,8 @@
   "appUpdate": {
     "url": "",
     "urls": {
-      "mac": "",
-      "win": "",
+      "mac": "https://github.com/jasonhe0907/yuanshu-workbench-updates-mac",
+      "win": "https://github.com/jasonhe0907/yuanshu-workbench-updates-win",
       "linux": ""
     },
     "channel": "stable",

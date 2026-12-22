@@ -90,6 +90,17 @@ describe('元枢固定配置', () => {
       mac: 'https://gitee.com/org/mac-release',
       win: 'https://gitee.com/org/win-release',
     })
+
+    const githubConfig = baseConfig()
+    ;(githubConfig.appUpdate as Record<string, unknown>).urls = {
+      mac: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-mac',
+      win: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-win',
+    }
+    const githubLoaded = loadYuanshuConfigFile({ file: writeConfig(githubConfig) })
+    expect(githubLoaded.config.appUpdate.urls).toEqual({
+      mac: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-mac',
+      win: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-win',
+    })
   })
 
   it('按环境变量、资源目录和向上查找解析配置路径', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveYuanshuUpdateFeed } from '../src/yuanshu-update-feed.ts'
+import { parseGitHubRepository, resolveYuanshuUpdateFeed } from '../src/yuanshu-update-feed.ts'
 
 describe('yuanshu update feed', () => {
   it('returns undefined until a feed URL is configured', () => {
@@ -38,6 +38,26 @@ describe('yuanshu update feed', () => {
       .toEqual(expected)
     expect(resolveYuanshuUpdateFeed({ url: 'https://gitee.com/yuanshu/desktop-release/releases', channel: 'stable' }, 'darwin', 'arm64'))
       .toEqual(expected)
+  })
+
+  it('recognizes GitHub public repository URLs as release sources', () => {
+    expect(parseGitHubRepository('https://github.com/jasonhe0907/yuanshu-workbench-updates-mac'))
+      .toEqual({ owner: 'jasonhe0907', repo: 'yuanshu-workbench-updates-mac' })
+    const expected = {
+      kind: 'github', owner: 'jasonhe0907', repo: 'yuanshu-workbench-updates-win',
+      channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    }
+    expect(resolveYuanshuUpdateFeed({
+      url: '', urls: { mac: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-mac', win: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-win' },
+      channel: 'stable',
+    }, 'darwin', 'arm64')).toEqual({
+      kind: 'github', owner: 'jasonhe0907', repo: 'yuanshu-workbench-updates-mac',
+      channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+    expect(resolveYuanshuUpdateFeed({ url: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-win/releases', channel: 'stable' }, 'win32', 'x64'))
+      .toEqual(expected)
+    expect(resolveYuanshuUpdateFeed({ url: 'https://www.github.com/org/app.git', channel: 'stable' }, 'linux', 'x64'))
+      .toMatchObject({ kind: 'github', owner: 'org', repo: 'app' })
   })
 
   it('uses per-platform update repositories and falls back to the shared URL', () => {

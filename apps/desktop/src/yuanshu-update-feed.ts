@@ -12,12 +12,7 @@ function updateTarget(platform: NodeJS.Platform, arch: string): string {
   return `${os}-${arch}`
 }
 
-/**
- * Parse a Gitee public repository URL into its repository coordinates.
- * @param raw - Configured update URL.
- * @returns Repository owner and name when the URL points at gitee.com.
- */
-export function parseGiteeRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
+function parsePublicRepository(raw: string, hostnames: readonly string[]): { readonly owner: string; readonly repo: string } | undefined {
   let url: URL
   try {
     url = new URL(raw)
@@ -25,7 +20,7 @@ export function parseGiteeRepository(raw: string): { readonly owner: string; rea
     return undefined
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined
-  if (url.hostname !== 'gitee.com' && url.hostname !== 'www.gitee.com') return undefined
+  if (!hostnames.includes(url.hostname)) return undefined
   const segments = url.pathname.split('/').filter(segment => segment !== '')
   const owner = segments[0]
   const repo = segments[1]?.replace(/\.git$/u, '')
@@ -35,8 +30,26 @@ export function parseGiteeRepository(raw: string): { readonly owner: string; rea
 }
 
 /**
+ * Parse a Gitee public repository URL into its repository coordinates.
+ * @param raw - Configured update URL.
+ * @returns Repository owner and name when the URL points at gitee.com.
+ */
+export function parseGiteeRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
+  return parsePublicRepository(raw, ['gitee.com', 'www.gitee.com'])
+}
+
+/**
+ * Parse a GitHub public repository URL into its repository coordinates.
+ * @param raw - Configured update URL.
+ * @returns Repository owner and name when the URL points at github.com.
+ */
+export function parseGitHubRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
+  return parsePublicRepository(raw, ['github.com', 'www.github.com'])
+}
+
+/**
  * Build one fixed update source from `config/yuanshu.json`.
- * A Gitee repository URL reads public releases and uses the release description as release notes.
+ * A Gitee or GitHub repository URL reads public releases and uses the release description as release notes.
  * Other URLs are the generic update root shared by every target and receive the target directory
  * unless they already name one, matching the publisher feed layout.
  * @param config - Validated `appUpdate` configuration.
@@ -59,6 +72,16 @@ export function resolveYuanshuUpdateFeed(
       kind: 'gitee',
       owner: gitee.owner,
       repo: gitee.repo,
+      channel: config.channel,
+      updaterCacheDirName: 'yuanshu-desktop-updater',
+    }
+  }
+  const github = parseGitHubRepository(configured)
+  if (github !== undefined) {
+    return {
+      kind: 'github',
+      owner: github.owner,
+      repo: github.repo,
       channel: config.channel,
       updaterCacheDirName: 'yuanshu-desktop-updater',
     }

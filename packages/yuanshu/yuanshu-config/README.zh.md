@@ -20,14 +20,14 @@ kind: package-library
 | `endpoints.doclibApi`、`endpoints.skillsApi`、`endpoints.feedbackApi`、`endpoints.loginApi`、`endpoints.tenantApi` | 资料库、技能市场、问题反馈、登录服务和租户校验接口基地址。 |
 | `runtime.mcpClientId`、`runtime.mcpStartupTimeoutMs`、`runtime.mcpRequestTimeoutMs` | MCP 客户端标识和超时。 |
 | `runtime.tenantsDir` | 租户插件目录；相对路径基于配置根目录解析，留空表示不挂载租户插件。 |
-| `appUpdate.url` | 软件更新根地址；留空表示禁用在线更新，`appUpdate.urls` 可按平台覆盖。Gitee 公开仓库地址（`https://gitee.com/<owner>/<repo>`）会读取其发行版列表，以发行版说明作为版本说明，选择高于当前版本且带匹配平台安装包（macOS 为 `.zip`、Windows 为 `.exe`、Linux 为 `.AppImage`）的最高 SemVer 版本后再下载安装。拆分为分卷的安装包（如 `app.zip.001`/`.002` 或 `app.zip.part1`/`.part2`）在编号从 1 连续时合成一个逻辑安装包，按顺序下载并拼接后再安装；编号不连续或缺失分卷的组会被忽略。其他地址按当前平台目标（`mac-arm64`、`mac-x64`、`win-x64`、`linux-x64`）追加目录，若已包含目标目录则直接使用。 |
+| `appUpdate.url` | 软件更新根地址；留空表示禁用在线更新，`appUpdate.urls` 可按平台覆盖。Gitee 或 GitHub 公开仓库地址（`https://gitee.com/<owner>/<repo>` 或 `https://github.com/<owner>/<repo>`）会读取其发行版列表，以发行版说明作为版本说明，选择高于当前版本且带匹配平台安装包（macOS 为 `.zip`、Windows 为 `.exe`、Linux 为 `.AppImage`）的最高 SemVer 版本后再下载安装。拆分为分卷的安装包（如 `app.zip.001`/`.002` 或 `app.zip.part1`/`.part2`）在编号从 1 连续时合成一个逻辑安装包，按顺序下载并拼接后再安装；编号不连续或缺失分卷的组会被忽略。其他地址按当前平台目标（`mac-arm64`、`mac-x64`、`win-x64`、`linux-x64`）追加目录，若已包含目标目录则直接使用。 |
 | `appUpdate.urls.mac`、`appUpdate.urls.win`、`appUpdate.urls.linux` | 可选的按平台更新源覆盖，分别对应 macOS、Windows 和 Linux；非空值在该平台替代 `appUpdate.url`，留空或省略时回退到 `appUpdate.url`。 |
 | `appUpdate.channel`、`appUpdate.autoCheck`、`appUpdate.checkIntervalMinutes`、`appUpdate.autoDownload`、`appUpdate.requireUserConfirmation` | 默认更新渠道、自动检查开关与周期、后台自动下载与用户确认策略。 |
 | `pluginMarket.defaultIndexes` | 插件市场默认索引地址；用户仍可在市场设置中添加其他来源。 |
 | `pluginUpdates` | 预制插件更新模式（`manual`、`notify`、`auto`）、检查周期、生效时机和构建脚本审批要求。 |
 | `presetPlugins` | 离线内置的预制插件清单，列出标识、包名和默认启用状态。 |
 
-业务分支接入软件在线更新时，在 `appUpdate.url` 填写该分支的更新根地址或 Gitee 公开仓库地址，macOS 与 Windows 使用不同公开仓库时可分别配置 `appUpdate.urls.mac` 与 `appUpdate.urls.win`；更新能力、分卷拼接、版本说明展示和版本新旧判断由基础分支的桌面壳提供。
+业务分支接入软件在线更新时，在 `appUpdate.url` 填写该分支的更新根地址或 Gitee / GitHub 公开仓库地址，macOS 与 Windows 使用不同公开仓库时可分别配置 `appUpdate.urls.mac` 与 `appUpdate.urls.win`；更新能力、分卷拼接、版本说明展示和版本新旧判断由基础分支的桌面壳提供。
 
 ## Model Experience
 

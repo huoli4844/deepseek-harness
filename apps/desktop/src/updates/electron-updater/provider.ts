@@ -7,6 +7,7 @@ import type { ProviderRuntimeOptions } from 'electron-updater/out/providers/Prov
 import type { DesktopUpdateChannel } from '../../update-channel.ts'
 import type { DesktopUpdateConfigVersion } from '../../update-settings.ts'
 import { GiteeReleaseProvider, type GiteeFeedConfig } from '../gitee/provider.ts'
+import { GitHubReleaseProvider, type GitHubFeedConfig } from '../github/provider.ts'
 
 
 /** Nightly unlock eligibility: `default` before unlock, `explicit` afterward, regardless of selected channel. */
@@ -32,8 +33,14 @@ export interface DesktopGiteeFeedOverride extends GiteeFeedConfig {
   readonly updaterCacheDirName: string
 }
 
+/** Fixed GitHub public repository release settings that replace app-update.yml. */
+export interface DesktopGitHubFeedOverride extends GitHubFeedConfig {
+  readonly kind: 'github'
+  readonly updaterCacheDirName: string
+}
+
 /** Fixed update source settings resolved from config/yuanshu.json. */
-export type DesktopUpdateFeedConfiguration = DesktopUpdateFeedOverride | DesktopGiteeFeedOverride
+export type DesktopUpdateFeedConfiguration = DesktopUpdateFeedOverride | DesktopGiteeFeedOverride | DesktopGitHubFeedOverride
 
 /**
  * Whether a fixed feed configuration points at a Gitee public repository.
@@ -42,6 +49,15 @@ export type DesktopUpdateFeedConfiguration = DesktopUpdateFeedOverride | Desktop
  */
 export function isGiteeFeed(feed: DesktopUpdateFeedConfiguration): feed is DesktopGiteeFeedOverride {
   return feed.kind === 'gitee'
+}
+
+/**
+ * Whether a fixed feed configuration points at a GitHub public repository.
+ * @param feed - Fixed feed settings.
+ * @returns true for the GitHub release source.
+ */
+export function isGitHubFeed(feed: DesktopUpdateFeedConfiguration): feed is DesktopGitHubFeedOverride {
+  return feed.kind === 'github'
 }
 
 /** Runtime metadata sampled for each feed YAML request. */
@@ -61,7 +77,7 @@ type ConfigOnDisk = { readonly value: Promise<DiskPublishConfiguration> }
 
 type DesktopProviderUpdater = {
   readonly app: { whenReady(): Promise<void> }
-  clientPromise: Promise<GenericProvider | GiteeReleaseProvider> | null
+  clientPromise: Promise<GenericProvider | GiteeReleaseProvider | GitHubReleaseProvider> | null
   readonly configOnDisk: ConfigOnDisk
   readonly stagingUserIdPromise: { readonly value: Promise<string> }
   createProviderRuntimeOptions(): ProviderRuntimeOptions
@@ -84,7 +100,9 @@ async function resolveFeedOverride(
     // A business branch can enable updates from config/yuanshu.json without packaging app-update.yml.
   }
   const diskConfiguration = diskGenericConfiguration(onDisk)
-  const url = isGiteeFeed(override) ? `https://gitee.com/${override.owner}/${override.repo}/` : override.url
+  const url = isGiteeFeed(override)
+    ? `https://gitee.com/${override.owner}/${override.repo}/`
+    : isGitHubFeed(override) ? `https://github.com/${override.owner}/${override.repo}/` : override.url
   return {
     ...diskConfiguration,
     provider: 'generic',
@@ -181,7 +199,7 @@ export function installDesktopUpdateProvider(
 ): void {
   // electron-updater declares clientPromise and runtime option construction private on AppUpdater.
   const owner = updater as object as DesktopProviderUpdater
-  if (feedOverride !== undefined) {
+  if (feedOverride !== undefined && !isGiteeFeed(feedOverride) && !isGitHubFeed(feedOverride)) {
     const original = owner.configOnDisk
     let resolved: Promise<DiskPublishConfiguration> | undefined
     const configOnDisk: ConfigOnDisk = {
@@ -208,12 +226,15 @@ export function installDesktopUpdateProvider(
   owner.getUpdateInfoAndProvider = async () => {
     await owner.app.whenReady()
     if (owner.clientPromise === null) {
+      const runtimeOptions = owner.createProviderRuntimeOptions()
       owner.clientPromise = feedOverride !== undefined && isGiteeFeed(feedOverride)
-        ? Promise.resolve(new GiteeReleaseProvider(feedOverride, owner.createProviderRuntimeOptions()))
-        : owner.configOnDisk.value.then(create, (error: unknown) => {
-          owner.clientPromise = null
-          throw error
-        })
+        ? Promise.resolve(new GiteeReleaseProvider(feedOverride, runtimeOptions))
+        : feedOverride !== undefined && isGitHubFeed(feedOverride)
+          ? Promise.resolve(new GitHubReleaseProvider(feedOverride, runtimeOptions))
+          : owner.configOnDisk.value.then(create, (error: unknown) => {
+            owner.clientPromise = null
+            throw error
+          })
     }
     return baseGetUpdateInfoAndProvider()
   }

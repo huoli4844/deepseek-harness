@@ -40,11 +40,11 @@ export type YuanshuAppUpdateChannel = 'stable' | 'develop' | 'nightly'
 
 /** 按平台覆盖的软件更新源地址；未配置的平台回退到顶层 url。 */
 export interface YuanshuAppUpdateUrls {
-  /** macOS 更新源地址，支持 Gitee 公开仓库或通用更新根地址。 */
+  /** macOS 更新源地址，支持 Gitee 或 GitHub 公开仓库或通用更新根地址。 */
   readonly mac?: string
-  /** Windows 更新源地址，支持 Gitee 公开仓库或通用更新根地址。 */
+  /** Windows 更新源地址，支持 Gitee 或 GitHub 公开仓库或通用更新根地址。 */
   readonly win?: string
-  /** Linux 更新源地址，支持 Gitee 公开仓库或通用更新根地址。 */
+  /** Linux 更新源地址，支持 Gitee 或 GitHub 公开仓库或通用更新根地址。 */
   readonly linux?: string
 }
 

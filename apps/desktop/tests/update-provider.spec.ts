@@ -177,4 +177,58 @@ describe('desktop feed metadata headers', () => {
       updaterCacheDirName: 'yuanshu-desktop-updater',
     })
   })
+
+  it('reads a GitHub release override without reading app-update.yml', async () => {
+    const captured: RequestOptions[] = []
+    const executor = {
+      request: vi.fn(async (options: RequestOptions) => {
+        captured.push(options)
+        return JSON.stringify([{
+          tag_name: 'v1.1.0', name: 'Release v1.1.0', body: '更新说明', prerelease: false,
+          created_at: '2026-12-19T00:00:00Z',
+          assets: [{ name: 'deepseek-harness-1.1.0-mac-arm64.zip',
+            browser_download_url: 'https://github.com/jasonhe0907/yuanshu-workbench-updates-mac/releases/download/v1.1.0/deepseek-harness-1.1.0-mac-arm64.zip' }],
+        }])
+      }),
+    } as object as ElectronHttpExecutor
+    let configReads = 0
+    const updater = {
+      channel: 'stable',
+      isAddNoCacheQuery: true,
+      app: { whenReady: async () => {} },
+      clientPromise: null as Promise<DesktopUpdateProvider> | null,
+      get configOnDisk() {
+        configReads++
+        return { value: Promise.reject(new Error('ENOENT: app-update.yml')) }
+      },
+      stagingUserIdPromise: { value: Promise.resolve('device-uuid-1') },
+      createProviderRuntimeOptions: () => ({ isUseMultipleRangeRequest: true, platform: 'darwin' as const, executor }),
+      async getUpdateInfoAndProvider() {
+        const provider = await this.clientPromise
+        if (provider === null) throw new Error('missing provider')
+        provider.setRequestHeaders({ 'x-user-staging-id': 'device-uuid-1' })
+        return { info: await provider.getLatestVersion(), provider }
+      },
+    }
+    const metadata: DesktopFeedMetadata = {
+      configVersion: '0', channel: 'stable', channelSource: 'default', clientVersion: '1.0.0', bundledDshVersion: '1.0.0',
+      platform: 'darwin', arch: 'arm64',
+    }
+    installDesktopUpdateProvider(updater as object as AppUpdater, () => metadata, {
+      kind: 'github',
+      owner: 'jasonhe0907',
+      repo: 'yuanshu-workbench-updates-mac',
+      channel: 'stable',
+      updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+    const resolved = await updater.getUpdateInfoAndProvider()
+    expect(resolved.info.version).toBe('1.1.0')
+    expect(resolved.info.releaseNotes).toBe('更新说明')
+    expect(configReads).toBe(0)
+    expect(captured[0]?.path).toMatch(/^\/repos\/jasonhe0907\/yuanshu-workbench-updates-mac\/releases\?/u)
+    expect(captured[0]?.headers).toMatchObject({
+      accept: 'application/vnd.github+json',
+      'user-agent': 'dsh-desktop-updater',
+    })
+  })
 })
