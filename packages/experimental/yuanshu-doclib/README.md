@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The YuanShu Document Library registers an independent Document Center entry in the Harness sidebar. It defaults to the personal drive and also provides the shared drive, project folders, company policies, ontology data. The Host proxies YuanShu REST calls through same-origin routes.
+The YuanShu Document Library registers an independent Document Center entry in the Harness sidebar. It defaults to the personal drive and also provides the shared drive and project folders. The company policy and ontology category entries are temporarily hidden. The Host proxies YuanShu REST calls through same-origin routes.
 
 ## Target roles
 

@@ -18,7 +18,7 @@ import { hasReportReceipt, type ReportRecovery } from '../../../business-forms/r
 const base = '/yuanshu-workbench/daily-report-runtime'
 const sessions = '/yuanshu-workbench/assistant-session'
 
-/** 登录跳转完成后并行初始化员工授权信息、Swagger 和 MCP 服务目录。 */
+/** 登录跳转完成后并行初始化员工授权信息、节假日、Swagger 和 MCP 服务目录。 */
 export async function initializeEnterpriseLogin(signal: AbortSignal): Promise<void> {
   if (typeof localStorage === 'undefined') return
   const token = localStorage.getItem('workbench-client-token'), tenant = localStorage.getItem('yuanshu-active-tenant')
@@ -27,6 +27,8 @@ export async function initializeEnterpriseLogin(signal: AbortSignal): Promise<vo
     method: 'POST', signal, credentials: 'same-origin',
     headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant },
   } satisfies RequestInit
+  void fetch(`/yuanshu-workbench/holidays?year=${new Date().getFullYear()}`, options)
+    .then(() => undefined, () => undefined)
   await Promise.allSettled([
     fetch('/yuanshu-workbench/employee-access', options),
     fetch('/yuanshu-workbench/swagger-capabilities/login', options),
