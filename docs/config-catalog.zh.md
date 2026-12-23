@@ -6751,6 +6751,20 @@ export interface Config {
     /** Business API base URL override; omitted values come from config/yuanshu.json. */
     apiUrl?: string
   }
+  /** Host log file export for every plugin's ctx.logger output, or false to disable it. */
+  logging?: LocalLogFileConfig
+}
+
+/** 日志文件配置；false 关闭文件导出。 */
+export type LocalLogFileConfig = false | {
+  /** 日志目录；默认 $DSH_HOME/logs。 */
+  dir?: string
+  /** 每日日志文件名；默认 host.jsonl，在扩展名前插入 -YYYY-MM-DD。 */
+  fileName?: string
+  /** 保留的天数；0 表示不清理旧日志，默认 30。 */
+  maxDays?: number
+  /** 按日志来源覆盖输出阈值：0 错误、1 警告、2 信息、3 调试；default 作用于未列出的来源。 */
+  levels?: Record<string, number>
 }
 ```
 <!-- END GENERATED config-catalog:@deepseek-ai/dsh-yuanshu-platform-core -->

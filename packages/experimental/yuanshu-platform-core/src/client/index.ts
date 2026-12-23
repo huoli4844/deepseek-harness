@@ -41,6 +41,7 @@ import { startTodoReminders } from './modules/todos/todos-reminder.ts'
 import { assistantAccountKey, bindAssistantSession, BusinessFormError, ConversationBusinessForms, createCredentialGuard } from './modules/business-forms/index.ts'
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
 import { installTokenRefreshFetch } from './token-refresh.ts'
+import { installClientLogForward } from './log-forward.ts'
 import { syncTenantRuntime } from './tenant-runtime-sync.ts'
 import { watchConversation } from './conversation-sync-source.ts'
 
@@ -89,6 +90,7 @@ export const inject = [
  * @param ctx - 提供原生设置、插槽与会话能力的客户端上下文。
  */
 export function apply(ctx: Context): void {
+  installClientLogForward(ctx)
   const hangyuTenant = isHangyuTenant()
   const settingsSource = createSettingsSource(ctx)
   if (!hangyuTenant) registerSharedWorkspaceControl(ctx)

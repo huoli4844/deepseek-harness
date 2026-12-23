@@ -8,5 +8,6 @@
       config:
         mcp: {}
         data: {}
+        logging: {}
     - id: yuanshu-plugin-updater
       name: '@deepseek-ai/dsh-yuanshu-plugin-updater'

@@ -47,6 +47,8 @@ import { registerAgentStoreRoutes } from './agent-store/routes.ts'
 import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
 import { registerConversationSyncRoutes } from './conversation-sync/routes.ts'
 import { registerDsBotBridgeRoutes } from './ds-bot-bridge/routes.ts'
+import { installLocalLogFile, type LocalLogFileConfig } from './local-log-file.ts'
+import { registerClientLogRoute, registerLogInfoRoute } from './client-log-route.ts'
 import z from '@deepseek-ai/schemastery'
 
 /** Stable plugin name shown by the Loader. */
@@ -72,6 +74,8 @@ export interface Config {
     /** Business API base URL override; omitted values come from config/yuanshu.json. */
     apiUrl?: string
   }
+  /** Host log file export for every plugin's ctx.logger output, or false to disable it. */
+  logging?: LocalLogFileConfig
 }
 
 /** Validation and defaults for the optional employee connection. */
@@ -86,6 +90,12 @@ export const Config: z<Config> = z.object({
   data: z.object({
     apiUrl: z.string(),
   }).default({}),
+  logging: z.union([z.const(false), z.object({
+    dir: z.string(),
+    fileName: z.string(),
+    maxDays: z.number().min(0).max(3650),
+    levels: z.dict(z.number().min(0).max(3)),
+  })]).default({}),
 })
 
 const account = { en: 'YuanShu account', zh: '元枢账号' }
@@ -370,6 +380,7 @@ function isolateYuanShuTools(ctx: Context): void {
  * @param config - Employee MCP endpoint and registered OAuth client ID.
  */
 export function apply(ctx: Context, config: Config): void {
+  const localLog = installLocalLogFile(ctx, config.logging)
   const yuanshuConfig = loadYuanshuConfig()
   const dataApi = (config.data?.apiUrl ?? yuanshuConfig.endpoints.dataApi).replace(/\/+$/u, '')
   const mcp = config.mcp === false || config.mcp === undefined ? false : {
@@ -437,6 +448,11 @@ export function apply(ctx: Context, config: Config): void {
     registerUserConfigRoutes(scope, mcp === false ? dataApi : mcp.apiUrl)
     registerConversationSyncRoutes(scope, dataApi)
     registerDsBotBridgeRoutes(scope)
+    // 浏览器侧插件日志转发到同一宿主日志文件，页面端无需单独写文件。
+    if (localLog !== undefined) {
+      registerClientLogRoute(scope, localLog)
+      registerLogInfoRoute(scope, localLog)
+    }
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {
     registerAgentStoreRoutes(scope, dataApi,
