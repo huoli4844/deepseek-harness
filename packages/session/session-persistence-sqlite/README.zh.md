@@ -44,7 +44,7 @@ kind: "package-reference"
 
 fork 创建先排空本进程中的父写者，再在一个事务内引用已持久化的父前缀，并把 continuation（子会话从 `endSeq` 起的事件）写入新的 Segment。读取打开与 fork 创建会等待本进程中正在关闭的父会话排空；排空或 flush 失败会停止创建。父会话后续写入仍属于父历史。前缀超过父会话已持久化事件数量时会拒绝创建；事务失败会回滚子会话并释放其写租约。若提交后路由发布失败，错误会说明历史仍已存储，可以重新打开 Session。
 
-数据库位于 `<root>/.segments/sessions.sqlite`。应用调用方继续使用 `ctx.sessionPersistence` 及其 Session 句柄。
+数据库位于 `<root>/.segments/sessions.sqlite`。应用调用方继续使用 `ctx.sessionPersistence` 及其 Session 句柄。挂载期间提供者还注册 `ctx.sessionPersistenceSqlite.setSessionOwner(id, { tenant, user })`，用于在已存 Session 行上记录所属租户和用户；fork 出的 Session 继承父会话的归属。
 
 | 字段 | 默认值 | 含义 |
 |---|---|---|
@@ -62,7 +62,7 @@ DSH 运行期间，可以用任何 SQLite 3.38 及以上的客户端以只读方
 
 | 视图 | 每行对应 | `session_id` 之外的列 |
 |---|---|---|
-| `session_summary` | Session | `created_at`、`cwd`、`parent_session`、`origin`、`agent_preset`、`inherited_count`、`event_count`、`last_event_time` |
+| `session_summary` | Session | `created_at`、`cwd`、`parent_session`、`origin`、`agent_preset`、`tenant_id`、`user_id`、`inherited_count`、`event_count`、`last_event_time` |
 | `session_events` | 事件 | `seq`、`type`、`time`、`surface_op`、`source_seqs`、`ignorable`、`codec`、`data`、`event_no` |
 | `session_llm_calls` | 报告了用量的模型调用 | `seq`、`time`、`provider`、`model`、`turn`、`step`、`input_tokens`、`output_tokens`、`cache_read_tokens`、`cache_write_tokens`、`reasoning_tokens` |
 | `session_tools` | 工具调用，连同已存储的结果 | `seq`、`time`、`tool`、`turn`、`step`、`result_seq`、`is_error`、`error_code`、`duration_ms` |
@@ -76,9 +76,10 @@ DSH 运行期间，可以用任何 SQLite 3.38 及以上的客户端以只读方
 SELECT tool, count(*) AS calls, sum(is_error) AS errors FROM session_tools WHERE session_id = ? GROUP BY tool;
 SELECT sum(input_tokens), sum(output_tokens) FROM session_llm_calls WHERE session_id = ?;
 SELECT seq, data ->> 'model' FROM session_events WHERE session_id = ? AND type = 'model/selection' AND codec = 0;
+SELECT session_id FROM session_summary WHERE tenant_id = ? AND user_id = ? ORDER BY created_at DESC;
 ```
 
-时间为 Unix 毫秒。`codec` 为 `0` 时 `data` 是 JSON 文本，SQLite 的 JSON 运算符可以直接读取；`codec` 为 `1` 时是 Zstandard 字节。由损坏的帧布局升级而来的数据库还会有 `codec` 为 `255` 的行：`type` 是 `storage/unreadable`，`data` 是空 blob，每个无法解码的序号一行。这些行保持 Segment 的事件计数，出现在 `session_events` 中，也计入 `session_summary.event_count`；读取含这类行的 Session 会以存储损坏失败。存值达到 1,024 个字符且压缩后更小时会被压缩，所以最大的事件正是 JSON 运算符读不了的：从已筛选的查询里 `SELECT` 一个 `data ->> ...` 表达式，因为结果中只要有一行被压缩，整条语句就会以 `malformed JSON` 失败。加 `AND codec = 0` 跳过这些行，或改用派生表。`llm_calls`、`tool_calls`、`tool_results` 和 `compactions` 表中每个已存事件只出现一次，统计整个存储的总量时请使用这些表；对 `session_*` 视图跨所有 Session 求和，会把共享事件按继承它的 Session 各计一次。token 列是每次调用报告的用量；DSH 显示的数字仍以 `tokenUsage` projection 为准。
+`tenant_id` 和 `user_id` 保存 Session 绑定后记录的所属租户和用户；未绑定会话以及从 schema 版本 3 升级的行保存 NULL。时间为 Unix 毫秒。`codec` 为 `0` 时 `data` 是 JSON 文本，SQLite 的 JSON 运算符可以直接读取；`codec` 为 `1` 时是 Zstandard 字节。由损坏的帧布局升级而来的数据库还会有 `codec` 为 `255` 的行：`type` 是 `storage/unreadable`，`data` 是空 blob，每个无法解码的序号一行。这些行保持 Segment 的事件计数，出现在 `session_events` 中，也计入 `session_summary.event_count`；读取含这类行的 Session 会以存储损坏失败。存值达到 1,024 个字符且压缩后更小时会被压缩，所以最大的事件正是 JSON 运算符读不了的：从已筛选的查询里 `SELECT` 一个 `data ->> ...` 表达式，因为结果中只要有一行被压缩，整条语句就会以 `malformed JSON` 失败。加 `AND codec = 0` 跳过这些行，或改用派生表。`llm_calls`、`tool_calls`、`tool_results` 和 `compactions` 表中每个已存事件只出现一次，统计整个存储的总量时请使用这些表；对 `session_*` 视图跨所有 Session 求和，会把共享事件按继承它的 Session 各计一次。token 列是每次调用报告的用量；DSH 显示的数字仍以 `tokenUsage` projection 为准。
 
 新建或升级后的数据库在首次打开时会被分析一次，此后每次关闭都会刷新已变更表的统计信息。缺少这些信息时，SQLite 会为每个工具调用读取整个 Segment 的全部结果，而不是查找派生索引：在含 84,000 次工具调用的存储上，`session_tools` 在分析前需要 2.3 秒，分析后为 22 毫秒。
 
@@ -134,7 +135,7 @@ SQLite 保存 Session 元数据、前驱关联的 Segment 元数据和事件。`
 | [migration.ts](src/migration.ts) | 导入排序、所有权交接和取消。 |
 | [sqlite.ts](src/sqlite.ts) | 数据库、Segment 访问、句柄和持久化。 |
 | [schema.ts](src/schema.ts) | 当前的 schema 版本、应用 id，以及每个当前数据库都有的表。 |
-| [resources/sql/](resources/sql/schema/v3.sql) | 静态 SQL，包括按版本存放的 schema 脚本，以及事件、派生表和归档查询。已发布的 schema 脚本和升级语句不可修改。 |
+| [resources/sql/](resources/sql/schema/v4.sql) | 静态 SQL，包括按版本存放的 schema 脚本，以及事件、派生表和归档查询。已发布的 schema 脚本和升级语句不可修改。 |
 | [sql.ts](src/sql.ts) | `resources/sql/` 的唯一读取方：封闭的文件名列表及其文本。 |
 | [migrations/](src/migrations/index.ts) | 打开数据库：创建、依次执行的升级步骤和拒绝；每种已停用的布局一个模块，它只读取自己的 `upgrade/` 文件和它所写版本的 schema 文件。 |
 | [row.ts](src/row.ts) | 事件行编码：信封列，以及以 JSON 文本或单个 Zstandard 帧存储的 `data`。 |

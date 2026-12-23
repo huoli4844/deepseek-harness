@@ -27,6 +27,14 @@ import type { JsonlBackend } from './migration.ts'
 
 const marker = z.object({ id: z.string().transform(SessionId), database: z.string() }).strict()
 
+/** Verified tenant and user numbers recorded on a stored Session. */
+export interface SessionOwner {
+  /** Owning tenant number. */
+  readonly tenant: number
+  /** Owning user number within the tenant. */
+  readonly user: number
+}
+
 /** Word one derived-table failure for the log; each kind names what was skipped and what happens next. */
 function describeDerivationFailure(failure: DerivationFailure): string {
   switch (failure.kind) {
@@ -188,6 +196,19 @@ export class SqliteSessionPersistence extends SessionPersistence {
     if (process.platform === 'win32') return
     const directory = await open(this.directory, 'r')
     try { await directory.sync() } finally { await directory.close() }
+  }
+
+  /**
+   * Record the owning tenant and user of one Session in the SQLite database.
+   * @param id - Session identity.
+   * @param owner - verified tenant and user numbers.
+   * @returns resolves once the stored row carries the owner values.
+   * @throws {SessionPersistenceNotFoundError} when the Session row does not exist in SQLite.
+   */
+  async setSessionOwner(id: SessionId, owner: SessionOwner): Promise<void> {
+    await this.start()
+    await this.sqlite.assertRoutingDatabase()
+    await this.sqlite.setSessionOwner(id, owner)
   }
 
   async create(header: SessionHeader, options?: SessionPersistenceCreateOptions) {

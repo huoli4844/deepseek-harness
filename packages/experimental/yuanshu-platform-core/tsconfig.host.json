@@ -57,6 +57,7 @@
     { "path": "../../core/agent" },
     { "path": "../../core/scope" },
     { "path": "../../core/session" },
+    { "path": "../../session/session-persistence-sqlite" },
     { "path": "../../core/tools" },
     { "path": "../../util/home-paths" },
     { "path": "../../preset/agent-preset-registry" },

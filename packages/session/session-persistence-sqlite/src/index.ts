@@ -3,8 +3,12 @@ import { Context, type Fiber } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { JsonlCompressionSchema, JsonlSessionPersistence } from '@deepseek-ai/dsh-session-persistence-jsonl'
 import type { Config as JsonlConfigOptions } from '@deepseek-ai/dsh-session-persistence-jsonl'
+import type { SessionId } from '@deepseek-ai/dsh-session'
 import { SqliteSessionPersistence } from './persistence.ts'
+import type { SessionOwner } from './persistence.ts'
 import type { Recovery } from './sqlite.ts'
+
+export type { SessionOwner } from './persistence.ts'
 
 /** Loader label for the SQLite Session persistence provider. */
 export const name = 'session-persistence-sqlite'
@@ -26,6 +30,23 @@ export const Config: z<Config> = z.object({
   coldAfterDays: z.natural().max(36500).default(30),
 })
 
+/** Session owner writes available while the SQLite persistence provider is mounted. */
+export interface SessionPersistenceSqliteService {
+  /**
+   * Record the owning tenant and user of one Session in the SQLite database.
+   * @param id - Session identity.
+   * @param owner - verified tenant and user numbers.
+   * @returns resolves once the stored row carries the owner values.
+   */
+  setSessionOwner(id: SessionId, owner: SessionOwner): Promise<void>
+}
+
+declare module '@deepseek-ai/cordis' {
+  interface Context {
+    sessionPersistenceSqlite: SessionPersistenceSqliteService
+  }
+}
+
 /**
  * Provide SQLite persistence and retain storage resources through consumer unload.
  * @param ctx - plugin context owning the provider and its resources.
@@ -41,7 +62,10 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
       name: 'session-persistence-sqlite-service',
       apply(serviceCtx: Context) {
         const legacy = new JsonlSessionPersistence(serviceCtx.isolate('sessionPersistence'), config)
-        new SqliteSessionPersistence(serviceCtx, resources.ctx, config, legacy)
+        const persistence = new SqliteSessionPersistence(serviceCtx, resources.ctx, config, legacy)
+        serviceCtx.provide('sessionPersistenceSqlite', {
+          setSessionOwner: (id, owner) => persistence.setSessionOwner(id, owner),
+        })
       },
     })
     yield service.dispose

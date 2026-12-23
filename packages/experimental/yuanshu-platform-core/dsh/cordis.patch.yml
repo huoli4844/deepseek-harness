@@ -2,7 +2,15 @@
 - id: ui-brand-official
   disabled: true
 
+# 对话记录统一写入本地 SQLite 单库，绑定员工账号后记录所属租户与员工字段。
+- id: session-persistence-jsonl
+  disabled: true
+
 - insert:
+    - id: session-persistence-sqlite
+      name: '@deepseek-ai/dsh-session-persistence-sqlite'
+      config:
+        root: !!js dshHomePath('sessions')
     - id: yuanshu-platform-core
       name: '@deepseek-ai/dsh-yuanshu-platform-core'
       config:

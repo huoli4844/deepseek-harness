@@ -17,6 +17,7 @@ import { DerivedTables } from '../src/derive.ts'
 import { cold } from '../src/migrations/cold.ts'
 import { frames } from '../src/migrations/frames.ts'
 import { MIGRATIONS, prepareSchema } from '../src/migrations/index.ts'
+import { owner } from '../src/migrations/owner.ts'
 import type { Migration, MigrationOptions } from '../src/migrations/types.ts'
 import { SqliteSessionPersistence } from '../src/persistence.ts'
 import { EVENT_CODEC_JSON, EVENT_CODEC_ZSTD } from '../src/row.ts'
@@ -302,11 +303,11 @@ describe('session summary', () => {
     await forkSession(logs, SessionId('described'), SessionId('fork'), events(2))
     expect(rows('SELECT * FROM session_summary ORDER BY session_id')).toEqual([
       { session_id: 'described', created_at: 5, cwd: tmpdir(), parent_session: 'origin', origin: 'subagent', agent_preset: 'reviewer',
-        inherited_count: 0, event_count: 3, last_event_time: 12 },
+        tenant_id: null, user_id: null, inherited_count: 0, event_count: 3, last_event_time: 12 },
       { session_id: 'empty', created_at: 0, cwd: null, parent_session: null, origin: null, agent_preset: null,
-        inherited_count: 0, event_count: 0, last_event_time: null },
+        tenant_id: null, user_id: null, inherited_count: 0, event_count: 0, last_event_time: null },
       { session_id: 'fork', created_at: 0, cwd: null, parent_session: null, origin: null, agent_preset: null,
-        inherited_count: 2, event_count: 3, last_event_time: 0 },
+        tenant_id: null, user_id: null, inherited_count: 2, event_count: 3, last_event_time: 0 },
     ])
     for (const entry of (await logs.scan()).entries) {
       expect(rows(`SELECT event_count FROM session_summary WHERE session_id = '${entry.header.id}'`)).toEqual([{ event_count: entry.eventCount }])
@@ -425,7 +426,7 @@ describe('frame layout conversion', () => {
       db.prepare("UPDATE frames SET codec = 0, payload = ? WHERE segment_uuid = 'seg-grand'").run(Buffer.from(JSON.stringify(retired)))
     })
     await logs.start()
-    expect(reportUpgrade.mock.calls).toEqual([[1, 2], [2, 3]])
+    expect(reportUpgrade.mock.calls).toEqual([[1, 2], [2, 3], [3, 4]])
     expect(rows("SELECT seq, time, data FROM events WHERE type = 'retired/kind'")).toEqual([{ seq: 4, time: 14, data: '{"kept":true}' }])
     const reader = await logs.open(SessionId('root'), 'read')
     try { expect((await reader.read()).events).toEqual(history.root) } finally { await reader.close() }
@@ -449,7 +450,8 @@ describe('frame layout conversion', () => {
     await persistence.start()
     expect(info.mock.calls.map(([message]) => String(message)))
       .toEqual(['Upgrading the Session database from schema version 1 to 2; Sessions open when it finishes',
-        'Upgrading the Session database from schema version 2 to 3; Sessions open when it finishes'])
+        'Upgrading the Session database from schema version 2 to 3; Sessions open when it finishes',
+        'Upgrading the Session database from schema version 3 to 4; Sessions open when it finishes'])
     expect((await persistence.stat(SessionId('root')))?.eventCount).toBe(framed.root.length)
   })
 
@@ -665,7 +667,7 @@ describe('frame layout conversion', () => {
     const before = contents()
     await expect(logs.start()).rejects.toBe(refused)
     await expect(logs.stat(SessionId('root'))).rejects.toBe(refused)
-    expect(reportUpgrade.mock.calls).toEqual([[1, 2], [2, 3]])
+    expect(reportUpgrade.mock.calls).toEqual([[1, 2], [2, 3], [3, 4]])
     expect(contents()).toEqual(before)
   })
 
@@ -722,7 +724,7 @@ describe('frame layout conversion', () => {
     const restarted = sqliteLogs(path, root, { reportUpgrade })
     onTestFinished(() => restarted.close())
     expect((await restarted.stat(SessionId('root')))?.eventCount).toBe(framed.root.length)
-    expect(reportUpgrade.mock.calls).toEqual([[1, 2], [1, 2], [2, 3]])
+    expect(reportUpgrade.mock.calls).toEqual([[1, 2], [1, 2], [2, 3], [3, 4]])
   })
 })
 
@@ -738,7 +740,7 @@ describe('upgrade steps', () => {
   /** A step that records the version it found and, as the last one, creates the current tables. */
   const step = (from: number, seen: number[]): Migration => ({ from, to: from + 1, apply(db) {
     seen.push(Number(stored(db)))
-    if (from + 1 === SCHEMA_VERSION) db.exec(sql.text('schema/v3'))
+    if (from + 1 === SCHEMA_VERSION) db.exec(sql.text(`schema/v${SCHEMA_VERSION}`))
   } })
   /** Every schema object with its columns, without SQLite's own objects. */
   const layout = (db: DatabaseSync) => db.prepare(`SELECT m.type, m.name, (SELECT group_concat(c.name, ' ') FROM pragma_table_xinfo(m.name) c) AS columns
@@ -749,7 +751,7 @@ describe('upgrade steps', () => {
       .toEqual(Array.from({ length: SCHEMA_VERSION - 1 }, (_, index) => [index + 1, index + 2]))
   })
 
-  it('creates exactly the version 3 objects and columns, derived tables aside', () => {
+  it('creates exactly the version 4 objects and columns, derived tables aside', () => {
     const fresh = new DatabaseSync(':memory:')
     onTestFinished(() => { fresh.close() })
     prepareSchema(fresh, options)
@@ -760,7 +762,7 @@ describe('upgrade steps', () => {
       ['table', 'events', 'event_no segment_id seq type time surface_op source_seqs ignorable codec data'],
       ['table', 'segment_paths', 'segment_id member_id end_seq'],
       ['table', 'segments', 'segment_id segment_uuid parent_id base_seq'],
-      ['table', 'sessions', 'session_key session_id header head_segment_id inherited_count created_at cwd parent_session origin agent_preset last_opened_at'],
+      ['table', 'sessions', 'session_key session_id header head_segment_id inherited_count created_at cwd parent_session origin agent_preset last_opened_at tenant_id user_id'],
       ['trigger', 'events_no_delete', null],
       ['trigger', 'events_no_update', null],
       ['trigger', 'paths_no_delete', null],
@@ -771,7 +773,7 @@ describe('upgrade steps', () => {
       ['view', 'session_events', 'session_id seq type time surface_op source_seqs ignorable codec data segment_id event_no'],
       ['view', 'session_heads', 'session_id header head_segment_id head_segment_uuid inherited_count base_seq event_count'],
       ['view', 'session_segments', 'session_id segment_id end_seq'],
-      ['view', 'session_summary', 'session_id created_at cwd parent_session origin agent_preset inherited_count event_count last_event_time'],
+      ['view', 'session_summary', 'session_id created_at cwd parent_session origin agent_preset tenant_id user_id inherited_count event_count last_event_time'],
     ])
   })
 
@@ -783,7 +785,8 @@ describe('upgrade steps', () => {
     prepareSchema(fresh, options)
     const schema = (db: DatabaseSync) => db.prepare('SELECT type, name, sql FROM sqlite_schema ORDER BY type, name').all().map(row => ({
       ...row,
-      sql: typeof row.sql === 'string' ? row.sql.replace('\n, ', ',\n  ').replace('DEFAULT 0) STRICT', 'DEFAULT 0\n) STRICT') : row.sql,
+      sql: typeof row.sql === 'string'
+        ? row.sql.replace(/\s*,\s*/gu, ',\n  ').replace(/\s*\)\s*STRICT/gu, '\n) STRICT') : row.sql,
     }))
     expect(schema(upgraded)).toEqual(schema(fresh))
     expect(schema(fresh).length).toBeGreaterThan(0)
@@ -821,11 +824,13 @@ describe('upgrade steps', () => {
     cold.apply(db, { ...options, sql: files })
     const names = read.mock.calls.map(([name]) => name)
     expect(new Set(names)).toEqual(new Set(SQL_FILES.filter(name => name.startsWith('upgrade/2-to-3/'))))
+    owner.apply(db, { ...options, sql: files })
     prepareSchema(fresh, options)
     derived.install(fresh, false)
     const schema = (target: DatabaseSync) => target.prepare('SELECT type, name, sql FROM sqlite_schema WHERE name != \'sqlite_stat1\' ORDER BY type, name').all().map(row => ({
       ...row,
-      sql: typeof row.sql === 'string' ? row.sql.replace('\n, ', ',\n  ').replace('DEFAULT 0) STRICT', 'DEFAULT 0\n) STRICT') : row.sql,
+      sql: typeof row.sql === 'string'
+        ? row.sql.replace(/\s*,\s*/gu, ',\n  ').replace(/\s*\)\s*STRICT/gu, '\n) STRICT') : row.sql,
     }))
     expect(schema(db)).toEqual(schema(fresh))
     expect(db.prepare('SELECT session_id, last_opened_at FROM sessions').all().map(row => ({ ...row })))
@@ -841,24 +846,24 @@ describe('upgrade steps', () => {
 
   it('applies each step from the stored version in order and stamps the version it reaches', () => {
     const db = database(0), seen: number[] = []
-    prepareSchema(db, options, [step(1, seen), step(0, seen), step(2, seen)])
-    expect(seen).toEqual([0, 1, 2])
+    prepareSchema(db, options, [step(1, seen), step(0, seen), step(2, seen), step(3, seen)])
+    expect(seen).toEqual([0, 1, 2, 3])
     expect(stored(db)).toBe(SCHEMA_VERSION)
   })
 
   it('tells the owner each step before it runs', () => {
     const db = database(0), order: string[] = []
     const noted = (from: number): Migration => ({ ...step(from, []), apply(target) { order.push(`apply ${from}`); step(from, []).apply(target, options) } })
-    prepareSchema(db, { ...options, onStep: (running) => { order.push(`notice ${running.from} to ${running.to}`) } }, [noted(0), noted(1), noted(2)])
-    expect(order).toEqual(['notice 0 to 1', 'apply 0', 'notice 1 to 2', 'apply 1', 'notice 2 to 3', 'apply 2'])
+    prepareSchema(db, { ...options, onStep: (running) => { order.push(`notice ${running.from} to ${running.to}`) } }, [noted(0), noted(1), noted(2), noted(3)])
+    expect(order).toEqual(['notice 0 to 1', 'apply 0', 'notice 1 to 2', 'apply 1', 'notice 2 to 3', 'apply 2', 'notice 3 to 4', 'apply 3'])
   })
 
   it('skips the steps below the stored version and runs none at the current version', () => {
     const db = database(1), seen: number[] = []
-    prepareSchema(db, options, [step(0, seen), step(1, seen), step(2, seen)])
-    expect(seen).toEqual([1, 2])
-    prepareSchema(db, options, [step(0, seen), step(1, seen), step(2, seen)])
-    expect(seen).toEqual([1, 2])
+    prepareSchema(db, options, [step(0, seen), step(1, seen), step(2, seen), step(3, seen)])
+    expect(seen).toEqual([1, 2, 3])
+    prepareSchema(db, options, [step(0, seen), step(1, seen), step(2, seen), step(3, seen)])
+    expect(seen).toEqual([1, 2, 3])
   })
 
   it('refuses a version that no step reads', () => {
@@ -870,9 +875,26 @@ describe('upgrade steps', () => {
   })
 
   it('refuses steps that reach the current version without its tables', () => {
-    const db = database(2)
-    expect(() => { prepareSchema(db, options, [{ from: 2, to: 3, apply() {} }]) }).toThrow(expect.objectContaining({ code: 'SESSION_STORAGE_FORMAT',
-      message: refusal(options.path, 'has schema version 3 without its tables') }))
+    const db = database(3)
+    expect(() => { prepareSchema(db, options, [{ from: 3, to: 4, apply() {} }]) }).toThrow(expect.objectContaining({ code: 'SESSION_STORAGE_FORMAT',
+      message: refusal(options.path, 'has schema version 4 without its tables') }))
+  })
+
+  it('upgrades a populated version 3 database with null owner fields and refuses missing tables', () => {
+    const db = new DatabaseSync(':memory:'), files = new SqlFiles()
+    onTestFinished(() => { db.close() })
+    db.exec(`${sql.text('schema/v3')}; PRAGMA application_id = ${APPLICATION_ID}; PRAGMA user_version = 3`)
+    db.prepare('INSERT INTO segments (segment_uuid, parent_id, base_seq) VALUES (?, ?, ?)').run('seg-v3', null, 0)
+    db.prepare('INSERT INTO sessions (session_id, header, head_segment_id, inherited_count) VALUES (?, ?, ?, ?)')
+      .run('v3-session', JSON.stringify(header('v3-session')), 1, 0)
+    const read = vi.spyOn(files, 'text')
+    owner.apply(db, { ...options, sql: files })
+    expect(new Set(read.mock.calls.map(([name]) => name))).toEqual(new Set(SQL_FILES.filter(name => name.startsWith('upgrade/3-to-4/'))))
+    expect(db.prepare('SELECT session_id, tenant_id, user_id FROM session_summary').all().map(row => ({ ...row })))
+      .toEqual([{ session_id: 'v3-session', tenant_id: null, user_id: null }])
+    const incomplete = database(3)
+    incomplete.exec('CREATE TABLE notes (body TEXT)')
+    expect(() => { owner.apply(incomplete, options) }).toThrow('schema version 3 is stored without the event-row tables')
   })
 
   it('wraps the error of a step that throws and leaves the stored version to the caller\'s rollback', () => {

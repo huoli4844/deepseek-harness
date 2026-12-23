@@ -24,7 +24,7 @@ English | [中文](README.zh.md)
 
 ## 行为边界
 
-登录后异步刷新后台目录、MCP 能力、账号权限和本年度节假日。节假日优先读取宿主用户目录 `$DSH_HOME/yuanshu-workbench/holidays.sqlite`（未设置时为 `~/.dsh/yuanshu-workbench/holidays.sqlite`）；本地没有年度记录时才请求 Timor 公开接口，并将成功结果写入本地 SQLite。业务接口元数据和字段定义由云端发布，技能描述操作流程。写入先通过 A2UI 展示并等待用户确认，收到正式成功回执后才结束；失败保留表单和用户输入。接口不可用或权限不足时显示实际状态，不伪造数据。宿主日志默认每天写入 `$DSH_HOME/logs/host-YYYY-MM-DD.jsonl`（未设置时为 `~/.yuanshu/logs/host-YYYY-MM-DD.jsonl`），默认保留最近 30 天；所有插件（宿主与浏览器侧）通过 `ctx.logger` 输出的日志以及页面未处理异常都会进入对应日期的文件，插件配置的 `logging` 可覆盖目录、文件名、保留天数与级别，设为 `false` 关闭。
+登录后异步刷新后台目录、MCP 能力、账号权限和本年度节假日。对话记录写入本地 SQLite 单库 `$DSH_HOME/sessions/.segments/sessions.sqlite`（未设置时为 `~/.dsh/sessions/.segments/sessions.sqlite`），绑定员工账号后在 `sessions.tenant_id` 与 `sessions.user_id` 记录会话所属租户和员工；派生会话继承父会话归属，未绑定会话保留 NULL。节假日优先读取宿主用户目录 `$DSH_HOME/yuanshu-workbench/holidays.sqlite`（未设置时为 `~/.dsh/yuanshu-workbench/holidays.sqlite`）；本地没有年度记录时才请求 Timor 公开接口，并将成功结果写入本地 SQLite。业务接口元数据和字段定义由云端发布，技能描述操作流程。写入先通过 A2UI 展示并等待用户确认，收到正式成功回执后才结束；失败保留表单和用户输入。接口不可用或权限不足时显示实际状态，不伪造数据。宿主日志默认每天写入 `$DSH_HOME/logs/host-YYYY-MM-DD.jsonl`（未设置时为 `~/.yuanshu/logs/host-YYYY-MM-DD.jsonl`），默认保留最近 30 天；所有插件（宿主与浏览器侧）通过 `ctx.logger` 输出的日志以及页面未处理异常都会进入对应日期的文件，插件配置的 `logging` 可覆盖目录、文件名、保留天数与级别，设为 `false` 关闭。
 
 客户端公共能力见 [plugin-support.ts](src/client/plugin-support.ts)，宿主路由和后台能力见 [src/index.ts](src/index.ts)，随包技能见 [skills](skills/AGENTS.md)。停用基础服务会影响仍使用这些公共能力的业务插件。
 
