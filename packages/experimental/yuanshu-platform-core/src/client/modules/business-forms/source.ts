@@ -14,6 +14,7 @@ export class BusinessFormError extends Error {
 }
 import { rememberReportAccount } from './account-cache.ts'
 import { hasReportReceipt, type ReportRecovery } from '../../../business-forms/recovery.ts'
+import { configureSessionBinder, ensureSessionBound } from './session-binding.ts'
 
 const base = '/yuanshu-workbench/daily-report-runtime'
 const sessions = '/yuanshu-workbench/assistant-session'
@@ -50,10 +51,19 @@ async function request(path: string, signal: AbortSignal, method = 'GET', body?:
   const token = localStorage.getItem('workbench-client-token'), tenant = localStorage.getItem('yuanshu-active-tenant')
   if (!token || !tenant) throw new BusinessFormError(401)
   const endpoint = path === '/context' || path.startsWith('/bind?') ? sessions : base
-  const response = await fetch(`${endpoint}${path}`, { method, signal, credentials: 'same-origin',
+  const send = () => fetch(`${endpoint}${path}`, { method, signal, credentials: 'same-origin',
     headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant, 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
+  let response = await send()
+  if (response.status === 403 && !path.startsWith('/bind?')) {
+    // 会话租约缺失或失效时由协调器单飞重新绑定一次，再重试原请求。
+    const session = new URLSearchParams(path.split('?')[1] ?? '').get('session_id')
+    if (session !== null) {
+      try { await ensureSessionBound(session, signal) } catch { /* 绑定失败时保留原 403 响应。 */ }
+      if (!signal.aborted) response = await send()
+    }
+  }
   if (!response.ok) {
     const bindingError = path.startsWith('/bind?') && response.status === 409
     const validationError = path.startsWith('/project-report-submit?') || (path.startsWith('/equipment-submit?') && (response.status === 400 || response.status === 422))
@@ -165,6 +175,8 @@ export async function bindAssistantSession(session: string, signal: AbortSignal,
   void rememberReportAccount(account).catch(() => {})
   return account
 }
+configureSessionBinder((session, signal) => bindAssistantSession(session, signal))
+
 /** 只接受受控日报表单，客户端不接受自定义回调 URL。 */
 export function parseForm(value: unknown): DailyForm {
   const id = field(value, 'id'), date = field(value, 'work_date'), version = field(value, 'expected_version'), expiry = field(value, 'expires_at')

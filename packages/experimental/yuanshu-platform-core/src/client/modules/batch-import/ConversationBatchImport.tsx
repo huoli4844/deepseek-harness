@@ -53,7 +53,7 @@ export function ConversationBatchImport({ session, t }: { readonly session: stri
       if (!signal.aborted && shown.current) setError(t(importErrorKey(failure)))
       throw failure
     }
-  }, session, { intervalMs: 1500, hiddenIntervalMs: 15_000 })
+  }, session, { taskId: 'batch-import', intervalMs: 1500, hiddenIntervalMs: 15_000 })
   async function run(action: (signal: AbortSignal) => Promise<ImportView>) {
     if (inFlight.current || !sameAccount()) return
     inFlight.current = true; setBusy(true); setError('')

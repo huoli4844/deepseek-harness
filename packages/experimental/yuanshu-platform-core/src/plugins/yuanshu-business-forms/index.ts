@@ -7,11 +7,12 @@ import { sameOwner } from '../yuanshu-work-evidence/index.ts'
 import { EDIT_TEMPLATE } from '../../business-forms/templates/index.ts'
 import { ReportRequestError, type Credential, type WorkRecords } from '../yuanshu-work-records/index.ts'
 
-/** 活跃界面与经过后台校验的账号绑定；到期后必须重新鉴权。 */
+/** 活跃界面与经过后台校验的账号绑定；长期有效，仅由账号切换、登出或卸载显式撤销。 */
 export interface FormLease {
   readonly session: Session
   readonly identity: DailyIdentity
   readonly credential: Credential
+  /** 最近一次绑定的记录时间，仅用于展示和排查，不参与过期判断。 */
   readonly verifiedAt: number
   readonly evidence?: readonly WorkEvidence[]
 }
@@ -46,6 +47,7 @@ export class BusinessForms {
   private readonly weeklyForms = new Map<string, WeeklyFormState>()
   private readonly writes = new Map<string, Promise<DailyReport | null>>()
   private closing = false
+  private browserIdentity: DailyIdentity | undefined
   constructor(private readonly records: WorkRecords) {}
   /** 插件卸载清除凭证和临时草稿。 */
   dispose(): void { this.closing = true; this.leases.clear(); this.forms.clear(); this.weeklyForms.clear() }
@@ -57,11 +59,11 @@ export class BusinessForms {
     this.leases.set(lease.session.id, { ...lease, ...(old?.evidence === undefined ? {} : { evidence: old.evidence }) })
     this.prune()
   }
-  /** 模型执行和界面读取均要求当前账号租约仍然有效；租约缺失或过期返回 403 以便客户端重新绑定。 */
+  /** 模型执行和界面读取要求当前会话已有有效租约；缺失时返回 403 由客户端按需重新绑定。 */
   require(session: string): FormLease {
     if (this.closing) throw new ReportRequestError(503)
     const lease = this.leases.get(session)
-    if (lease === undefined || Date.now() - lease.verifiedAt > 120_000) throw new ReportRequestError(403)
+    if (lease === undefined) throw new ReportRequestError(403)
     return lease
   }
   /** 校验浏览器凭证与绑定一致；真正写入时后台仍重新鉴权。 */
@@ -72,10 +74,33 @@ export class BusinessForms {
     }
     return lease
   }
-  /** 仅枚举该账号已绑定且活跃的会话，不扫描其他本地用户的历史。 */
+  /** 仅枚举该账号已绑定的会话，不扫描其他本地用户的历史。 */
   sessions(lease: FormLease): readonly Session[] {
-    return [...this.leases.values()].filter(item => sameOwner(item.identity, lease.identity)
-      && Date.now() - item.verifiedAt <= 120_000).map(item => item.session)
+    return [...this.leases.values()].filter(item => sameOwner(item.identity, lease.identity)).map(item => item.session)
+  }
+  /** 记录当前浏览器账号；账号或租户变化时撤销其他账号的会话租约和待确认表单。 */
+  observeBrowserIdentity(identity: DailyIdentity): void {
+    this.browserIdentity = identity
+    this.revokeOtherAccounts(identity)
+  }
+  /** 令牌静默刷新后更新同账号全部活跃租约的凭据，不中断会话。 */
+  rotateCredential(identity: DailyIdentity, credential: Credential): void {
+    for (const [id, lease] of this.leases) {
+      if (sameOwner(lease.identity, identity)) this.leases.set(id, { ...lease, credential, verifiedAt: Date.now() })
+    }
+  }
+  /** 退出登录或主动失效时撤销该账号的全部会话租约和待确认表单。 */
+  revokeIdentity(identity: DailyIdentity): void {
+    for (const [id, lease] of this.leases) {
+      if (sameOwner(lease.identity, identity)) this.leases.delete(id)
+    }
+    for (const [id, state] of this.forms) {
+      if (sameOwner(state.owner, identity)) this.forms.delete(id)
+    }
+    for (const [id, state] of this.weeklyForms) {
+      if (sameOwner(state.owner, identity)) this.weeklyForms.delete(id)
+    }
+    if (this.browserIdentity !== undefined && sameOwner(this.browserIdentity, identity)) this.browserIdentity = undefined
   }
   /** 当前浏览器登录账号确认后，撤销其他账号的会话租约和待确认表单，旧会话工具随即失效。 */
   revokeOtherAccounts(identity: DailyIdentity): void {
@@ -267,7 +292,6 @@ export class BusinessForms {
   private prune(): void {
     const now = Date.now()
     for (const [id, state] of this.forms) if (state.form.expires_at < now && !this.writes.has(id)) this.forms.delete(id)
-    for (const [id, lease] of this.leases) if (now - lease.verifiedAt > 120_000) this.leases.delete(id)
     for (const [id, state] of this.weeklyForms) if (state.form.expires_at < now) this.weeklyForms.delete(id)
   }
 }

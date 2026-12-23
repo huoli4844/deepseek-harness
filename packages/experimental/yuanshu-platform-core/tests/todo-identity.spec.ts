@@ -1,8 +1,8 @@
 /** 待办身份校验不使用本地登录标记或者日报权限。 */
 import { expect, it, vi } from 'vitest'
-import { bindTodoOwner, createTodoIdentity } from '../src/todos/identity.ts'
+import { bindTodoOwner, createTodoIdentity, revokeOtherTodoOwners, revokeTodoOwners } from '../src/todos/identity.ts'
 
-it.each(['航宇智造', '少仕'])('校验 %s 的请求归属、主会话和过期租约', async (name) => {
+it.each(['航宇智造', '少仕'])('校验 %s 的请求归属、主会话和长期租约撤销', async (name) => {
   const service = createTodoIdentity('https://test.invalid')
   const session = {}
   const own = name === '航宇智造' ? 'hangyu' : 'standard'
@@ -21,6 +21,10 @@ it.each(['航宇智造', '少仕'])('校验 %s 的请求归属、主会话和过
     expect(() => service.session(session, other)).toThrow()
     expect(() => service.session({}, own)).toThrow()
     vi.advanceTimersByTime(120_001)
+    expect(service.session(session, own)).toBe('7-8')
+    revokeOtherTodoOwners({ user: 8, tenant: 7 })
+    expect(service.session(session, own)).toBe('7-8')
+    revokeTodoOwners({ user: 8, tenant: 7 })
     expect(() => service.session(session, own)).toThrow()
   } finally { vi.useRealTimers(); vi.unstubAllGlobals() }
 })

@@ -74,6 +74,18 @@ it('切换浏览器账号后撤销旧账号租约，旧会话重新绑定后使�
   expect(forms.require('demo').identity).toEqual({ user: 9, tenant: 7 })
 })
 
+it('租约长期有效，令牌刷新更新凭据，登出撤销当前账号租约', async () => {
+  const { run, forms } = setup()
+  expect(await run('bind?session_id=demo&account=7:8')).toBe(200)
+  expect(await run('credential')).toBe(200)
+  forms.rotateCredential({ user: 8, tenant: 7 }, { authorization: 'Bearer next', tenant: '7' })
+  expect(forms.require('demo').credential.authorization).toBe('Bearer next')
+  expect(() => forms.browser('demo', { authorization: 'Bearer test', tenant: '7' })).toThrow()
+  expect(forms.require('demo').identity).toEqual({ user: 8, tenant: 7 })
+  expect(await run('revoke')).toBe(200)
+  expect(() => forms.require('demo')).toThrow()
+})
+
 it('只撤销其他账号的会话租约，保留当前账号的租约', () => {
   const forms = new BusinessForms(new WorkRecords('https://test.invalid'))
   const now = Date.now()

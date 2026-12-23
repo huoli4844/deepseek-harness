@@ -122,15 +122,14 @@ it('相同账号另一会话也不能读取或确认此表单，取消不写后�
   expect(forms.status(session.id, form.id)).toMatchObject({ status: 'cancelled' })
 })
 
-it('租约过期与卸载停止新操作，不保留可用凭证', () => {
+it('租约长期有效，卸载后停止新操作且不保留可用凭证', () => {
   vi.useFakeTimers()
   const { forms, session } = fixture()
   vi.advanceTimersByTime(120_001)
-  let expired: unknown
-  try { forms.require(session.id) } catch (error) { expired = error }
-  expect(expired).toMatchObject({ status: 403 })
+  expect(forms.require(session.id).identity).toEqual({ user: 8, tenant: 7, canWrite: true })
   forms.dispose()
   expect(() => forms.require(session.id)).toThrow()
+  vi.useRealTimers()
 })
 
 it('选择固定编辑模板并保留后台已存人工草稿，模型重新整理不能覆盖', async () => {

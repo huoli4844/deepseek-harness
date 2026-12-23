@@ -17,6 +17,10 @@ export interface AccountChangeEnvironment {
   readonly listenResume: (listener: () => void) => () => void
   /** 启动定时检查以发现当前页面内直接替换的凭证，返回停止函数。 */
   readonly startInterval: (listener: () => void, intervalMs: number) => () => void
+  /** 通知宿主撤销上一账号的会话租约；未提供时仅刷新页面。 */
+  readonly revoke?: (previous: AccountAccessSnapshot) => void
+  /** 订阅页面离开事件，用于退出登录时撤销旧账号租约。 */
+  readonly listenPageHide?: (listener: () => void) => () => void
 }
 
 /** 当前页面内直接替换凭证的检查间隔。 */
@@ -61,7 +65,14 @@ export function createAccountChangeWatch(environment: AccountChangeEnvironment):
       return
     }
     dispose()
+    environment.revoke?.(previous)
     environment.reload()
+  }
+
+  const revokeOnLogout = (): void => {
+    const current = environment.readAccess()
+    // 退出登录清除本地令牌时页面即将跳转，使用旧快照通知宿主撤销租约。
+    if (previous.token !== null && current.token === null) environment.revoke?.(previous)
   }
 
   const addCleanup = (cleanup: () => void): void => {
@@ -70,6 +81,7 @@ export function createAccountChangeWatch(environment: AccountChangeEnvironment):
   }
   addCleanup(environment.listenStorage(check))
   addCleanup(environment.listenResume(check))
+  if (environment.listenPageHide !== undefined) addCleanup(environment.listenPageHide(revokeOnLogout))
   addCleanup(environment.startInterval(check, CHECK_INTERVAL_MS))
   return dispose
 }
@@ -113,6 +125,17 @@ export function installAccountChangeWatch(): () => void {
     startInterval: (listener, intervalMs) => {
       const timer = window.setInterval(listener, intervalMs)
       return () => { window.clearInterval(timer) }
+    },
+    revoke: (previous) => {
+      if (previous.token === null || previous.tenant === null) return
+      void fetch('/yuanshu-workbench/assistant-session/revoke', {
+        method: 'POST', keepalive: true, credentials: 'same-origin',
+        headers: { authorization: `Bearer ${previous.token}`, 'X-Active-Tenant': previous.tenant },
+      }).catch(() => { /* 页面离开时撤销失败由宿主账号观测兜底。 */ })
+    },
+    listenPageHide: (listener) => {
+      window.addEventListener('pagehide', listener)
+      return () => { window.removeEventListener('pagehide', listener) }
     },
   })
 }

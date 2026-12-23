@@ -25,7 +25,7 @@ export function ConversationProjectReports({ session, t }: { readonly session: s
       })
     }
     return true
-  }, session, { intervalMs: 1000, hiddenIntervalMs: 30_000 })
+  }, session, { taskId: 'project-reports', intervalMs: 1000, hiddenIntervalMs: 30_000 })
   return item && sameAccount() ? <ProjectReportStep key={item.draft.id} item={item} session={session} t={t} sameAccount={sameAccount}
     onAdvance={() => { setItem(current => current?.draft.id === item.draft.id ? undefined : current) }} /> : null
 }
@@ -52,7 +52,7 @@ function ProjectReportStep({ item, session, t, sameAccount, onAdvance }: {
     if (signal.aborted || !sameAccount()) return false
     onAdvance()
     return false
-  }, draft.id, { enabled: success, intervalMs: 2000, hiddenIntervalMs: 30_000, initialDelayMs: 2000 })
+  }, draft.id, { taskId: 'project-report-step', enabled: success, intervalMs: 2000, hiddenIntervalMs: 30_000, initialDelayMs: 2000 })
 
   async function act(submit: boolean) {
     if (inFlight.current || success || !sameAccount()) return

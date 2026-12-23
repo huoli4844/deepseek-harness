@@ -18,7 +18,7 @@ export function ConversationPersonalPages({ session, t }: { readonly session: st
     if (signal.aborted) return false
     if (sameAccount()) setDraft(request?.id === dismissed.current ? undefined : request)
     return true
-  }, session, { intervalMs: 2000, hiddenIntervalMs: 30_000 })
+  }, session, { taskId: 'personal-pages', intervalMs: 2000, hiddenIntervalMs: 30_000 })
 
   if (!draft || !sameAccount()) return null
   const close = () => {

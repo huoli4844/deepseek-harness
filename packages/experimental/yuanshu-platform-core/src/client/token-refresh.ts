@@ -49,6 +49,8 @@ function requestAccessToken(init: RequestInit | undefined): string | undefined {
 }
 
 let refreshInFlight: Promise<boolean> | undefined
+/** 未经 token 刷新包装的原生 fetch，避免凭据轮换通知再次进入 401 刷新流程。 */
+let unwrappedFetch: typeof fetch | undefined
 
 /**
  * 用存储的 refresh_token 轮换新令牌。并发调用共享同一次请求（单飞）。
@@ -94,6 +96,7 @@ function startRefresh(): Promise<boolean> {
       localStorage.setItem(LEGACY_TOKEN_KEY, access)
       localStorage.setItem(REFRESH_TOKEN_KEY, rotated)
       recordRefreshedAccess(previousAccess, access)
+      await rotateHostCredential(access)
       return true
     } catch {
       return false
@@ -101,6 +104,19 @@ function startRefresh(): Promise<boolean> {
   })()
   void attempt.then(() => { if (refreshInFlight === attempt) refreshInFlight = undefined })
   return attempt
+}
+
+/** 令牌刷新成功后通知宿主更新同账号会话租约的凭据，不中断已有会话。 */
+async function rotateHostCredential(access: string): Promise<void> {
+  const tenant = localStorage.getItem('yuanshu-active-tenant')
+  if (!tenant) return
+  try {
+    await (unwrappedFetch ?? fetch)('/yuanshu-workbench/assistant-session/credential', {
+      method: 'POST',
+      headers: { authorization: `Bearer ${access}`, 'X-Active-Tenant': tenant },
+      credentials: 'same-origin',
+    })
+  } catch { /* 宿主不可达时保留新令牌，后续业务请求会按需重新绑定。 */ }
 }
 
 /**
@@ -114,6 +130,7 @@ export function installTokenRefreshFetch(target?: { fetch: typeof fetch }): () =
   const host = (target ?? globalThis) as { fetch: typeof fetch } & Record<symbol, unknown>
   const marker = Symbol.for('yuanshu.token-refresh.installed')
   const original = host.fetch.bind(host)
+  unwrappedFetch ??= original
   if (host[marker] === true) return () => {}
   host[marker] = true
   host[marker] = true

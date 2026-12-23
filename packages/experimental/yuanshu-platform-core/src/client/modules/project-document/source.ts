@@ -1,6 +1,7 @@
 /** 项目文件界面唯一 I/O 入口；同源访问宿主与原生保存，不依赖 React。 */
 import { documentSurface, isDocumentView, selectionSurface, type DocumentSelection, type PendingDocument } from '../../../business-forms/project-document.ts'
 import { DocumentError, property, type DocumentView, type DocumentOption } from '../../../business-forms/project-document-model.ts'
+import { ensureSessionBound } from '../business-forms/session-binding.ts'
 
 const base = '/yuanshu-workbench/project-document'
 function headers(): Record<string, string> {
@@ -9,10 +10,16 @@ function headers(): Record<string, string> {
   return { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant }
 }
 async function request(session: string, path: string, signal: AbortSignal, body?: unknown): Promise<Response> {
-  const response = await fetch(`${base}${path}${path.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(session)}`, {
+  const send = () => fetch(`${base}${path}${path.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(session)}`, {
     method: body === undefined ? 'GET' : 'POST', headers: { ...headers(), 'content-type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal, credentials: 'same-origin',
   })
+  let response = await send()
+  if (response.status === 403) {
+    // 会话租约缺失或失效时由协调器单飞重新绑定一次，再重试原请求。
+    try { await ensureSessionBound(session, signal) } catch { /* 绑定失败时保留原 403 响应。 */ }
+    if (!signal.aborted) response = await send()
+  }
   if (!response.ok) {
     const raw: unknown = await response.json().catch(() => null)
     const key = property(property(raw, 'data'), 'error')

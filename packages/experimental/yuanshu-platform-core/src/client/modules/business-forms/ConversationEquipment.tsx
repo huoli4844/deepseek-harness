@@ -16,7 +16,7 @@ export function ConversationEquipment({ session, t }: { readonly session: string
     if (signal.aborted) return false
     if (item && item.id !== dismissed.current && sameAccount()) setDraft(item)
     return true
-  }, session, { intervalMs: 2000, hiddenIntervalMs: 30_000, initialDelayMs: 1500 })
+  }, session, { taskId: 'equipment', intervalMs: 2000, hiddenIntervalMs: 30_000, initialDelayMs: 1500 })
   if (!draft) return null
   const close = () => {
     dismissed.current = draft.id

@@ -3,6 +3,7 @@ import { importSurface, type ImportView } from '../../../business-forms/batch-im
 import { field } from '../../../business-forms/model.ts'
 import { parseDynamicField } from '../../../business-forms/dynamic-record.ts'
 import { ImportError } from '../../../business-forms/batch-import.ts'
+import { ensureSessionBound } from '../business-forms/session-binding.ts'
 
 const base = '/yuanshu-workbench/batch-import'
 function headers(): Record<string, string> {
@@ -11,11 +12,17 @@ function headers(): Record<string, string> {
   return { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant }
 }
 async function request(session: string, path: string, signal: AbortSignal, payload?: unknown, file?: File): Promise<unknown> {
-  const response = await fetch(`${base}${path}${path.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(session)}`, {
+  const send = () => fetch(`${base}${path}${path.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(session)}`, {
     method: payload === undefined && !file ? 'GET' : 'POST', signal, credentials: 'same-origin',
     headers: { ...headers(), 'content-type': file ? 'application/octet-stream' : 'application/json' },
     ...(file ? { body: file } : payload === undefined ? {} : { body: JSON.stringify(payload) }),
   })
+  let response = await send()
+  if (response.status === 403) {
+    // 会话租约缺失或失效时由协调器单飞重新绑定一次，再重试原请求。
+    try { await ensureSessionBound(session, signal) } catch { /* 绑定失败时保留原 403 响应。 */ }
+    if (!signal.aborted) response = await send()
+  }
   const raw: unknown = await response.json()
   if (!response.ok) {
     const key = field(field(raw, 'data'), 'error')

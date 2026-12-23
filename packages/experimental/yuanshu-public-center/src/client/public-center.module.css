@@ -1,5 +1,7 @@
 /** 公共中心样式：沿用宿主主题令牌与紧凑字号，不定义独立调色板或渐变。 */
 .root { display: flex; flex-direction: column; height: 100%; min-height: 0; min-width: 0; padding: var(--dsw-space-3, 12px); gap: var(--dsw-space-2, 8px); box-sizing: border-box; }
+.tabsRow { display: flex; flex: none; align-items: center; min-width: 0; }
+.localPane { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; }
 .toolbar { display: flex; flex: none; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); min-height: 24px; }
 .toolbarMeta { display: flex; align-items: center; gap: var(--dsw-space-2, 8px); margin-inline-start: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .loadedAt { white-space: nowrap; }

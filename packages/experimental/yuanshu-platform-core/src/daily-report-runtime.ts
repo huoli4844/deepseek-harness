@@ -27,6 +27,7 @@ import { registerPresentedDriveSync } from './presented-drive-sync.ts'
 import { registerApiQueryTools } from './api-catalog/tools.ts'
 import type { EmployeeAccessStore } from './employee-access.ts'
 import { registerProjectReports } from './plugins/yuanshu-project-reports/index.ts'
+import { revokeOtherTodoOwners } from './todos/identity.ts'
 
 type EquipmentLookup = ReturnType<typeof registerEquipmentIntake>['lookup']
 
@@ -39,8 +40,10 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
     const records = new WorkRecords(api, fetch, mcpCatalog?.api ?? api)
     const forms = new BusinessForms(records)
     if (access !== undefined) {
-      scope.effect(() => access.observeIdentity((identity) => { forms.revokeOtherAccounts(identity) }),
-        'daily-report: revoke other account sessions')
+      scope.effect(() => access.observeIdentity((identity) => {
+        forms.observeBrowserIdentity(identity)
+        revokeOtherTodoOwners(identity)
+      }), 'daily-report: observe browser account')
     }
     registerWorkbenchNavigation(scope, forms)
     scope.effect(() => () => { forms.dispose() }, 'daily-report: clear runtime')

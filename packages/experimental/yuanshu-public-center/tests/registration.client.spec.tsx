@@ -28,8 +28,11 @@ vi.mock('../src/client/ProfilePanel.tsx', () => ({
   ProfilePanel: () => null,
 }))
 
+const fetchTodoSnapshot = vi.hoisted(() => vi.fn(async () => ({ owner: '100:52', data: [] })))
+
 vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
   isHangyuTenant: () => localStorage.getItem('yuanshu-login-landing')?.endsWith(':yuanshu-hangyu') === true,
+  fetchTodoSnapshot,
 }))
 
 import { apply, inject } from '../src/client/index.ts'
@@ -49,6 +52,8 @@ async function setup() {
   await context.plugin(SlotRegistry).await()
   const selectPanel = vi.fn()
   context.provide('layout', { selectPanel } as never)
+  const set = vi.fn()
+  context.provide('yuanshuAssistant', { reminders: { source: { set } } } as never)
   const slots = context.get('slots')!
   slots.register({
     name: 'root',
@@ -60,11 +65,11 @@ async function setup() {
   }, ({ renderSlot }) => { void renderSlot; return null })
   const plugin = context.plugin({ inject, apply })
   await plugin.await()
-  return { context, slots, plugin, selectPanel }
+  return { context, slots, plugin, selectPanel, set }
 }
 
 it('注册我的工作、组织架构与个人中心入口，跳转失败返回 false，卸载时全部释放', async () => {
-  const { slots, plugin, selectPanel } = await setup()
+  const { slots, plugin, selectPanel, set } = await setup()
   expect(slots.entries('main').map(entry => entry.options.key)).toEqual([
     'yuanshu-my-work',
     'yuanshu-organization-center',
@@ -94,7 +99,16 @@ it('注册我的工作、组织架构与个人中心入口，跳转失败返回 
   expect(warn).toHaveBeenCalled()
   warn.mockRestore()
 
+  // 数字人待办提醒读取既有快照，点击后打开我的工作面板。
+  selectPanel.mockImplementation(() => undefined)
+  expect(set).toHaveBeenCalledTimes(1)
+  const reminder = set.mock.calls[0]?.[0] as { read?: unknown; open?: () => void }
+  expect(reminder.read).toBe(fetchTodoSnapshot)
+  reminder.open?.()
+  expect(selectPanel).toHaveBeenCalledWith('yuanshu-my-work')
+
   await plugin.dispose()
+  expect(set).toHaveBeenLastCalledWith(undefined)
   expect(slots.entries('main')).toHaveLength(0)
   expect(slots.entries('sidebar.panellist')).toHaveLength(0)
 })
@@ -102,8 +116,9 @@ it('注册我的工作、组织架构与个人中心入口，跳转失败返回 
 it('航宇租户不注册公共中心任何入口', async () => {
   localStorage.setItem('yuanshu-active-tenant', '100')
   localStorage.setItem('yuanshu-login-landing', '100:yuanshu-hangyu')
-  const { slots, plugin } = await setup()
+  const { slots, plugin, set } = await setup()
   expect(slots.entries('main')).toHaveLength(0)
   expect(slots.entries('sidebar.panellist')).toHaveLength(0)
+  expect(set).not.toHaveBeenCalled()
   await plugin.dispose()
 })

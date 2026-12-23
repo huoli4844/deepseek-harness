@@ -10,12 +10,13 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import {
-  IconChecklistOutlineRegular,
+  IconLayersOutlineRegular,
   IconUserOutlineRegular,
   IconUsersOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement, type ReactElement } from 'react'
-import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { fetchTodoSnapshot, isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { requestMyWorkTab } from './my-work-tab.ts'
 import type { MyWorkPanelId } from './my-work-model.ts'
 import { MyWorkPanel } from './MyWorkPanel.tsx'
 import { OrganizationPanel } from './OrganizationPanel.tsx'
@@ -26,7 +27,7 @@ export const inject = ['slots', 'layout']
 
 /** 我的工作侧栏图标。 */
 function MyWorkIcon(props: SidebarPanelIconOwnerProps) {
-  return createElement(IconChecklistOutlineRegular, { size: props.size })
+  return createElement(IconLayersOutlineRegular, { size: props.size })
 }
 
 /** 组织架构侧栏图标。 */
@@ -67,6 +68,7 @@ function registerPanel(
  */
 export function apply(ctx: Context): void {
   if (isHangyuTenant()) return
+  const myWorkId = 'yuanshu-my-work' as MainPanelId
   const MyWork = () => createElement(MyWorkPanel, {
     onOpenWorkbench: (panelId: MyWorkPanelId) => {
       try {
@@ -80,11 +82,25 @@ export function apply(ctx: Context): void {
     },
   })
   registerPanel(ctx, {
-    id: 'yuanshu-my-work' as MainPanelId,
+    id: myWorkId,
     order: 13,
     label: '我的工作',
     Icon: MyWorkIcon,
     component: MyWork,
+  })
+  // 数字人待办提醒读取既有待办快照，点击后打开我的工作并切到本机待办页签。
+  ctx.inject(['yuanshuAssistant'], (scope) => {
+    const source = scope.yuanshuAssistant.reminders.source
+    scope.effect(() => {
+      source.set({
+        read: fetchTodoSnapshot,
+        open: () => {
+          ctx.layout.selectPanel(myWorkId)
+          requestMyWorkTab('local')
+        },
+      })
+      return () => { source.set(undefined) }
+    })
   })
   const Organization = () => createElement(OrganizationPanel)
   registerPanel(ctx, {

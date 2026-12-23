@@ -3,7 +3,9 @@ description: "少仕员工在 Harness 一级面板查看岗位工作台投影的
 kind: "package-bundle"
 ---
 
-# 元枢任务与待办
+# 元枢任务与待办（已合并）
+
+> 本插件的工作台事项与本机待办已合并进 `@deepseek-ai/dsh-yuanshu-public-center` 的「我的工作」页面；默认桌面与 CLI 组合不再加载本包，仅保留包以兼容历史引用。
 
 ## Summary
 

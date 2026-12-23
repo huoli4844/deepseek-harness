@@ -60,7 +60,7 @@ export function ConversationProjectDocument({ session, t, fileActions }: {
       if (!signal.aborted && sameAccount() && seen.current) setError(t(documentErrorKey(failure)))
       throw failure
     }
-  }, session, { intervalMs: 3000, hiddenIntervalMs: 30_000 })
+  }, session, { taskId: 'project-document', intervalMs: 3000, hiddenIntervalMs: 30_000 })
   useEffect(() => () => { if (preview) releaseDocumentPreview(preview) }, [preview])
 
   async function run(operation: (signal: AbortSignal) => Promise<void>) {
