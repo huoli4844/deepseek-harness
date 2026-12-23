@@ -17,7 +17,6 @@ const snapshot: IntegrationSnapshot = {
   knowledge: { connected: true, state: 'connected', tools: 7, checkedAt: null, errorCode: null, error: null },
   api: { connected: true, paths: 8, operations: 9, checkedAt: null, errorCode: null, error: null },
   database: { connected: true, state: 'connected', checkedAt: null }, message: { connected: false },
-  feishu: { state: 'connected', status: '已连接', detail: '测试员工' },
 }
 afterEach(() => { cleanup(); vi.resetAllMocks() })
 it('原生设置直接显示连接状态，手动检测失败后正文保留，可再次检测', async () => {
