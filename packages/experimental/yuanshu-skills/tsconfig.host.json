@@ -9,7 +9,8 @@
   "include": [
     "src/index.ts",
     "src/skills-proxy.ts",
-    "src/plugin-proxy.ts"
+    "src/plugin-proxy.ts",
+    "src/local-plugin-package.ts"
   ],
   "references": [
     {
@@ -23,6 +24,9 @@
     },
     {
       "path": "../../host/webserver/tsconfig.host.json"
+    },
+    {
+      "path": "../../boot/app-boot"
     }
   ]
 }

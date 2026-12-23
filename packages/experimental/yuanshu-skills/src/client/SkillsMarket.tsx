@@ -7,12 +7,14 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import {
   downloadAgentPackage, downloadPackage, fetchMarketCards, importPackage, installFromSource, requestErrorKind,
   saveBlob, searchMarketCards, uploadLocalAgent, uploadLocalSkill, type MarketCard, type MarketDependencies,
-  type MarketItemKind, type MarketSection, type PluginsLoader, type SkillsErrorKind,
+  type MarketItemKind, type MarketSection, type MarketTab, type PluginsLoader, type SkillsErrorKind,
 } from './skills-store.ts'
 import css from './skills.module.css'
+import { LocalPluginUploadDialog } from './LocalPluginUploadDialog.tsx'
 import { PluginManagementContainer } from './PluginManagementContainer.tsx'
 
-const SECTIONS: readonly MarketSection[] = ['skills', 'agents', 'plugins', 'localSkills', 'localAgents']
+const SECTIONS: readonly MarketTab[] = ['skills', 'agents', 'plugins', 'localSkills', 'localAgents', 'localPlugins']
+const CARD_SECTIONS: readonly MarketSection[] = SECTIONS.filter((item): item is MarketSection => item !== 'plugins')
 
 /** 各类型卡片的角标图标。 */
 const KIND_ICONS: Record<MarketItemKind, (props: { readonly size: number }) => ReactNode> = {
@@ -26,7 +28,7 @@ const REQUEST_TIMEOUT_MS = 60_000
 
 /** 市场面板组合属性：文案注入与插件、本机智能体预设读取器。 */
 export interface SkillsMarketProps extends PropsLocale<'yuanshu.skills'> {
-  /** 插件页签数据源：客户端入口经宿主插件管理器注入。 */
+  /** 已安装插件页签数据源：客户端入口经宿主插件管理器注入。 */
   loadPlugins: PluginsLoader
 }
 
@@ -78,16 +80,14 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
   </article>
 }
 
-/** 渲染元枢市场：浏览技能、智能体与本机插件，标注本机安装状态。
+/** 渲染元枢市场：浏览技能、智能体与插件市场，并查看本机安装的技能、智能体与插件。
  * @param props - 文案注入与插件清单读取器。
  * @returns 元枢市场主面板。
  */
 export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const { t, loadPlugins, loadAgentPresets } = props
-  const [section, setSection] = useState<MarketSection>('skills')
-  const [managePlugins, setManagePlugins] = useState(false)
-  const openPluginManagement = useCallback(() => { setManagePlugins(true) }, [])
-  const closePluginManagement = useCallback(() => { setManagePlugins(false) }, [])
+  const [section, setSection] = useState<MarketTab>('skills')
+  const [pluginCount, setPluginCount] = useState<number>()
   const [cardsBySection, setCardsBySection] = useState<Partial<Record<MarketSection, readonly MarketCard[]>>>({})
   const [errorsBySection, setErrorsBySection] = useState<Partial<Record<MarketSection, SkillsErrorKind>>>({})
   const [loading, setLoading] = useState(true)
@@ -95,6 +95,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const [notice, setNotice] = useState<string | undefined>(undefined)
   const [dialog, setDialog] = useState<'install' | 'import' | undefined>(undefined)
   const [detail, setDetail] = useState<MarketCard | undefined>(undefined)
+  const [pluginUploadCard, setPluginUploadCard] = useState<MarketCard>()
   const [busy, setBusy] = useState(false)
   const [source, setSource] = useState('')
   const [ref, setRef] = useState('')
@@ -111,7 +112,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const loadAll = useCallback(async () => {
     const current = ++generation.current
     setLoading(true)
-    const results = await Promise.all(SECTIONS.map(async (target) => {
+    const results = await Promise.all(CARD_SECTIONS.map(async (target) => {
       try {
         const rows = await fetchMarketCards(target, { loadPlugins, loadAgentPresets },
           AbortSignal.timeout(REQUEST_TIMEOUT_MS))
@@ -168,6 +169,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   }, [flash, t])
 
   const upload = useCallback(async (card: MarketCard) => {
+    if (card.kind === 'plugin') { setPluginUploadCard(card); return }
     try {
       if (card.kind === 'agent') {
         await uploadLocalAgent(card.id, AbortSignal.timeout(REQUEST_TIMEOUT_MS))
@@ -205,6 +207,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const pickFile = useCallback(() => { fileInput.current?.click() }, [])
   const closeDetail = useCallback(() => { setDetail(undefined) }, [])
   const openDetail = useCallback((card: MarketCard) => { setDetail(card) }, [])
+  const closePluginUpload = useCallback(() => { setPluginUploadCard(undefined) }, [])
   const changeSource = useCallback((event: ChangeEvent<HTMLInputElement>) => { setSource(event.target.value) }, [])
   const changeRef = useCallback((event: ChangeEvent<HTMLInputElement>) => { setRef(event.target.value) }, [])
   const changeFile = useCallback((event: ChangeEvent<HTMLInputElement>) => {
@@ -221,14 +224,15 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const trimmedQuery = query.trim()
   const visibleBySection = useMemo(() => {
     const next: Partial<Record<MarketSection, readonly MarketCard[]>> = {}
-    for (const target of SECTIONS) {
+    for (const target of CARD_SECTIONS) {
       next[target] = searchMarketCards(cardsBySection[target] ?? [], trimmedQuery)
     }
     return next
   }, [cardsBySection, trimmedQuery])
-  const cards = visibleBySection[section] ?? []
-  const error = errorsBySection[section]
-  const countOf = (target: MarketSection): number => (visibleBySection[target] ?? []).length
+  const cards = section === 'plugins' ? [] : (visibleBySection[section] ?? [])
+  const error = section === 'plugins' ? undefined : errorsBySection[section]
+  const countOf = (target: MarketTab): number | undefined => target === 'plugins'
+    ? pluginCount : (visibleBySection[target] ?? []).length
 
   return <div className={css.shell}>
     <header className={css.head} data-window-drag>
@@ -240,12 +244,11 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         <Input className={css.search as string} type="search" icon={<IconSearchOutlineRegular size={14} />}
           value={query} onChange={changeQuery} aria-label={t('skills.search.label')}
           placeholder={t('skills.search.placeholder')} />
-        <Button onClick={refresh} disabled={loading}>{t('skills.refresh')}</Button>
+        {section !== 'plugins' && <Button onClick={refresh} disabled={loading}>{t('skills.refresh')}</Button>}
         {section === 'skills' && <>
           <Button onClick={openInstall}>{t('skills.install')}</Button>
           <Button onClick={openImport}>{t('skills.import')}</Button>
         </>}
-        {section === 'plugins' && <Button onClick={openPluginManagement}>{t('skills.plugin.manage')}</Button>}
       </div>
     </header>
 
@@ -255,14 +258,15 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         aria-current={item === section ? 'page' : undefined}
         onClick={selectSection}>
         {t(`skills.tab.${item}`)}
-        <span className={css.tabCount}>{countOf(item)}</span>
+        {countOf(item) !== undefined && <span className={css.tabCount}>{countOf(item)}</span>}
       </button>)}
-      <span className={css.count}>{t('skills.count', { count: cards.length })}</span>
+      {section !== 'plugins' && <span className={css.count}>{t('skills.count', { count: cards.length })}</span>}
     </nav>
 
     <section className={css.body}>
-      {section === 'plugins' && managePlugins
-        ? <PluginManagementContainer onBack={closePluginManagement} />
+      {section === 'plugins'
+        ? <PluginManagementContainer keyword={trimmedQuery} onCountChange={setPluginCount}
+          emptyText={t('skills.empty')} searchEmptyText={t('skills.searchEmpty')} />
         : <>
           {loading && <p className={css.state}>{t('skills.loading')}</p>}
           {!loading && error !== undefined && <p className={css.state}>
@@ -309,6 +313,9 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
       </>}>
       <p className={css.fieldText}>{t('skills.file')}</p>
     </Modal>}
+
+    {pluginUploadCard !== undefined && <LocalPluginUploadDialog key={pluginUploadCard.id} card={pluginUploadCard}
+      t={t} onClose={closePluginUpload} />}
 
     {detail !== undefined && <Modal open closeLabel={t('skills.close')}
       title={detail.name === '' ? detail.id : detail.name}

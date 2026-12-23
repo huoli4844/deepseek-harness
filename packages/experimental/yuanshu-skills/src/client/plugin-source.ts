@@ -41,6 +41,47 @@ export async function listWorkbenchPlugins(query: PluginQuery, signal: AbortSign
   return parsePluginList(dataOf(await request(`?${params}`, { method: 'GET' }, signal)))
 }
 
+/**
+ * 读取宿主打包的本机已安装插件 ZIP，供上传弹窗提交到插件市场。
+ * @param name - 宿主插件管理器列出的插件包名。
+ * @param signal - 取消信号。
+ * @returns 打包生成的 ZIP 文件。
+ */
+export async function packageLocalPlugin(name: string, signal: AbortSignal): Promise<File> {
+  const token = localStorage.getItem('workbench-client-token')
+  if (!token) throw Object.assign(new Error('元枢登录已失效'), { status: 401, kind: 'login' })
+  const requestHeaders = new Headers({
+    authorization: 'Bearer ' + token,
+    'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
+    'content-type': 'application/json',
+  })
+  let response: Response
+  try {
+    response = await fetch(`${BASE}/local-package`, {
+      method: 'POST', headers: requestHeaders, body: JSON.stringify({ name }), signal,
+    })
+  } catch (cause) {
+    throw Object.assign(new Error('本机插件打包请求失败'), { kind: 'failed', cause })
+  }
+  if (!response.ok) {
+    const body: unknown = await response.json().catch((error: unknown) => {
+      // 打包接口返回非 JSON 时使用通用失败提示。
+      void error
+      return undefined
+    })
+    const detail = pluginField(body, 'error')
+    const message = typeof detail === 'string' ? detail : ''
+    throw Object.assign(new Error(message || '本机插件打包失败'), {
+      status: response.status, kind: response.status === 401 ? 'login' : 'failed',
+    })
+  }
+  const blob = await response.blob()
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/iu.exec(disposition)
+  const filename = match?.[1] ?? `${name.replace(/[^a-zA-Z0-9._-]+/gu, '-') || 'plugin'}.zip`
+  return new File([blob], filename, { type: 'application/zip' })
+}
+
 /** 读取插件详情与版本清单。 */
 export async function getWorkbenchPlugin(id: string, signal: AbortSignal): Promise<PluginDetail> {
   return parsePluginDetail(dataOf(await request(`/${encodeURIComponent(id)}`, { method: 'GET' }, signal)))

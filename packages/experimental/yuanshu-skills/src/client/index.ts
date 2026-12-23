@@ -30,7 +30,7 @@ function SkillsIcon(props: SidebarPanelIconOwnerProps) {
 }
 
 /**
- * 组装插件页签数据源：读取宿主插件管理器清单，只保留可用插件。
+ * 组装已安装插件页签数据源：读取宿主插件管理器清单，只保留可用插件。
  * 缺少插件管理器服务时返回空清单，市场其余页签不受影响。
  * @param ctx - 客户端上下文。
  * @returns 插件清单读取器。

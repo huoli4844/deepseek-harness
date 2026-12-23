@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 /** 插件管理的认证、分页、完整更新和上传请求。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { createWorkbenchPlugin, listWorkbenchPlugins, updateWorkbenchPlugin, updateWorkbenchPluginVersion,
-  uploadWorkbenchPluginVersion } from '../src/client/plugin-source.ts'
+import { createWorkbenchPlugin, listWorkbenchPlugins, packageLocalPlugin, updateWorkbenchPlugin,
+  updateWorkbenchPluginVersion, uploadWorkbenchPluginVersion } from '../src/client/plugin-source.ts'
 import { parsePluginDetail } from '../src/client/plugin-response.ts'
 import { pluginInputFromDraft, EMPTY_PLUGIN_DRAFT, validatePluginDraft } from '../src/client/plugin-viewmodel.ts'
 import { executePluginOperation } from '../src/client/plugin-operation.ts'
@@ -76,6 +76,26 @@ it('版本上传发送 ZIP 与元数据并交给浏览器设置 multipart 边界
   expect(body.get('version')).toBe('1.2.0')
   expect(body.get('workbench_version_range')).toBe('>=1.0.0')
   expect(new Headers(init?.headers).get('content-type')).toBeNull()
+})
+
+it('本机插件打包请求提交包名并读取 ZIP 文件名，失败时携带宿主错误信息', async () => {
+  localStorage.setItem('workbench-client-token', 'employee-token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  const mock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => new Response('zip-bytes', {
+    status: 200, headers: { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="local-report-1.2.0.zip"' },
+  }))
+  vi.stubGlobal('fetch', mock)
+  const file = await packageLocalPlugin('@deepseek-ai/dsh-local-report', new AbortController().signal)
+  expect(file.name).toBe('local-report-1.2.0.zip')
+  expect(file.type).toBe('application/zip')
+  const [url, init] = mock.mock.calls[0]!
+  expect(url).toBe('/yuanshu-skills/workbench-plugins/local-package')
+  expect(init?.method).toBe('POST')
+  expect(JSON.parse(init?.body as string)).toEqual({ name: '@deepseek-ai/dsh-local-report' })
+  expect(new Headers(init?.headers).get('authorization')).toBe('Bearer employee-token')
+  mock.mockResolvedValueOnce(Response.json({ error: '本机没有找到该插件包' }, { status: 404 }))
+  await expect(packageLocalPlugin('@deepseek-ai/dsh-missing', new AbortController().signal))
+    .rejects.toMatchObject({ message: '本机没有找到该插件包', status: 404 })
 })
 
 it('缺失登录和后台拒绝权限时停止写入', async () => {

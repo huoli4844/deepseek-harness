@@ -43,6 +43,20 @@ export function draftForEditor(editor: PluginEditor): PluginDraft {
     releaseNotes: editor.version.releaseNotes, versionPublished: editor.version.published, recommended: editor.version.recommended }
 }
 
+function validateCreateIdentity(draft: PluginDraft): string | undefined {
+  if (!/^[a-z][a-z0-9._-]{0,63}$/u.test(draft.pluginKey.trim())) return '插件标识须以小写字母开头，最多 64 个字符'
+  if (draft.scope === 'tenant' && !/^[1-9]\d*$/u.test(draft.ownerTenantId.trim())) return '请填写有效的所属租户 ID'
+  if (draft.scope === 'tenant') {
+    const ownerTenantId = BigInt(draft.ownerTenantId)
+    if (ownerTenantId > BigInt(Number.MAX_SAFE_INTEGER)) return '所属租户 ID 超出有效范围'
+  }
+  return undefined
+}
+
+function validatePluginVersion(draft: PluginDraft): string | undefined {
+  return isStrictSemVer(draft.version.trim()) ? undefined : '请填写严格语义版本号，例如 1.2.0'
+}
+
 /**
  * 校验必填项及附件规定的插件标识、租户 ID、版本与 ZIP 文件。
  * @param editor - 当前管理操作。
@@ -58,20 +72,51 @@ export function validatePluginDraft(editor: PluginEditor, draft: PluginDraft): s
     if (draft.name.trim() === '' || draft.name.trim().length > 120) return '请填写 1 至 120 个字符的插件名称'
   }
   if (editor.kind === 'create') {
-    if (!/^[a-z][a-z0-9._-]{0,63}$/u.test(draft.pluginKey.trim())) return '插件标识须以小写字母开头，最多 64 个字符'
-    if (draft.scope === 'tenant' && !/^[1-9]\d*$/u.test(draft.ownerTenantId.trim())) return '请填写有效的所属租户 ID'
-    if (draft.scope === 'tenant') {
-      const ownerTenantId = BigInt(draft.ownerTenantId)
-      if (ownerTenantId > BigInt(Number.MAX_SAFE_INTEGER)) return '所属租户 ID 超出有效范围'
-    }
+    const identity = validateCreateIdentity(draft)
+    if (identity !== undefined) return identity
   }
   if (editor.kind === 'create' || editor.kind === 'upload') {
-    if (!isStrictSemVer(draft.version.trim())) return '请填写严格语义版本号，例如 1.2.0'
+    const version = validatePluginVersion(draft)
+    if (version !== undefined) return version
     if (draft.file === undefined) return '请选择插件 ZIP 包'
     if (!draft.file.name.toLowerCase().endsWith('.zip')) return '请选择 ZIP 格式的插件包'
     if (draft.file.size === 0) return '插件 ZIP 包不能为空'
   }
   return undefined
+}
+
+/**
+ * 校验本机插件上传弹窗的基本字段；ZIP 由宿主打包后提交，不要求用户选择文件。
+ * @param draft - 用户输入。
+ * @returns 首个可修正错误，无错误时返回 undefined。
+ */
+export function validateLocalPluginDraft(draft: PluginDraft): string | undefined {
+  if (draft.name.trim() === '' || draft.name.trim().length > 120) return '请填写 1 至 120 个字符的插件名称'
+  const identity = validateCreateIdentity(draft)
+  if (identity !== undefined) return identity
+  return validatePluginVersion(draft)
+}
+
+/**
+ * 把插件接口或本机打包错误转换为可展示的失败信息。
+ * @param error - 捕获的错误。
+ * @returns 面向用户的失败说明。
+ */
+export function pluginErrorMessage(error: unknown): string {
+  if (error instanceof Error) {
+    const message = error.message
+    if (message.startsWith('后台插件')) return message
+    if (!message.startsWith('元枢') && !message.startsWith('YuanShu') && /[\u4e00-\u9fff]/u.test(message)) return message
+  }
+  if (typeof error === 'object' && error !== null) {
+    const status: unknown = Reflect.get(error, 'status')
+    if (status === 401) return '元枢登录已失效，请重新登录'
+    if (status === 403) return '当前账号没有插件管理权限'
+    if (status === 409) return '插件标识或版本已存在，请刷新清单核对'
+    if (status === 413) return '插件包超过后台上传限制'
+    if (status === 400) return '请检查插件字段、语义版本号、兼容范围和 ZIP 包内容'
+  }
+  return '请求失败，结果尚未确认。请刷新插件及版本清单核对后再操作'
 }
 
 /**

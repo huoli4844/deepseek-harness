@@ -12,7 +12,8 @@ afterEach(() => { cleanup(); localStorage.clear(); vi.unstubAllGlobals() })
 function mockList(platformAdmin: boolean) {
   localStorage.setItem('workbench-client-token', 'token')
   localStorage.setItem('yuanshu-active-tenant', '18')
-  const fetchMock = vi.fn(async () => Response.json({ data: { list: [plugin], total: 1, platform_admin: platformAdmin } }))
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL) =>
+    Response.json({ data: { list: [plugin], total: 1, platform_admin: platformAdmin } }))
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
@@ -21,6 +22,8 @@ it('管理员看见后台插件并能打开包含配置和上传字段的登记�
   const fetchMock = mockList(true)
   render(<PluginManagementContainer onBack={vi.fn()} />)
   expect(await screen.findByText('报表插件')).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: '搜索后台插件' })).toBeNull()
+  expect(screen.getByRole('button', { name: '返回本机插件' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '登记并上传插件' }))
   expect(screen.getByRole('textbox', { name: '插件标识' })).toBeTruthy()
   expect(screen.getByRole('textbox', { name: '插件名称' })).toBeTruthy()
@@ -28,6 +31,34 @@ it('管理员看见后台插件并能打开包含配置和上传字段的登记�
   expect(screen.getByText('插件 ZIP 包（服务端限制 50 MiB，上传请求限制 51 MiB）')).toBeTruthy()
   expect(screen.getByRole('button', { name: '提交' })).toBeTruthy()
   expect(fetchMock).toHaveBeenCalledTimes(1)
+})
+
+it('直接作为插件市场页签展示时不显示返回本机插件按钮，并回报总数', async () => {
+  mockList(true)
+  const onCountChange = vi.fn()
+  render(<PluginManagementContainer onCountChange={onCountChange} />)
+  expect(await screen.findByText('报表插件')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '返回本机插件' })).toBeNull()
+  expect(onCountChange).toHaveBeenCalledWith(1)
+})
+
+it('插件市场无数据时使用统一空状态文案且不显示分页', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ data: { list: [], total: 0, platform_admin: true } })))
+  render(<PluginManagementContainer emptyText="暂无记录。" searchEmptyText="没有匹配的条目。" />)
+  expect(await screen.findByText('暂无记录。')).toBeTruthy()
+  expect(screen.queryByText(/共 0 个插件/)).toBeNull()
+  expect(screen.queryByRole('button', { name: '上一页' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '下一页' })).toBeNull()
+})
+
+it('使用市场页顶部搜索词查询后台插件且不再展示重复搜索框', async () => {
+  const fetchMock = mockList(true)
+  render(<PluginManagementContainer keyword=" 报表 " />)
+  expect(await screen.findByText('报表插件')).toBeTruthy()
+  expect(fetchMock.mock.calls[0]?.[0]).toContain('keyword=%E6%8A%A5%E8%A1%A8')
+  expect(screen.queryByRole('textbox', { name: '搜索后台插件' })).toBeNull()
 })
 
 it('租户管理员可见租户配置，写入失败时保留弹窗和错误原因', async () => {

@@ -9,7 +9,7 @@ kind: "package-bundle"
 
 ## 概述
 
-本面板以卡片形式展示元枢发布的技能、智能体与本机插件，并标注每张卡片在本机的安装状态：技能按名称比对 `$DSH_HOME/skills` 的已安装目录与随包内置技能，智能体按编码比对 `$DSH_HOME/agents` 的本机包，插件直接来自宿主插件管理器清单并展示启用状态。**已安装技能**与**已安装智能体**两个页签分别展示已安装条目（合并随包内置/宿主预设与本机目录并按名称去重），卡片右上角提供上传动作，把本机技能目录或智能体包发布到元枢后台供其他员工下载。技能页签保留从来源地址安装、导入技能包文件与下载导出技能包。宿主用员工的 bearer 令牌和当前租户把元枢请求转发给元枢 REST API；浏览器只调用同源路由。
+本面板展示元枢技能、智能体与插件市场，以及本机已安装条目。**技能市场**、**智能体市场**与**插件市场**页签展示后台接口条目；**已安装技能**、**已安装智能体**与**已安装插件**页签展示本机条目，其中本机技能、本机智能体与本机插件卡片均提供上传动作。**插件市场**页签直接呈现按权限控制的后台插件管理，支持分页列表、详情、插件与版本编辑删除、租户配置及 ZIP 版本上传。元枢市场页顶搜索框过滤卡片页签，并将关键词传给插件市场后台查询。上传本机插件会打开弹窗填写插件信息，宿主打包本机插件后按新插件与首个版本提交，弹窗显示提交成功或失败原因。新插件表单接受全局或租户范围、插件元数据与租户归属。新插件与上传版本在管理员发布前保持未发布，管理员可将已发布版本标记为推荐。宿主使用员工 bearer 令牌与当前活跃租户转发到元枢 REST API；浏览器只调用同源路由。
 
 ## 目录
 
@@ -23,16 +23,16 @@ kind: "package-bundle"
 <a id="use-this-package"></a>
 ## 使用此包
 
-在 DSH profile 上添加带 `apiUrl` 的 `yuanshu-skills` 条目，登录元枢，然后在侧边栏打开**元枢市场**。技能页签读取 `GET /api/v1/skills`；**从来源安装**向 `/api/v1/skills/install-from-source` 发起 POST，**导入技能包**把所选文件 POST 到 `/api/v1/skills/import-package`，**下载**以流方式访问 `/api/v1/skills/{id}/export-package`。智能体页签经工作台代理 `GET /yuanshu-workbench/agent-store` 读取后台目录，下载走 `GET /yuanshu-workbench/agent-store/{code}/{version}/download`；本机安装比对读取同代理的 `local` 端点。**已安装技能**页签合并 `GET /yuanshu-workbench/skill-store/bundled` 内置清单与 `local` 端点；**已安装智能体**页签合并宿主智能体预设注册表与 `local` 端点。**上传**技能走 `POST /yuanshu-workbench/skill-store/local/upload`，上传智能体走 `POST /yuanshu-workbench/agent-store/local/{code}`。插件页签保留本机插件清单，点击**管理后台插件**后可查看、登记、编辑、删除后台插件和版本，上传 ZIP 版本，并按权限管理发布、推荐状态和租户启用配置。新插件分平台全局或指定租户，表单包括插件标识、名称、分类、说明、图标和必启设置。版本上传表单包括严格 SemVer 版本号、工作台兼容范围、发布备注与 ZIP 文件。新插件先以未发布状态登记，上传的版本也先保持未上架。版本列表根据分页详情接口读取。后台写请求通过 `/yuanshu-skills/workbench-plugins` 同源代理，宿主转发员工令牌和当前租户。
+在 DSH profile 上添加带 `apiUrl` 的 `yuanshu-skills` 条目，登录元枢，然后在侧边栏打开**元枢市场**。右上角搜索框在卡片页签本地过滤，并把关键词传给**插件市场**后台查询；插件市场内部不再重复显示搜索框。技能市场页签读取 `GET /api/v1/skills`；**从来源安装**向 `/api/v1/skills/install-from-source` 发起 POST，**导入技能包**把所选文件 POST 到 `/api/v1/skills/import-package`，**下载**以流方式访问 `/api/v1/skills/{id}/export-package`。智能体市场页签经工作台代理 `GET /yuanshu-workbench/agent-store` 读取后台目录，下载走 `GET /yuanshu-workbench/agent-store/{code}/{version}/download`；本机安装比对读取同代理的 `local` 端点。**已安装技能**页签合并 `GET /yuanshu-workbench/skill-store/bundled` 内置清单与 `local` 端点；**已安装智能体**页签合并宿主智能体预设注册表与 `local` 端点；**已安装插件**页签读取宿主插件管理器清单。**上传**技能走 `POST /yuanshu-workbench/skill-store/local/upload`，上传智能体走 `POST /yuanshu-workbench/agent-store/local/{code}`，上传本机插件通过上传弹窗填写或确认插件字段，调用 `POST /yuanshu-skills/workbench-plugins/local-package` 由宿主打包本机插件，再用现有 `/api/v1/workbench-plugins` 接口登记插件并上传首个版本，弹窗显示提交成功或失败原因。**插件市场**页签直接展示按权限控制的后台插件管理列表：后台插件列表与写请求通过 `/yuanshu-skills/workbench-plugins` 同源代理，调用 `GET` 与 `POST /api/v1/workbench-plugins`、`PUT` 与 `DELETE /api/v1/workbench-plugins/{id}`，以及 multipart `POST /api/v1/workbench-plugins/{id}/versions`。新插件分平台全局或指定租户，表单包括插件标识、名称、分类、说明、图标和必启设置。版本上传表单包括严格 SemVer 版本号、工作台兼容范围、发布备注与 ZIP 文件。新插件先以未发布状态登记，上传的版本也先保持未上架；版本列表根据分页详情接口读取。平台管理员可发布插件与版本、设置推荐版本、编辑或删除记录，租户管理员可更新本租户插件配置。
 
 <a id="understand-the-implementation"></a>
 ## 理解实现
 
 - `src/skills-proxy.ts` 把技能与后台插件管理同源路由映射到元枢路径，并拒绝其他方法。
-- `src/index.ts` 在宿主 Web 服务器上注册前缀路由，转发 `Authorization` 与 `X-Active-Tenant`，并原样透传二进制下载。
-- `src/client/skills-store.ts` 负责技能、智能体及本机插件清单；后台插件管理由 `plugin-source.ts`、`plugin-response.ts`、`plugin-viewmodel.ts` 与 `plugin-operation.ts` 分层负责。
-- `src/client/SkillsMarket.tsx` 渲染分类页签与市场卡片；`PluginManagementContainer.tsx` 编排分页查询和受确认的写入，`PluginManagement.tsx` 展示管理列表与弹窗，`PluginForm.tsx` 展示插件、租户和版本字段。
-- `src/client/index.ts` 经槽位 `inject` 把宿主插件管理器清单读取器注入插件页签。
+- `src/index.ts` 在宿主 Web 服务器上注册前缀路由，转发 `Authorization` 与 `X-Active-Tenant`，原样透传二进制下载，并通过 `local-plugin-package.ts` 为已安装插件生成上传用 ZIP。
+- `src/client/skills-store.ts` 负责市场数据归一化与卡片组装；后台插件管理由 `plugin-source.ts`、`plugin-response.ts`、`plugin-viewmodel.ts` 与 `plugin-operation.ts` 分层负责。
+- `src/client/SkillsMarket.tsx` 渲染六个页签，并在插件市场页签直接承载 `PluginManagementContainer.tsx`、在本机插件上传时打开 `LocalPluginUploadDialog.tsx`；`PluginManagement.tsx` 展示管理列表与弹窗，`PluginForm.tsx` 展示插件、租户和版本字段。
+- `src/client/index.ts` 经槽位 `inject` 把宿主插件管理器清单读取器注入已安装插件页签。
 
 ## 模型体验
 

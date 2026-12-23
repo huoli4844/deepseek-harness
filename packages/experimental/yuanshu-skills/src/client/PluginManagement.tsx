@@ -1,6 +1,6 @@
 /** 插件后台管理列表与对话框的无状态展示。 */
 import type { ChangeEvent, MouseEventHandler } from 'react'
-import { Button, Input, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { PLUGIN_PAGE_SIZE } from './plugin-model.ts'
 import type { PluginDetail, PluginDraft, PluginEditor, PluginList } from './plugin-model.ts'
 import { PluginForm } from './PluginForm.tsx'
@@ -16,8 +16,9 @@ export interface PluginManagementProps {
   readonly draft: PluginDraft
   readonly busy: boolean
   readonly detail: PluginDetail | undefined
-  readonly keyword: string
   readonly page: number
+  readonly showBack?: boolean | undefined
+  readonly emptyMessage?: string | undefined
   readonly onAction: MouseEventHandler<HTMLButtonElement>
   readonly onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void
   readonly onClose: () => void
@@ -42,16 +43,15 @@ function editorTitle(editor: PluginEditor): string {
  * @returns 插件管理视图。
  */
 export function PluginManagement(props: PluginManagementProps) {
-  const { result, loading, notice, error, editor, draft, busy, detail, keyword, page, onAction, onChange, onClose, onCloseDetail } = props
+  const { result, loading, notice, error, editor, draft, busy, detail, page, showBack, emptyMessage, onAction,
+    onChange, onClose, onCloseDetail } = props
   const admin = result?.platformAdmin === true
   const deleting = editor?.kind === 'delete' || editor?.kind === 'deleteVersion'
   const deleteName = editor?.kind === 'delete' ? editor.plugin.name : editor?.kind === 'deleteVersion' ? editor.version.version : ''
   return <section className={css.manager} aria-label="后台插件管理">
     <div className={css.toolbar}>
-      <Button data-action="back" onClick={onAction} disabled={busy}>返回本机插件</Button>
+      {showBack === true && <Button data-action="back" onClick={onAction} disabled={busy}>返回本机插件</Button>}
       <div className={css.actions}>
-        <Input name="keyword" value={keyword} onChange={onChange} aria-label="搜索后台插件" placeholder="搜索名称或标识" />
-        <Button data-action="search" onClick={onAction} disabled={loading || busy}>查询</Button>
         <Button data-action="refresh" onClick={onAction} disabled={loading || busy}>刷新</Button>
         {admin && <Button data-action="create" onClick={onAction} disabled={busy}>登记并上传插件</Button>}
       </div>
@@ -61,8 +61,9 @@ export function PluginManagement(props: PluginManagementProps) {
     {loading && <div className={css.loadingRows} role="status" aria-label="正在读取后台插件">
       <span /><span /><span />
     </div>}
-    {!loading && result?.list.length === 0 && <p className={css.hint}>暂无后台插件</p>}
-    <div className={css.rows}>{result?.list.map(plugin => <article className={css.row} key={plugin.id}>
+    {!loading && error === undefined && result?.list.length === 0 &&
+      <p className={css.emptyState}>{emptyMessage ?? '暂无记录。'}</p>}
+    {(result?.list.length ?? 0) > 0 && <div className={css.rows}>{result?.list.map(plugin => <article className={css.row} key={plugin.id}>
       <div className={css.info}><span className={css.name}>{plugin.name}</span>
         <span>{plugin.pluginKey} · {plugin.scope === 'global' ? '平台全局' : '指定租户'}</span>
         <span>{plugin.description || '— — —'}</span>
@@ -78,8 +79,8 @@ export function PluginManagement(props: PluginManagementProps) {
           <Button data-action="delete" data-id={plugin.id} onClick={onAction} disabled={busy}>删除</Button>
         </>}
       </div>
-    </article>)}</div>
-    {result !== undefined && <div className={css.toolbar}>
+    </article>)}</div>}
+    {result !== undefined && result.list.length > 0 && <div className={css.toolbar}>
       <span className={css.hint}>共 {result.total} 个插件 · 第 {page} 页</span>
       <div className={css.actions}>
         <Button data-action="previous" onClick={onAction} disabled={loading || busy || page <= 1}>上一页</Button>

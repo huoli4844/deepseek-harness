@@ -4,28 +4,21 @@ import type { ChangeEvent, MouseEvent } from 'react'
 import { getWorkbenchPlugin, listWorkbenchPlugins } from './plugin-source.ts'
 import type { PluginDetail, PluginDraft, PluginEditor, PluginList } from './plugin-model.ts'
 import { PluginManagement } from './PluginManagement.tsx'
-import { draftForEditor, EMPTY_PLUGIN_DRAFT, validatePluginDraft } from './plugin-viewmodel.ts'
+import { draftForEditor, EMPTY_PLUGIN_DRAFT, pluginErrorMessage, validatePluginDraft } from './plugin-viewmodel.ts'
 import { executePluginOperation } from './plugin-operation.ts'
-
-function messageOf(error: unknown): string {
-  if (error instanceof Error && error.message.startsWith('后台插件')) return error.message
-  if (typeof error === 'object' && error !== null) {
-    const status: unknown = Reflect.get(error, 'status')
-    if (status === 401) return '元枢登录已失效，请重新登录'
-    if (status === 403) return '当前账号没有插件管理权限'
-    if (status === 409) return '插件标识或版本已存在，请刷新清单核对'
-    if (status === 413) return '插件包超过后台上传限制'
-    if (status === 400) return '请检查插件字段、语义版本号、兼容范围和 ZIP 包内容'
-  }
-  return '请求失败，结果尚未确认。请刷新插件及版本清单核对后再操作'
-}
 
 /**
  * 插件管理面板，异步任务随面板卸载取消，后台成功后刷新清单。
- * @param props - 返回市场入口。
+ * @param props - 可选返回入口、搜索词与总数回调。
  * @returns 插件管理面板。
  */
-export function PluginManagementContainer({ onBack }: { readonly onBack: () => void }) {
+export function PluginManagementContainer({ onBack, keyword, onCountChange, emptyText, searchEmptyText }: {
+  readonly onBack?: (() => void) | undefined
+  readonly keyword?: string | undefined
+  readonly onCountChange?: ((total: number) => void) | undefined
+  readonly emptyText?: string | undefined
+  readonly searchEmptyText?: string | undefined
+}) {
   const [result, setResult] = useState<PluginList>()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>()
@@ -34,8 +27,8 @@ export function PluginManagementContainer({ onBack }: { readonly onBack: () => v
   const [draft, setDraft] = useState<PluginDraft>(EMPTY_PLUGIN_DRAFT)
   const [detail, setDetail] = useState<PluginDetail>()
   const [busy, setBusy] = useState(false)
-  const [keyword, setKeyword] = useState('')
-  const [query, setQuery] = useState({ keyword: '', page: 1 })
+  const activeKeyword = keyword?.trim() ?? ''
+  const [query, setQuery] = useState({ keyword: activeKeyword, page: 1 })
   const lifetime = useRef<AbortController | undefined>(undefined)
   const generation = useRef(0)
   const operation = useRef(false)
@@ -53,19 +46,25 @@ export function PluginManagementContainer({ onBack }: { readonly onBack: () => v
     setError(undefined)
     try {
       const next = await listWorkbenchPlugins(query, signal())
-      if (active() && generation.current === current) setResult(next)
+      if (active() && generation.current === current) {
+        setResult(next)
+        onCountChange?.(next.total)
+      }
     } catch (cause) {
-      if (active() && generation.current === current) setError(messageOf(cause))
+      if (active() && generation.current === current) setError(pluginErrorMessage(cause))
     } finally {
       if (active() && generation.current === current) setLoading(false)
     }
-  }, [active, query, signal])
+  }, [active, onCountChange, query, signal])
 
   useEffect(() => {
     lifetime.current = new AbortController()
     tenant.current = localStorage.getItem('yuanshu-active-tenant')
     return () => { lifetime.current?.abort(); generation.current += 1 }
   }, [])
+  useEffect(() => {
+    setQuery(current => current.keyword === activeKeyword ? current : { keyword: activeKeyword, page: 1 })
+  }, [activeKeyword])
   useEffect(() => { void refresh() }, [refresh])
 
   const openEditor = useCallback((next: PluginEditor) => {
@@ -95,7 +94,7 @@ export function PluginManagementContainer({ onBack }: { readonly onBack: () => v
       setNotice(editor.kind === 'create' || editor.kind === 'upload' ? '插件版本已上传，版本当前为未上架状态' : '后台已保存')
       await refresh()
     } catch (cause) {
-      if (active()) setError(messageOf(cause))
+      if (active()) setError(pluginErrorMessage(cause))
     } finally {
       operation.current = false
       if (active()) setBusy(false)
@@ -114,7 +113,7 @@ export function PluginManagementContainer({ onBack }: { readonly onBack: () => v
         openEditor({ kind: action, plugin: next.plugin })
       }
     } catch (cause) {
-      if (active()) setError(messageOf(cause))
+      if (active()) setError(pluginErrorMessage(cause))
     } finally {
       operation.current = false
       if (active()) setBusy(false)
@@ -126,14 +125,13 @@ export function PluginManagementContainer({ onBack }: { readonly onBack: () => v
     if (tenant.current !== localStorage.getItem('yuanshu-active-tenant')) {
       lifetime.current?.abort()
       setResult(undefined); setDetail(undefined); setEditor(undefined)
-      setError('租户已切换，请返回市场后重新打开插件管理')
+      setError('租户已切换，请重新进入插件市场后重试')
       return
     }
     const { action, id } = event.currentTarget.dataset
-    if (action === 'back') { onBack(); return }
+    if (action === 'back') { onBack?.(); return }
     if (action === 'submit') { void submit(); return }
     if (action === 'refresh') { void refresh(); return }
-    if (action === 'search') { setQuery({ keyword, page: 1 }); return }
     if (action === 'previous' || action === 'next') {
       setQuery(current => ({ ...current, page: current.page + (action === 'next' ? 1 : -1) })); return
     }
@@ -146,11 +144,10 @@ export function PluginManagementContainer({ onBack }: { readonly onBack: () => v
     if (id !== undefined && action !== undefined && (action === 'details' || action === 'tenant' || result?.platformAdmin === true)) {
       void openPlugin(action, id)
     }
-  }, [detail, keyword, onBack, openEditor, openPlugin, refresh, result, submit])
+  }, [detail, onBack, openEditor, openPlugin, refresh, result, submit])
 
   const onChange = useCallback((event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const target = event.currentTarget
-    if (target.name === 'keyword') { setKeyword(target.value); return }
     if (target instanceof HTMLInputElement && target.name === 'file') {
       const file = target.files?.[0]
       setDraft(current => ({ ...current, file })); return
@@ -164,6 +161,7 @@ export function PluginManagementContainer({ onBack }: { readonly onBack: () => v
   }, [])
 
   return <PluginManagement result={result} loading={loading} error={error} notice={notice} editor={editor}
-    draft={draft} busy={busy} detail={detail} keyword={keyword} page={query.page} onAction={onAction}
-    onChange={onChange} onClose={close} onCloseDetail={closeDetail} />
+    draft={draft} busy={busy} detail={detail} page={query.page} showBack={onBack !== undefined}
+    emptyMessage={query.keyword === '' ? emptyText : searchEmptyText}
+    onAction={onAction} onChange={onChange} onClose={close} onCloseDetail={closeDetail} />
 }
