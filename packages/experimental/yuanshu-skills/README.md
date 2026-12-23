@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-This panel shows skills, agents and local plugins published by YuanShu as cards, and marks each card with its local install status: skills are matched by name against the installed directories under `$DSH_HOME/skills` and the bundled platform skills, agents are matched by code against local packages under `$DSH_HOME/agents`, and plugins come from the Host plugin manager roster with their enabled state. The **Installed skills** and **Installed agents** tabs show the installed entries separately (merging bundled skills / Host presets with the local directories, deduplicated by name), and the card's top-right action uploads the local skill directory or agent package to the YuanShu backend for other employees to download. The skills tab keeps installing from a source address, importing a skill package file and downloading exported packages. The Host forwards YuanShu requests to the YuanShu REST API with the employee's bearer token and active tenant; the browser only calls same-origin routes.
+This panel shows YuanShu skills and agents alongside the Host plugin roster. The **Installed skills** and **Installed agents** tabs show local entries separately, and their upload actions publish local skill directories or agent packages to the YuanShu backend. The plugin tab retains the local plugin roster and adds a permission-aware backend management view for paginated listings, details, plugin and version editing and deletion, tenant settings, and ZIP version uploads. New plugin forms accept global or tenant scope, plugin metadata and tenant ownership. Plugins and uploaded versions remain unpublished until an administrator publishes them and may mark a published version as recommended. The Host forwards requests to the YuanShu REST API with the employee's bearer token and active tenant; the browser only calls same-origin routes.
 
 ## Table of Contents
 
@@ -23,15 +23,15 @@ This panel shows skills, agents and local plugins published by YuanShu as cards,
 <a id="use-this-package"></a>
 ## Use this package
 
-Add a `yuanshu-skills` row with `apiUrl` on the DSH profile, sign in to YuanShu, then open **YuanShu market** in the sidebar. The skills tab reads `GET /api/v1/skills`; **Install from source** posts to `/api/v1/skills/install-from-source`, **Import package** posts the chosen file to `/api/v1/skills/import-package`, and **Download** streams `/api/v1/skills/{id}/export-package`. The agents tab reads the backend catalog through the workbench proxy `GET /yuanshu-workbench/agent-store`, and downloads through `GET /yuanshu-workbench/agent-store/{code}/{version}/download`; install matching reads the proxy's `local` endpoint. The **Installed skills** tab merges `GET /yuanshu-workbench/skill-store/bundled` with the `local` endpoint; the **Installed agents** tab merges the Host agent preset registry with the `local` endpoint. Uploading a skill posts to `/yuanshu-workbench/skill-store/local/upload` and uploading an agent posts to `/yuanshu-workbench/agent-store/local/{code}`. The plugins tab reads the Host plugin manager roster and shows an empty list when that service is absent. Each tab shows its entry count, and the search box at the page's top right filters the cards by name, description and tags.
+Add a `yuanshu-skills` row with `apiUrl` on the DSH profile, sign in to YuanShu, then open **YuanShu market** in the sidebar. Skills and agent actions retain their existing same-origin endpoints. The plugin tab shows the Host plugin roster and provides **Manage backend plugins** for authorized accounts. That view calls `GET` and `POST /api/v1/workbench-plugins`, `PUT` and `DELETE /api/v1/workbench-plugins/{id}`, and multipart `POST /api/v1/workbench-plugins/{id}/versions`. Creating a plugin submits its key, name, scope, category, description, icon and mandatory flag, then uploads the first ZIP version with strict SemVer, workbench compatibility range and release notes. Plugin and version records are created unpublished. Platform administrators can publish plugins and versions, set a recommended published version, edit or delete records, and tenant administrators can update their tenant plugin settings. Listing and detail payloads are validated against the attachment API contract because the current OpenAPI leaves their nested item schemas incomplete. The Host forwards the employee bearer token and active tenant.
 
 <a id="understand-the-implementation"></a>
 ## Understand the implementation
 
-- `src/skills-proxy.ts` maps the eight same-origin routes to YuanShu paths and rejects other methods.
+- `src/skills-proxy.ts` maps market and plugin-management same-origin routes to YuanShu paths and rejects other methods.
 - `src/index.ts` registers the prefix route on the Host web server, forwards `Authorization` and `X-Active-Tenant`, and passes binary downloads through unchanged.
-- `src/client/skills-store.ts` is the only request layer; it normalizes `data.list`, `data.items` and plain arrays, and assembles market cards with install status per tab.
-- `src/client/SkillsMarket.tsx` renders the category tabs, the card grid, the install and import dialogs, the raw detail dialog and the download action.
+- `src/client/skills-store.ts` normalizes market data and assembles cards; `plugin-source.ts` owns backend plugin management requests and `plugin-viewmodel.ts` maps form fields.
+- `src/client/SkillsMarket.tsx` renders market cards; `PluginManagementContainer.tsx` coordinates plugin operations and `PluginManagement.tsx` renders the management list and forms.
 - `src/client/index.ts` injects the Host plugin manager roster reader into the plugins tab through a slot `inject`.
 
 ## Model Experience
@@ -45,5 +45,4 @@ None.
 ## Known Limitations and Deferred Work
 
 - The first version does not publish, edit or execute skills; it only browses, installs, imports and exports. Agent cards offer download; installing agents still happens in settings.
-- The YuanShu backend has no plugin catalog API yet, so the plugins tab only shows locally installed plugins.
-- List fields are read defensively because the YuanShu OpenAPI schema for these routes is generic; the detail dialog shows the raw record.
+- Backend plugin management requires the active YuanShu account to have the corresponding API permissions. The OpenAPI schema leaves list item and version detail properties incomplete, so listing and detail responses are validated against the supplied plugin API contract.

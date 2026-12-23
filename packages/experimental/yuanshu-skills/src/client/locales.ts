@@ -38,6 +38,7 @@ export const en = {
   'skills.file': 'Package file',
   'skills.importPick': 'Import',
   'skills.raw': 'Raw response',
+  'skills.plugin.manage': 'Manage backend plugins',
 }
 
 export const zh: Record<keyof typeof en, string> = {
@@ -79,4 +80,5 @@ export const zh: Record<keyof typeof en, string> = {
   'skills.file': '技能包文件',
   'skills.importPick': '导入',
   'skills.raw': '原始响应',
+  'skills.plugin.manage': '管理后台插件',
 }

@@ -4,6 +4,7 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
 import { skillsProxyRoute } from './skills-proxy.ts'
+import { isPluginVersionUpload } from './plugin-proxy.ts'
 import z from '@deepseek-ai/schemastery'
 import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 
@@ -144,7 +145,7 @@ export function apply(ctx: Context, config: Config): void {
           return
         }
         const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
-        const isUpload = pathname === '/yuanshu-skills/skills/import-package'
+        const isUpload = pathname === '/yuanshu-skills/skills/import-package' || isPluginVersionUpload(pathname)
         const lifetime = new AbortController()
         const close = () => { lifetime.abort() }
         res.once('close', close)

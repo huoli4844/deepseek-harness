@@ -1,0 +1,18 @@
+/* 插件管理区使用市场页面设计 token。 */
+.manager { display: flex; flex-direction: column; gap: 12px; min-height: 100%; }
+.toolbar, .actions, .row, .checks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.toolbar { justify-content: space-between; }
+.rows { display: grid; gap: 8px; }
+.loadingRows { display: grid; gap: 8px; }
+.loadingRows > span { display: block; min-height: 68px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-fill-hover); }
+.row { justify-content: space-between; padding: 12px; border: 0.5px solid var(--work-line); border-radius: var(--dsw-radius-md, 8px); background: var(--work-surface); }
+.info { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; color: var(--work-muted); font-size: 12px; }
+.name { color: var(--work-text); font-size: 13px; font-weight: 500; }
+.form { display: grid; gap: 12px; max-height: min(65vh, 640px); overflow: auto; padding: 2px; }
+.group { display: grid; gap: 12px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.field { display: grid; gap: 5px; color: var(--work-muted); font-size: 12px; }
+.field input:not([type='checkbox']), .field textarea, .field select { width: 100%; min-width: 0; padding: 8px; color: var(--work-text); background: var(--work-surface); border: 0.5px solid var(--work-line); border-radius: var(--dsw-radius-sm, 6px); font: inherit; }
+.field textarea { min-height: 76px; resize: vertical; }
+.check { display: flex; align-items: center; gap: 7px; color: var(--work-text); font-size: 12px; }
+.hint { margin: 0; color: var(--work-muted); font-size: 12px; }
+@media (max-width: 880px) { .toolbar, .row { align-items: flex-start; flex-direction: column; } }

@@ -10,6 +10,7 @@ import {
   type MarketItemKind, type MarketSection, type PluginsLoader, type SkillsErrorKind,
 } from './skills-store.ts'
 import css from './skills.module.css'
+import { PluginManagementContainer } from './PluginManagementContainer.tsx'
 
 const SECTIONS: readonly MarketSection[] = ['skills', 'agents', 'plugins', 'localSkills', 'localAgents']
 
@@ -84,6 +85,9 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
 export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const { t, loadPlugins, loadAgentPresets } = props
   const [section, setSection] = useState<MarketSection>('skills')
+  const [managePlugins, setManagePlugins] = useState(false)
+  const openPluginManagement = useCallback(() => { setManagePlugins(true) }, [])
+  const closePluginManagement = useCallback(() => { setManagePlugins(false) }, [])
   const [cardsBySection, setCardsBySection] = useState<Partial<Record<MarketSection, readonly MarketCard[]>>>({})
   const [errorsBySection, setErrorsBySection] = useState<Partial<Record<MarketSection, SkillsErrorKind>>>({})
   const [loading, setLoading] = useState(true)
@@ -241,6 +245,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
           <Button onClick={openInstall}>{t('skills.install')}</Button>
           <Button onClick={openImport}>{t('skills.import')}</Button>
         </>}
+        {section === 'plugins' && <Button onClick={openPluginManagement}>{t('skills.plugin.manage')}</Button>}
       </div>
     </header>
 
@@ -256,18 +261,22 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
     </nav>
 
     <section className={css.body}>
-      {loading && <p className={css.state}>{t('skills.loading')}</p>}
-      {!loading && error !== undefined && <p className={css.state}>
-        {t(error === 'login' ? 'skills.login' : 'skills.failed')}
-        <button type="button" className={css.link} onClick={refresh}>{t('skills.retry')}</button>
-      </p>}
-      {!loading && error === undefined && cards.length === 0 && <p className={css.state}>
-        {trimmedQuery === '' ? t('skills.empty') : t('skills.searchEmpty')}
-      </p>}
-      {!loading && error === undefined && cards.length > 0 && <div className={css.grid}>
-        {cards.map(card => <MarketCardView key={`${card.kind}:${card.id}`} card={card} t={t}
-          onOpen={openDetail} onUpload={upload} onDownload={download} />)}
-      </div>}
+      {section === 'plugins' && managePlugins
+        ? <PluginManagementContainer onBack={closePluginManagement} />
+        : <>
+          {loading && <p className={css.state}>{t('skills.loading')}</p>}
+          {!loading && error !== undefined && <p className={css.state}>
+            {t(error === 'login' ? 'skills.login' : 'skills.failed')}
+            <button type="button" className={css.link} onClick={refresh}>{t('skills.retry')}</button>
+          </p>}
+          {!loading && error === undefined && cards.length === 0 && <p className={css.state}>
+            {trimmedQuery === '' ? t('skills.empty') : t('skills.searchEmpty')}
+          </p>}
+          {!loading && error === undefined && cards.length > 0 && <div className={css.grid}>
+            {cards.map(card => <MarketCardView key={`${card.kind}:${card.id}`} card={card} t={t}
+              onOpen={openDetail} onUpload={upload} onDownload={download} />)}
+          </div>}
+        </>}
     </section>
 
     <input ref={fileInput} type="file" hidden aria-hidden="true" onChange={changeFile} />
