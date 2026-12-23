@@ -18,6 +18,17 @@ import { hasReportReceipt, type ReportRecovery } from '../../../business-forms/r
 const base = '/yuanshu-workbench/daily-report-runtime'
 const sessions = '/yuanshu-workbench/assistant-session'
 
+/** 用当前登录令牌上报元枢登录，宿主据此初始化 MCP 接入并启动静默授权。 */
+export async function requestMcpAuthorization(): Promise<void> {
+  if (typeof localStorage === 'undefined') return
+  const token = localStorage.getItem('workbench-client-token'), tenant = localStorage.getItem('yuanshu-active-tenant')
+  if (!token || !tenant) return
+  await fetch('/yuanshu-workbench/mcp-capabilities/login', {
+    method: 'POST', credentials: 'same-origin',
+    headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant },
+  }).catch(() => undefined)
+}
+
 /** 登录跳转完成后并行初始化员工授权信息、节假日、Swagger 和 MCP 服务目录。 */
 export async function initializeEnterpriseLogin(signal: AbortSignal): Promise<void> {
   if (typeof localStorage === 'undefined') return
@@ -32,7 +43,7 @@ export async function initializeEnterpriseLogin(signal: AbortSignal): Promise<vo
   await Promise.allSettled([
     fetch('/yuanshu-workbench/employee-access', options),
     fetch('/yuanshu-workbench/swagger-capabilities/login', options),
-    fetch('/yuanshu-workbench/mcp-capabilities/login', options),
+    requestMcpAuthorization(),
   ])
 }
 
