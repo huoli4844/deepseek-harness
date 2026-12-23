@@ -80,7 +80,7 @@ The slot declaration fixes two independent axes.
 
 | Position | Existing element | Whose package name goes in `data-plugin`? |
 |---|---|---|
-| `root`, `single`, `keyed` | `[data-slot]` | The winner, or the caller for a `single` or `keyed` fallback. An exhausted cell shows a framework error instead. An unregistered `root` is an assembly error. |
+| `root`, `single`, `keyed` | `[data-slot]` | The winner, or the caller for a `single` or `keyed` fallback. An exhausted cell shows a framework error instead. `renderSlot('root')` fails assembly without a registration; the mounted renderer keeps an empty `[data-slot]` until a registration arrives, and renders the next one after an entry replacement. |
 | `chain` | `[data-slot]`; `[data-chain-overlay-fallback]` for an overlay's fallback | The elected registration, or the caller for no match or `fallbackOnly`. The separate fallback element always names its supplier, even while hidden. |
 | `list`, including `only` | `[data-slot-item]` for a winner; `[data-slot]` for a fallback | Each item's winner. An outlet with rows is unmarked, even for a single row. With no matching `id`, the outlet names the caller; an exhausted `id` gets `data-plugin=""` on its direct error element. |
 | `hoc` | `[data-slot]`; `[data-slot-children]` where a layer forwards children | The outermost applicable layer, or the caller with no layers. Each children outlet names the supplier of its *contents*: the next layer, or the original caller at the innermost layer. |

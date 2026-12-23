@@ -9,6 +9,7 @@ const schema = z.object({
   personalPages: z.array(z.unknown()).max(100),
   skills: z.array(z.object({ name: z.string().min(1).max(200), modelInvocable: z.boolean() })).max(2000),
   agents: z.array(z.object({ id: z.string().min(1).max(200), name: z.string().max(200).optional(), isDefault: z.boolean() })).max(1000),
+  logging: z.object({ directory: z.string().min(1).max(4096) }).optional(),
 })
 /** 配置中的个人页必须全部有效，不能悄悄丢弃后再覆盖云端。 */
 export function parseConfiguration(value: unknown): PersonalConfiguration | undefined {

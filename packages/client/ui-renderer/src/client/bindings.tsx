@@ -1,10 +1,11 @@
 /** Internal React bindings for renderer hosts and standard-source scopes. */
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useRef, type ReactNode } from 'react'
 import type {
   HostObservable,
   KeyedStandardSource,
   MaybeSnapshotSelectorHook,
   SlotRendererHost,
+  SlotScopeAdapter,
   SnapshotSelectorHook,
   StandardSourceBinding,
 } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -195,7 +196,15 @@ export function ScopeProvider({
   const host = useHost()
   observableHook(host.scopeRevision)(value => value)
   const adapter = host.scope(scope)
-  if (adapter === undefined) throw new SlotAssemblyError(`scope '${scope}' rendered without an installed adapter`)
-  const binding = observableHook(adapter.current)(value => value)
+  const retained = useRef<{ adapter: SlotScopeAdapter; absent: HostObservable<StandardSourceBinding> }>(undefined)
+  if (adapter !== undefined && retained.current?.adapter !== adapter) {
+    retained.current = { adapter, absent: adapter.bindingSource(undefined) }
+  }
+  // The optional scope stays at its absent binding while its owner plugin is replaced.
+  const source = adapter !== undefined
+    ? adapter.current
+    : scope === 'session-maybe' ? retained.current?.absent : undefined
+  if (source === undefined) throw new SlotAssemblyError(`scope '${scope}' rendered without an installed adapter`)
+  const binding = observableHook(source)(value => value)
   return <ScopeBindingContext.Provider value={binding}>{children}</ScopeBindingContext.Provider>
 }

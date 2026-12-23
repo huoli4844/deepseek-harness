@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 验证工作台启动时同源同步员工权限，MCP 状态不影响权限读取。 */
+/** 验证工作台启动时同源同步员工权限、节假日和服务目录。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { initializeEnterpriseLogin } from '../src/client/modules/business-forms/source.ts'
 
@@ -8,8 +8,9 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it('无登录凭证时跳过初始化，有凭证时独立通知三个同步入口', async () => {
+it('无登录凭证时跳过初始化，有凭证时独立通知四个同步入口', async () => {
   const fetchMock = vi.fn<typeof fetch>(async (path) => {
+    if (typeof path === 'string' && path.startsWith('/yuanshu-workbench/holidays?')) return new Promise<Response>(() => {})
     if (path === '/yuanshu-workbench/mcp-capabilities/login') throw new Error('MCP unavailable')
     return Response.json({ data: { roles: [], permissions: [] } })
   })
@@ -22,6 +23,7 @@ it('无登录凭证时跳过初始化，有凭证时独立通知三个同步入�
   localStorage.setItem('yuanshu-active-tenant', '3')
   await initializeEnterpriseLogin(signal)
   expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
+    `/yuanshu-workbench/holidays?year=${new Date().getFullYear()}`,
     '/yuanshu-workbench/employee-access',
     '/yuanshu-workbench/swagger-capabilities/login',
     '/yuanshu-workbench/mcp-capabilities/login',

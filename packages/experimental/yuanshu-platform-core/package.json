@@ -44,7 +44,7 @@
   },
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.3 <0.3.0"
+    "dsh": ">=0.2.2-rc.3 <0.5.0"
   },
   "scripts": {
     "bundle": "tsdown",
@@ -119,6 +119,7 @@
     "@deepseek-ai/dsh-yuanshu-config": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-doclib": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-plugin-updater": "workspace:*",
+    "@deepseek-ai/dsh-session-persistence-sqlite": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~",
     "echarts": "^6.1.0",
     "fflate": "^0.8.2",

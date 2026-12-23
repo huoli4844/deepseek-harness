@@ -48,7 +48,7 @@ it('其他租户正常显示元枢市场页面', async () => {
   await plugin.dispose()
 })
 
-it('插件页签读取已安装插件，且不依赖对 remote.pluginManager 的注入', async () => {
+it('已安装插件页签读取本机插件，且不依赖对 remote.pluginManager 的注入', async () => {
   const ctx = new Context()
   await ctx.plugin(SlotRegistry)
   ctx.provide('locale', new LocaleRuntime(ctx))

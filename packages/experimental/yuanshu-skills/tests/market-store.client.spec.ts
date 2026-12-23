@@ -132,8 +132,8 @@ describe('fetchMarketCards', () => {
     ])
   })
 
-  it('插件卡片直接来自注入清单并保留启用状态', async () => {
-    const cards = await fetchMarketCards('plugins', {
+  it('已安装插件页签卡片直接来自注入清单并保留启用状态', async () => {
+    const cards = await fetchMarketCards('localPlugins', {
       ...DEPS,
       loadPlugins: async () => [
         { name: 'terminal-panel', version: '1.0.0', description: '终端面板', enabled: true },
@@ -141,8 +141,8 @@ describe('fetchMarketCards', () => {
       ],
     }, new AbortController().signal)
     expect(cards).toEqual([
-      expect.objectContaining({ kind: 'plugin', id: 'terminal-panel', installed: true, enabled: true }),
-      expect.objectContaining({ kind: 'plugin', id: 'inspector', installed: true, enabled: false }),
+      expect.objectContaining({ kind: 'plugin', id: 'terminal-panel', installed: true, local: true, enabled: true }),
+      expect.objectContaining({ kind: 'plugin', id: 'inspector', installed: true, local: true, enabled: false }),
     ])
   })
 })

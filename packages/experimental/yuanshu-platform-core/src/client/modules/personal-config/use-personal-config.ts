@@ -4,7 +4,7 @@ import type { WorkbenchSettingsSource, WorkbenchTheme, WorkbenchTextSize } from 
 import type { AssistantPreferences } from '../../app/assistant-preferences.ts'
 import { assistantAccountKey, createCredentialGuard } from '../business-forms/index.ts'
 import { personalPagesChanged, readPersonalPages, writePages } from '../personal-pages/index.ts'
-import { configurationSource } from './source.ts'
+import { configurationSource, fetchLogDirectory } from './source.ts'
 import { ConfigurationSync } from './sync.ts'
 import type { ConfigurationStatus, PersonalConfiguration } from './model.ts'
 interface Inputs {
@@ -63,6 +63,7 @@ export function usePersonalConfig(input: Inputs) {
       account = await assistantAccountKey(lifetime.signal)
       const source = configurationSource(account, lifetime.signal)
       const localPages = await readPersonalPages(account)
+      const logDirectory = await fetchLogDirectory(lifetime.signal).catch(() => undefined)
       lifetime.signal.throwIfAborted()
       runtime = new ConfigurationSync(source, (next, state) => {
         if (lifetime.signal.aborted) return
@@ -70,10 +71,13 @@ export function usePersonalConfig(input: Inputs) {
       })
       engine.current = runtime
       const local: PersonalConfiguration = { schemaVersion: 1,
+        ...(logDirectory === undefined ? {} : { logging: { directory: logDirectory } }),
         appearance: { theme: current.current.theme, textSize: current.current.textSize },
         assistant: current.current.assistant, personalPages: localPages, skills: [], agents: [] }
       const restored = await runtime.start(local)
-      const merged = { ...restored, ...early.current,
+      const merged = { ...restored,
+        ...(logDirectory === undefined ? {} : { logging: { directory: logDirectory } }),
+        ...early.current,
         ...(edits.pages ? { personalPages: await readPersonalPages(account) } : {}) }
       lifetime.signal.throwIfAborted()
       if (!source.same()) throw new Error('登录身份已变化')

@@ -11,6 +11,8 @@ export interface PersonalConfiguration {
   readonly personalPages: readonly PersonalPage[]
   readonly skills: readonly { readonly name: string; readonly modelInvocable: boolean }[]
   readonly agents: readonly { readonly id: string; readonly name?: string | undefined; readonly isDefault: boolean }[]
+  /** 本机日志文件夹地址；只记录路径文本，不同步日志内容。 */
+  readonly logging?: { readonly directory: string } | undefined
 }
 /** 同步状态可直接用于设置页，失败不伪报已保存。 */
 export interface ConfigurationStatus {

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { WorkbenchT } from '../page-api.ts'
 import { fetchIntegrationStatus, testIntegration,
   type IntegrationSnapshot, type IntegrationTarget, type IntegrationTestTarget } from '../integration-api.ts'
+import { requestMcpAuthorization } from '../../modules/business-forms/source.ts'
 import { IntegrationStatusDialog } from '../IntegrationStatusDialog.tsx'
 import { IntegrationCatalogDialog } from '../IntegrationCatalogDialog.tsx'
 const close = () => {}
@@ -18,12 +19,18 @@ export function DataSyncSettings({ t }: { readonly t: WorkbenchT }) {
   const version = useRef(0)
   useEffect(() => {
     mounted.current = true
-    const read = async () => {
+    const read = async (retry = true) => {
       if (locked.current) return
       const current = ++version.current
       try {
         const next = await fetchIntegrationStatus()
         if (mounted.current && current === version.current) { setSnapshot(next); setFailed(false) }
+        // 授权被拒或过期时用当前登录令牌重新上报，宿主据此静默重新授权后再回读一次。
+        if (retry && next.knowledge.errorCode?.startsWith('MCP_AUTH') === true) {
+          await requestMcpAuthorization()
+          await new Promise<void>((resolve) => { setTimeout(resolve, 1_200) })
+          if (mounted.current && current === version.current) void read(false)
+        }
       } catch { if (mounted.current && current === version.current) setFailed(true) }
     }
     void read()

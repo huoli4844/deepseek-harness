@@ -60,6 +60,8 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string,
     cache: McpCapabilities
     load: () => Promise<CapabilityListing | undefined>
     lifetime: AbortController
+    /** 用本次上报的登录令牌重试静默授权：元枢授权被拒或过期后令牌可能已轮换。 */
+    reauthorize: (authorization: string) => void
   } | undefined
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact', path: '/yuanshu-workbench/mcp-capabilities/login', auth: 'required',
@@ -70,14 +72,18 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string,
         return
       }
       if (current?.key === key) {
+        // 同一登录会话再次上报：授权被拒或过期时用本次令牌立即重试，
+        // 避免宿主沿用旧令牌停在等待授权。
+        current.reauthorize(req.headers.authorization ?? '')
         if (ctx.mcpManager.list().some(server => server.name === name && server.status.state === 'connected')) {
           void current.cache.read(current.load)
         }
       } else {
         current?.lifetime.abort()
         const login = new AbortController()
-        const authorization = req.headers.authorization ?? ''
+        let authorization = req.headers.authorization ?? ''
         const tenant = String(req.headers['x-active-tenant'])
+        const stateOf = (): string | undefined => ctx.mcpManager.list().find(server => server.name === name)?.status.state
         const load = async () => {
           const signal = AbortSignal.any([lifetime.signal, login.signal, AbortSignal.timeout(30_000)])
           const employee = await loadEmployee(api, { authorization, 'X-Active-Tenant': tenant }, signal)
@@ -103,8 +109,6 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string,
           ctx.logger.info('元枢 MCP 服务目录已更新，共 %s 个工具', toolNames.length)
           return { toolNames, truncated: false }
         }
-        const entry = { key, cache: new McpCapabilities(), load, lifetime: login }
-        current = entry
         const signal = AbortSignal.any([lifetime.signal, login.signal])
         const retryBaseMs = 30_000
         const retryMaxMs = 300_000
@@ -132,10 +136,19 @@ export function registerMcpCapabilities(ctx: Context, name: string, api: string,
             authorizing = false
           }
         }
+        const entry = {
+          key, cache: new McpCapabilities(), load, lifetime: login,
+          reauthorize: (next: string): void => {
+            authorization = next
+            lastAttemptAt = 0
+            retryDelayMs = retryBaseMs
+            void attemptAuthorization(stateOf())
+          },
+        }
+        current = entry
         const retryTimer = setInterval(() => {
           if (current !== entry) return
-          const status = ctx.mcpManager.list().find(server => server.name === name)?.status
-          void attemptAuthorization(status?.state)
+          void attemptAuthorization(stateOf())
         }, 30_000)
         retryTimer.unref()
         signal.addEventListener('abort', () => { clearInterval(retryTimer) }, { once: true })

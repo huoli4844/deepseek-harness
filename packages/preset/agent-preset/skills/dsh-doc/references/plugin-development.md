@@ -2,6 +2,10 @@
 
 A plugin change is a bundle: author its package in ordinary workspace files, then install it with `plugin_manager` `action: install_bundle` and the absolute package directory as `target`. Changes affect every session in the profile and survive restart. Read `references/compositions.md` for agent preset changes.
 
+## Logging
+
+Write plugin logs through `ctx.logger` in both the Host and Client halves (for example `ctx.logger.info(...)` or `ctx.logger.warn(...)`, or a named logger from `ctx.logger('<plugin-name>')`). Do not use `console.log` or `console.error` for plugin output. The Host already installs the file log exporter, so every plugin's `ctx.logger` output is written to the daily file `$DSH_HOME/logs/host-YYYY-MM-DD.jsonl` by default; Client logs and unhandled page errors are forwarded to the same daily file. No per-plugin file or logging registration is needed. New plugin packages must keep this default rather than adding their own log files or logging dependencies.
+
 Do not write the profile's `package.json` or `cordis.patch.yml`, create packages under `$DSH_HOME`, or run pnpm in the profile directory: `install_bundle` performs those steps, and each hand-made write outside the workspace needs its own approval. Every `plugin_manager` action, including `list_plugins` and `list_bundles`, also needs approval without Full access, so call it only when its result decides the next step. When `plugin_manager` is not among your tools, finish the bundle in the workspace, then tell the user its directory and that **Plugins** > **Add plugin** installs a local directory; do not change a preset to gain the tool.
 
 ## Design or review

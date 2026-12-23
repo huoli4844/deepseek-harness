@@ -13,6 +13,8 @@ window.__ModuleLoader__.load({
     return {
       inject: ['slots'],
       apply(ctx) {
+        // 客户端插件日志同样走 ctx.logger，由宿主日志转发统一写入本地日志文件；不要使用 console。
+        ctx.logger.debug('decoration client plugin applied');
         ctx.slots.inject('conversation.composer.dock', () => ctx.slots.register({
           name: 'conversation.composer.dock', id: 'my-decoration', order: 5,
         }, Decoration));

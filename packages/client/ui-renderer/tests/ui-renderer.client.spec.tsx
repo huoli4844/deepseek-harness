@@ -271,6 +271,18 @@ describe('UI renderer plugin', () => {
     expect(records.some(record => record.target === boot)).toBe(false)
   })
 
+  it('waits for a root registration when a replacement renderer activates before the layout entry', async () => {
+    const { ctx, slots } = await bench()
+    const renderer = ctx.get('uiRenderer')!
+    const el = container()
+    act(() => { mounted.push(renderer.mount(el)) })
+    expect(el.querySelector('[data-slot="root"]')).not.toBeNull()
+    expect(el.textContent).toBe('')
+
+    await stabilize(() => { slots.register({ name: 'root' }, () => <div data-testid="late-root" />) })
+    expect(el.querySelector('[data-testid="late-root"]')).not.toBeNull()
+  })
+
   it('returns an unmount disposer', async () => {
     const { ctx, slots } = await bench()
     slots.register({ name: 'root' }, () => <div data-testid="root-probe" />)

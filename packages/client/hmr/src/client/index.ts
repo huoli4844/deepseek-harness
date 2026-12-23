@@ -20,6 +20,10 @@ export const inject = ['modules', 'remote', 'remoteAccess']
 const CARRIER_LOST: RemoteStreamCarrierFailure['code'] = 'gateway/carrier-lost'
 /** Remote failures a Host reload produces while it withdraws `pluginEvents` with the socket still open. */
 const RELOADING: ReadonlySet<string> = new Set(['gateway/invocation-unavailable', 'gateway/service-unavailable'])
+/** Bundle rebuilds arriving together wait for this long so a bulk build is recognized before replacing entries. */
+const REBUILD_BATCH_MS = 100
+/** Distinct bundles rebuilt in one batch that request a full page reload instead of piecemeal hot replacement. */
+const BULK_REBUILD_THRESHOLD = 8
 
 /**
  * Open one generation, reporting an endpoint the Host has withdrawn while it reloads as a carrier loss, so the stream
@@ -60,7 +64,7 @@ interface PluginEventSinks {
 function followPluginEvents(ctx: Context, sinks: PluginEventSinks): () => Promise<void> {
   // `$mount` registered the namespace as its own service; only this plugin mounts it, so it is read by name rather
   // than through a declared injection.
-  const namespace = ctx.get('remote.pluginEvents') as PluginEventsNamespace | undefined
+  const namespace = ctx.get('remote:pluginEvents') as PluginEventsNamespace | undefined
   if (namespace === undefined) throw new Error('client-hmr: the mounted pluginEvents namespace is not registered')
   const stream = ctx.remote.$stream<PluginsEventFrame>({
     name: 'Plugin events',
@@ -92,23 +96,56 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
   const run = (task: () => Promise<void>): void => {
     void Promise.resolve().then(task).catch((error: unknown) => { ctx.logger.error(error) })
   }
+  const pendingRebuilds = new Map<string, string>()
+  let rebuildTimer: ReturnType<typeof setTimeout> | undefined
+  const flushRebuilds = (): void => {
+    rebuildTimer = undefined
+    const rebuilds = [...pendingRebuilds]
+    pendingRebuilds.clear()
+    if (rebuilds.length >= BULK_REBUILD_THRESHOLD) {
+      // Replacing this many entries at once restarts core services while their dependents reload; reload the
+      // document instead so the new graph boots cleanly rather than leaving a partially replaced tree.
+      globalThis.location.reload()
+      return
+    }
+    for (const [id, rev] of rebuilds) run(() => entries.reload(id, rev))
+  }
+  const queueRebuild = (id: string, rev: string): void => {
+    pendingRebuilds.set(id, rev)
+    rebuildTimer ??= setTimeout(flushRebuilds, REBUILD_BATCH_MS)
+  }
+  const clearRebuilds = (): void => {
+    if (rebuildTimer !== undefined) clearTimeout(rebuildTimer)
+    rebuildTimer = undefined
+    pendingRebuilds.clear()
+  }
   const sinks: PluginEventSinks = {
-    baseline: (frame) => { run(() => entries.sync(frame.graph)) },
+    baseline: (frame) => {
+      // A fresh baseline supersedes rebuilds queued from the previous generation.
+      clearRebuilds()
+      run(() => entries.sync(frame.graph))
+    },
     increment: (frame) => {
       switch (frame.type) {
         case 'graph':
           run(() => entries.sync(frame.graph))
           break
         case 'rebuilt':
-          run(() => entries.reload(frame.id, frame.rev))
+          queueRebuild(frame.id, frame.rev)
           break
         default:
           // Forward compatibility: a newer Host's increment type is ignored.
           break
       }
     },
-    failed: (error) => { ctx.logger.error('client-hmr: plugin events stopped; client graph changes stop until the page reloads', error) },
+    failed: (error) => {
+      clearRebuilds()
+      ctx.logger.error('client-hmr: plugin events stopped; client graph changes stop until the page reloads', error)
+    },
   }
   ctx.remoteAccess.whenAccess('pluginEvents/follow', () => followPluginEvents(ctx, sinks))
-  return unmount
+  return async () => {
+    clearRebuilds()
+    await unmount()
+  }
 }

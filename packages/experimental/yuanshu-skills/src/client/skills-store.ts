@@ -1,8 +1,11 @@
 /** 元枢市场数据层：同源代理请求与响应归一化，不依赖 React。 */
 import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
 
-/** 市场分类页签：技能与智能体走市场目录，插件来自本机清单注入，本机技能与本机智能体分页签展示已安装条目。 */
-export type MarketSection = 'skills' | 'agents' | 'plugins' | 'localSkills' | 'localAgents'
+/** 市场卡片页签：技能与智能体走后台目录，已安装条目不区分来源，统一来自本机注入或本机目录。 */
+export type MarketSection = 'skills' | 'agents' | 'localSkills' | 'localAgents' | 'localPlugins'
+
+/** 市场全部页签：额外包含由插件管理视图直接承载的后台插件市场。 */
+export type MarketTab = MarketSection | 'plugins'
 
 /** 卡片条目类型。 */
 export type MarketItemKind = 'skill' | 'agent' | 'plugin'
@@ -20,7 +23,7 @@ export interface MarketCard {
   readonly tags: readonly string[]
   /** 本机是否已安装：技能按名称匹配本机技能目录，智能体按编码匹配本机包，插件来自本机清单恒为已安装。 */
   readonly installed: boolean
-  /** 是否为本机条目：「本机」页签展示本机技能与本机智能体，卡片动作是上传而不是下载。 */
+  /** 是否为本机条目：「本机」页签展示本机技能、本机智能体与本机插件，卡片动作是上传而不是下载。 */
   readonly local: boolean
   /** 仅插件携带：本机启用状态。 */
   readonly enabled: boolean | undefined
@@ -289,15 +292,15 @@ export function searchMarketCards(cards: readonly MarketCard[], query: string): 
   return new TextSearchIndex(cards, cardSearchKeys).search(query)
 }
 
-/** 按页签组装市场卡片：技能与智能体带本机安装比对，插件直接来自本机清单，本机技能与本机智能体分页签合并各自来源并按名称去重。 */
+/** 按页签组装市场卡片：技能与智能体带本机安装比对，已安装插件直接来自本机清单，已安装技能与已安装智能体分页签合并各自来源并按名称去重。 */
 export async function fetchMarketCards(section: MarketSection, deps: MarketDependencies,
   signal: AbortSignal): Promise<readonly MarketCard[]> {
-  if (section === 'plugins') {
+  if (section === 'localPlugins') {
     const entries = await deps.loadPlugins()
     return entries.map(entry => ({
       kind: 'plugin' as const, id: entry.name, name: entry.name, version: entry.version,
       status: '', description: entry.description, updatedAt: '', tags: [],
-      installed: true, local: false, enabled: entry.enabled, raw: entry,
+      installed: true, local: true, enabled: entry.enabled, raw: entry,
     }))
   }
   if (section === 'localSkills') {

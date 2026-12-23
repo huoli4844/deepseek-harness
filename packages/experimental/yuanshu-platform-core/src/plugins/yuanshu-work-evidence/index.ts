@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import type {} from '@deepseek-ai/dsh-session-persistence-sqlite'
 import { beijingDay, field, type DailyIdentity, type WorkEvidence } from '../../business-forms/model.ts'
 
 declare module '@deepseek-ai/dsh-session/types' {
@@ -40,16 +41,25 @@ export function currentOwner(events: readonly SessionEvent[]) {
 /** 仅表示此会话必须另开；基础设施失败不应被误报为归属冲突。 */
 export class SessionOwnershipError extends Error {}
 
+/** 把已验证的员工归属同步到本地 SQLite 会话库；未启用 SQLite 存储时跳过。 */
+async function recordSessionOwner(ctx: Context, session: Session, identity: DailyIdentity): Promise<void> {
+  await ctx.get('sessionPersistenceSqlite')?.setSessionOwner(session.id, { tenant: identity.tenant, user: identity.user })
+}
+
 /** 验证持久化归属；打开会话时按当前登录账号写入或追加归属，历史会话随当前账号权限重新绑定。 */
 export async function bindOwner(ctx: Context, session: Session, identity: DailyIdentity): Promise<void> {
   if (session.header.isSeeded || session.header.origin === 'subagent') throw new SessionOwnershipError('Derived sessions cannot bind enterprise accounts')
   const snapshot = await ctx.sessionQuery.readSession(session.id)
   const latest = currentOwner(snapshot.events)
-  if (latest !== undefined && latest.user === identity.user && latest.tenant === identity.tenant) return
+  if (latest !== undefined && latest.user === identity.user && latest.tenant === identity.tenant) {
+    await recordSessionOwner(ctx, session, identity)
+    return
+  }
   if (session.seq !== snapshot.events.length) throw new Error('Session changed during account binding')
   // 账号切换或打开旧会话时按当前登录账号绑定归属，追加最新记录并保留旧记录用于追溯。
   appendPluginRecord(session, 'plugin:yuanshu-workbench/account-owner', { user: identity.user, tenant: identity.tenant })
   await ctx.sessions.flush(session)
+  await recordSessionOwner(ctx, session, identity)
 }
 
 function visibleText(event: SessionEvent): string {

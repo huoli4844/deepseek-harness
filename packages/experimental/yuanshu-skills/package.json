@@ -40,7 +40,7 @@
   },
   "engines": {
     "node": ">=24.9.0",
-    "dsh": ">=0.2.2-rc.3 <0.3.0"
+    "dsh": ">=0.2.2-rc.3 <0.5.0"
   },
   "scripts": {
     "bundle": "tsdown"
@@ -80,7 +80,9 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "workspace:~",
+    "@deepseek-ai/dsh-app-boot": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-config": "workspace:*",
-    "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*"
+    "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*",
+    "fflate": "^0.8.2"
   }
 }
