@@ -1190,6 +1190,43 @@ describe('Client Typert API', () => {
     await dispose()
   })
 
+  it('unmounts contributions while dependent plugins unload without waiting on the mount queue', async () => {
+    const ctx = await bench(vi.fn<ConnectionHandle['rpc']['call']>().mockResolvedValue({ ok: true, value: { ref: 'goal-1' } }))
+    const vault: InvocationDescriptor = {
+      id: '@fixture/vault#vault/read',
+      service: 'vault',
+      namespace: 'vault',
+      method: 'read',
+      invocation: { kind: 'direct' },
+      parameters: [],
+      result: { mode: 'strict', typeSymbol: '@fixture#VaultRead', create: () => createResultSchema },
+    }
+    const owner = ctx.plugin(Object.assign(
+      (scope: Context) => scope.remote.$mount({ package: '@fixture/probe-owner', descriptors: [directDescriptor()] }),
+      { inject: ['remote'] },
+    ))
+    await owner
+    const consumer = ctx.plugin(Object.assign(
+      (scope: Context) => { scope.provide('fixtureGate', {}) },
+      { inject: ['remote:probe'] },
+    ))
+    await consumer
+    const dependent = ctx.plugin(Object.assign(
+      (scope: Context) => scope.remote.$mount({ package: '@fixture/vault-owner', descriptors: [vault] }),
+      { inject: ['fixtureGate', 'remote'] },
+    ))
+    await dependent
+
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([
+      Promise.all([owner.dispose(), dependent.dispose()]),
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => { reject(new Error('unmounting deadlocked')) }, 1000)
+      }),
+    ])
+    clearTimeout(timer)
+  })
+
   it('rejects weak parameter and Context codecs plus malformed scope projections', async () => {
     const ctx = await bench(vi.fn<ConnectionHandle['rpc']['call']>())
     const direct = directDescriptor()

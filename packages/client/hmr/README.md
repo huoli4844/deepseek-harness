@@ -33,7 +33,7 @@ Run `pnpm run dev:web`, which starts the host and the rebuild watchers together 
 
 ### What a reload does
 
-Each successful reload re-executes the plugin bundle and remounts the plugin with fresh state. Plugins that depend on the reloaded one reload with it automatically. Failures appear in the Plugins page's synchronization notice, where they can be retried without waiting for another rebuild.
+Each successful reload re-executes the plugin bundle and remounts the plugin with fresh state. Plugins that depend on the reloaded one reload with it automatically. A bulk build that reports many rebuilt bundles at once reloads the page instead of swapping entries piecemeal, because restarting core services while their dependents reload can leave a partially replaced tree. Failures appear in the Plugins page's synchronization notice, where they can be retried without waiting for another rebuild.
 
 ### Configuration
 

@@ -217,7 +217,9 @@ class ClientRemoteService extends Service implements ClientRemote {
     const callerCtx = this.ctx
     const owned = callerCtx.effect(async () => {
       const dispose = await this.enqueue(() => this.mountContribution(callerCtx, contribution))
-      return () => this.enqueue(dispose)
+      // Unmount outside the mutation queue: withdrawing a namespace service waits for its dependents to unload,
+      // and those dependents unmount their own contributions through this same queue, which would deadlock.
+      return () => dispose()
     }, `api-gateway.client.$mount(${JSON.stringify(contribution.package)})`)
     await owned
     return async () => { await owned() }
