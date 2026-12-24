@@ -112,27 +112,32 @@ export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assi
               onClick={() => { onRequestWrite(writeAction) }}>{QUALITY_WRITE_LABELS[writeKind]}</button>}
             {actionView?.hint !== undefined && <p className={css.actionHint}>{actionView.hint}</p>}
           </section>}
-          <p className={css.detailNote}>{note}</p>
-          <section className={css.assistant} aria-label="质量助手">
-            <header className={css.assistantHead}><strong>质量助手 · 已带入当前对象</strong><span>{title}</span></header>
-            <div className={css.assistantPrompts}>
-              {assistantPrompts.map(prompt => <button type="button" key={prompt} className={css.assistantPrompt}
-                disabled={onAskAssistant === undefined} onClick={() => { ask(prompt) }}>{prompt}</button>)}
+          <details className={css.detailMore}>
+            <summary>更多信息与帮助</summary>
+            <div className={css.detailMoreBody}>
+              <p className={css.detailNote}>{note}</p>
+              <section className={css.assistant} aria-label="质量助手">
+                <header className={css.assistantHead}><strong>质量助手 · 已带入当前对象</strong><span>{title}</span></header>
+                <div className={css.assistantPrompts}>
+                  {assistantPrompts.map(prompt => <button type="button" key={prompt} className={css.assistantPrompt}
+                    disabled={onAskAssistant === undefined} onClick={() => { ask(prompt) }}>{prompt}</button>)}
+                </div>
+                <form className={css.assistantForm} onSubmit={(event) => {
+                  event.preventDefault()
+                  const value = question.trim()
+                  if (value === '' || onAskAssistant === undefined) return
+                  ask(value)
+                  setQuestion('')
+                }}>
+                  <input className={css.assistantInput} aria-label="质量助手提问" placeholder="向质量助手提问，或描述要核对的材料…"
+                    value={question} disabled={onAskAssistant === undefined} onChange={(event) => { setQuestion(event.target.value) }} />
+                  <button type="submit" className={css.assistantSend}
+                    disabled={onAskAssistant === undefined || question.trim() === ''}>发送</button>
+                </form>
+                {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接质量助手，可先查看字段。</p>}
+              </section>
             </div>
-            <form className={css.assistantForm} onSubmit={(event) => {
-              event.preventDefault()
-              const value = question.trim()
-              if (value === '' || onAskAssistant === undefined) return
-              ask(value)
-              setQuestion('')
-            }}>
-              <input className={css.assistantInput} aria-label="质量助手提问" placeholder="向质量助手提问，或描述要核对的材料…"
-                value={question} disabled={onAskAssistant === undefined} onChange={(event) => { setQuestion(event.target.value) }} />
-              <button type="submit" className={css.assistantSend}
-                disabled={onAskAssistant === undefined || question.trim() === ''}>发送</button>
-            </form>
-            {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接质量助手，可先查看字段。</p>}
-          </section>
+          </details>
         </div>
       </>}
     </aside>

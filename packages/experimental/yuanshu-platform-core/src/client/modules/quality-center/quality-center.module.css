@@ -91,6 +91,9 @@
 .fields dt { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
 .fields dd { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; }
 .detailNote { margin: 0; font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-tertiary); }
+.detailMore { display: grid; gap: 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
+.detailMore > summary { padding: 7px 9px; color: var(--dsw-alias-label-secondary); font-size: 11px; cursor: pointer; }
+.detailMoreBody { display: grid; gap: 8px; padding: 0 9px 9px; }
 .writeActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); }
 .actionButton { font: inherit; font-size: 12px; height: 30px; padding: 0 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); cursor: pointer; white-space: nowrap; }
 .actionButton[data-primary='true'] { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); font-weight: 600; }

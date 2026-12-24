@@ -46,6 +46,12 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
         <span>{amountLabel ?? '金额'}</span><strong>{amount}</strong>
       </div>}
       {summary !== undefined && <p className={css.detailSummary}>{summary}</p>}
+      {nextStep !== undefined && <div className={css.detailNext}><strong>建议下一步</strong><p>{nextStep}</p></div>}
+      {actions !== undefined && actions.length > 0 && <div className={css.detailActions}>
+        {actions.map((action, index) => <button key={action.label} type="button" className={css.detailAction}
+          data-primary={index === 0 || action.primary === true ? 'true' : undefined} onClick={action.onClick}>{action.label}</button>)}
+      </div>}
+      {actionHint !== undefined && <p className={css.actionHint}>{actionHint}</p>}
       {steps !== undefined && steps.length > 0 && <ol className={css.detailSteps} aria-label="单据链">
         {steps.map(step => <li key={step.label} className={css.detailStep} data-state={step.state}>{step.label}</li>)}
       </ol>}
@@ -57,32 +63,31 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
           <p>{item.description}</p>
         </article>)}
       </div>}
-      {nextStep !== undefined && <div className={css.detailNext}><strong>建议下一步</strong><p>{nextStep}</p></div>}
-      {note !== undefined && <p className={css.detailSummary}>{note}</p>}
-      {actions !== undefined && actions.length > 0 && <div className={css.detailActions}>
-        {actions.map((action, index) => <button key={action.label} type="button" className={css.detailAction}
-          data-primary={index === 0 || action.primary === true ? 'true' : undefined} onClick={action.onClick}>{action.label}</button>)}
-      </div>}
-      {actionHint !== undefined && <p className={css.actionHint}>{actionHint}</p>}
-      <section className={css.detailAssistant} aria-label="财务助手">
-        <header className={css.detailAssistantHead}><strong>财务助手 · 已带入当前对象上下文</strong><span>当前对象与关联证据</span></header>
-        <div className={css.assistantPrompts}>
-          {assistantPrompts.map(prompt => <button type="button" key={prompt} className={css.assistantPrompt}
-            disabled={!assistantEnabled} onClick={() => { ask(prompt) }}>{prompt}</button>)}
+      {(note !== undefined || assistantPrompts.length > 0) && <details className={css.detailMore}>
+        <summary>更多信息与帮助</summary>
+        <div className={css.detailMoreBody}>
+          {note !== undefined && <p className={css.detailSummary}>{note}</p>}
+          <section className={css.detailAssistant} aria-label="财务助手">
+            <header className={css.detailAssistantHead}><strong>财务助手 · 已带入当前对象上下文</strong><span>当前对象与关联证据</span></header>
+            <div className={css.assistantPrompts}>
+              {assistantPrompts.map(prompt => <button type="button" key={prompt} className={css.assistantPrompt}
+                disabled={!assistantEnabled} onClick={() => { ask(prompt) }}>{prompt}</button>)}
+            </div>
+            <form className={css.assistantForm} onSubmit={(event) => {
+              event.preventDefault()
+              const value = question.trim()
+              if (value === '' || !assistantEnabled) return
+              ask(value)
+              onQuestionChange('')
+            }}>
+              <input className={css.assistantInput} aria-label="财务助手提问" placeholder="向财务助手提问，或描述要核对的材料…"
+                value={question} disabled={!assistantEnabled} onChange={(event) => { onQuestionChange(event.target.value) }} />
+              <button type="submit" className={css.assistantSend} disabled={!assistantEnabled || question.trim() === ''}>发送</button>
+            </form>
+            {!assistantEnabled && <p className={css.assistantDisabled}>当前环境未连接财务助手，可先查看证据或明细。</p>}
+          </section>
         </div>
-        <form className={css.assistantForm} onSubmit={(event) => {
-          event.preventDefault()
-          const value = question.trim()
-          if (value === '' || !assistantEnabled) return
-          ask(value)
-          onQuestionChange('')
-        }}>
-          <input className={css.assistantInput} aria-label="财务助手提问" placeholder="向财务助手提问，或描述要核对的材料…"
-            value={question} disabled={!assistantEnabled} onChange={(event) => { onQuestionChange(event.target.value) }} />
-          <button type="submit" className={css.assistantSend} disabled={!assistantEnabled || question.trim() === ''}>发送</button>
-        </form>
-        {!assistantEnabled && <p className={css.assistantDisabled}>当前环境未连接财务助手，可先查看证据或明细。</p>}
-      </section>
+      </details>}
     </div>
   </aside>
 }

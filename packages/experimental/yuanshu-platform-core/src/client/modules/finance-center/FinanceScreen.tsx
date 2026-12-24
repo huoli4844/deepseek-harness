@@ -4,7 +4,6 @@ import { RoleBusinessFlow } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import { ExpenditurePanel } from './ExpenditurePanel.tsx'
 import type { ExpenditureBoard } from './expenditure-model.ts'
 import { FinanceAnalysisView } from './FinanceAnalysisView.tsx'
-import { FinanceOverviewView } from './FinanceOverviewView.tsx'
 import { financeAnalysisView } from './finance-analysis-viewmodel.ts'
 import { FinanceLedgerView } from './FinanceLedgerView.tsx'
 import { financeLedger } from './finance-ledger-viewmodel.ts'
@@ -94,7 +93,6 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
   const changeHomeView = useCallback((value: string) => {
     if (value === 'mine' || value === 'analysis' || value === 'flow') setHomeView(value)
   }, [])
-  const openAnalysis = useCallback(() => { changeHomeView('analysis') }, [changeHomeView])
   const changeDocumentView = useCallback((value: string) => {
     if (value === 'contracts' || value === 'invoices' || value === 'payments' || value === 'expenses' || value === 'transfers') {
       setDocumentView(value)
@@ -133,13 +131,9 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
           onChange={changeExpenditureView} items={EXPENDITURE_VIEWS} />}
       </div>
       <p className={css.scope}>{scope}</p>
-      {tab === 'home' && homeView === 'mine' && <>
-        <FinanceOverviewView model={analysis} queue={queue} onDetails={onDetails} onOpenTab={openTab}
-          onOpenAnalysis={openAnalysis} />
-        <FinanceWorkbench queue={queue} loading={loading} showKpis={false}
-          onDetails={onDetails} onOpenTab={openTab} onAskAssistant={onAskAssistant}
-          access={access} onRequestWrite={onRequestWrite} />
-      </>}
+      {tab === 'home' && homeView === 'mine' && <FinanceWorkbench queue={queue} loading={loading}
+        onDetails={onDetails} onOpenTab={openTab} onAskAssistant={onAskAssistant}
+        access={access} onRequestWrite={onRequestWrite} />}
       {tab === 'home' && homeView === 'analysis' && <FinanceAnalysisView model={analysis} onDetails={onDetails} />}
       {tab === 'home' && homeView === 'flow' && <RoleBusinessFlow role="finance" />}
       {tab === 'documents' && documentView === 'contracts' && <FinanceLedgerView key="contracts" kind="contract"

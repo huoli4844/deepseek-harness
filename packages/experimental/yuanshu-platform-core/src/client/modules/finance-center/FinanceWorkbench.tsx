@@ -20,8 +20,7 @@ const FILTERS: readonly { readonly key: FinanceQueueFilter; readonly label: stri
 ]
 
 /** 展示财务待办队列、选中项详情与对象级助手入口。 */
-export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAssistant, access, onRequestWrite,
-  showKpis = true }: {
+export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAssistant, access, onRequestWrite }: {
   readonly queue: FinanceQueue
   readonly loading: boolean
   readonly onDetails?: ((detailId: FinanceDetailId) => void) | undefined
@@ -29,8 +28,6 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly access?: PersonalAccess | undefined
   readonly onRequestWrite?: ((action: BusinessWriteAction) => void) | undefined
-  /** 总览页已展示指标卡时，下方队列不再重复渲染 KPI 行。 */
-  readonly showKpis?: boolean | undefined
 }) {
   const [filter, setFilter] = useState<FinanceQueueFilter>('all')
   const [page, setPage] = useState(1)
@@ -71,13 +68,13 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
     onAskAssistant?.(financeAssistantPrompt(selected, prompt))
   }
   return <div className={css.workbench}>
-    {showKpis && <div className={css.queueKpis} aria-label="财务概览">
+    <div className={css.queueKpis} aria-label="财务概览">
       {queue.kpis.map(kpi => <button type="button" key={kpi.key} className={css.queueKpi} data-tone={kpi.tone}
         aria-pressed={kpi.filter !== undefined && filter === kpi.filter}
         onClick={() => { changeFilter(kpi.filter ?? 'all') }}>
         <span>{kpi.label}</span><strong>{kpi.value}</strong><small>{kpi.detail}</small>
       </button>)}
-    </div>}
+    </div>
     {queue.notices.length > 0 && <div className={css.queueNotices} role="status">
       {queue.notices.map(notice => <span key={notice.key} className={css.queueNotice}>
         {notice.label}：{financeQueueStateLabel(notice.state)}

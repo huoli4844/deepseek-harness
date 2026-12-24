@@ -151,6 +151,8 @@ it('质量助手会带入当前选中对象与字段上下文', async () => {
   const ask = vi.fn()
   render(<QualityCenter t={t} source={async () => snapshot} onAskAssistant={ask} />)
   fireEvent.click(screen.getByRole('tab', { name: '检验与任务' }))
+  await screen.findByRole('heading', { name: '检验记录' })
+  fireEvent.click(screen.getByText('更多信息与帮助'))
   fireEvent.click(await screen.findByRole('button', { name: '汇总这项检验的关键信息' }))
   expect(ask).toHaveBeenCalledTimes(1)
   expect(ask.mock.calls[0]?.[0]).toContain('INSP-01')
