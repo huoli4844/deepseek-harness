@@ -8,6 +8,10 @@ import type { PluginDraft } from './plugin-model.ts'
 import { EMPTY_PLUGIN_DRAFT, pluginErrorMessage, validateLocalPluginDraft } from './plugin-viewmodel.ts'
 import { executePluginOperation } from './plugin-operation.ts'
 import { packageLocalPlugin } from './plugin-source.ts'
+import { TenantSelect } from './TenantSelect.tsx'
+import { RoleAccessFields } from './RoleAccessFields.tsx'
+import { useRoleOptions } from './use-role-options.ts'
+import { useTenantOptions } from './use-tenant-options.ts'
 import css from './plugins.module.css'
 
 /** 本机插件上传弹窗属性。 */
@@ -25,13 +29,15 @@ function suggestedKey(id: string): string {
 
 function initialDraft(card: MarketCard): PluginDraft {
   const tenant = typeof localStorage === 'undefined' ? null : localStorage.getItem('yuanshu-active-tenant')
+  const hasTenant = tenant !== null && /^[1-9]\d*$/u.test(tenant)
   return {
     ...EMPTY_PLUGIN_DRAFT,
+    scope: hasTenant ? 'tenant' : 'global',
     pluginKey: suggestedKey(card.id),
     name: card.name === '' ? card.id : card.name,
     description: card.description,
     version: card.version,
-    ownerTenantId: tenant !== null && /^[1-9]\d*$/u.test(tenant) ? tenant : '',
+    ownerTenantId: hasTenant ? tenant : '',
   }
 }
 
@@ -47,18 +53,50 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
   const [success, setSuccess] = useState<string>()
   const createdId = useRef<string | undefined>(undefined)
   const abort = useRef<AbortController | undefined>(undefined)
+  const activeTenant = useRef<string>(typeof localStorage === 'undefined'
+    ? ''
+    : localStorage.getItem('yuanshu-active-tenant') ?? '').current
+  const tenantOptions = useTenantOptions(draft.scope === 'tenant')
+  const roleTenantId = draft.scope === 'tenant' ? draft.ownerTenantId : activeTenant
+  const roleOptions = useRoleOptions(
+    draft.accessMode === 'roles' && (draft.scope !== 'tenant' || draft.ownerTenantId !== ''),
+    roleTenantId,
+  )
 
   useEffect(() => () => { abort.current?.abort() }, [])
+  useEffect(() => {
+    if (draft.scope !== 'tenant' || tenantOptions.tenants.length === 0) return
+    setDraft((current) => {
+      if (tenantOptions.tenants.some(option => option.id === current.ownerTenantId)) return current
+      const fallback = tenantOptions.tenants.find(option => option.id === activeTenant) ?? tenantOptions.tenants[0]
+      return fallback === undefined ? current : { ...current, ownerTenantId: fallback.id, roleIds: [] }
+    })
+  }, [activeTenant, draft.scope, tenantOptions.tenants])
 
   const onChange = useCallback((event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const target = event.currentTarget
     if (target instanceof HTMLInputElement && target.type === 'checkbox') {
       const { name, checked } = target
+      if (name === 'roleIds') {
+        const roleId = target.value
+        setDraft((current) => {
+          const roleIds = checked
+            ? (current.roleIds.includes(roleId) ? current.roleIds : [...current.roleIds, roleId])
+            : current.roleIds.filter(id => id !== roleId)
+          return { ...current, roleIds }
+        })
+        return
+      }
       setDraft(current => ({ ...current, [name]: checked }))
       return
     }
     const { name, value } = target
-    setDraft(current => ({ ...current, [name]: value }))
+    setDraft((current) => {
+      if (name === 'ownerTenantId' || (name === 'scope' && value === 'global')) {
+        return { ...current, [name]: value, roleIds: [] }
+      }
+      return { ...current, [name]: value }
+    })
   }, [])
 
   const submit = useCallback(async () => {
@@ -116,9 +154,11 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
               <option value="global">{t('localPlugin.scopeGlobal')}</option>
               <option value="tenant">{t('localPlugin.scopeTenant')}</option>
             </select></label>
-            {draft.scope === 'tenant' && <label className={css.field}><span>{t('localPlugin.ownerTenant')}
-              <span className={css.required} aria-hidden="true">*</span></span>
-            <input name="ownerTenantId" value={draft.ownerTenantId} disabled={busy} onChange={onChange} /></label>}
+            {draft.scope === 'tenant' && <TenantSelect label={t('localPlugin.ownerTenant')} name="ownerTenantId"
+              value={draft.ownerTenantId} options={tenantOptions.tenants} loading={tenantOptions.loading}
+              failed={tenantOptions.failed} disabled={busy} placeholder={t('localPlugin.tenantPlaceholder')}
+              loadingText={t('localPlugin.tenantsLoading')} errorText={t('localPlugin.tenantsError')}
+              retryText={t('skills.retry')} onChange={onChange} onRetry={tenantOptions.reload} />}
             <label className={css.field}><span>{t('localPlugin.category')}</span>
               <input name="category" value={draft.category} placeholder={t('localPlugin.categoryPlaceholder')}
                 disabled={busy} onChange={onChange} /></label>
@@ -129,6 +169,17 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
               <textarea name="description" value={draft.description}
                 placeholder={t('localPlugin.descriptionPlaceholder')} disabled={busy} onChange={onChange} /></label>
           </div>
+        </section>
+        <section className={css.section}>
+          <h3 className={css.sectionTitle}>{t('localPlugin.sectionRoles')}</h3>
+          <RoleAccessFields mode={draft.accessMode} selectedRoleIds={draft.roleIds} options={roleOptions.roles}
+            loading={roleOptions.loading} failed={roleOptions.failed} disabled={busy}
+            copy={{ modeLabel: t('localPlugin.accessMode'), modeAll: t('localPlugin.accessAll'),
+              modeRoles: t('localPlugin.accessRoles'), modeNone: t('localPlugin.accessNone'),
+              rolesLabel: t('localPlugin.roles'), loadingText: t('localPlugin.rolesLoading'),
+              errorText: t('localPlugin.rolesError'), emptyText: t('localPlugin.rolesEmpty'),
+              retryText: t('skills.retry') }}
+            onChange={onChange} onRetry={roleOptions.reload} />
         </section>
         <section className={css.section}>
           <h3 className={css.sectionTitle}>{t('localPlugin.sectionVersion')}</h3>

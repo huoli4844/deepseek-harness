@@ -1,14 +1,27 @@
 /** 插件登记、编辑、租户配置与版本发布表单的无状态展示。 */
 import type { ChangeEvent } from 'react'
 import type { PluginDraft, PluginEditor } from './plugin-model.ts'
+import type { TenantOptionsState } from './use-tenant-options.ts'
+import type { RoleOptionsState } from './use-role-options.ts'
+import type { RoleAccessCopy } from './RoleAccessFields.tsx'
+import { TenantSelect } from './TenantSelect.tsx'
+import { RoleAccessFields } from './RoleAccessFields.tsx'
 import css from './plugins.module.css'
 
 type PluginFieldChange = (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => void
+
+const ROLE_COPY: RoleAccessCopy = {
+  modeLabel: '访问模式', modeAll: '全部', modeRoles: '仅指定角色', modeNone: '不开放',
+  rolesLabel: '可访问角色', loadingText: '正在加载角色列表…', errorText: '角色列表加载失败，请重试。',
+  emptyText: '当前租户暂无可用角色', retryText: '重试',
+}
 
 interface FormProps {
   readonly editor: PluginEditor
   readonly draft: PluginDraft
   readonly busy: boolean
+  readonly tenantOptions: TenantOptionsState
+  readonly roleOptions: RoleOptionsState
   readonly onChange: PluginFieldChange
 }
 
@@ -28,7 +41,7 @@ function TextField({ label, name, value, disabled, onChange }: {
  * @param props - 受控草稿与操作类型。
  * @returns 配置表单。
  */
-export function PluginForm({ editor, draft, busy, onChange }: FormProps) {
+export function PluginForm({ editor, draft, busy, tenantOptions, roleOptions, onChange }: FormProps) {
   const creating = editor.kind === 'create'
   const basic = creating || editor.kind === 'edit'
   const upload = creating || editor.kind === 'upload'
@@ -42,8 +55,13 @@ export function PluginForm({ editor, draft, busy, onChange }: FormProps) {
         <select name="scope" value={draft.scope} disabled={busy || identityLocked} onChange={onChange}>
           <option value="global">平台全局</option><option value="tenant">指定租户</option>
         </select></label>
-      {draft.scope === 'tenant' && <TextField label="所属租户 ID" name="ownerTenantId" value={draft.ownerTenantId}
-        disabled={busy || identityLocked} onChange={onChange} />}
+      {draft.scope === 'tenant' && <TenantSelect label="所属租户" name="ownerTenantId" value={draft.ownerTenantId}
+        options={tenantOptions.tenants} loading={tenantOptions.loading} failed={tenantOptions.failed}
+        disabled={busy || identityLocked} placeholder="请选择所属租户" loadingText="正在加载租户列表…"
+        errorText="租户列表加载失败，请重试。" retryText="重试" onChange={onChange} onRetry={tenantOptions.reload} />}
+      <RoleAccessFields mode={draft.accessMode} selectedRoleIds={draft.roleIds} options={roleOptions.roles}
+        loading={roleOptions.loading} failed={roleOptions.failed} disabled={busy || identityLocked}
+        copy={ROLE_COPY} onChange={onChange} onRetry={roleOptions.reload} />
     </>}
     {basic && <fieldset className={css.group} disabled={busy}>
       <TextField label="插件名称" name="name" value={draft.name} disabled={busy} onChange={onChange} />

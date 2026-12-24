@@ -13,6 +13,31 @@ export interface WorkbenchPlugin {
   readonly allowedVersionRange: string
 }
 
+/** 可作为插件归属租户的列表选项。 */
+export interface TenantOption {
+  readonly id: string
+  readonly name: string
+  readonly code: string
+}
+
+/** 插件访问模式，对应后台 access_mode 枚举。 */
+export type PluginAccessMode = 'all' | 'roles' | 'none'
+
+/** 可授权给插件的租户角色选项。 */
+export interface RoleOption {
+  readonly id: string
+  readonly name: string
+  readonly code: string
+  readonly active: boolean
+}
+
+/** 保存插件角色授权时提交的字段。 */
+export interface PluginRoleInput {
+  readonly tenantId: string | undefined
+  readonly accessMode: PluginAccessMode
+  readonly roleIds: readonly string[]
+}
+
 /** 插件基本信息的完整更新字段。 */
 export interface PluginFields {
   readonly name: string
@@ -85,6 +110,8 @@ export interface PluginDraft {
   readonly description: string
   readonly icon: string
   readonly ownerTenantId: string
+  readonly accessMode: PluginAccessMode
+  readonly roleIds: readonly string[]
   readonly mandatory: boolean
   readonly published: boolean
   readonly version: string

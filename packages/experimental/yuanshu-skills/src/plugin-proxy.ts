@@ -7,6 +7,7 @@ const ROUTES = [
   { pattern: /^$/u, methods: ['GET', 'POST'] },
   { pattern: /^\/\d+$/u, methods: ['GET', 'PUT', 'DELETE'] },
   { pattern: /^\/\d+\/tenant-settings$/u, methods: ['PUT'] },
+  { pattern: /^\/\d+\/roles$/u, methods: ['GET', 'PUT'] },
   { pattern: /^\/\d+\/versions$/u, methods: ['POST'] },
   { pattern: /^\/\d+\/versions\/\d+$/u, methods: ['PUT', 'DELETE'] },
 ] as const

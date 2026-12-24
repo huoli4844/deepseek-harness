@@ -1,8 +1,8 @@
 /** 插件管理写入编排，登记成功后立即记录标识，避免上传失败时重复建档。 */
 import type { PluginDraft, PluginEditor } from './plugin-model.ts'
-import { pluginFieldsFromDraft, pluginInputFromDraft, versionInputFromDraft } from './plugin-viewmodel.ts'
-import { createWorkbenchPlugin, deleteWorkbenchPlugin, deleteWorkbenchPluginVersion, updatePluginTenantSettings,
-  updateWorkbenchPlugin, updateWorkbenchPluginVersion, uploadWorkbenchPluginVersion } from './plugin-source.ts'
+import { pluginFieldsFromDraft, pluginInputFromDraft, pluginRoleInputFromDraft, versionInputFromDraft } from './plugin-viewmodel.ts'
+import { createWorkbenchPlugin, deleteWorkbenchPlugin, deleteWorkbenchPluginVersion, saveWorkbenchPluginRoles,
+  updatePluginTenantSettings, updateWorkbenchPlugin, updateWorkbenchPluginVersion, uploadWorkbenchPluginVersion } from './plugin-source.ts'
 
 /** 登记插件并记录可重试的后台标识。 */
 async function createAndRecordPlugin(draft: PluginDraft, onCreated: (id: string) => void, signal: AbortSignal): Promise<string> {
@@ -47,6 +47,7 @@ export async function executePluginOperation(editor: PluginEditor, draft: Plugin
       if (editor.createdId !== undefined) {
         await updateWorkbenchPlugin(id, pluginFieldsFromDraft(draft), signal)
       }
+      await saveWorkbenchPluginRoles(id, pluginRoleInputFromDraft(draft), signal)
       await uploadWorkbenchPluginVersion(id, input, signal)
       return
     }
