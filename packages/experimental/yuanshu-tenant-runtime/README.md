@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-An experimental Host plugin for YuanShu. After login it reads `tenants/<tenant-id>/` from the installation, validates `tenant.json` and `cordis.patch.yml`, and mounts that tenant's plugin entries through the running Loader. It releases them on logout or tenant switch. Base plugins and shared skills and agents stay loaded; this package only mounts tenant-specific plugins.
+An experimental Host plugin for YuanShu. After login it verifies the employee and tenant, reads the role-effective plugins from `/api/v1/me/workbench-plugins`, downloads missing versions into a local cache, and mounts them through the running Loader. It releases them on logout or tenant switch; when the backend is unavailable it reuses the last cached manifest or falls back to the development `tenants/<tenant-id>/` directories. Base plugins and shared skills and agents stay loaded; this package only mounts tenant-specific plugins.
 
 ## Model Experience
 
@@ -28,7 +28,6 @@ None; the package does not assemble or send model requests.
 
 ## Known Limitations and Deferred Work
 
-- Tenant directories are not provided by the backend; developers maintain them in the repository or the installation. `runtime.tenantsDir` in `config/yuanshu.json` selects the root directory, with relative paths resolved against the configuration root (see [tenants/README.md](../../../tenants/README.md)); when a directory is missing, the host log names the missing path.
-- Plugin code ships inside the installation and is never downloaded from the backend.
-- A tenant directory only inserts entries or overrides `disabled` and `config` on existing entries; `!!js` expressions in `cordis.patch.yml` are rejected.
+- Effective plugins come from backend tenant and role configuration; `runtime.tenantsDir` in `config/yuanshu.json` remains as a development fallback when no cached manifest exists (see [tenants/README.md](../../../tenants/README.md)). Downloaded packages are verified against the backend SHA-256 and size, then cached by plugin and version under `$DSH_HOME/yuanshu-workbench/plugins`; a failed download reuses the previous cached version when available and skips the plugin otherwise.
+- A local development directory only inserts entries or overrides `disabled` and `config` on existing entries; `!!js` expressions in `cordis.patch.yml` are rejected.
 - Swapping tenants disposes the previous tenant before mounting the next; a failed mount leaves the workbench on base plugins and reports the failing path.

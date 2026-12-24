@@ -8,7 +8,7 @@ kind: package-library
 
 ## Summary
 
-元枢宿主插件。登录后读取安装包内 `tenants/<租户标识>/`，校验 `tenant.json` 与 `cordis.patch.yml`，并通过运行中的 Loader 挂载该租户的插件条目；登出或切换租户时释放。基础插件与通用技能、智能体保持加载，本包只负责租户专属插件。
+元枢宿主插件。登录后校验员工与租户，从 `/api/v1/me/workbench-plugins` 获取当前角色生效的插件，下载缺失版本到本地缓存并通过运行中的 Loader 挂载；登出或切换租户时释放。后台不可用时沿用上次成功同步的缓存清单，没有缓存时回退到本地 `tenants/<租户标识>/` 开发目录。基础插件与通用技能、智能体保持加载，本包只负责租户专属插件。
 
 ## Model Experience
 
@@ -28,7 +28,6 @@ kind: package-library
 
 ## Known Limitations and Deferred Work
 
-- 租户目录不由后台下发，由开发人员在仓库或安装包内手动维护；目录由 `config/yuanshu.json` 的 `runtime.tenantsDir` 指定（相对路径基于配置文件根目录解析，见 [tenants/README.zh.md](../../../tenants/README.zh.md)），目录缺失时宿主日志会给出缺少的路径。
-- 插件代码随安装包分发，运行期不从后台下载。
-- 租户目录只插入条目或覆盖已有条目的 `disabled` 与 `config`；`cordis.patch.yml` 中的 `!!js` 表达式会被拒绝。
+- 生效插件由后台租户与角色配置决定；`config/yuanshu.json` 的 `runtime.tenantsDir` 仅在没有缓存清单时作为开发兜底（见 [tenants/README.zh.md](../../../tenants/README.zh.md)）。下载的插件包会按后台 SHA-256 与大小校验后缓存到 `$DSH_HOME/yuanshu-workbench/plugins`（按插件与版本分目录）；下载失败时优先沿用上次缓存版本，没有缓存则跳过该插件。
+- 本地开发目录只插入条目或覆盖已有条目的 `disabled` 与 `config`；`cordis.patch.yml` 中的 `!!js` 表达式会被拒绝。
 - 切换租户会先释放旧租户再挂载新租户；挂载失败时工作台回到基础插件并报告失败的路径。

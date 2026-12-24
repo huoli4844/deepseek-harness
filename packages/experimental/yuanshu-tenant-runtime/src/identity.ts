@@ -17,12 +17,22 @@ export class TenantIdentityUnavailable extends Error {
 /** 登录账号不属于请求的租户。 */
 export class TenantMismatch extends Error {}
 
+/** 登录令牌确认的员工与租户身份。 */
+export interface TenantIdentity {
+  /** 员工标识。 */
+  readonly userId: string
+  /** 租户数值标识。 */
+  readonly tenantId: string
+  /** 租户编码。 */
+  readonly tenantCode: string
+}
+
 function field(value: unknown, key: string): unknown {
   if (typeof value !== 'object' || value === null || !Object.hasOwn(value, key)) return undefined
   return (value as Record<string, unknown>)[key]
 }
 
-function tenantFromResponses(userBody: unknown, tenantBody: unknown): { tenantId: string; tenantCode: string } | undefined {
+function tenantFromResponses(userBody: unknown, tenantBody: unknown): TenantIdentity | undefined {
   for (const body of [userBody, tenantBody]) {
     const code = field(body, 'code')
     if (code !== undefined && code !== 0 && code !== 200) return undefined
@@ -34,7 +44,7 @@ function tenantFromResponses(userBody: unknown, tenantBody: unknown): { tenantId
   if (typeof userId !== 'number' || !Number.isSafeInteger(userId) || userId <= 0 ||
       typeof tenantId !== 'number' || !Number.isSafeInteger(tenantId) || tenantId <= 0 ||
       typeof tenantCode !== 'string' || tenantCode === '') return undefined
-  return { tenantId: String(tenantId), tenantCode }
+  return { userId: String(userId), tenantId: String(tenantId), tenantCode }
 }
 
 /**
@@ -43,9 +53,10 @@ function tenantFromResponses(userBody: unknown, tenantBody: unknown): { tenantId
  * @param authorization - Bearer 令牌。
  * @param tenant - 请求中的租户标识。
  * @param signal - 请求超时与取消信号。
+ * @returns 已校验的员工与租户身份。
  * @throws {@link TenantSessionExpired}、{@link TenantIdentityUnavailable} 或 {@link TenantMismatch}。
  */
-export async function verifyTenant(api: string, authorization: string, tenant: string, signal: AbortSignal): Promise<void> {
+export async function verifyTenant(api: string, authorization: string, tenant: string, signal: AbortSignal): Promise<TenantIdentity> {
   const headers = { authorization, 'X-Active-Tenant': tenant }
   const [user, tenants] = await Promise.all([
     fetch(`${api}/api/v1/user/me`, { headers, signal, redirect: 'error' }),
@@ -57,4 +68,5 @@ export async function verifyTenant(api: string, authorization: string, tenant: s
   const resolved = tenantFromResponses(...bodies)
   if (resolved === undefined) throw new TenantIdentityUnavailable()
   if (tenant !== resolved.tenantId && tenant !== resolved.tenantCode) throw new TenantMismatch()
+  return resolved
 }

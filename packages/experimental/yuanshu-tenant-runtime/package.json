@@ -1,7 +1,7 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-tenant-runtime",
   "version": "0.2.3-alpha.4",
-  "description": "元枢租户运行时：登录后按租户目录挂载插件，登出或切换租户时释放",
+  "description": "元枢租户运行时：登录后按后台角色配置下载并挂载插件，登出或切换租户时释放",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -28,8 +28,10 @@
   },
   "dependencies": {
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
+    "@deepseek-ai/dsh-app-boot": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-config": "workspace:*",
-    "@deepseek-ai/schemastery": "workspace:~"
+    "@deepseek-ai/schemastery": "workspace:~",
+    "fflate": "^0.8.2"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

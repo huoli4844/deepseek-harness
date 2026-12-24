@@ -6,7 +6,7 @@ import { EventEmitter } from 'node:events'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import {
-  createTenantMounter, readTenantPlan, registerTenantRuntime, TenantRuntimeError,
+  createTenantMounter, readAvailableTenantPlugins, readTenantPlan, registerTenantRuntime, TenantRuntimeError,
   type TenantEntryPatch, type TenantLoader,
 } from '../src/tenant-runtime.ts'
 
@@ -170,9 +170,39 @@ it('激活路由校验同源与租户归属后挂载租户条目', async () => {
   const { run, loader } = setupRoute()
   expect((await run('/activate')).status).toBe(200)
   expect(loader.has('yuanshu-demo')).toBe(true)
-  expect((await run('/state', { tenant: '7' })).body.data).toEqual({ tenant: '7' })
+  expect((await run('/state', { tenant: '7' })).body.data).toEqual({
+    tenant: '7',
+    plugins: [{ id: 'yuanshu-demo', name: '@deepseek-ai/dsh-yuanshu-demo', version: '', description: '', enabled: true }],
+    available: [{ id: 'yuanshu-demo', name: '@deepseek-ai/dsh-yuanshu-demo', version: '', description: '', enabled: true }],
+  })
   expect((await run('/deactivate')).status).toBe(200)
   expect(loader.has('yuanshu-demo')).toBe(false)
+})
+
+it('状态接口保留插件元数据供已安装插件展示', async () => {
+  const root = tenantDir({ id: '7' }, "- insert:\n    - id: yuanshu-demo\n      name: '@deepseek-ai/dsh-yuanshu-demo'\n")
+  const loader = new FakeLoader()
+  const mounter = createTenantMounter(loader, id => ({ version: '1.2.3', description: `插件 ${id}` }))
+  await mounter.mount(readTenantPlan(root, '7'))
+  expect(mounter.plugins()).toEqual([{
+    id: 'yuanshu-demo', name: '@deepseek-ai/dsh-yuanshu-demo', version: '1.2.3', description: '插件 yuanshu-demo', enabled: true,
+  }])
+  await mounter.unmount()
+  expect(mounter.plugins()).toEqual([])
+})
+
+it('本地全部租户目录声明的插件都可列出并按包名去重', () => {
+  const root = tenantDir({ id: '7' }, "- insert:\n    - id: shared\n      name: '@deepseek-ai/dsh-shared'\n    - id: demo\n      name: '@deepseek-ai/dsh-demo'\n")
+  const second = join(root, '8')
+  mkdirSync(second)
+  writeFileSync(join(second, 'tenant.json'), JSON.stringify({ id: '8' }))
+  writeFileSync(join(second, 'cordis.patch.yml'), "- insert:\n    - id: shared\n      name: '@deepseek-ai/dsh-shared'\n    - id: extra\n      name: '@deepseek-ai/dsh-extra'\n")
+  writeFileSync(join(root, 'README.md'), 'ignored')
+  expect(readAvailableTenantPlugins(root, () => ({ version: '1.0.0', description: '' }))).toEqual([
+    { id: 'demo', name: '@deepseek-ai/dsh-demo', version: '1.0.0', description: '', enabled: true },
+    { id: 'extra', name: '@deepseek-ai/dsh-extra', version: '1.0.0', description: '', enabled: true },
+    { id: 'shared', name: '@deepseek-ai/dsh-shared', version: '1.0.0', description: '', enabled: true },
+  ])
 })
 
 it('激活路由拒绝跨源、租户不匹配和缺失的目录', async () => {
@@ -184,6 +214,6 @@ it('激活路由拒绝跨源、租户不匹配和缺失的目录', async () => {
   })
   expect((await mismatch.run('/activate')).status).toBe(422)
   const absent = setupRoute()
-  expect((await absent.run('/activate', { tenant: 'test' })).status).toBe(404)
+  expect((await absent.run('/activate', { tenant: 'test' })).status).toBe(200)
   expect(absent.warn.mock.calls.some(call => String(call[1]).includes('test'))).toBe(true)
 })
