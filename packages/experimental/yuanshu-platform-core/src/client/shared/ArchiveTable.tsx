@@ -1,6 +1,6 @@
 /** 档案表格展示排序、列宽和单元格提示，仅维护列宽交互状态。 */
 import { useRef, useState } from 'react'
-import type { PointerEvent, ReactNode } from 'react'
+import type { HTMLAttributes, PointerEvent, ReactNode } from 'react'
 import { IconChevronDownOutlineRegular, IconChevronUpOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import css from './table.module.css'
 
@@ -42,13 +42,15 @@ const defaultWidth = 132
 const actionsWidth = 104
 
 /** 渲染支持排序、调整列宽及查看完整值的档案表格。 */
-export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, renderActions, stickyHeader, headerRow }: {
+export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, renderActions, stickyHeader, headerRow, rowProps }: {
   readonly columns: readonly ArchiveColumn[]
   readonly rows: readonly ArchiveRow[]
   readonly sort?: ArchiveSort | undefined
   readonly onSort: (key: string) => void
   readonly actionsLabel?: string
   readonly renderActions?: (key: number | string) => ReactNode
+  /** 为数据行附加拖拽或右键等交互属性；按行键返回。 */
+  readonly rowProps?: ((key: number | string) => HTMLAttributes<HTMLTableRowElement>) | undefined
   readonly headerRow?: ReactNode
   readonly stickyHeader?: boolean
 }) {
@@ -111,7 +113,7 @@ export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, render
         })}
         {hasActions && <th scope="col" className={css.actionCell}>{actionsLabel}</th>}
       </tr>{headerRow}</thead>
-      <tbody>{rows.map(row => <tr key={row.key}>
+      <tbody>{rows.map(row => <tr key={row.key} {...rowProps?.(row.key)}>
         {columns.map((column) => {
           const raw = row.cells[column.key]
           const tag = typeof raw === 'object' ? raw : undefined

@@ -101,6 +101,24 @@
   gap: 6px;
 }
 
+.treeSearch {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.treeSearchCount {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
 .treeList {
   display: grid;
   gap: 4px;
@@ -121,6 +139,22 @@
 .treeRow[data-selected='true'] {
   border-color: color-mix(in srgb, var(--hc-accent) 35%, var(--dsw-alias-border-l4));
   background: color-mix(in srgb, var(--hc-accent) 7%, var(--dsw-alias-bg-primary));
+}
+
+.treeRow[data-unassigned='true'] {
+  border-color: color-mix(in srgb, var(--hc-warn-border) 45%, var(--dsw-alias-border-l4));
+  background: var(--hc-warn-soft);
+}
+
+.treeRow[data-unassigned='true'][data-selected='true'] {
+  border-color: var(--hc-warn-border);
+  background: var(--hc-warn-soft);
+}
+
+.treeRow[data-drop-target='true'] {
+  border-color: var(--hc-accent);
+  background: var(--hc-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--hc-accent);
 }
 
 .treeToggle,
@@ -245,6 +279,143 @@
 .members header span {
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
+}
+
+.memberRowDragging {
+  opacity: 0.55;
+  background: var(--hc-accent-soft);
+}
+
+.notice,
+.moveError {
+  margin: 0;
+  padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.notice {
+  border-color: color-mix(in srgb, var(--hc-ok) 35%, var(--dsw-alias-border-l4));
+  background: var(--hc-ok-soft);
+  color: var(--hc-ok);
+}
+
+.moveError {
+  border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, var(--dsw-alias-border-l4));
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.picker {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+}
+
+.pickerLead {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pickerError {
+  margin: 0;
+  padding: 8px 10px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, transparent);
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.pickerSearch {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.pickerEmpty {
+  margin: 0;
+  padding: 14px 0;
+  color: var(--dsw-alias-label-secondary);
+  text-align: center;
+}
+
+.pickerList {
+  display: grid;
+  gap: 4px;
+  max-height: min(48vh, 380px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.pickerOption {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 7px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pickerOption:hover:not(:disabled) {
+  border-color: var(--hc-accent);
+  background: var(--hc-accent-soft);
+}
+
+.pickerOption:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pickerName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pickerOption small {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.pickerCurrent {
+  padding: 1px 6px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.pickerMoving {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  text-align: center;
 }
 
 @media (max-width: 880px) {

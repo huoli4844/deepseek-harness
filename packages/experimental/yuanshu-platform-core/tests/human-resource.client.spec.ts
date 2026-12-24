@@ -10,20 +10,22 @@ it('业务域分组按统一生命周期划分，岗位薪酬带宽归属组织�
     .toEqual(['组织与编制', '招聘与配置', '员工全生命周期', '绩效与培养', '薪酬核算', '离职与交接'])
   const organization = HR_RESOURCE_GROUPS.find(group => group.tab === 'organization')
   expect(organization?.defaultResource).toBe('salary-bands')
-  expect(organization?.resources.map(item => item.id)).toEqual(['salary-bands', 'members', 'assignments'])
+  expect(organization?.resources.map(item => item.id)).toEqual(['salary-bands'])
   const recruit = HR_RESOURCE_GROUPS.find(group => group.tab === 'recruit')
   expect(recruit?.resources.map(item => item.id)).toEqual([
     'candidates', 'applications', 'interviews', 'offers', 'onboarding-requests', 'recruitment-stages',
     'candidate-categories', 'candidate-category-members', 'candidate-communications',
     'candidate-privacy-requests', 'candidate-exports',
   ])
+  expect(recruit?.primary).toEqual(['onboarding-requests', 'candidates', 'applications', 'interviews', 'offers'])
   const employee = HR_RESOURCE_GROUPS.find(group => group.tab === 'employee')
-  expect(employee?.defaultResource).toBe('contracts')
+  expect(employee?.defaultResource).toBe('members')
+  expect(employee?.primary).toEqual(['members', 'contracts', 'probation-reviews', 'employee-changes'])
   expect(employee?.resources.map(item => item.id)).toEqual([
-    'onboarding-tasks', 'onboarding-templates', 'onboarding-verifications', 'onboarding-responsibilities',
-    'onboarding-goals', 'onboarding-handovers', 'medical-checks', 'background-checks',
-    'background-report-access', 'contracts', 'probation-reviews', 'probation-goal-scores',
-    'employee-changes', 'lifecycle',
+    'members', 'lifecycle', 'assignments', 'onboarding-tasks', 'onboarding-templates',
+    'onboarding-verifications', 'onboarding-responsibilities', 'onboarding-goals', 'onboarding-handovers',
+    'medical-checks', 'background-checks', 'background-report-access', 'contracts',
+    'probation-reviews', 'probation-goal-scores', 'employee-changes',
   ])
   const performance = HR_RESOURCE_GROUPS.find(group => group.tab === 'performance')
   expect(performance?.resources.map(item => item.id)).toEqual([
@@ -129,7 +131,61 @@ it('工序工价以工序编码作为标题，不以版本号 1 命名记录', (
     effective_from: '2026-10-30', effective_to: '2027-09-25', unit_rate_cents: 130,
   }]).cards[0]
   expect(card?.heading).toBe('DEMO-PROC')
-  expect(card?.fields.find(field => field.label === '工价（分）')?.value).toBe('130')
+  expect(card?.fields.find(field => field.label === '工价')?.value).toBe('1.30 元')
+})
+
+it('金额字段以元展示，工资批次列表摘要展示工资月份与批次类型', () => {
+  const parsed = parseHrSchemaMap({
+    'payroll-runs': {
+      title: '工资批次', description: '', status_field: 'status', states: [],
+      fields: ['period', 'run_no', 'run_type', 'status'],
+      field_defs: [
+        { name: 'period', title: '工资月份', type: 'string', widget: 'month' },
+        { name: 'run_no', title: '工资批次编号', type: 'string', widget: 'input' },
+        { name: 'run_type', title: '工资批次类型', type: 'string', widget: 'select',
+          enum: [{ value: 'MONTHLY', label: '月度工资' }] },
+        { name: 'status', title: '状态', type: 'string', widget: 'select' },
+      ],
+    },
+  })
+  const schema = parsed['payroll-runs']
+  expect(schema).toBeDefined()
+  if (schema === undefined) return
+  const card = hrResourceCards(schema, [{
+    id: 1, period: '2026-10', run_no: 'D-PAY-202610', run_type: 'MONTHLY', status: 'DRAFT',
+  }]).cards[0]
+  expect(card?.heading).toBe('D-PAY-202610')
+  expect(card?.listFields).toEqual([
+    { label: '工资月份', value: '2026-10' },
+    { label: '工资批次类型', value: '月度工资' },
+  ])
+})
+
+it('岗位薪酬带宽无人员与部门字段时，列表摘要退回展示岗位职级与生效日期', () => {
+  const parsed = parseHrSchemaMap({
+    'salary-bands': {
+      title: '岗位薪酬带宽', description: '', status_field: 'status', states: [],
+      field_defs: [
+        { name: 'position_id', title: '岗位', type: 'integer', reference: { domain: 'sys_positions' } },
+        { name: 'job_grade', title: '岗位职级', type: 'string', reference: { domain: 'sys_job_grades' } },
+        { name: 'minimum_cents', title: '月薪下限（分）', type: 'integer', widget: 'number' },
+        { name: 'effective_from', title: '生效日期', type: 'string', format: 'date' },
+      ],
+    },
+  })
+  const schema = parsed['salary-bands']
+  expect(schema).toBeDefined()
+  if (schema === undefined) return
+  const cards = hrResourceCards(schema, [{
+    id: 34, position_id: 105, job_grade: 'D-G3', minimum_cents: 1800000, effective_from: '2026-01-01',
+    _reference_labels: { position_id: 'pos_quality_engineer · 质量工程师', job_grade: 'D-G3 · D-高级' },
+  }]).cards
+  expect(cards[0]?.heading).toBe('pos_quality_engineer · 质量工程师')
+  expect(cards[0]?.listFields).toEqual([
+    { label: '岗位职级', value: 'D-G3 · D-高级' },
+    { label: '生效日期', value: '2026-01-01' },
+  ])
+  expect(cards[0]?.fields).toContainEqual({ label: '月薪下限', value: '18,000.00 元' })
 })
 
 it('schema 缺失时只展示记录键与值，不把空值显示为零', () => {

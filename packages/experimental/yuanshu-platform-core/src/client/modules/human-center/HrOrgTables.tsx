@@ -1,5 +1,6 @@
 /** 组织与编制数据表格容器：维护列排序并复用统一档案表格展示部门、成员、岗位与职级。 */
 import { useCallback, useMemo, useState } from 'react'
+import type { HTMLAttributes } from 'react'
 import { ArchiveTable } from '../../shared/ArchiveTable.tsx'
 import type { ArchiveColumn, ArchiveSort } from '../../shared/ArchiveTable.tsx'
 import derivedCss from './hr-derived-views.module.css'
@@ -70,15 +71,29 @@ export function HrOrgDepartmentTable({ rows, onOpen }: {
 }
 
 /**
- * 展示部门直属成员列表，支持按列排序。
- * @param props - 成员展示行。
+ * 展示部门直属成员列表，支持按列排序；提供调整部门回调时附带行级调整入口与拖拽属性。
+ * @param props - 成员展示行、调整部门回调与行交互属性。
  * @returns 成员表格。
  */
-export function HrOrgMemberTable({ rows }: { readonly rows: readonly HrOrgMemberRow[] }) {
+export function HrOrgMemberTable({ rows, onAdjust, rowProps }: {
+  readonly rows: readonly HrOrgMemberRow[]
+  readonly onAdjust?: ((memberId: number) => void) | undefined
+  readonly rowProps?: ((memberId: number) => HTMLAttributes<HTMLTableRowElement>) | undefined
+}) {
   const [sort, setSort] = useState<ArchiveSort>({ key: 'name', direction: 'asc' })
   const onSort = useCallback((key: string) => { setSort(previous => toggleOrgSort(previous, key)) }, [])
   const tableRows = useMemo(() => orgMemberTableRows(rows, sort), [rows, sort])
-  return <ArchiveTable columns={MEMBER_COLUMNS} rows={tableRows} sort={sort} onSort={onSort} />
+  const renderActions = useCallback((key: number | string) => {
+    const memberId = typeof key === 'number' ? key : Number(key)
+    const name = rows.find(row => row.id === memberId)?.name ?? '成员'
+    return <button type="button" className={derivedCss.actionButton} aria-label={`调整${name}的部门`}
+      onClick={() => { onAdjust?.(memberId) }}>调整部门</button>
+  }, [onAdjust, rows])
+  const archiveRowProps = useMemo(() => rowProps === undefined ? undefined
+    : (key: number | string) => rowProps(typeof key === 'number' ? key : Number(key)), [rowProps])
+  return <ArchiveTable columns={MEMBER_COLUMNS} rows={tableRows} sort={sort} onSort={onSort}
+    {...(onAdjust === undefined ? {} : { actionsLabel: '操作', renderActions })}
+    rowProps={archiveRowProps} />
 }
 
 /**

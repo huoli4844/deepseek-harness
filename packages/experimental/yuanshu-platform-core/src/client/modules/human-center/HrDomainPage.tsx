@@ -1,4 +1,4 @@
-/** 人力业务域页面骨架：阶段总览、办理视图与单据台账三层组织，统一各业务域入口。 */
+/** 人力业务域页面骨架：概览与明细两层组织，常用办理页面收进概览页的快捷入口。 */
 import { useCallback, useState, type ReactNode, type Ref } from 'react'
 import { ManagementTabs } from '../../shared/management/ManagementTabs.tsx'
 import { HrLedgerNav } from './HrLedgerNav.tsx'
@@ -6,7 +6,7 @@ import { HrResourcePanel } from './HrResourcePanel.tsx'
 import type { HrResourceGroup, HrResourceSchema } from './hr-resource-model.ts'
 import css from './human-center.module.css'
 
-/** 业务域页面分区：阶段总览在前，办理视图与单据台账作为下钻。 */
+/** 业务域页面分区：概览（含快捷办理页面）与明细台账；views 表示概览内打开某个快捷页面。 */
 export type HrDomainSection = 'overview' | 'views' | 'ledger'
 
 /** 业务域办理视图：专题看板、日历或清单。 */
@@ -17,9 +17,8 @@ export interface HrDomainView {
 }
 
 const SECTION_ITEMS: readonly { readonly id: HrDomainSection; readonly label: string }[] = [
-  { id: 'overview', label: '阶段总览' },
-  { id: 'views', label: '办理视图' },
-  { id: 'ledger', label: '单据台账' },
+  { id: 'overview', label: '概览' },
+  { id: 'ledger', label: '明细' },
 ]
 
 function isDomainSection(value: string): value is HrDomainSection {
@@ -72,17 +71,28 @@ export function HrDomainPage({ group, section, onSectionChange, overview, views,
         {headerControls !== undefined && <div className={css.hrDomainHeaderControls}>{headerControls}</div>}
       </div>
     </header>
-    <ManagementTabs label={`${group.label}页面分区`} value={section} variant="segmented"
+    <ManagementTabs label={`${group.label}页面分区`} value={section === 'ledger' ? 'ledger' : 'overview'} variant="segmented"
       onChange={changeSection} items={SECTION_ITEMS} />
     <div className={css.hrDomainContent} ref={contentScrollRef}>
-      {section === 'overview' && overview}
+      {section === 'overview' && <>
+        {overview}
+        {views.length > 0 && <nav className={css.hrQuickViews} aria-label={`${group.label}常用页面`}>
+          <span>常用页面</span>
+          {views.map(view => <button key={view.id} type="button" className={css.hrQuickViewButton}
+            onClick={() => { changeView(view.id); onSectionChange('views') }}>{view.label}</button>)}
+        </nav>}
+      </>}
       {section === 'views' && (selectedView === undefined
         ? <p className={css.hrEmpty}>当前业务域暂无办理视图。</p>
-        : <>
-          {views.length > 1 && <ManagementTabs label={`${group.label}办理视图`} value={selectedView.id}
-            onChange={changeView} items={views.map(view => ({ id: view.id, label: view.label }))} />}
+        : <div className={css.hrViewPanel}>
+          <div className={css.hrViewQuickBar}>
+            <button type="button" className={css.hrAuxButton}
+              onClick={() => { onSectionChange('overview') }}>返回概览</button>
+            {views.length > 1 && <ManagementTabs label={`${group.label}办理视图`} value={selectedView.id}
+              onChange={changeView} items={views.map(view => ({ id: view.id, label: view.label }))} />}
+          </div>
           <div className={css.hrDomainView}>{selectedView.content}</div>
-        </>)}
+        </div>)}
       {section === 'ledger' && <>
         <HrLedgerNav group={group} resource={resource} onResourceChange={onResourceChange} />
         <HrResourcePanel key={`${resource}:${ledgerNonce ?? 0}`} resources={group.resources} resource={resource}

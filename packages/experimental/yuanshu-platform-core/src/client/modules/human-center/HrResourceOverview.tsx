@@ -12,23 +12,27 @@ import css from './hr-resource-overview.module.css'
  * @param props - 单据资源标识与当前资源表单契约。
  * @returns 资源概览区块，无可用数据时返回 null。
  */
-export function HrResourceOverview({ resource, schema }: {
+export function HrResourceOverview({ resource, schema, onStages }: {
   readonly resource: string
   readonly schema: HrResourceSchema | undefined
+  /** 状态分布读取完成后回传给列表面板，用于状态快捷筛选的数量。 */
+  readonly onStages?: ((stages: readonly { readonly status: string; readonly count: number }[]) => void) | undefined
 }) {
   const [overview, setOverview] = useState<HrResourceOverview>()
   useEffect(() => {
     const controller = new AbortController()
     setOverview(undefined)
     void fetchHrResourceOverview(resource, controller.signal).then((value) => {
-      if (!controller.signal.aborted) setOverview(value)
+      if (controller.signal.aborted) return
+      setOverview(value)
+      onStages?.(value.stages)
     }).catch((error: unknown) => {
       if (controller.signal.aborted) return
       setOverview(undefined)
       if (!(error instanceof BusinessReadError)) console.warn('[yuanshu] human resource overview failed', error)
     })
     return () => { controller.abort() }
-  }, [resource])
+  }, [resource, onStages])
   const metrics = useMemo(() => overview === undefined ? [] : hrResourceOverviewMetrics(overview), [overview])
   const stages = useMemo(() => overview === undefined ? []
     : hrResourceOverviewStages(overview, schema), [overview, schema])

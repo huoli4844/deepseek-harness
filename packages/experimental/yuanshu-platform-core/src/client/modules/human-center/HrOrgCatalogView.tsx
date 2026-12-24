@@ -1,4 +1,5 @@
-/** 岗位与职级办理视图：分别展示标准岗位目录与职级目录，权限或读取失败按目录单独提示。 */
+/** 岗位与职级办理视图：分别展示标准岗位目录与职级目录，支持关键字筛选并单独提示读取状态。 */
+import { useMemo, useState } from 'react'
 import { HrOrgJobGradeTable, HrOrgPositionTable } from './HrOrgTables.tsx'
 import { catalogSummary, orgPartStatus } from './hr-org-viewmodel.ts'
 import type { HrOrgSnapshot } from './hr-org-model.ts'
@@ -23,6 +24,14 @@ export function HrOrgCatalogView({ snapshot, loading, failed, reload, onOpenLedg
   const gradeState = orgPartStatus(loading, failed, gradesPart)
   const positions = positionsPart?.state === 'ready' ? positionsPart.data : undefined
   const grades = gradesPart?.state === 'ready' ? gradesPart.data : undefined
+  const [query, setQuery] = useState('')
+  const keyword = query.trim().toLowerCase()
+  const visiblePositions = useMemo(() => positions === undefined ? undefined : (keyword === '' ? positions
+    : positions.filter(item => [item.name, item.code, item.description, item.sequence]
+      .join(' ').toLowerCase().includes(keyword))), [positions, keyword])
+  const visibleGrades = useMemo(() => grades === undefined ? undefined : (keyword === '' ? grades
+    : grades.filter(item => [item.name, item.code, item.description]
+      .join(' ').toLowerCase().includes(keyword))), [grades, keyword])
   const positionSummary = positions === undefined ? undefined : catalogSummary(positions)
   const gradeSummary = grades === undefined ? undefined : catalogSummary(grades)
   return <section className={derivedCss.view} aria-label="岗位与职级">
@@ -32,6 +41,9 @@ export function HrOrgCatalogView({ snapshot, loading, failed, reload, onOpenLedg
         <p>标准岗位与职级来自现有目录接口；薪酬带宽记录在岗位薪酬带宽台账，本视图不推算薪酬区间。</p>
       </div>
       <div className={orgCss.headerActions}>
+        <input className={orgCss.treeSearch} type="search" aria-label="搜索岗位与职级"
+          placeholder="按名称、编码或说明搜索" value={query}
+          onChange={(event) => { setQuery(event.target.value) }} />
         <button type="button" className={derivedCss.actionButton} onClick={onOpenLedger}>查看岗位薪酬带宽台账</button>
         <button type="button" className={derivedCss.actionButton} disabled={loading} onClick={reload}>刷新</button>
       </div>
@@ -52,7 +64,10 @@ export function HrOrgCatalogView({ snapshot, loading, failed, reload, onOpenLedg
         <button type="button" className={derivedCss.actionButton} onClick={reload}>重试</button></p>}
       {positionState === 'ready' && (positions === undefined || positions.length === 0
         ? <p className={derivedCss.message}>暂无岗位目录数据。</p>
-        : <HrOrgPositionTable positions={positions} />)}
+        : visiblePositions !== undefined && visiblePositions.length === 0
+          ? <p className={derivedCss.hint}>没有匹配的岗位。</p>
+          : <><p className={derivedCss.hint}>显示 {visiblePositions?.length ?? 0} / {positions.length} 个</p>
+            <HrOrgPositionTable positions={visiblePositions ?? []} /></>)}
     </section>
 
     <section className={derivedCss.panel} aria-label="职级目录">
@@ -70,7 +85,10 @@ export function HrOrgCatalogView({ snapshot, loading, failed, reload, onOpenLedg
         <button type="button" className={derivedCss.actionButton} onClick={reload}>重试</button></p>}
       {gradeState === 'ready' && (grades === undefined || grades.length === 0
         ? <p className={derivedCss.message}>暂无职级目录数据。</p>
-        : <HrOrgJobGradeTable grades={grades} />)}
+        : visibleGrades !== undefined && visibleGrades.length === 0
+          ? <p className={derivedCss.hint}>没有匹配的职级。</p>
+          : <><p className={derivedCss.hint}>显示 {visibleGrades?.length ?? 0} / {grades.length} 个</p>
+            <HrOrgJobGradeTable grades={visibleGrades ?? []} /></>)}
     </section>
   </section>
 }

@@ -16,6 +16,8 @@ export interface HrResourceSubgroup {
   readonly id: string
   readonly label: string
   readonly resources: readonly string[]
+  /** 该分组的一级主单据；缺省展示全部资源，其余进入「更多单据」。 */
+  readonly primary?: readonly string[]
 }
 
 /** 一个业务分组的单据资源集合。 */
@@ -30,6 +32,8 @@ export interface HrResourceGroup {
   readonly defaultResource: string
   /** 该分组可切换的全部单据资源。 */
   readonly resources: readonly HrResourceRef[]
+  /** 台账一级页签只展示主单据；缺省时展示全部资源，其余资源进入「更多单据」。 */
+  readonly primary?: readonly string[]
   /** 资源较多时的分组导航；不设置时直接展示全部资源页签。 */
   readonly subgroups?: readonly HrResourceSubgroup[]
 }
@@ -113,6 +117,8 @@ export interface HrStatusOption {
 
 /** 单个资源的表单契约；只保留卡片展示所需的字段。 */
 export interface HrResourceSchema {
+  /** 资源标识；由 schema 映射解析时写入，手工构造的测试契约可缺省。 */
+  readonly resource?: string
   readonly title: string
   readonly description: string
   readonly statusField: string | undefined
@@ -178,14 +184,13 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
   {
     tab: 'organization', label: '组织与编制', defaultResource: 'salary-bands',
     description: '组织架构、部门岗位、职级带宽与组织编制',
-    resources: [
-      { id: 'salary-bands', label: '岗位薪酬带宽' }, { id: 'members', label: '员工主档' },
-      { id: 'assignments', label: '任职记录' },
-    ],
+    primary: ['salary-bands'],
+    resources: [{ id: 'salary-bands', label: '岗位薪酬带宽' }],
   },
   {
     tab: 'recruit', label: '招聘与配置', defaultResource: 'candidates',
     description: '招聘需求、候选人、面试与录用衔接',
+    primary: ['onboarding-requests', 'candidates', 'applications', 'interviews', 'offers'],
     resources: [
       { id: 'candidates', label: '候选人' }, { id: 'applications', label: '岗位应聘记录' },
       { id: 'interviews', label: '面试安排' }, { id: 'offers', label: '录用单' },
@@ -196,16 +201,19 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
     ],
   },
   {
-    tab: 'employee', label: '员工全生命周期', defaultResource: 'contracts',
-    description: '入职办理、试用转正、劳动合同与员工异动',
+    tab: 'employee', label: '员工全生命周期', defaultResource: 'members',
+    description: '员工档案、入职办理、试用转正、劳动合同与员工异动',
+    primary: ['members', 'contracts', 'probation-reviews', 'employee-changes'],
     resources: [
-      { id: 'onboarding-tasks', label: '入职任务' }, { id: 'onboarding-templates', label: '入职任务模板' },
+      { id: 'members', label: '员工主档' }, { id: 'lifecycle', label: '员工生命周期' },
+      { id: 'assignments', label: '任职记录' }, { id: 'onboarding-tasks', label: '入职任务' },
+      { id: 'onboarding-templates', label: '入职任务模板' },
       { id: 'onboarding-verifications', label: '入职材料核验' }, { id: 'onboarding-responsibilities', label: '岗位职责明细' },
       { id: 'onboarding-goals', label: '入职试用目标' }, { id: 'onboarding-handovers', label: '入职交接事项' },
       { id: 'medical-checks', label: '录用体检' }, { id: 'background-checks', label: '背景调查' },
       { id: 'background-report-access', label: '背调报告调阅申请' }, { id: 'contracts', label: '劳动合同' },
       { id: 'probation-reviews', label: '试用评估' }, { id: 'probation-goal-scores', label: '试用目标评分' },
-      { id: 'employee-changes', label: '员工变动' }, { id: 'lifecycle', label: '员工生命周期' },
+      { id: 'employee-changes', label: '员工变动' },
     ],
   },
   {
@@ -227,19 +235,26 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
         id: 'goal-scoring', label: '目标与评分',
         resources: ['performance-goals', 'performance-rubrics', 'performance-rubric-items',
           'performance-assignments', 'performance-scores', 'performance-score-dimensions', 'performance-cycles'],
+        primary: ['performance-goals', 'performance-scores', 'performance-cycles'],
       },
       { id: 'result-appeal', label: '结果与申诉', resources: ['performance-results', 'performance-appeals'] },
-      { id: 'improvement-recovery', label: '改进与补救', resources: ['improvement-plans', 'improvement-tasks', 'performance-recoveries'] },
+      {
+        id: 'improvement-recovery', label: '改进与补救',
+        resources: ['improvement-plans', 'improvement-tasks', 'performance-recoveries'],
+        primary: ['improvement-plans', 'performance-recoveries'],
+      },
       {
         id: 'development-succession', label: '培养与继任',
         resources: ['training-courses', 'training-assignments', 'training-records', 'succession-plans',
           'annual-plans', 'annual-plan-items'],
+        primary: ['training-courses', 'training-records', 'succession-plans'],
       },
     ],
   },
   {
     tab: 'payroll', label: '薪酬核算', defaultResource: 'payroll-runs',
     description: '工资批次、员工明细、工价与差异处理，按权限展示',
+    primary: ['payroll-runs', 'payroll-items', 'payroll-variance-tasks'],
     resources: [
       { id: 'payroll-runs', label: '工资批次' }, { id: 'payroll-items', label: '员工工资明细' },
       { id: 'payroll-rates', label: '工序工价' }, { id: 'payroll-rate-tiers', label: '工价阶梯' },
@@ -250,6 +265,7 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
   {
     tab: 'exit', label: '离职与交接', defaultResource: 'offboardings',
     description: '离职办理、交接任务与离职后跟踪',
+    primary: ['offboardings', 'offboarding-tasks'],
     resources: [
       { id: 'offboardings', label: '离职单' }, { id: 'offboarding-tasks', label: '离职交接' },
       { id: 'post-employment', label: '离职后跟踪' },

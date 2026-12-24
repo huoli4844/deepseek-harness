@@ -285,6 +285,12 @@
 .hrDetailTitleRow h2 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .hrDetailMeta { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
 .hrDetailBody { display: grid; gap: var(--dsw-space-2, 8px); padding: 12px; }
+.hrDetailMore { display: grid; gap: 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
+.hrDetailMore > summary { padding: 7px 9px; color: var(--dsw-alias-label-secondary); font-size: 11px; cursor: pointer; }
+.hrDetailMoreBody { display: grid; gap: 8px; padding: 0 9px 9px; }
+.hrStatusFlow { display: grid; gap: 6px; padding: 8px 9px; border: 0.5px solid color-mix(in srgb, var(--hc-accent) 30%, var(--dsw-alias-border-l4)); border-radius: var(--dsw-radius-sm); background: var(--hc-accent-soft); }
+.hrStatusFlow > span { color: var(--hc-accent); font-size: 11px; font-weight: 600; }
+.hrStatusActionRow { display: flex; flex-wrap: wrap; gap: 6px; }
 .hrFacts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .hrFact { display: grid; gap: 1px; padding: 7px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
 .hrFact span { color: var(--dsw-alias-label-tertiary); font-size: 10px; }
@@ -337,8 +343,14 @@
 .hrPrimaryLink { padding: 4px 9px; border: 0.5px solid color-mix(in srgb, var(--hc-accent) 35%, var(--dsw-alias-border-l4)); border-radius: var(--dsw-radius-sm); background: var(--hc-accent-soft); color: var(--hc-accent); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
 .hrResourceCount { margin-inline-start: auto; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
 .hrResourceRows { display: grid; align-content: start; }
-.hrResourceRow { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; width: 100%; padding: 9px 12px; border: 0; border-top: 0.5px solid var(--dsw-alias-border-l4); background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.hrResourceRow:first-child { border-top: 0; }
+.hrResourceRowWrap { display: flex; align-items: stretch; min-width: 0; border-top: 0.5px solid var(--dsw-alias-border-l4); }
+.hrResourceRowWrap:first-child { border-top: 0; }
+.hrResourceRow { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 8px; flex: 1 1 auto; min-width: 0; padding: 9px 12px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hrRowAction { flex: 0 0 auto; align-self: center; margin-right: 8px; padding: 3px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--hc-accent); font: inherit; font-size: 11px; cursor: pointer; }
+.hrRowAction:hover { border-color: var(--hc-accent); background: var(--hc-accent-soft); }
+.hrStatusChips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px 0; }
+.hrFilterChip { padding: 3px 9px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: 999px; background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
+.hrFilterChip[aria-pressed='true'] { border-color: var(--hc-accent); background: var(--hc-accent-soft); color: var(--hc-accent); font-weight: 600; }
 .hrResourceRow:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .hrResourceRow[aria-current='true'] { background: color-mix(in srgb, var(--hc-accent) 7%, var(--dsw-alias-bg-primary)); box-shadow: inset 3px 0 0 var(--hc-accent); }
 .hrResourceRowMain { display: grid; gap: 2px; min-width: 0; }
@@ -378,6 +390,12 @@
 .hrDomainHeader p { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 1.45; }
 .hrDomainContent { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; min-height: 0; overflow: auto; }
 .hrDomainView { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
+.hrQuickViews { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border: 0.5px dashed var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.hrQuickViews > span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.hrQuickViewButton { padding: 4px 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer; }
+.hrQuickViewButton:hover { border-color: var(--hc-accent); background: var(--hc-accent-soft); color: var(--hc-accent); }
+.hrViewPanel { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; min-height: 0; }
+.hrViewQuickBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fillScroll > .hrDomainPage { flex: 1 1 0; }
 .fillScroll .hrDomainContent > .hrWorkbench,
 .fillScroll .hrDomainContent > .hrResourceWorkbench { flex: 1 1 0; min-height: 260px; }

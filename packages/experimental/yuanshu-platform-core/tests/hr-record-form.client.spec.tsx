@@ -18,9 +18,15 @@ afterEach(() => {
   for (const fn of Object.values(source)) fn.mockReset()
 })
 
-function selectOf(element: HTMLElement): HTMLSelectElement {
-  if (!(element instanceof HTMLSelectElement)) throw new Error('期望下拉框控件')
+function inputOf(element: HTMLElement): HTMLInputElement {
+  if (!(element instanceof HTMLInputElement)) throw new Error('期望输入框控件')
   return element
+}
+
+/** 打开关联字段 combobox 并点选指定选项。 */
+async function chooseOption(label: string, option: string): Promise<void> {
+  fireEvent.focus(screen.getByRole('combobox', { name: label }))
+  fireEvent.click(await screen.findByRole('option', { name: option }))
 }
 
 const offerSchema: HrResourceSchema = {
@@ -47,14 +53,12 @@ it('受保护状态只允许按 transitions 推进状态，且不展示不可写
     onClose={() => {}} onSaved={() => {}} />)
   expect(screen.queryByText('审批级别')).toBeNull()
   await waitFor(() => { expect(screen.getByRole('combobox', { name: '候选人' })).toBeTruthy() })
-  expect(selectOf(screen.getByRole('combobox', { name: '候选人' })).disabled).toBe(true)
-  const status = selectOf(screen.getByRole('combobox', { name: '状态' }))
-  expect([...status.options].map(option => option.value)).toEqual(['', 'PENDING_APPROVAL', 'APPROVED'])
-  fireEvent.change(status, { target: { value: 'APPROVED' } })
+  expect(inputOf(screen.getByRole('combobox', { name: '候选人' })).disabled).toBe(true)
+  expect(screen.queryByRole('combobox', { name: '状态' })).toBeNull()
+  expect(screen.getByText(/请在详情中使用「下一步」推进状态/u)).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '保存' }))
-  await waitFor(() => {
-    expect(source.updateHrRecord).toHaveBeenCalledWith('offers', 8, { status: 'APPROVED' }, expect.anything())
-  })
+  expect(await screen.findByRole('alert')).toBeTruthy()
+  expect(source.updateHrRecord).not.toHaveBeenCalled()
 })
 
 it('存在上级字段的关联项在上级未填写时禁用，填写后带 parent 查询', async () => {
@@ -69,32 +73,30 @@ it('存在上级字段的关联项在上级未填写时禁用，填写后带 par
     ],
   }
   render(<HrRecordForm resource="performance-goals" schema={schema} mode="create" onClose={() => {}} onSaved={() => {}} />)
-  expect(selectOf(screen.getByRole('combobox', { name: '岗位 KPI' })).disabled).toBe(true)
+  expect(inputOf(screen.getByRole('combobox', { name: '岗位 KPI' })).disabled).toBe(true)
   expect(screen.getByText('请先填写员工')).toBeTruthy()
-  await waitFor(() => {
-    expect(selectOf(screen.getByRole('combobox', { name: '员工' })).querySelector('option[value="9"]')).toBeTruthy()
-  })
-  fireEvent.change(selectOf(screen.getByRole('combobox', { name: '员工' })), { target: { value: '9' } })
+  await chooseOption('员工', '张三')
   await waitFor(() => {
     expect(source.fetchHrFieldOptions).toHaveBeenCalledWith('performance-goals', 'position_kpi_id', expect.anything(),
       expect.objectContaining({ parent: '9' }))
   })
 })
 
-it('关联字段支持关键字检索并按选项 facts 回填其他字段', async () => {
-  source.fetchHrFieldOptions.mockResolvedValue([
-    { value: '9', label: '张三', facts: { position_id: 3 } },
-  ])
+it('关联字段支持关键字检索、点选与按选项 facts 回填其他字段', async () => {
+  source.fetchHrFieldOptions.mockImplementation(async (_resource: string, field: string) =>
+    field === 'candidate_id'
+      ? [{ value: '9', label: '张三', facts: { position_id: 3 } }]
+      : field === 'position_id' ? [{ value: '3', label: '研发工程师' }] : [])
   source.createHrRecord.mockResolvedValue({ id: 1 })
   render(<HrRecordForm resource="offers" schema={offerSchema} mode="create" onClose={() => {}} onSaved={() => {}} />)
+  await chooseOption('候选人', '张三')
   await waitFor(() => {
-    expect(selectOf(screen.getByRole('combobox', { name: '候选人' })).querySelector('option[value="9"]')).toBeTruthy()
+    expect(inputOf(screen.getByRole('combobox', { name: '岗位' })).value).toBe('研发工程师')
   })
-  fireEvent.change(selectOf(screen.getByRole('combobox', { name: '候选人' })), { target: { value: '9' } })
-  await waitFor(() => {
-    expect(selectOf(screen.getByRole('combobox', { name: '岗位' })).value).toBe('3')
-  })
-  fireEvent.change(screen.getByRole('searchbox', { name: '搜索候选人' }), { target: { value: '张' } })
+  const candidate = inputOf(screen.getByRole('combobox', { name: '候选人' }))
+  expect(candidate.value).toBe('张三')
+  fireEvent.focus(candidate)
+  fireEvent.change(candidate, { target: { value: '张' } })
   await waitFor(() => {
     expect(source.fetchHrFieldOptions).toHaveBeenCalledWith('offers', 'candidate_id', expect.anything(),
       expect.objectContaining({ keyword: '张' }))

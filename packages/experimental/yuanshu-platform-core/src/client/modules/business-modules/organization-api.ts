@@ -307,6 +307,20 @@ export async function updateOrganizationMemberStatus(id: number, status: number,
   await writeRequest(`organization/users/${id}/status`, 'PUT', { status }, signal)
 }
 
+/**
+ * 透传成员所属部门调整；部门标识必须为正整数，只提交 department_id 字段。
+ * @param id - 成员标识。
+ * @param departmentId - 目标部门标识。
+ * @param signal - 请求取消信号。
+ */
+export async function updateOrganizationMemberDepartment(id: number, departmentId: number,
+  signal: AbortSignal): Promise<void> {
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(departmentId) || departmentId <= 0) {
+    throw new Error('Invalid organization department move request')
+  }
+  await writeRequest(`organization/users/${id}`, 'PUT', { department_id: departmentId }, signal)
+}
+
 /** 透传成员角色分配；空集合表示清空全部角色。 */
 export async function updateOrganizationMemberRoles(
   id: number,

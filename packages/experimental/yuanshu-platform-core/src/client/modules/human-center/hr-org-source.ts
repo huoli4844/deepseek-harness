@@ -1,5 +1,8 @@
 /** 组织与编制数据读取：复用组织树/成员接口与身份代理的岗位、职级目录，失败按数据块隔离。 */
-import { fetchOrganizationTree } from '../business-modules/organization-api.ts'
+import {
+  fetchOrganizationTree, updateOrganizationMemberDepartment,
+} from '../business-modules/organization-api.ts'
+import type { OrganizationTree } from '../business-modules/organization-model.ts'
 import type { HrOrgCatalogState, HrOrgJobGrade, HrOrgPartState, HrOrgPosition, HrOrgSnapshot } from './hr-org-model.ts'
 
 const POSITIONS_PATH = '/yuanshu-workbench/identity/positions'
@@ -127,6 +130,30 @@ async function catalogPart<T>(signal: AbortSignal, load: () => Promise<T>): Prom
     if (signal.aborted) throw error
     return { state: failureState(error), data: undefined }
   }
+}
+
+/**
+ * 读取组织树与成员目录，供引用对账等只读视图把编号翻译为名称；读取失败时返回 undefined，不阻塞主数据。
+ * @param signal - 请求取消信号。
+ * @returns 组织树快照；失败或权限不足时为 undefined。
+ */
+export async function fetchHrOrgTree(signal: AbortSignal): Promise<OrganizationTree | undefined> {
+  try {
+    return await fetchOrganizationTree(signal, true)
+  } catch (error) {
+    if (signal.aborted) throw error
+    return undefined
+  }
+}
+
+/**
+ * 将成员调整到目标部门；只调用部门字段更新接口，成功后由调用方刷新组织树本地快照。
+ * @param memberId - 成员标识。
+ * @param departmentId - 目标部门标识。
+ * @param signal - 请求取消信号。
+ */
+export async function moveHrOrgMember(memberId: number, departmentId: number, signal: AbortSignal): Promise<void> {
+  await updateOrganizationMemberDepartment(memberId, departmentId, signal)
 }
 
 /**

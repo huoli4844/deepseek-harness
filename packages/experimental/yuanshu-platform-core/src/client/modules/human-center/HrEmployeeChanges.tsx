@@ -1,5 +1,5 @@
 /** 员工变动对照：按现有异动单据展示变动类型、目标部门岗位与审批生效状态。 */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
@@ -11,6 +11,8 @@ import css from './hr-derived-views.module.css'
 
 const RESOURCES = ['employee-changes'] as const
 const OPEN_STATUS = new Set(['PENDING', 'SOURCE_APPROVED', 'APPROVED'])
+
+type ChangeFilter = 'all' | 'pending' | 'applied' | 'overdue'
 
 /**
  * 展示员工变动目标字段、审批状态与生效日期风险。
@@ -24,6 +26,8 @@ export function HrEmployeeChanges({ schemaMap, today }: {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
   const todayText = today ?? localDateText()
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<ChangeFilter>('all')
   const schema = schemaMap['employee-changes']
   const model = useMemo(() => {
     const records = rows['employee-changes'] ?? []
@@ -42,6 +46,7 @@ export function HrEmployeeChanges({ schemaMap, today }: {
         effective,
         statusLabel: statusText(schema, row) ?? '状态未知',
         overdue,
+        rawStatus: status ?? '',
         department: fieldDisplay(schema, row, 'target_department_id') ?? '—',
         position: fieldDisplay(schema, row, 'target_position_id') ?? '—',
         grade: fieldDisplay(schema, row, 'target_job_grade') ?? '—',
@@ -63,6 +68,14 @@ export function HrEmployeeChanges({ schemaMap, today }: {
       },
     }
   }, [rows, schema, todayText])
+  const keyword = query.trim().toLowerCase()
+  const visibleItems = useMemo(() => model.items.filter((item) => {
+    if (filter === 'pending' && item.rawStatus !== 'PENDING' && item.rawStatus !== 'SOURCE_APPROVED') return false
+    if (filter === 'applied' && item.rawStatus !== 'APPLIED') return false
+    if (filter === 'overdue' && !item.overdue) return false
+    return keyword === '' || [item.employee, item.changeNo, item.changeType, item.department, item.position]
+      .join(' ').toLowerCase().includes(keyword)
+  }), [model.items, filter, keyword])
 
   return <HrDerivedFrame title="员工变动对照" state={state} reload={reload}
     description="展示异动单据的变动类型、目标部门、拟任岗位/职级与审批生效状态；变更前信息以员工档案为准，本视图不做前后猜测。">
@@ -74,22 +87,36 @@ export function HrEmployeeChanges({ schemaMap, today }: {
     </div>
     {model.summary.overdue > 0 && <p className={css.alert}>有 {model.summary.overdue} 条变动单生效日期早于今天但仍处于审批中，请核实审批进度或调整生效日期。</p>}
     <section className={css.panel} aria-label="员工变动清单">
-      {model.items.length === 0 ? <p className={css.message}>暂无可展示的员工变动记录。</p> : <div className={css.tableWrap}>
-        <table className={css.table}>
-          <thead><tr>
-            <th>员工</th><th>变动编号</th><th>变动类型</th><th>生效日期</th><th>审批状态</th>
-            <th>调入部门</th><th>拟任岗位</th><th>拟定职级</th><th>拟定月薪</th><th>需要变更合同</th>{openRecord !== undefined && <th>操作</th>}
-          </tr></thead>
-          <tbody>{model.items.map(item => <tr key={item.key}>
-            <td>{item.employee}</td><td>{item.changeNo}</td><td>{item.changeType}</td>
-            <td>{item.effective ?? '—'}{item.overdue && <> <span className={css.tag} data-tone="danger">已过生效日</span></>}</td>
-            <td>{item.statusLabel}</td><td>{item.department}</td><td>{item.position}</td><td>{item.grade}</td>
-            <td>{item.salary === undefined ? '—' : `${item.salary} 元`}</td><td>{item.contractRequired}</td>
-            {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-              onClick={() => { openRecord('employee-changes', item.keyword) }}>查看单据</button></td>}
-          </tr>)}</tbody>
-        </table>
-      </div>}
+      <div className={css.toolbar}>
+        <label>搜索<input type="search" aria-label="搜索员工变动" placeholder="按员工、变动编号或部门搜索"
+          value={query} onChange={(event) => { setQuery(event.target.value) }} /></label>
+        <button type="button" className={css.actionButton} aria-pressed={filter === 'all'}
+          onClick={() => { setFilter('all') }}>全部 {model.summary.total}</button>
+        <button type="button" className={css.actionButton} aria-pressed={filter === 'pending'}
+          onClick={() => { setFilter('pending') }}>待审批 {model.summary.pending}</button>
+        <button type="button" className={css.actionButton} aria-pressed={filter === 'applied'}
+          onClick={() => { setFilter('applied') }}>已生效 {model.summary.applied}</button>
+        <button type="button" className={css.actionButton} aria-pressed={filter === 'overdue'}
+          onClick={() => { setFilter('overdue') }}>生效日已过未生效 {model.summary.overdue}</button>
+        <span className={css.hint}>显示 {visibleItems.length} / {model.items.length} 条</span>
+      </div>
+      {model.items.length === 0 ? <p className={css.message}>暂无可展示的员工变动记录。</p>
+        : visibleItems.length === 0 ? <p className={css.hint}>没有匹配的员工变动记录。</p> : <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead><tr>
+              <th>员工</th><th>变动编号</th><th>变动类型</th><th>生效日期</th><th>审批状态</th>
+              <th>调入部门</th><th>拟任岗位</th><th>拟定职级</th><th>拟定月薪</th><th>需要变更合同</th>{openRecord !== undefined && <th>操作</th>}
+            </tr></thead>
+            <tbody>{visibleItems.map(item => <tr key={item.key}>
+              <td>{item.employee}</td><td>{item.changeNo}</td><td>{item.changeType}</td>
+              <td>{item.effective ?? '—'}{item.overdue && <> <span className={css.tag} data-tone="danger">已过生效日</span></>}</td>
+              <td>{item.statusLabel}</td><td>{item.department}</td><td>{item.position}</td><td>{item.grade}</td>
+              <td>{item.salary === undefined ? '—' : `${item.salary} 元`}</td><td>{item.contractRequired}</td>
+              {openRecord !== undefined && <td><button type="button" className={css.actionButton}
+                onClick={() => { openRecord('employee-changes', item.keyword) }}>查看单据</button></td>}
+            </tr>)}</tbody>
+          </table>
+        </div>}
     </section>
     <p className={css.hint}>变动前部门、岗位、职级与薪酬需要员工档案数据；当前人力单据接口只返回变动后目标字段，因此未展示“变动前”列。</p>
   </HrDerivedFrame>

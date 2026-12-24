@@ -86,8 +86,44 @@ it('单据对象页展示列表、选中详情与对象助手', async () => {
   fireEvent.click(screen.getByRole('button', { name: /HT-2/ }))
   const detail = within(screen.getByRole('complementary', { name: '人力单据详情' }))
   expect(detail.getByRole('heading', { name: 'HT-2' })).toBeTruthy()
+  fireEvent.click(detail.getByText('更多信息与帮助'))
   fireEvent.click(detail.getByRole('button', { name: '生成这项记录的核对摘要' }))
   expect(onAskAssistant).toHaveBeenCalledWith(expect.stringContaining('HT-2'))
+})
+
+it('单据详情按状态流转规则提供动作按钮，确认后只提交状态字段', async () => {
+  const schema: HrResourceSchema = {
+    title: '录用单', description: '', statusField: 'status', states: ['DRAFT', 'PENDING_APPROVAL', 'APPROVED'],
+    statusLabels: { DRAFT: '草稿', PENDING_APPROVAL: '待审批', APPROVED: '已批准' },
+    transitions: ['DRAFT', 'DRAFT>PENDING_APPROVAL', 'PENDING_APPROVAL>APPROVED'],
+    fields: [
+      { name: 'offer_no', title: '录用单号', type: 'string', widget: 'input', enumLabels: {} },
+      { name: 'status', title: '状态', type: 'string', widget: 'select', enumLabels: {} },
+    ],
+  }
+  source.fetchHrRecordPage.mockResolvedValue({ items: [{ id: 8, offer_no: 'OF-1', status: 'DRAFT' }], total: 1 })
+  source.updateHrRecord.mockResolvedValue({ id: 8 })
+  render(<HrResourcePanel resources={[{ id: 'offers', label: '录用单' }]} resource="offers"
+    schema={schema} onResourceChange={() => {}} />)
+  await waitFor(() => { expect(screen.getByRole('button', { name: /OF-1/ })).toBeTruthy() })
+  const flow = screen.getByRole('region', { name: '状态流转' })
+  expect(within(flow).queryByRole('button', { name: '流转为草稿' })).toBeNull()
+  fireEvent.click(within(flow).getByRole('button', { name: '流转为待审批' }))
+  expect(await screen.findByRole('dialog', { name: '流转录用单状态' })).toBeTruthy()
+  expect(screen.getByText(/确认将「OF-1」流转为「待审批」/u)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '确认流转' }))
+  await waitFor(() => {
+    expect(source.updateHrRecord).toHaveBeenCalledWith('offers', 8, { status: 'PENDING_APPROVAL' }, expect.anything())
+  })
+  expect(await screen.findByText('状态已更新为「待审批」，列表已刷新。')).toBeTruthy()
+})
+
+it('员工主档详情不展示后台未提供的操作历史区块', async () => {
+  source.fetchHrRecordPage.mockResolvedValue({ items: [{ id: 12, nickname: '张三' }], total: 1 })
+  render(<HrResourcePanel resources={[{ id: 'members', label: '员工主档' }]} resource="members"
+    schema={undefined} onResourceChange={() => {}} />)
+  await waitFor(() => { expect(screen.getByRole('button', { name: /记录 #12/ })).toBeTruthy() })
+  expect(screen.queryByRole('region', { name: '操作历史' })).toBeNull()
 })
 
 it('支持按 schema 新增、编辑与删除人力单据记录，并为文件引用字段上传文件', async () => {
@@ -154,11 +190,8 @@ it('支持按 schema 新增、编辑与删除人力单据记录', async () => {
   expect(screen.getByRole('alert').textContent).toContain('请填写必填字段')
   fireEvent.change(screen.getByLabelText(/合同编号/u), { target: { value: 'HT-3' } })
   fireEvent.change(screen.getByLabelText(/合同类型/u), { target: { value: 'FIXED' } })
-  await waitFor(() => {
-    const select = screen.getByRole('combobox', { name: '员工' })
-    expect(select.querySelector('option[value="9"]')).toBeTruthy()
-  })
-  fireEvent.change(screen.getByRole('combobox', { name: '员工' }), { target: { value: '9' } })
+  fireEvent.focus(screen.getByRole('combobox', { name: '员工' }))
+  fireEvent.click(await screen.findByRole('option', { name: '张三' }))
   fireEvent.change(screen.getByLabelText(/合同起始日/u), { target: { value: '2026-12-21' } })
   fireEvent.change(screen.getByLabelText(/备注/u), { target: { value: '新增备注' } })
   fireEvent.click(screen.getByRole('button', { name: '保存' }))

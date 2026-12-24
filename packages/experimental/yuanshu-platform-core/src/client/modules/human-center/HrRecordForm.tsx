@@ -23,8 +23,12 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
 }) {
   const fields = useMemo(() => hrEditableFields(schema), [schema])
   const statusFlow = useMemo(() => hrStatusFlow(schema, mode === 'edit' ? record : undefined), [schema, record, mode])
+  // 声明流转规则的单据在详情中通过“下一步”动作推进状态，编辑弹窗不再重复展示状态字段。
+  const visibleFields = useMemo(() => fields.filter(field =>
+    !(mode === 'edit' && statusFlow.restricted && field.name === schema?.statusField)),
+  [fields, mode, statusFlow.restricted, schema?.statusField])
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(
-    fields.map(field => [field.name, mode === 'edit' ? hrInputValue(field, record?.[field.name]) : ''])))
+    visibleFields.map(field => [field.name, mode === 'edit' ? hrInputValue(field, record?.[field.name]) : ''])))
   const [initialValues] = useState(values)
   const [fileNames, setFileNames] = useState<Readonly<Record<string, string>>>({})
   const [uploadingField, setUploadingField] = useState('')
@@ -48,7 +52,7 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
     setValues((previous) => {
       let changed = false
       const next = { ...previous }
-      for (const field of fields) {
+      for (const field of visibleFields) {
         if (!(field.name in facts)) continue
         const text = hrInputValue(field, facts[field.name])
         if (previous[field.name] === text) continue
@@ -57,7 +61,7 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
       }
       return changed ? next : previous
     })
-  }, [fields])
+  }, [visibleFields])
   const changeReference = useCallback((name: string, value: string, facts?: Readonly<Record<string, unknown>>): void => {
     setValues(previous => ({ ...previous, [name]: value }))
     setError('')
@@ -81,12 +85,12 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
   const save = async (): Promise<void> => {
     if (busy || uploadingField !== '') return
     if (!protectedState) {
-      const missing = fields.filter(field => field.required === true && (values[field.name] ?? '').trim() === '')
+      const missing = visibleFields.filter(field => field.required === true && (values[field.name] ?? '').trim() === '')
       if (missing.length > 0) { setError(`请填写必填字段：${missing.map(field => field.title).join('、')}`); return }
     }
+    if (protectedState) { setError('当前单据已进入受保护状态，请在详情中使用「下一步」推进状态。'); return }
     const payload: Record<string, unknown> = {}
-    for (const field of fields) {
-      if (protectedState && field.name !== statusName) continue
+    for (const field of visibleFields) {
       const raw = values[field.name] ?? ''
       if (mode === 'edit' && raw === initialValues[field.name]) continue
       if (raw.trim() === '') {
@@ -98,7 +102,7 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
       payload[field.name] = converted.value
     }
     if (mode === 'edit' && Object.keys(payload).length === 0) {
-      setError(protectedState ? '当前单据已进入受保护状态，请选择下一步状态。' : '未检测到需要保存的字段变更。')
+      setError('未检测到需要保存的字段变更。')
       return
     }
     const rawRecordId = record?.id
@@ -146,11 +150,11 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
       <p className={css.lead}>{mode === 'create'
         ? `按「${title}」表单契约填写字段；带 * 的字段为必填项。`
         : protectedState
-          ? '当前单据已进入受保护状态，只能按流转规则推进状态，其他字段暂不可修改。'
+          ? '当前单据已进入受保护状态，请在详情中使用「下一步」推进状态，其他字段暂不可修改。'
           : '只提交发生变化的字段；已生效单据按后台状态流转规则处理。'}</p>
-      {fields.length === 0
+      {visibleFields.length === 0 && !protectedState
         ? <p className={css.empty}>当前资源未提供可编辑字段。</p>
-        : <div className={css.fields}>{fields.map((field) => {
+        : <div className={css.fields}>{visibleFields.map((field) => {
           const value = values[field.name] ?? ''
           const wide = field.widget === 'textarea' || field.widget === 'json'
           const isStatus = field.name === statusName
@@ -199,7 +203,7 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
       {error !== '' && <p className={css.error} role="alert">{error}</p>}
       <div className={css.actions}>
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={close}>取消</Button>
-        <Button type="submit" size="sm" variant="primary" disabled={busy || uploadingField !== '' || fields.length === 0}>
+        <Button type="submit" size="sm" variant="primary" disabled={busy || uploadingField !== '' || (visibleFields.length === 0 && !protectedState)}>
           {busy ? '正在保存…' : '保存'}
         </Button>
       </div>

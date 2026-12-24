@@ -7,7 +7,7 @@ import { HrOrgCatalogView } from './HrOrgCatalogView.tsx'
 import { HrOrgOverview } from './HrOrgOverview.tsx'
 import { HrOrgTreeView } from './HrOrgTreeView.tsx'
 import { HrReferenceAuditView } from './HrReferenceAuditView.tsx'
-import { fetchHrOrgSnapshot } from './hr-org-source.ts'
+import { fetchHrOrgSnapshot, moveHrOrgMember } from './hr-org-source.ts'
 import { orgOverview } from './hr-org-viewmodel.ts'
 import type { HrOrgSnapshot, HrOrgTarget } from './hr-org-model.ts'
 import type { HrResourceGroup, HrResourceSchema } from './hr-resource-model.ts'
@@ -85,6 +85,20 @@ export function HrOrganizationDomain({ group, section, onSectionChange, resource
     onSectionChange('views')
   }, [onSectionChange, selectDepartment, changeView])
   const openLedger = useCallback(() => { onSectionChange('ledger') }, [onSectionChange])
+  const moveMember = useCallback(async (memberId: number, departmentId: number): Promise<void> => {
+    await moveHrOrgMember(memberId, departmentId, AbortSignal.timeout(15_000))
+    // 提交成功后先更新本地快照，让成员立即出现在目标部门；下次刷新仍以后台数据为准。
+    setSnapshot((previous) => {
+      if (previous === undefined || previous.organization.state !== 'ready') return previous
+      const tree = previous.organization.data
+      const members = tree.members.map(member => member.id === memberId ? { ...member, departmentId } : member)
+      const unassignedCount = members.filter(member => member.departmentId === 0).length
+      return {
+        ...previous,
+        organization: { ...previous.organization, data: { ...tree, members, unassignedCount } },
+      }
+    })
+  }, [])
   const model = useMemo(() => snapshot === undefined ? undefined : orgOverview(snapshot), [snapshot])
   const viewLoading = loading && snapshot === undefined
   const overview = <HrOrgOverview model={model} loading={loading} failed={failed} onRetry={reload}
@@ -95,7 +109,8 @@ export function HrOrganizationDomain({ group, section, onSectionChange, resource
       label: '组织树',
       content: <HrOrgTreeView organization={snapshot?.organization} loading={viewLoading} failed={failed}
         reload={reload} selectedDepartmentId={selectedDepartmentId} onSelectDepartment={selectDepartment}
-        collapsedIds={collapsedDepartmentIds} onCollapsedIdsChange={onCollapsedDepartmentIdsChange} />,
+        collapsedIds={collapsedDepartmentIds} onCollapsedIdsChange={onCollapsedDepartmentIdsChange}
+        onMoveMember={moveMember} />,
     },
     {
       id: ORG_CATALOG_VIEW,

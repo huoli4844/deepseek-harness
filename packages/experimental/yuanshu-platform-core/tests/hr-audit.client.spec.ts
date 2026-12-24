@@ -59,11 +59,19 @@ it('读取引用对账并转换展示行，缺失值保留占位符', async () =
   expect(fetcher.mock.calls[0]?.[0]).toBe('/yuanshu-workbench/organization/hr-records/reference-audit')
   expect(audit.tenantId).toBe(3)
   expect(hrAuditOrphanRows(audit)).toEqual([
-    { key: 'hr_employee_lifecycle-38-0', table: 'hr_employee_lifecycle', employee: '#38', count: '1' },
+    { key: 'hr_employee_lifecycle-38-0', table: 'hr_employee_lifecycle', employee: '员工 #38', count: '1' },
     { key: 'hr_contracts-unknown-1', table: 'hr_contracts', employee: '—', count: '—' },
   ])
   expect(hrAuditDriftRows(audit)).toEqual([
-    { key: '56-0', user: '#56', memberDepartment: '0', userDepartment: '769', userDrift: '是', positionDrift: '否' },
+    { key: '56-0', user: '用户 #56', memberDepartment: '未分配部门', userDepartment: '部门 #769',
+      userDrift: '是', positionDrift: '否' },
+  ])
+  expect(hrAuditDriftRows(audit, {
+    userNames: new Map([['56', '王管理']]),
+    departmentNames: new Map([['769', '管理中心']]),
+  })).toEqual([
+    { key: '56-0', user: '王管理（#56）', memberDepartment: '未分配部门', userDepartment: '管理中心',
+      userDrift: '是', positionDrift: '否' },
   ])
 })
 

@@ -65,6 +65,11 @@ it('招聘进展展示应聘阶段、面试超期与 Offer 带宽核对', async 
   expect(screen.getByText('超带宽上限')).toBeTruthy()
   expect(screen.getByText('39,500.00 元')).toBeTruthy()
   expect(screen.getByText(/Offer 函件已关联 · 签署凭证未关联/)).toBeTruthy()
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索招聘单据' }), { target: { value: '李四' } })
+  expect(screen.queryByText('张三')).toBeNull()
+  expect(screen.getByText('李四')).toBeTruthy()
+  expect(screen.getByText('没有匹配的面试安排。')).toBeTruthy()
+  expect(screen.getByText('没有匹配的录用单。')).toBeTruthy()
 })
 
 it('员工变动对照提示生效日风险并展示变动后目标字段', async () => {
@@ -85,6 +90,13 @@ it('员工变动对照提示生效日风险并展示变动后目标字段', asyn
   expect(screen.getByText('12,000.00 元')).toBeTruthy()
   expect(screen.getByText('已过生效日')).toBeTruthy()
   expect(screen.getByText(/有 1 条变动单生效日期早于今天但仍处于审批中/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /已生效 0/u }))
+  expect(screen.getByText('没有匹配的员工变动记录。')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /全部 1/u }))
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索员工变动' }), { target: { value: '质量部' } })
+  expect(screen.getByText('张三')).toBeTruthy()
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索员工变动' }), { target: { value: '不存在' } })
+  expect(screen.getByText('没有匹配的员工变动记录。')).toBeTruthy()
 })
 
 it('绩效结果确认展示缺系数、校准改档、差异预警与一票否决', async () => {
@@ -142,6 +154,14 @@ it('合同到期跟踪提示临期与已过期合同', async () => {
   expect(screen.getByText('已过期 50 天')).toBeTruthy()
   expect(screen.getByText(/有 1 份合同已过到期日且状态未关闭/)).toBeTruthy()
   expect(screen.getByText(/有 1 份合同将在 60 天内到期/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /已过到期日 1/u }))
+  expect(screen.queryByText('HT-1')).toBeNull()
+  expect(screen.getByText('HT-2')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /60 天内到期 1/u }))
+  expect(screen.getByText('HT-1')).toBeTruthy()
+  expect(screen.queryByText('HT-2')).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索合同' }), { target: { value: '查无此合同' } })
+  expect(screen.getByText('没有匹配的劳动合同。')).toBeTruthy()
 })
 
 it('工资表明细展示已登记金额且不推算实发', async () => {

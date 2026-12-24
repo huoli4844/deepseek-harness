@@ -79,9 +79,87 @@
 }
 
 .referenceField {
+  position: relative;
   display: grid;
   gap: 4px;
   min-width: 0;
+}
+
+.comboboxControl {
+  position: relative;
+  min-width: 0;
+}
+
+.referenceField .comboboxControl .comboboxInput {
+  width: 100%;
+  padding-right: 46px;
+}
+
+.comboboxClear {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  padding: 2px 5px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.comboboxClear:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+.comboboxList {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 2px);
+  left: 0;
+  right: 0;
+  max-height: 220px;
+  margin: 0;
+  padding: 4px;
+  overflow: auto;
+  list-style: none;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  box-shadow: 0 4px 12px color-mix(in srgb, var(--dsw-alias-label-primary) 12%, transparent);
+}
+
+.comboboxOption {
+  padding: 5px 7px;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 1.4;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.comboboxOption:hover,
+.comboboxOption[data-active='true'] {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.comboboxOption[aria-selected='true'] {
+  background: var(--hc-accent-soft);
+  color: var(--hc-accent);
+}
+
+.comboboxMessage {
+  padding: 6px 7px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.referenceHint {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
 }
 
 .fileField {

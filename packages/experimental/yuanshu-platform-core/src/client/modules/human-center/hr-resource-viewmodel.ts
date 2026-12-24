@@ -88,7 +88,7 @@ function parseFieldDefs(value: unknown, requiredNames: ReadonlySet<string>,
   return fields
 }
 
-function parseSchema(value: unknown): HrResourceSchema | undefined {
+function parseSchema(resource: string, value: unknown): HrResourceSchema | undefined {
   const schema = object(value)
   if (schema === undefined) return undefined
   const states = Array.isArray(schema.states)
@@ -101,6 +101,7 @@ function parseSchema(value: unknown): HrResourceSchema | undefined {
   const transitions = Array.isArray(schema.transitions)
     ? schema.transitions.filter((item): item is string => typeof item === 'string' && item !== '') : undefined
   return {
+    resource,
     title: typeof schema.title === 'string' ? schema.title : '',
     description: typeof schema.description === 'string' ? schema.description : '',
     statusField: typeof schema.status_field === 'string' && schema.status_field !== '' ? schema.status_field : undefined,
@@ -130,12 +131,58 @@ export function parseHrSchemaMap(raw: unknown): Readonly<Record<string, HrResour
   if (map === undefined) return {}
   const result: Record<string, HrResourceSchema> = {}
   for (const [resource, value] of Object.entries(map)) {
-    const parsed = parseSchema(value)
+    const parsed = parseSchema(resource, value)
     if (parsed === undefined) continue
     const extras = (RESPONSE_DISPLAY_FIELDS[resource] ?? []).filter(field => !parsed.fields.some(item => item.name === field.name))
     result[resource] = extras.length === 0 ? parsed : { ...parsed, fields: [...parsed.fields, ...extras] }
   }
   return result
+}
+
+/** 按资源指定列表摘要字段，优先于通用人员/部门/岗位筛选；未列出的资源沿用通用规则。 */
+const LIST_SUMMARY_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  candidates: ['position_id', 'current_company'],
+  applications: ['candidate_id', 'request_id'],
+  interviews: ['application_id', 'interviewer_user_id', 'scheduled_at'],
+  offers: ['candidate_id', 'position_id'],
+  'onboarding-requests': ['department_id', 'position_id', 'planned_start_date'],
+  lifecycle: ['employee_id', 'onboard_date'],
+  assignments: ['department_id', 'position_id'],
+  contracts: ['employee_id', 'end_date'],
+  'probation-reviews': ['employee_id', 'due_date'],
+  'employee-changes': ['employee_id', 'target_department_id', 'target_position_id'],
+  'performance-results': ['employee_id', 'cycle_id'],
+  'performance-appeals': ['employee_id', 'appeal_no'],
+  'performance-goals': ['employee_id', 'cycle_id'],
+  'performance-scores': ['employee_id', 'cycle_id'],
+  'performance-cycles': ['period', 'cycle_no'],
+  'improvement-plans': ['employee_id', 'start_date', 'end_date'],
+  'performance-recoveries': ['employee_id'],
+  'training-courses': ['course_no', 'valid_days'],
+  'training-records': ['employee_id', 'certificate_expires_at'],
+  'succession-plans': ['lifecycle_id', 'successor_user_id', 'ready_date'],
+  'payroll-runs': ['period', 'run_type'],
+  'payroll-items': ['employee_id', 'gross_cents'],
+  'payroll-variance-tasks': ['task_no', 'owner_user_id'],
+  offboardings: ['employee_id', 'last_work_date'],
+  'offboarding-tasks': ['offboarding_id', 'due_date'],
+  'salary-bands': ['job_grade', 'effective_from'],
+}
+
+const CENTS_FIELD = /_cents$/u
+
+/** 金额字段标题去掉「（分）」单位，展示值与列标题统一为元。 */
+function displayTitle(field: HrFieldDef): string {
+  if (!CENTS_FIELD.test(field.name)) return field.title
+  return field.title.replace(/（分）/gu, '').trim() || field.title
+}
+
+/** 把分金额格式化为带千分位的元文本；非数字返回 undefined。 */
+function centsText(value: unknown): string | undefined {
+  const number = typeof value === 'number' ? value
+    : typeof value === 'string' && value.trim() !== '' ? Number(value) : NaN
+  if (!Number.isFinite(number)) return undefined
+  return `${(number / 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 元`
 }
 
 function formatRaw(value: unknown): string | undefined {
@@ -159,9 +206,14 @@ function fieldValue(row: HrRecordRow, field: HrFieldDef, references: Record<stri
   if (typeof reference === 'string' && reference.trim() !== '') return reference
   const raw = row[field.name]
   if (raw === null || raw === undefined) return undefined
+  if (CENTS_FIELD.test(field.name)) return centsText(raw)
   const rawText = typeof raw === 'string' ? raw : typeof raw === 'number' || typeof raw === 'boolean' ? String(raw) : undefined
   if (rawText !== undefined && field.enumLabels[rawText] !== undefined) return field.enumLabels[rawText]
   if (field.type === 'object' || field.type === 'array' || field.widget === 'json') return undefined
+  if ((field.format === 'date' || field.widget === 'date') && typeof raw === 'string') {
+    const matched = /^(\d{4}-\d{2}-\d{2})/u.exec(raw.trim())
+    if (matched?.[1] !== undefined) return matched[1]
+  }
   return formatRaw(raw)
 }
 
@@ -211,11 +263,22 @@ function cardFor(row: HrRecordRow, index: number, schema: HrResourceSchema | und
   const fields = valued
     .filter(entry => entry !== headingEntry && entry.value.length <= 80)
     .slice(0, MAX_CARD_FIELDS)
-    .map(entry => ({ label: entry.field.title, value: entry.value }))
-  const listFields = valued
+    .map(entry => ({ label: displayTitle(entry.field), value: entry.value }))
+  const configuredNames = schema.resource === undefined ? undefined : LIST_SUMMARY_FIELDS[schema.resource]
+  const configuredEntries = configuredNames === undefined ? [] : configuredNames.flatMap((name) => {
+    const entry = valued.find(item => item.field.name === name)
+    return entry === undefined || entry === headingEntry || entry.value.length > 80 ? [] : [entry]
+  })
+  const summaryEntries = valued
     .filter(entry => entry !== headingEntry && isListSummaryField(entry.field) && entry.value.length <= 80)
-    .slice(0, 3)
-    .map(entry => ({ label: entry.field.title, value: entry.value }))
+  // 没有资源专用摘要或人员、部门、岗位字段时退回展示可区分的文字字段，避免同标题记录无法辨认。
+  const fallbackEntries = valued
+    .filter(entry => entry !== headingEntry && entry.value.length <= 80
+      && entry.field.name !== 'version_no' && entry.field.widget !== 'number'
+      && entry.field.type !== 'number' && entry.field.type !== 'integer')
+  const listEntries = configuredEntries.length > 0 ? configuredEntries
+    : summaryEntries.length > 0 ? summaryEntries.slice(0, 3) : fallbackEntries.slice(0, 2)
+  const listFields = listEntries.map(entry => ({ label: displayTitle(entry.field), value: entry.value }))
   return { key, heading, statusLabel, fields, listFields }
 }
 

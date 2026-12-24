@@ -1,7 +1,7 @@
 /** 人力单据表单视图模型：可写字段过滤、状态流转与输入值转换。 */
 import { expect, it } from 'vitest'
 import {
-  hrEditableFields, hrInputValue, hrPayloadValue, hrStatusFlow,
+  hrEditableFields, hrInputValue, hrPayloadValue, hrStatusActions, hrStatusFlow,
 } from '../src/client/modules/human-center/hr-record-form-viewmodel.ts'
 import { parseHrSchemaMap } from '../src/client/modules/human-center/hr-resource-viewmodel.ts'
 
@@ -67,6 +67,11 @@ it('按状态流转规则限制编辑态可选状态并识别受保护状态', (
   expect(approved.protectedState).toBe(true)
   expect(approved.options).toEqual([{ value: 'APPROVED', label: '已批准' }])
   expect(hrStatusFlow(schema, undefined).restricted).toBe(true)
+  expect(hrStatusActions(schema, { id: 1, status: 'DRAFT' })).toEqual([{ value: 'PENDING_APPROVAL', label: '待审批' }])
+  expect(hrStatusActions(schema, { id: 2, status: 'PENDING_APPROVAL' })).toEqual([{ value: 'APPROVED', label: '已批准' }])
+  expect(hrStatusActions(schema, { id: 3, status: 'APPROVED' })).toEqual([])
+  expect(hrStatusActions(schema, undefined)).toEqual([])
+  expect(hrStatusActions(undefined, { id: 4, status: 'DRAFT' })).toEqual([])
 })
 
 it('转换日期、月份、数字与布尔输入，并保持空值含义', () => {

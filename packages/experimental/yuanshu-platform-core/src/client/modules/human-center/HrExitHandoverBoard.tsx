@@ -1,5 +1,5 @@
 /** 离职交接与权限回收看板：基于离职单与交接任务展示真实状态、超期与未回收项。 */
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
@@ -11,6 +11,8 @@ import css from './hr-derived-views.module.css'
 
 const RESOURCES = ['offboardings', 'offboarding-tasks'] as const
 const TASK_DONE = new Set(['COMPLETED', 'WAIVED'])
+
+type HandoverFilter = 'all' | 'open' | 'permission' | 'settlement' | 'overdue'
 
 function rawText(row: HrRecordRow, field: string): string | undefined {
   return scalarText(row[field])
@@ -28,6 +30,8 @@ export function HrExitHandoverBoard({ schemaMap, today }: {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
   const todayText = today ?? localDateText()
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<HandoverFilter>('all')
   const model = useMemo(() => {
     const offboardings = rows.offboardings ?? []
     const tasks = rows['offboarding-tasks'] ?? []
@@ -59,6 +63,7 @@ export function HrExitHandoverBoard({ schemaMap, today }: {
       const settlement = rawText(row, 'settlement_status')
       return {
         id, row, tasks: rowTasks, done, overdue, permission, settlement,
+        open: statusRaw(offboardingSchema, row) !== 'CLOSED',
         employee: fieldDisplay(offboardingSchema, row, 'employee_id') ?? `员工 #${scalarText(row.employee_id) ?? '—'}`,
         offboardingNo: fieldDisplay(offboardingSchema, row, 'offboarding_no') ?? `#${id}`,
         keyword: scalarText(row.offboarding_no) ?? '',
@@ -89,6 +94,21 @@ export function HrExitHandoverBoard({ schemaMap, today }: {
     }
     return { items, openTasks, unlinked, summary }
   }, [rows, schemaMap, todayText])
+  const keyword = query.trim().toLowerCase()
+  const visibleItems = useMemo(() => model.items.filter((item) => {
+    if (filter === 'open' && !item.open) return false
+    if (filter === 'permission' && item.permission !== 'PENDING') return false
+    if (filter === 'settlement' && item.settlement !== 'PENDING') return false
+    if (filter === 'overdue' && item.overdue === 0) return false
+    return keyword === '' || item.employee.toLowerCase().includes(keyword)
+      || item.offboardingNo.toLowerCase().includes(keyword)
+  }), [model.items, filter, keyword])
+  const visibleTaskOffboardings = useMemo(() => new Set(visibleItems.map(item => item.offboardingNo)),
+    [visibleItems])
+  const visibleTasks = useMemo(() => model.openTasks.filter(task =>
+    (filter === 'all' || visibleTaskOffboardings.has(task.offboarding))
+    && (keyword === '' || [task.employee, task.offboarding, task.type, task.owner ?? ''].join(' ').toLowerCase().includes(keyword))),
+  [model.openTasks, filter, keyword, visibleTaskOffboardings])
 
   return <HrDerivedFrame title="离职交接与权限回收" state={state} reload={reload}
     description="按离职单汇总权限回收、结算状态与交接任务；补偿与结算金额不由本视图计算，办理以后台流程为准。">
@@ -103,12 +123,27 @@ export function HrExitHandoverBoard({ schemaMap, today }: {
         存在权限待回收或超期未完成交接任务；请在后台按实际办理进度处理，系统不自动关闭离职单。
       </p>}
       <section className={css.panel} aria-label="离职单办理状态">
-        <div className={css.tableWrap}><table className={css.table}>
+        <div className={css.toolbar}>
+          <label>搜索<input type="search" aria-label="搜索离职交接" placeholder="按员工、离职单号或任务搜索"
+            value={query} onChange={(event) => { setQuery(event.target.value) }} /></label>
+          <button type="button" className={css.actionButton} aria-pressed={filter === 'all'}
+            onClick={() => { setFilter('all') }}>全部 {model.summary.total}</button>
+          <button type="button" className={css.actionButton} aria-pressed={filter === 'open'}
+            onClick={() => { setFilter('open') }}>未关闭 {model.summary.active}</button>
+          <button type="button" className={css.actionButton} aria-pressed={filter === 'permission'}
+            onClick={() => { setFilter('permission') }}>权限待回收 {model.summary.permissionPending}</button>
+          <button type="button" className={css.actionButton} aria-pressed={filter === 'settlement'}
+            onClick={() => { setFilter('settlement') }}>结算待完成 {model.summary.settlementPending}</button>
+          <button type="button" className={css.actionButton} aria-pressed={filter === 'overdue'}
+            onClick={() => { setFilter('overdue') }}>有超期交接 {model.summary.overdueTasks}</button>
+          <span className={css.hint}>显示 {visibleItems.length} / {model.items.length} 条</span>
+        </div>
+        {visibleItems.length === 0 ? <p className={css.hint}>没有匹配的离职单。</p> : <div className={css.tableWrap}><table className={css.table}>
           <thead><tr>
             <th>员工</th><th>离职单号</th><th>最后工作日</th><th>状态</th><th>权限回收</th><th>离职结算</th><th>交接任务</th>
             {openRecord !== undefined && <th>操作</th>}
           </tr></thead>
-          <tbody>{model.items.map(item => <tr key={item.id}>
+          <tbody>{visibleItems.map(item => <tr key={item.id}>
             <td>{item.employee}</td>
             <td>{item.offboardingNo}</td>
             <td>{dateOnly(item.row.last_work_date) ?? '—'}</td>
@@ -122,17 +157,18 @@ export function HrExitHandoverBoard({ schemaMap, today }: {
             {openRecord !== undefined && <td><button type="button" className={css.actionButton}
               onClick={() => { openRecord('offboardings', item.keyword) }}>查看单据</button></td>}
           </tr>)}</tbody>
-        </table></div>
+        </table></div>}
       </section>
       <section className={css.panel} aria-label="待完成交接任务">
-        <div className={css.toolbar}><strong>待完成交接任务</strong><span className={css.hint}>共 {model.openTasks.length} 条</span></div>
-        {model.openTasks.length === 0 ? <p className={css.hint}>当前范围内没有待完成的交接任务。</p> : <div className={css.tableWrap}>
+        <div className={css.toolbar}><strong>待完成交接任务</strong>
+          <span className={css.hint}>显示 {visibleTasks.length} / 共 {model.openTasks.length} 条</span></div>
+        {visibleTasks.length === 0 ? <p className={css.hint}>当前范围内没有匹配的待完成交接任务。</p> : <div className={css.tableWrap}>
           <table className={css.table}>
             <thead><tr>
               <th>任务</th><th>离职单</th><th>负责人</th><th>截止日期</th><th>状态</th><th>逾期</th>
               {openRecord !== undefined && <th>操作</th>}
             </tr></thead>
-            <tbody>{model.openTasks.map(task => <tr key={task.key}>
+            <tbody>{visibleTasks.map(task => <tr key={task.key}>
               <td>{task.type}</td><td>{task.employee} · {task.offboarding}</td><td>{task.owner ?? '未指定'}</td>
               <td>{task.due ?? '—'}</td><td>{task.statusLabel}</td>
               <td>{task.remaining !== undefined && task.remaining < 0

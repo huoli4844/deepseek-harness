@@ -21,6 +21,10 @@ export interface HumanOpsKpi {
   readonly tone: HumanOpsKpiTone
   readonly tab: HrTabId
   readonly resource: string | undefined
+  /** 直接打开业务域内的办理视图；缺省时按 resource 打开单据台账。 */
+  readonly view?: string
+  /** 办理视图的初始状态筛选。 */
+  readonly status?: string
 }
 
 interface KpiDefinition {
@@ -30,16 +34,18 @@ interface KpiDefinition {
   readonly tone: HumanOpsKpiTone
   readonly tab: HrTabId
   readonly resource?: string
+  readonly view?: string
+  readonly status?: string
 }
 
 const KPI_DEFINITIONS: readonly KpiDefinition[] = [
-  { id: 'headcount', label: '全部在职', detail: '试用期、正式在职、变动中与离职办理中合计', tone: 'primary', tab: 'employee' },
-  { id: 'pending-onboard', label: '待入职', detail: '已录用待办理入职', tone: 'info', tab: 'employee', resource: 'onboarding-tasks' },
-  { id: 'probation', label: '试用期', detail: '当前处于试用期阶段的员工', tone: 'info', tab: 'employee', resource: 'probation-reviews' },
-  { id: 'regular', label: '正式在职', detail: '已完成转正的正式员工', tone: 'success', tab: 'employee', resource: 'contracts' },
+  { id: 'headcount', label: '全部在职', detail: '试用期、正式在职、变动中与离职办理中合计', tone: 'primary', tab: 'employee', view: 'view:employee-profile', status: '__active__' },
+  { id: 'pending-onboard', label: '待入职', detail: '已录用待办理入职', tone: 'info', tab: 'employee', view: 'view:employee-profile', status: 'PENDING_ONBOARD' },
+  { id: 'probation', label: '试用期', detail: '当前处于试用期阶段的员工', tone: 'info', tab: 'employee', view: 'view:employee-profile', status: 'PROBATION' },
+  { id: 'regular', label: '正式在职', detail: '已完成转正的正式员工', tone: 'success', tab: 'employee', view: 'view:employee-profile', status: 'REGULAR' },
   { id: 'changing', label: '变动中', detail: '调岗或人员异动办理中', tone: 'warn', tab: 'employee', resource: 'employee-changes' },
-  { id: 'resigning', label: '离职办理中', detail: '已发起离职尚未办结', tone: 'warn', tab: 'exit', resource: 'offboardings' },
-  { id: 'departures-month', label: '本月离职', detail: '本月生命周期口径离职人数', tone: 'warn', tab: 'exit', resource: 'offboardings' },
+  { id: 'resigning', label: '离职办理中', detail: '已发起离职尚未办结', tone: 'warn', tab: 'exit', view: 'view:exit-employees', status: 'resigning' },
+  { id: 'departures-month', label: '本月离职', detail: '本月生命周期口径离职人数', tone: 'warn', tab: 'exit', view: 'view:exit-employees', status: 'terminated' },
   { id: 'changes-month', label: '本月异动', detail: '本月生命周期口径人员异动', tone: 'info', tab: 'employee', resource: 'employee-changes' },
 ]
 
@@ -83,6 +89,8 @@ export function humanOpsKpis(board: HumanBoard): readonly HumanOpsKpi[] {
     tone: definition.tone,
     tab: definition.tab,
     resource: definition.resource,
+    ...(definition.view === undefined ? {} : { view: definition.view }),
+    ...(definition.status === undefined ? {} : { status: definition.status }),
   }))
 }
 

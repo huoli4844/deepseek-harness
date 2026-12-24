@@ -68,6 +68,18 @@ export function hrStatusFlow(schema: HrResourceSchema | undefined, record: HrRec
 }
 
 /**
+ * 计算单据详情可执行的下一步状态动作：只在后台声明流转规则的资源上给出当前状态的合法后继状态。
+ * @param schema - 资源表单契约。
+ * @param record - 当前查看的记录。
+ * @returns 不含当前状态的可选下一步状态。
+ */
+export function hrStatusActions(schema: HrResourceSchema | undefined, record: HrRecordRow | undefined): readonly HrStatusSelectOption[] {
+  const flow = hrStatusFlow(schema, record)
+  if (!flow.restricted || flow.currentStatus === '') return []
+  return flow.options.filter(option => option.value !== flow.currentStatus)
+}
+
+/**
  * 把后台原始字段值转换成表单输入框文本，保留日期与月份的输入格式。
  * @param field - 字段定义。
  * @param raw - 后台返回值。
@@ -76,6 +88,10 @@ export function hrStatusFlow(schema: HrResourceSchema | undefined, record: HrRec
 export function hrInputValue(field: HrFieldDef, raw: unknown): string {
   if (raw === null || raw === undefined) return ''
   if (typeof raw === 'boolean') return raw ? 'true' : 'false'
+  if ((field.widget === 'date' || field.format === 'date') && typeof raw === 'string') {
+    const matched = /^(\d{4}-\d{2}-\d{2})/u.exec(raw)
+    return matched?.[1] ?? raw
+  }
   if (field.widget === 'datetime' && typeof raw === 'string') {
     const matched = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/u.exec(raw)
     return matched === null ? raw : `${matched[1] ?? ''}T${matched[2] ?? ''}`

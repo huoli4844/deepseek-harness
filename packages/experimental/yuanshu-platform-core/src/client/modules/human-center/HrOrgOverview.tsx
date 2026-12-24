@@ -69,7 +69,10 @@ export function HrOrgOverview({ model, loading, failed, onRetry, onOpenTarget, o
             <strong>{item.value}</strong>
             <small>{item.note}</small>
             <button type="button" className={derivedCss.actionButton}
-              onClick={() => { onOpenTarget(item.target) }}>{item.actionLabel}</button>
+              onClick={() => {
+                if (item.key === 'unassigned') onOpenDepartment(0)
+                else onOpenTarget(item.target)
+              }}>{item.actionLabel}</button>
           </div>)}
         </div>}
       {model.focuses.length > 0 && model.partialUnavailable

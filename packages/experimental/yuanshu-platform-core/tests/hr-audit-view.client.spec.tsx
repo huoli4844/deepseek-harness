@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 人力只读视图：单据操作历史与员工引用对账的渲染状态。 */
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { HrRecordHistory } from '../src/client/modules/human-center/HrRecordHistory.tsx'
 import { HrReferenceAuditView } from '../src/client/modules/human-center/HrReferenceAuditView.tsx'
 import type { HrResourceSchema } from '../src/client/modules/human-center/hr-resource-model.ts'
@@ -9,13 +9,20 @@ import type { HrResourceSchema } from '../src/client/modules/human-center/hr-res
 const source = vi.hoisted(() => ({
   fetchHrRecordHistory: vi.fn(),
   fetchHrReferenceAudit: vi.fn(),
+  fetchHrOrgTree: vi.fn(),
 }))
 vi.mock('../src/client/modules/human-center/hr-audit-source.ts', () => source)
+vi.mock('../src/client/modules/human-center/hr-org-source.ts', () => ({ fetchHrOrgTree: source.fetchHrOrgTree }))
+
+beforeEach(() => {
+  source.fetchHrOrgTree.mockResolvedValue(undefined)
+})
 
 afterEach(() => {
   cleanup()
   source.fetchHrRecordHistory.mockReset()
   source.fetchHrReferenceAudit.mockReset()
+  source.fetchHrOrgTree.mockReset()
 })
 
 const offboardingSchema: HrResourceSchema = {
@@ -36,16 +43,29 @@ it('单据详情展示操作历史并翻译状态与动作', async () => {
   expect(screen.getByText('操作人 #12')).toBeTruthy()
 })
 
-it('员工引用对账展示孤儿引用与部门岗位不一致', async () => {
+it('员工引用对账展示孤儿引用与部门岗位不一致，并用组织目录翻译名称', async () => {
   source.fetchHrReferenceAudit.mockResolvedValue({
     tenantId: 3,
     orphanReferences: [{ table: 'hr_employee_lifecycle', employeeId: 38, count: 1 }],
     departmentDrifts: [{ userId: 56, memberDepartment: 0, userDepartment: 769, hasUserDrift: true, hasPositionDrift: false }],
   })
+  source.fetchHrOrgTree.mockResolvedValue({
+    departments: [{
+      id: 769, name: '管理中心', code: 'D-MGT', parentId: 0, leader: '', status: 1, totalMembers: 1, children: [],
+    }],
+    members: [{
+      id: 56, username: 'wang', nickname: '王管理', avatarUrl: undefined, email: '', phone: '',
+      tenantUsername: '', createdAt: '', updatedAt: '', departmentId: 0, status: 1, roles: [], roleIds: [],
+    }],
+    unassignedCount: 0,
+    stats: { active: 1, inactive: 0, roles: [], monthly: [], tenure: [] },
+  })
   render(<HrReferenceAuditView />)
   await waitFor(() => { expect(screen.getByText('hr_employee_lifecycle')).toBeTruthy() })
-  expect(screen.getByText('#38')).toBeTruthy()
-  expect(screen.getByText('#56')).toBeTruthy()
+  expect(screen.getByText('员工 #38')).toBeTruthy()
+  expect(await screen.findByText('王管理（#56）')).toBeTruthy()
+  expect(screen.getByText('管理中心')).toBeTruthy()
+  expect(screen.getByText('未分配部门')).toBeTruthy()
   expect(screen.getByText('是')).toBeTruthy()
   expect(screen.getByText('否')).toBeTruthy()
 })

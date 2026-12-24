@@ -38,7 +38,7 @@ export function HrRecruitIntro({ counts }: { readonly counts?: readonly HumanRec
 /** 离职交接：展示离职办理中、本月离职与离职单总量。 */
 export function HrExitIntro({ board, counts }: { readonly board: HumanBoard; readonly counts?: readonly HumanRecordCount[] | undefined }) {
   return <section className={css.hrIntroSection} aria-label="离职交接近况">
-    <header><h2>离职交接</h2><span>离职办理中与本月离职为当前焦点，交接任务与离职后跟踪在下方切换</span></header>
+    <header><h2>离职交接</h2><span>离职人员名单、离职单办理与交接任务在办理视图切换</span></header>
     <div className={css.hrIntroGrid}>
       <IntroStat label="离职办理中" value={cardValue(board, '离职办理中')} note="当前处于离职办理阶段的员工" tone="warn" />
       <IntroStat label="本月离职" value={cardValue(board, '本月离职')} note="本月生命周期口径的离职人数" tone="warn" />

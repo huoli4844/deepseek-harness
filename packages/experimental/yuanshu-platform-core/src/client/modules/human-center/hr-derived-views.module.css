@@ -199,7 +199,8 @@
   font-size: 11px;
 }
 
-.toolbar select {
+.toolbar select,
+.toolbar input {
   padding: 4px 8px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-sm);
@@ -207,6 +208,10 @@
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 11px;
+}
+
+.toolbar input {
+  min-width: 200px;
 }
 
 .actionButton {
@@ -218,6 +223,12 @@
   font: inherit;
   font-size: 11px;
   cursor: pointer;
+}
+
+.actionButton[aria-pressed='true'] {
+  border-color: var(--hc-accent, var(--dsw-alias-border-l4));
+  background: var(--hc-accent-soft, var(--dsw-alias-bg-secondary));
+  font-weight: 600;
 }
 
 .cardList {

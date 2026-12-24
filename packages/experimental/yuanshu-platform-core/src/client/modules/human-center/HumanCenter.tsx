@@ -28,6 +28,8 @@ import type { HrDomainSection, HrDomainView } from './HrDomainPage.tsx'
 import { HrOrganizationDomain } from './HrOrganizationDomain.tsx'
 import { HrDomainNavigationProvider } from './hr-domain-navigation.tsx'
 import { HrExitHandoverBoard } from './HrExitHandoverBoard.tsx'
+import { HrTerminatedEmployeesView } from './HrTerminatedEmployeesView.tsx'
+import { HrEmployeeProfileView } from './HrEmployeeProfileView.tsx'
 import { HrEmployeeChanges } from './HrEmployeeChanges.tsx'
 import { HrContractTracker } from './HrContractTracker.tsx'
 import { HrOnboardingChecklist } from './HrOnboardingChecklist.tsx'
@@ -39,6 +41,7 @@ import { HrPerformanceDomain } from './HrPerformanceDomain.tsx'
 import { useHrTabScroll } from './useHrTabScroll.ts'
 import { HR_RESOURCE_GROUPS } from './hr-resource-model.ts'
 import type { HrResourceSchema, HrTabId } from './hr-resource-model.ts'
+import type { HrExitEmployeeStatus } from './hr-exit-employees-viewmodel.ts'
 import { fetchHrSchema } from './hr-resource-source.ts'
 import { parseHrSchemaMap } from './hr-resource-viewmodel.ts'
 import css from './human-center.module.css'
@@ -62,6 +65,10 @@ const PROJECT_VIEWS: readonly { readonly id: ProjectViewId; readonly label: stri
   { id: 'labor', label: '工时与人员分配' },
   { id: 'equipment', label: '设备工时' },
 ]
+
+function exitStatusOf(value: string | undefined): HrExitEmployeeStatus | undefined {
+  return value === 'terminated' || value === 'resigning' || value === 'all' ? value : undefined
+}
 
 function isHrTabId(value: string): value is HrTabId {
   return VIEWS.some(item => item.id === value)
@@ -93,6 +100,7 @@ export function HumanCenter({ onAskAssistant }: {
   const [projectView, setProjectView] = useState<ProjectViewId>('labor')
   const [flowOpen, setFlowOpen] = useState(false)
   const [domainViewByTab, setDomainViewByTab] = useState<Readonly<Partial<Record<HrTabId, string>>>>({})
+  const [viewFilterByTab, setViewFilterByTab] = useState<Readonly<Partial<Record<HrTabId, string | undefined>>>>({})
   const [domainPeriods, setDomainPeriods] = useState<Readonly<Partial<Record<'performance' | 'payroll', string>>>>({})
   const [orgDepartmentId, setOrgDepartmentId] = useState<number>()
   const [orgCollapsed, setOrgCollapsed] = useState<ReadonlySet<number>>(() => new Set())
@@ -173,6 +181,13 @@ export function HumanCenter({ onAskAssistant }: {
     if (targetResource !== undefined) setResourceByTab(previous => ({ ...previous, [targetTab]: targetResource }))
     setLedgerFocusByTab(previous => withoutLedgerFocus(previous, targetTab))
   }, [saveForLeave])
+  const openDomainView = useCallback((targetTab: HrTabId, targetView: string, status?: string) => {
+    saveForLeave(targetTab)
+    setView(targetTab)
+    setSectionByTab(previous => ({ ...previous, [targetTab]: 'views' }))
+    setDomainViewByTab(previous => ({ ...previous, [targetTab]: targetView }))
+    setViewFilterByTab(previous => ({ ...previous, [targetTab]: status }))
+  }, [saveForLeave])
   const openRecord = useCallback((resource: string, keyword?: string) => {
     const target = HR_RESOURCE_GROUPS.find(group => group.resources.some(item => item.id === resource))
     if (target === undefined) return
@@ -189,6 +204,7 @@ export function HumanCenter({ onAskAssistant }: {
   }, [view, saveForLeave])
   const changeDomainView = useCallback((value: string) => {
     setDomainViewByTab(previous => ({ ...previous, [view]: value }))
+    setViewFilterByTab(previous => ({ ...previous, [view]: undefined }))
   }, [view])
   const changePerformancePeriod = useCallback((value: string) => {
     setDomainPeriods(previous => ({ ...previous, performance: value }))
@@ -221,13 +237,21 @@ export function HumanCenter({ onAskAssistant }: {
     ? [{ id: 'view:recruitment-progress', label: '招聘进展', content: <HrRecruitmentProgress schemaMap={schemaMap} /> }]
     : group?.tab === 'employee'
       ? [
+        { id: 'view:employee-profile', label: '员工档案', content: <HrEmployeeProfileView
+          key={`profile-${viewFilterByTab.employee ?? ''}`} schemaMap={schemaMap}
+          initialStatus={viewFilterByTab.employee} /> },
         { id: 'view:onboarding-checklist', label: '入职办理清单', content: <HrOnboardingChecklist schemaMap={schemaMap} /> },
         { id: 'view:contract-tracker', label: '合同到期跟踪', content: <HrContractTracker schemaMap={schemaMap} /> },
         { id: 'view:employee-changes', label: '员工变动对照', content: <HrEmployeeChanges schemaMap={schemaMap} /> },
         { id: 'view:probation-calendar', label: '试用期届满日历', content: <HrProbationCalendar schemaMap={schemaMap} /> },
       ]
       : group?.tab === 'exit'
-        ? [{ id: 'view:exit-handover', label: '离职交接看板', content: <HrExitHandoverBoard schemaMap={schemaMap} /> }]
+        ? [
+          { id: 'view:exit-employees', label: '离职人员', content: <HrTerminatedEmployeesView
+            key={`exit-employees-${viewFilterByTab.exit ?? ''}`} schemaMap={schemaMap}
+            initialStatus={exitStatusOf(viewFilterByTab.exit)} /> },
+          { id: 'view:exit-handover', label: '离职交接看板', content: <HrExitHandoverBoard schemaMap={schemaMap} /> },
+        ]
         : []
   return <div className={css.page}>
     <div className={styles.heading}>
@@ -240,7 +264,8 @@ export function HumanCenter({ onAskAssistant }: {
       {view === 'home' && <>
         <ManagementTabs label="工作台视图" value={homeView} variant="segmented" onChange={changeHomeView} items={HOME_VIEWS} />
         {homeView === 'overview' && <HomeMineView board={board} records={humanRecordItems(recordCounts)}
-          decision={decision} loading={loading} error={error} onOpen={openResource} />}
+          decision={decision} schemaMap={schemaMap} loading={loading} error={error}
+          onOpen={openResource} onOpenView={openDomainView} />}
         {homeView === 'analysis' && <HomeAnalysisView board={board} records={humanRecordItems(recordCounts)}
           loading={loading} recordsLoading={recordCounts === undefined} decision={decision}
           roleStats={roleStats} roleLoading={roleLoading} roleError={roleError} />}
