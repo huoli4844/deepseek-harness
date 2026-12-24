@@ -11,7 +11,7 @@ class RemoteStub extends Service {
 }
 
 vi.mock('../src/client/SkillsMarket.tsx', () => ({ SkillsMarket: () => null }))
-afterEach(() => { localStorage.clear() })
+afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
 
 async function mount() {
   const ctx = new Context()
@@ -72,4 +72,50 @@ it('已安装插件页签读取本机插件，且不依赖对 remote.pluginManag
   ])
   expect(listBundles).toHaveBeenCalledWith({})
   await plugin.dispose()
+})
+
+it('已安装插件页签合并当前租户运行时挂载的插件', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '5')
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    expect(String(input)).toBe('/yuanshu-tenant/state')
+    return Response.json({ data: {
+      tenant: '5',
+      plugins: [
+        { id: 'yuanshu-hangyu', name: '@deepseek-ai/dsh-yuanshu-hangyu', version: '0.3.0-rc.4', description: '运营监控中心', enabled: true },
+        { id: 'duplicate', name: 'dsh-context', version: '0.95.3', description: '重复项', enabled: true },
+      ],
+      available: [
+        { id: 'yuanshu-hangyu', name: '@deepseek-ai/dsh-yuanshu-hangyu', version: '0.3.0-rc.4', description: '运营监控中心', enabled: true },
+        { id: 'yuanshu-extra', name: '@deepseek-ai/dsh-yuanshu-extra', version: '1.0.0', description: '其他租户插件', enabled: true },
+      ],
+    } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const ctx = new Context()
+  await ctx.plugin(SlotRegistry)
+  ctx.provide('locale', new LocaleRuntime(ctx))
+  ctx.provide('layout', {} as never)
+  await ctx.plugin(RemoteStub)
+  ctx.provide('remote.pluginManager', { listBundles: vi.fn(async () => ({
+    ok: true,
+    value: [{ name: 'dsh-context', version: '0.95.3', enabled: true, installed: true, description: '上下文' }],
+  })) })
+  const slots = ctx.get('slots')!
+  slots.register({ name: 'root', inject: () => ({}), children: {
+    main: { kind: 'keyed', scope: 'root' }, 'sidebar.panellist': { kind: 'list', scope: 'root' },
+  } }, ({ renderSlot }) => { void renderSlot; return null })
+  const plugin = ctx.plugin({ inject, apply })
+  await plugin.await()
+  const face = slots.entries('main')[0]!.inject!() as {
+    loadPlugins: () => Promise<readonly { name: string; version: string; description: string; enabled: boolean }[]>
+  }
+  await expect(face.loadPlugins()).resolves.toEqual([
+    { name: 'dsh-context', version: '0.95.3', description: '上下文', enabled: true },
+    { name: '@deepseek-ai/dsh-yuanshu-hangyu', version: '0.3.0-rc.4', description: '运营监控中心', enabled: true },
+    { name: '@deepseek-ai/dsh-yuanshu-extra', version: '1.0.0', description: '其他租户插件', enabled: true },
+  ])
+  expect(fetchMock).toHaveBeenCalledOnce()
+  await plugin.dispose()
+  vi.unstubAllGlobals()
 })

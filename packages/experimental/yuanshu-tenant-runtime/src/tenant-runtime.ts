@@ -1,12 +1,18 @@
 /** 按登录租户挂载插件目录：tenants/<租户标识>/tenant.json 与 cordis.patch.yml。 */
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { TenantIdentityUnavailable, TenantMismatch, TenantSessionExpired, verifyTenant } from './identity.ts'
+import { openPluginStore, type PluginStore } from './plugin-store.ts'
+import {
+  cachedPluginAvailable, ensureRuntimeModulesLink, fetchEffectivePlugins, resolveCachedPlugin,
+  type CachedPlugin,
+} from './plugin-sync.ts'
 
 /** 租户目录校验或挂载失败的类型；路由据此选择状态码。 */
 export type TenantRuntimeErrorCode =
@@ -57,6 +63,8 @@ export interface TenantPlan {
   readonly tenant: string
   readonly name?: string
   readonly actions: readonly TenantAction[]
+  /** 已解析的插件展示信息；缺省时从插入条目推导。 */
+  readonly plugins?: readonly TenantMountedPlugin[]
 }
 
 /** 挂载计划所需的加载器操作；生产实现转发到 ctx.loader，测试可替换。 */
@@ -233,20 +241,110 @@ type MountStep =
   | { readonly kind: 'create'; readonly id: string }
   | { readonly kind: 'update'; readonly id: string; readonly before: EntryOptions }
 
+/** 已挂载租户插件的展示信息；供已安装插件页签读取。 */
+export interface TenantMountedPlugin {
+  /** 加载器条目标识。 */
+  readonly id: string
+  /** 插件模块或包名。 */
+  readonly name: string
+  /** 插件版本；无法解析包清单时为空字符串。 */
+  readonly version: string
+  /** 插件说明；无法解析包清单时为空字符串。 */
+  readonly description: string
+  /** 当前挂载状态下始终启用。 */
+  readonly enabled: boolean
+}
+
+/** 插件包清单中用于展示与上传预填的字段。 */
+export interface TenantPluginMeta {
+  readonly version?: string
+  readonly description?: string
+}
+
+/** 按条目与模块名读取插件包元数据。 */
+export type TenantPluginMetaReader = (id: string, name: string) => TenantPluginMeta | undefined
+
 /** 租户挂载器：同一时间只挂载一个租户，失败回滚到调用前状态。 */
 export interface TenantMounter {
   mount(plan: TenantPlan): Promise<readonly string[]>
   unmount(): Promise<void>
   active(): string | undefined
+  plugins(): readonly TenantMountedPlugin[]
+}
+
+function mountedPlugins(plan: TenantPlan, readMeta: TenantPluginMetaReader | undefined): readonly TenantMountedPlugin[] {
+  if (plan.plugins !== undefined) return plan.plugins
+  return plan.actions.flatMap((action) => {
+    if (action.kind !== 'insert') return []
+    const meta = readMeta?.(action.options.id, action.options.name)
+    return [{
+      id: action.options.id,
+      name: action.options.name,
+      version: meta?.version ?? '',
+      description: meta?.description ?? '',
+      enabled: true,
+    }]
+  })
+}
+
+/** 把已缓存的插件包转换为加载器挂载计划。 */
+export function pluginPlanFromCache(tenant: string, plugins: readonly CachedPlugin[]): TenantPlan {
+  return {
+    tenant,
+    actions: plugins.map(plugin => ({
+      kind: 'insert' as const,
+      options: { id: plugin.entryId, name: pathToFileURL(plugin.entryPath).href },
+    })),
+    plugins: plugins.map(plugin => ({
+      id: plugin.entryId,
+      name: plugin.packageName,
+      version: plugin.version,
+      description: plugin.description,
+      enabled: true,
+    })),
+  }
+}
+
+/**
+ * 列出本地所有租户目录声明的插件；租户切换后仍可供已安装插件页签展示与上传。
+ * @param root - 存放各租户目录的根目录。
+ * @param readMeta - 可选插件包元数据读取器。
+ * @returns 去重后的本地租户插件列表。
+ */
+export function readAvailableTenantPlugins(
+  root: string, readMeta?: TenantPluginMetaReader,
+): readonly TenantMountedPlugin[] {
+  if (!existsSync(root)) return []
+  const plugins = new Map<string, TenantMountedPlugin>()
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue
+    let plan: TenantPlan
+    try {
+      plan = readTenantPlan(root, entry.name)
+    } catch (_invalidTenantDirectory) {
+      // 非租户目录或未完成的目录不参与本机插件展示。
+      continue
+    }
+    for (const plugin of mountedPlugins(plan, readMeta)) {
+      if (!plugins.has(plugin.name)) plugins.set(plugin.name, plugin)
+    }
+  }
+  return [...plugins.values()].sort((left, right) => left.name.localeCompare(right.name))
 }
 
 /**
  * 创建租户挂载器。
  * @param loader - 插件加载器操作。
+ * @param readMeta - 可选插件包元数据读取器，供状态接口返回展示信息。
  * @returns 可串行挂载、释放的挂载器。
  */
-export function createTenantMounter(loader: TenantLoader): TenantMounter {
-  let current: { tenant: string; steps: MountStep[] } | undefined
+export function createTenantMounter(loader: TenantLoader, readMeta?: TenantPluginMetaReader): TenantMounter {
+  let current: {
+    tenant: string
+    steps: MountStep[]
+    plugins: readonly TenantMountedPlugin[]
+    signature: string
+  } | undefined
   let queue: Promise<unknown> = Promise.resolve()
 
   function serialize<T>(task: () => Promise<T>): Promise<T> {
@@ -286,7 +384,8 @@ export function createTenantMounter(loader: TenantLoader): TenantMounter {
   return {
     mount(plan) {
       return serialize(async () => {
-        if (current?.tenant === plan.tenant) return current.steps.flatMap(step => step.kind === 'create' ? [step.id] : [])
+        const signature = JSON.stringify(plan)
+        if (current?.signature === signature) return current.steps.flatMap(step => step.kind === 'create' ? [step.id] : [])
         if (current !== undefined) await unmountNow()
         const steps: MountStep[] = []
         const created: string[] = []
@@ -317,7 +416,7 @@ export function createTenantMounter(loader: TenantLoader): TenantMounter {
           if (error instanceof TenantRuntimeError) throw error
           throw new TenantRuntimeError('mount-failed', `租户 ${plan.tenant} 挂载失败：${error instanceof Error ? error.message : String(error)}`)
         }
-        current = { tenant: plan.tenant, steps }
+        current = { tenant: plan.tenant, steps, plugins: mountedPlugins(plan, readMeta), signature }
         return created
       })
     },
@@ -325,6 +424,7 @@ export function createTenantMounter(loader: TenantLoader): TenantMounter {
       return serialize(unmountNow)
     },
     active: () => current?.tenant,
+    plugins: () => current?.plugins ?? [],
   }
 }
 
@@ -349,11 +449,16 @@ function loaderOf(ctx: Context): TenantLoader {
 /** 租户运行时路由前缀。 */
 export const TENANT_RUNTIME_ROUTE = '/yuanshu-tenant'
 
+/** 登录后同步插件与下载安装包的超时预算。 */
+const ACTIVATION_TIMEOUT_MS = 120_000
+
 /** 供测试与其他宿主模块调用的租户运行时句柄。 */
 export interface TenantRuntimeHandle {
   activate(tenant: string, authorization: string, signal?: AbortSignal): Promise<readonly string[]>
   deactivate(): Promise<void>
   active(): string | undefined
+  plugins(): readonly TenantMountedPlugin[]
+  available(): readonly TenantMountedPlugin[]
 }
 
 /** 租户运行时选项。 */
@@ -362,8 +467,18 @@ export interface TenantRuntimeOptions {
   readonly api: string
   /** 存放各租户目录的根目录。 */
   readonly tenantsDir: string
+  /** 本地插件下载缓存目录；缺省时仅使用本地租户目录。 */
+  readonly pluginsDir?: string
+  /** 当前工作台版本，传给后台筛选兼容插件。 */
+  readonly workbenchVersion?: string
+  /** 宿主运行时 node_modules 目录，供下载插件解析外部依赖。 */
+  readonly runtimeModulesDir?: string
+  /** 可选的 fetch 替身，测试可替换下载与接口请求。 */
+  readonly fetchImpl?: typeof fetch
   /** 可选的加载器替身，缺省使用 ctx.loader。 */
   readonly loader?: TenantLoader
+  /** 可选插件包元数据读取器，供状态接口返回版本与说明。 */
+  readonly pluginMeta?: TenantPluginMetaReader
 }
 
 function statusOf(error: TenantRuntimeError): number {
@@ -385,18 +500,119 @@ function statusOf(error: TenantRuntimeError): number {
  * @returns 可直接调用的激活、释放与状态查询句柄。
  */
 export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOptions): TenantRuntimeHandle {
-  const mounter = createTenantMounter(options.loader ?? loaderOf(ctx))
+  const mounter = createTenantMounter(options.loader ?? loaderOf(ctx), options.pluginMeta)
   const api = options.api.replace(/\/+$/u, '')
+  const pluginsDir = options.pluginsDir
+  const workbenchVersion = options.workbenchVersion ?? ''
+
+  async function resolvePlan(
+    tenant: string, authorization: string, userId: string, signal: AbortSignal,
+  ): Promise<TenantPlan> {
+    if (pluginsDir !== undefined && pluginsDir !== '') {
+      let store: PluginStore | undefined
+      try {
+        try {
+          store = openPluginStore(pluginsDir)
+        } catch (error) {
+          ctx.logger.warn('打开本地插件库失败，将直接使用磁盘缓存：%s',
+            error instanceof Error ? error.message : String(error))
+        }
+        const previous = store?.list(tenant, userId) ?? []
+        const result = await fetchEffectivePlugins(
+          api, authorization, tenant, workbenchVersion, signal, options.fetchImpl,
+        )
+        if (result.kind === 'unauthorized') throw new TenantSessionExpired()
+        if (result.kind === 'ok') {
+          const previousById = new Map(previous.map(plugin => [plugin.pluginId, plugin]))
+          const resolved: CachedPlugin[] = []
+          const usedEntryIds = new Set<string>()
+          for (const plugin of result.plugins) {
+            const version = plugin.versions[0]
+            if (version === undefined) {
+              ctx.logger.warn('元枢插件没有可用版本，已跳过：%s', plugin.pluginKey)
+              continue
+            }
+            const prior = previousById.get(plugin.id)
+            if (prior !== undefined && prior.versionId === version.id && prior.version === version.version
+              && (version.sha256 === '' || prior.sha256 === version.sha256) && cachedPluginAvailable(prior)) {
+              if (usedEntryIds.has(prior.entryId)) continue
+              usedEntryIds.add(prior.entryId)
+              resolved.push({
+                ...prior,
+                pluginKey: plugin.pluginKey,
+                description: prior.description !== '' ? prior.description : plugin.description,
+                sha256: prior.sha256 !== '' ? prior.sha256 : version.sha256,
+              })
+              continue
+            }
+            try {
+              const cached = await resolveCachedPlugin(
+                api, authorization, tenant, plugin, version, workbenchVersion, pluginsDir, signal,
+                {
+                  ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
+                  ...(options.runtimeModulesDir === undefined ? {} : { runtimeModulesDir: options.runtimeModulesDir }),
+                },
+              )
+              if (usedEntryIds.has(cached.entryId)) continue
+              usedEntryIds.add(cached.entryId)
+              resolved.push(cached)
+            } catch (error) {
+              const fallback = previousById.get(plugin.id)
+              if (fallback !== undefined && cachedPluginAvailable(fallback) && !usedEntryIds.has(fallback.entryId)) {
+                usedEntryIds.add(fallback.entryId)
+                resolved.push(fallback)
+                ctx.logger.warn('元枢插件下载失败，沿用上次缓存版本：%s %s', plugin.pluginKey,
+                  error instanceof Error ? error.message : String(error))
+              } else {
+                ctx.logger.warn('元枢插件下载失败且没有可用缓存，已跳过：%s %s', plugin.pluginKey,
+                  error instanceof Error ? error.message : String(error))
+              }
+            }
+          }
+          ensureRuntimeModulesLink(pluginsDir, options.runtimeModulesDir)
+          if (store !== undefined) {
+            try {
+              store.replace(tenant, userId, resolved)
+            } catch (error) {
+              ctx.logger.warn('写入本地插件库失败：%s', error instanceof Error ? error.message : String(error))
+            }
+          }
+          return pluginPlanFromCache(tenant, resolved)
+        }
+        if (store?.hasSynced(tenant, userId) === true) {
+          const cached = previous.filter(cachedPluginAvailable)
+          ctx.logger.warn('元枢生效插件清单读取失败，沿用本地插件清单：租户 %s', tenant)
+          return pluginPlanFromCache(tenant, cached)
+        }
+      } finally {
+        store?.close()
+      }
+    }
+    if (options.tenantsDir === '') return { tenant, actions: [] }
+    try {
+      return readTenantPlan(options.tenantsDir, tenant)
+    } catch (error) {
+      if (error instanceof TenantRuntimeError && error.code === 'directory-missing') {
+        ctx.logger.warn('元枢租户没有本地插件目录且后台清单不可用：%s', error.message)
+        return { tenant, actions: [] }
+      }
+      throw error
+    }
+  }
+
   const runtime: TenantRuntimeHandle = {
     async activate(tenant, authorization, signal) {
-      const effective = signal ?? AbortSignal.timeout(15_000)
-      await verifyTenant(api, authorization, tenant, effective)
-      const plan = readTenantPlan(options.tenantsDir, tenant)
+      const effective = signal ?? AbortSignal.timeout(ACTIVATION_TIMEOUT_MS)
+      const identity = await verifyTenant(api, authorization, tenant, effective)
+      signal?.throwIfAborted()
+      const plan = await resolvePlan(tenant, authorization, identity.userId, effective)
       signal?.throwIfAborted()
       return await mounter.mount(plan)
     },
     deactivate: () => mounter.unmount(),
     active: () => mounter.active(),
+    plugins: () => mounter.plugins(),
+    available: () => readAvailableTenantPlugins(options.tenantsDir, options.pluginMeta),
   }
   ctx.effect(() => ctx.webServer.register({
     kind: 'prefix',
@@ -411,7 +627,11 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
       const action = url.pathname.slice(TENANT_RUNTIME_ROUTE.length)
       if (action === '/state') {
         if (req.method !== 'GET') { send(405, { error: { code: 'method-not-allowed', message: '只支持 GET' } }); return }
-        send(200, { data: { tenant: runtime.active() ?? null } })
+        send(200, { data: {
+          tenant: runtime.active() ?? null,
+          plugins: runtime.plugins(),
+          available: runtime.available(),
+        } })
         return
       }
       if (action !== '/activate' && action !== '/deactivate') {
@@ -445,7 +665,7 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
       const close = () => { lifetime.abort() }
       res.once('close', close)
       try {
-        const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(15_000)])
+        const signal = AbortSignal.any([lifetime.signal, AbortSignal.timeout(ACTIVATION_TIMEOUT_MS)])
         const entries = await runtime.activate(tenant, authorization, signal)
         if (res.destroyed) return
         send(200, { data: { tenant, entries } })

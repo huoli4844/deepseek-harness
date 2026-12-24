@@ -23,6 +23,61 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 /** 只需要槽位、文案与面板选择服务。 */
 export const inject = ['slots', 'locale', 'layout']
 
+/** 租户运行时状态接口：返回当前登录租户已挂载的插件列表。 */
+const TENANT_STATE = '/yuanshu-tenant/state'
+
+function recordOf(value: unknown): Record<string, unknown> | undefined {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined
+}
+
+/** 读取当前租户运行时挂载的插件，供已安装插件页签展示与上传；未启用或失败时返回空列表。 */
+async function tenantPlugins(): Promise<readonly PluginEntry[]> {
+  if (typeof localStorage === 'undefined') return []
+  const token = localStorage.getItem('workbench-client-token') ?? ''
+  if (token === '') return []
+  const headers: Record<string, string> = { authorization: `Bearer ${token}` }
+  const tenant = localStorage.getItem('yuanshu-active-tenant') ?? ''
+  if (tenant !== '') headers['X-Active-Tenant'] = tenant
+  let response: Response
+  try {
+    response = await fetch(TENANT_STATE, { headers, credentials: 'same-origin' })
+  } catch (_networkError) {
+    // 租户运行时尚未激活或不可用时只展示本机插件清单。
+    return []
+  }
+  if (!response.ok) return []
+  let body: unknown
+  try {
+    body = await response.json()
+  } catch (_invalidJson) {
+    // 非 JSON 响应不影响本机插件清单加载。
+    return []
+  }
+  const data = recordOf(recordOf(body)?.data)
+  const rows = [
+    ...(Array.isArray(data?.plugins) ? data.plugins : []),
+    ...(Array.isArray(data?.available) ? data.available : []),
+  ]
+  const entries: PluginEntry[] = []
+  const seen = new Set<string>()
+  for (const row of rows) {
+    const record = recordOf(row)
+    if (record === undefined) continue
+    const name = typeof record.name === 'string' ? record.name.trim() : ''
+    if (name === '' || seen.has(name)) continue
+    seen.add(name)
+    entries.push({
+      name,
+      version: typeof record.version === 'string' ? record.version : '',
+      description: typeof record.description === 'string' ? record.description : '',
+      enabled: true,
+    })
+  }
+  return entries
+}
+
 /** 左侧栏元枢市场图标。 */
 function SkillsIcon(props: SidebarPanelIconOwnerProps) {
   return createElement(IconLayersOutlineRegular, { size: props.size })
@@ -50,19 +105,25 @@ function pluginsLoader(ctx: Context): () => Promise<readonly PluginEntry[]> {
         }[]
       }>
     } | undefined
-    if (manager?.listBundles === undefined) return []
-    // 远程端点声明了 options 参数槽，必须显式传空对象；空参会报参数数量错误。
-    const result = await manager.listBundles({})
-    if (!result.ok || result.value === undefined) return []
-    // 与设置页口径一致：profile 依赖或已选中的内置项才算已安装插件。
-    return result.value
-      .filter(item => item.installed === true || item.enabled === true)
-      .map(item => ({
-        name: item.name,
-        version: item.version ?? '',
-        description: item.description ?? '',
-        enabled: item.enabled === true,
-      }))
+    let bundles: readonly PluginEntry[] = []
+    if (manager?.listBundles !== undefined) {
+      // 远程端点声明了 options 参数槽，必须显式传空对象；空参会报参数数量错误。
+      const result = await manager.listBundles({})
+      if (result.ok && result.value !== undefined) {
+        // 与设置页口径一致：profile 依赖或已选中的内置项才算已安装插件。
+        bundles = result.value
+          .filter(item => item.installed === true || item.enabled === true)
+          .map(item => ({
+            name: item.name,
+            version: item.version ?? '',
+            description: item.description ?? '',
+            enabled: item.enabled === true,
+          }))
+      }
+    }
+    const mounted = await tenantPlugins()
+    const names = new Set(bundles.map(item => item.name))
+    return [...bundles, ...mounted.filter(item => !names.has(item.name))]
   }
 }
 
