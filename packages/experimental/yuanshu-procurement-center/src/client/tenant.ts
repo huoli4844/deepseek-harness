@@ -3,5 +3,7 @@ export function isHangyuTenant(storage?: Pick<Storage, 'getItem'>): boolean {
   const source = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
   const tenant = source?.getItem('yuanshu-active-tenant')
   if (!source || typeof tenant !== 'string' || !/^[1-9]\d*$/u.test(tenant)) return false
-  return source.getItem('yuanshu-login-landing') === `${tenant}:yuanshu-hangyu`
+  if (source.getItem('yuanshu-login-landing') === `${tenant}:yuanshu-hangyu`) return true
+  return source.getItem('yuanshu-active-tenant-code') === 'hangyu'
+    || source.getItem('yuanshu-active-tenant-name')?.trim() === '航宇智造'
 }

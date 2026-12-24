@@ -81,7 +81,8 @@ export function AccountMenu({
         setYuanShuSignOutFailed(true)
         return
       }
-      for (const key of ['yuanshu-login-token', 'yuanshu-token', 'workbench-client-token', 'yuanshu-user', 'yuanshu-active-tenant']) {
+      for (const key of ['yuanshu-login-token', 'yuanshu-token', 'workbench-client-token', 'yuanshu-user',
+        'yuanshu-active-tenant', 'yuanshu-active-tenant-code', 'yuanshu-active-tenant-name']) {
         localStorage.removeItem(key)
       }
       window.location.replace('/login')

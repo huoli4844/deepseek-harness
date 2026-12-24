@@ -2,6 +2,7 @@
 import { memo, useEffect, useRef } from 'react'
 import type { ChartSpec } from './model.ts'
 import { FlowMapView } from './FlowMapView.tsx'
+import { OntologyGraph3DView } from './OntologyGraph3DView.tsx'
 import css from './chart.module.css'
 
 interface ChartViewProps {
@@ -9,6 +10,8 @@ interface ChartViewProps {
   readonly onDataClick?: (index: number) => void
   readonly onZoomStep?: (direction: -1 | 1) => void
   readonly exportRequest?: number
+  readonly hint?: string
+  readonly hintTitle?: string
 }
 
 function CanvasChartView({ spec, onDataClick, onZoomStep, exportRequest }: ChartViewProps) {
@@ -53,8 +56,14 @@ export const ChartView = memo(function ChartView(props: ChartViewProps) {
     return <FlowMapView spec={props.spec} onDataClick={props.onDataClick}
       onZoomStep={props.onZoomStep} exportRequest={props.exportRequest} />
   }
+  if (props.spec.kind === 'ontology-graph' && props.spec.mode === '3d') {
+    return <OntologyGraph3DView spec={props.spec} onDataClick={props.onDataClick}
+      onZoomStep={props.onZoomStep} hint={props.hint} hintTitle={props.hintTitle} />
+  }
   return <CanvasChartView {...props} />
 }, (previous, next) => previous.onDataClick === next.onDataClick
   && previous.onZoomStep === next.onZoomStep
   && previous.exportRequest === next.exportRequest
+  && previous.hint === next.hint
+  && previous.hintTitle === next.hintTitle
   && JSON.stringify(previous.spec) === JSON.stringify(next.spec))

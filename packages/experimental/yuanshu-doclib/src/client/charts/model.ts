@@ -70,11 +70,22 @@ export const chartSpecSchema = z.discriminatedUnion('kind', [
       highlight: z.boolean().optional() })).max(800) }),
 ])
 
-export type ChartSpec = z.infer<typeof chartSpecSchema>
+const ontologyGraphSchema = z.object({ kind: z.literal('ontology-graph'), title: name, zoom: z.number().min(0.5).max(5),
+  showLabels: z.boolean(), mode: z.enum(['flat', '3d']).optional(), autoRotate: z.boolean().optional(),
+  nodes: z.array(z.object({ id: z.number().int().nonnegative(), label: z.string().min(1).max(512),
+    category: z.enum(['process', 'object', 'state']), x: value, y: value,
+    active: z.boolean() })).min(1).max(3000),
+  edges: z.array(z.object({ source: z.number().int().nonnegative(), target: z.number().int().nonnegative(),
+    label: z.string().min(1).max(512), active: z.boolean() })).max(10000) })
+
+const internalChartSpecSchema = z.union([chartSpecSchema, ontologyGraphSchema])
+
+/** 共享容器支持业务图表和本地加载的企业本体图谱。 */
+export type ChartSpec = z.infer<typeof internalChartSpecSchema>
 
 /** 校验数据及跨字段约束，拒绝空图、错位坐标和不存在的引用。 */
 export function parseChartSpec(input: unknown): ChartSpec {
-  const spec = chartSpecSchema.parse(input)
+  const spec = internalChartSpecSchema.parse(input)
   if (spec.kind === 'capacity-weeks' && spec.rows.some(row => row.baseline.length !== spec.weeks.length
     || row.inserted.length !== spec.weeks.length
     || row.baseline.some((base, index) => base + (row.inserted[index] ?? 0) > row.capacity + 0.001))) {
@@ -107,6 +118,12 @@ export function parseChartSpec(input: unknown): ChartSpec {
     const keys = new Set(spec.nodes.map(node => node.key))
     if (spec.edges.some(edge => !keys.has(edge.source) || !keys.has(edge.target))) {
       throw new Error('图谱关系引用不存在的节点')
+    }
+  }
+  if (spec.kind === 'ontology-graph') {
+    const ids = new Set(spec.nodes.map(node => node.id))
+    if (ids.size !== spec.nodes.length || spec.edges.some(edge => !ids.has(edge.source) || !ids.has(edge.target))) {
+      throw new Error('本体图谱节点重复或关系引用不存在')
     }
   }
   return spec

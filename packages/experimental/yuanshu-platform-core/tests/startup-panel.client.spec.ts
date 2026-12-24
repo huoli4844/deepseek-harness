@@ -10,4 +10,8 @@ it('航宇所选租户命中入口，切换租户后旧入口失效', () => {
   expect(prefersHangyuPanel(storage('hangyu', 'hangyu:yuanshu-hangyu'))).toBe(false)
   expect(isHangyuTenant(storage('12', '12:yuanshu-hangyu'))).toBe(true)
   expect(isHangyuTenant(storage('8', '8:conversation'))).toBe(false)
+  const values = (entries: Readonly<Record<string, string>>) => ({ getItem: (key: string) => entries[key] ?? null })
+  expect(isHangyuTenant(values({ 'yuanshu-active-tenant': '5', 'yuanshu-active-tenant-code': 'hangyu' }))).toBe(true)
+  expect(isHangyuTenant(values({ 'yuanshu-active-tenant': '5', 'yuanshu-active-tenant-name': '航宇智造' }))).toBe(true)
+  expect(isHangyuTenant(values({ 'yuanshu-active-tenant': '3', 'yuanshu-active-tenant-code': 'shaoshi' }))).toBe(false)
 })

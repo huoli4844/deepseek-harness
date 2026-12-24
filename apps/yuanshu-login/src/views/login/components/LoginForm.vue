@@ -279,6 +279,8 @@ const handoff = async (tenant: ActiveTenant) => {
     // Save token to localStorage for browser-side use
     localStorage.setItem('workbench-client-token', token)
     localStorage.setItem('yuanshu-active-tenant', tenantKey)
+    localStorage.setItem('yuanshu-active-tenant-code', tenant.code)
+    localStorage.setItem('yuanshu-active-tenant-name', tenant.name)
     localStorage.setItem('yuanshu-login-landing', tenantLanding(tenant))
     localStorage.setItem('yuanshu-token', token)
     // 工作台用刷新令牌在 401 时静默轮换；无刷新令牌时清掉旧值避免拿过期令牌重试。

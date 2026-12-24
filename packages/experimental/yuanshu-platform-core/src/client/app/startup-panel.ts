@@ -3,8 +3,10 @@ export function isHangyuTenant(storage?: Pick<Storage, 'getItem'>): boolean {
   const local = storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
   if (!local) return false
   const tenantId = local.getItem('yuanshu-active-tenant')
-  return tenantId !== null && /^[1-9]\d*$/u.test(tenantId)
-    && local.getItem('yuanshu-login-landing') === `${tenantId}:yuanshu-hangyu`
+  if (tenantId === null || !/^[1-9]\d*$/u.test(tenantId)) return false
+  if (local.getItem('yuanshu-login-landing') === `${tenantId}:yuanshu-hangyu`) return true
+  return local.getItem('yuanshu-active-tenant-code') === 'hangyu'
+    || local.getItem('yuanshu-active-tenant-name')?.trim() === '航宇智造'
 }
 
 /** 保留旧登录落点查询名；仅用于与当前租户匹配的航宇入口。 */
