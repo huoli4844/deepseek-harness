@@ -111,18 +111,17 @@ export function MineView({ model, onDecisionQueryChange, onSelectDecision }: Min
         )}
       </section>
       <BriefingSection model={model.briefing} />
-      <div className={css.execMainGrid}>
-        <SectionCard title="决策队列" note="来源：岗位决策队列；支持按标题或摘要筛选并查看详情。">
-          <DecisionQueue
-            model={model.decisions}
-            onQueryChange={onDecisionQueryChange}
-            onSelect={onSelectDecision}
-          />
-        </SectionCard>
-        <div className={css.execSide}>
-          <ProfileSection model={model.profile} />
-        </div>
-      </div>
+      <SectionCard title="决策队列" note="来源：岗位决策队列；支持按标题或摘要筛选并查看详情。">
+        <DecisionQueue
+          model={model.decisions}
+          onQueryChange={onDecisionQueryChange}
+          onSelect={onSelectDecision}
+        />
+      </SectionCard>
+      <details className={css.execMore}>
+        <summary>更多信息与帮助</summary>
+        <ProfileSection model={model.profile} />
+      </details>
     </div>
   )
 }

@@ -11,7 +11,7 @@ import {
   IconWarningTriangleOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { CockpitModel, MetricGroupModel, MetricModel } from '../view-model.ts'
-import { MetricCard, SectionCard, SectionNotice } from './Primitives.tsx'
+import { MetricCard, SectionNotice } from './Primitives.tsx'
 import { SalesMonthsSection } from './SalesMonthsSection.tsx'
 import css from '../executive.module.css'
 
@@ -147,10 +147,13 @@ export function CockpitView({ model, onRefresh }: CockpitViewProps) {
     </section>
     {model.groups.map(group => <CockpitGroup key={group.id} group={group} />)}
     <SalesMonthsSection model={model.salesMonths} />
-    <SectionCard title="待接入指标" note={model.pendingNote}>
-      <div className={css.metricGrid}>
-        {model.pending.map(metric => <MetricCard key={metric.id} metric={metric} />)}
+    <details className={css.execMore}>
+      <summary>更多信息与帮助 · 待接入指标（B / C 类）</summary>
+      <div className={css.execMoreBody}>
+        <div className={css.metricGrid}>
+          {model.pending.map(metric => <MetricCard key={metric.id} metric={metric} />)}
+        </div>
       </div>
-    </SectionCard>
+    </details>
   </div>
 }

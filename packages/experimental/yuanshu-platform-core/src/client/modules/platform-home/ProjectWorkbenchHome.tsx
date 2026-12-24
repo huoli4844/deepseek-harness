@@ -40,9 +40,12 @@ export function ProjectWorkbenchHome({ t, home, onAskAssistant, onOpenTab, onSel
       <ManagementTabs label="项目工作台视图" value={view} variant="segmented" onChange={changeView} items={VIEWS} />
     </div>
     {view === 'mine' && <div className={css.homeScroll}>
-      <ProjectPortfolioOverview t={t} home={home} onOpenTab={onOpenTab} onSelectProject={onSelectProject}
-        onOpenAnalysis={openAnalysis} />
       <ProjectPersonalWorkbench home={home} onAskAssistant={onAskAssistant} />
+      <details className={css.homeMore}>
+        <summary>项目组合总览（项目进度、需要关注与资金成本）</summary>
+        <ProjectPortfolioOverview t={t} home={home} onOpenTab={onOpenTab} onSelectProject={onSelectProject}
+          onOpenAnalysis={openAnalysis} />
+      </details>
     </div>}
     {view === 'analysis' && <ProjectAnalysisView home={home} onAskAssistant={onAskAssistant} />}
     {view === 'flow' && <div className={css.stack}><RoleBusinessFlow role="engineering" /></div>}

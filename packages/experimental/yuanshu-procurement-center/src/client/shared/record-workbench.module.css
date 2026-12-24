@@ -45,6 +45,9 @@
 @media (hover: hover) { .actionButton:hover { border-color: var(--dsw-alias-brand-primary); } }
 .actionHint { margin: 0; flex: 1 1 100%; font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); }
 .detailNote { margin: 0; font-size: 11px; line-height: 1.6; color: var(--dsw-alias-label-tertiary); }
+.detailMore { display: grid; gap: 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
+.detailMore > summary { padding: 7px 9px; color: var(--dsw-alias-label-secondary); font-size: 11px; cursor: pointer; }
+.detailMoreBody { display: grid; gap: 8px; padding: 0 9px 9px; }
 .assistant { display: grid; gap: 8px; padding: 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); }
 .assistantHead { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-size: 12px; }
 .assistantHead span { font-size: 11px; color: var(--dsw-alias-label-secondary); }

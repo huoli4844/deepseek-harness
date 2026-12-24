@@ -122,6 +122,11 @@
 
 /* 项目组合总览：浅灰画布上的 Bento 卡片布局，指标、项目进度与关注事项分区展示。 */
 .homeScroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; align-content: start; gap: var(--dsw-space-3, 12px); }
+.homeMore { display: grid; gap: var(--dsw-space-2, 8px); padding: 10px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.homeMore > summary { color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
+.assistantDetails { display: grid; gap: 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.assistantDetails > summary { padding: 9px 10px; color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
+.assistantDetails > .assistant { border: 0; border-top: 0.5px solid var(--dsw-alias-border-l4); border-radius: 0 0 var(--dsw-radius-md) var(--dsw-radius-md); background: transparent; box-shadow: none; }
 .personalWorkbench { display: grid; gap: var(--dsw-space-3, 12px); min-width: 0; }
 .personalWorkbench .split { flex: none; min-height: 320px; }
 .portfolio { display: grid; gap: var(--dsw-space-3, 12px); min-width: 0; }

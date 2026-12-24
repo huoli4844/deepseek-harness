@@ -148,26 +148,31 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
                   onClick={() => { onRequestWrite(entry.action) }}>{entry.label}</button>)}
                 {actions.hint !== undefined && <p className={css.actionHint}>{actions.hint}</p>}
               </section>}
-            <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取数据；审批、比价选定与合同签署请回到对应业务流程。</p>
-            <section className={css.assistant} aria-label="采购助手">
-              <header className={css.assistantHead}><strong>采购助手 · 已带入当前待办</strong><span>我的采购待办</span></header>
-              <div className={css.assistantPrompts}>
-                {selected.assistantPrompts.map(prompt => <button type="button" key={prompt} className={css.assistantPrompt}
-                  disabled={onAskAssistant === undefined} onClick={() => { ask(prompt) }}>{prompt}</button>)}
+            <details className={css.detailMore}>
+              <summary>更多信息与帮助</summary>
+              <div className={css.detailMoreBody}>
+                <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取数据；审批、比价选定与合同签署请回到对应业务流程。</p>
+                <section className={css.assistant} aria-label="采购助手">
+                  <header className={css.assistantHead}><strong>采购助手 · 已带入当前待办</strong><span>我的采购待办</span></header>
+                  <div className={css.assistantPrompts}>
+                    {selected.assistantPrompts.map(prompt => <button type="button" key={prompt} className={css.assistantPrompt}
+                      disabled={onAskAssistant === undefined} onClick={() => { ask(prompt) }}>{prompt}</button>)}
+                  </div>
+                  <form className={css.assistantForm} onSubmit={(event) => {
+                    event.preventDefault()
+                    const value = question.trim()
+                    if (value === '' || onAskAssistant === undefined) return
+                    ask(value); setQuestion('')
+                  }}>
+                    <input className={css.assistantInput} aria-label="采购助手提问" placeholder="向采购助手提问，或描述要核对的材料…"
+                      value={question} disabled={onAskAssistant === undefined} onChange={(event) => { setQuestion(event.target.value) }} />
+                    <button type="submit" className={css.assistantSend}
+                      disabled={onAskAssistant === undefined || question.trim() === ''}>发送</button>
+                  </form>
+                  {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接采购助手，可先查看字段。</p>}
+                </section>
               </div>
-              <form className={css.assistantForm} onSubmit={(event) => {
-                event.preventDefault()
-                const value = question.trim()
-                if (value === '' || onAskAssistant === undefined) return
-                ask(value); setQuestion('')
-              }}>
-                <input className={css.assistantInput} aria-label="采购助手提问" placeholder="向采购助手提问，或描述要核对的材料…"
-                  value={question} disabled={onAskAssistant === undefined} onChange={(event) => { setQuestion(event.target.value) }} />
-                <button type="submit" className={css.assistantSend}
-                  disabled={onAskAssistant === undefined || question.trim() === ''}>发送</button>
-              </form>
-              {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接采购助手，可先查看字段。</p>}
-            </section>
+            </details>
           </div>
         </>}
       </aside>

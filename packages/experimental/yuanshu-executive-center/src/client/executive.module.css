@@ -147,12 +147,10 @@
 .briefingTile[data-tone='neutral'] .briefingIcon { background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-secondary); }
 .briefingBody { display: grid; gap: 2px; min-width: 0; }
 .briefingValue { font-size: 20px; line-height: 1.2; font-weight: 650; color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.execMainGrid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; gap: var(--dsw-space-3, 12px); min-width: 0; }
-.execSide { display: grid; gap: var(--dsw-space-3, 12px); align-content: start; min-width: 0; }
-.execSide .metricGrid { grid-template-columns: minmax(0, 1fr); }
-@media (max-width: 1100px) {
-  .execMainGrid { grid-template-columns: minmax(0, 1fr); }
-}
+.execMore { display: grid; gap: var(--dsw-space-2, 8px); min-width: 0; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.execMore > summary { padding: 10px 12px; color: var(--dsw-alias-label-secondary); font-size: 12px; cursor: pointer; }
+.execMore > .section { border: 0; background: transparent; box-shadow: none; }
+.execMoreBody { padding: 0 12px 12px; }
 @media (max-width: 680px) {
   .execHero { padding: 12px; }
   .execHeroStat { width: 100%; justify-items: start; text-align: left; }
