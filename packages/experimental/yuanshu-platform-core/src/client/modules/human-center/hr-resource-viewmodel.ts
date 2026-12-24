@@ -41,7 +41,13 @@ function parseFieldOptions(value: unknown, labels: Readonly<Record<string, strin
   return entries.length > 0 ? entries.map(([value, label]) => ({ value, label })) : []
 }
 
-function parseFieldDefs(value: unknown, requiredNames: ReadonlySet<string>): readonly HrFieldDef[] {
+function parseWritableNames(value: unknown): ReadonlySet<string> | undefined {
+  if (!Array.isArray(value)) return undefined
+  return new Set(value.filter((name): name is string => typeof name === 'string' && name !== ''))
+}
+
+function parseFieldDefs(value: unknown, requiredNames: ReadonlySet<string>,
+  writableNames: ReadonlySet<string> | undefined): readonly HrFieldDef[] {
   if (!Array.isArray(value)) return []
   const fields: HrFieldDef[] = []
   for (const entry of value) {
@@ -54,6 +60,8 @@ function parseFieldDefs(value: unknown, requiredNames: ReadonlySet<string>): rea
     const reference = object(field.reference)
     const domain = reference !== undefined && typeof reference.domain === 'string' && reference.domain !== '' ? reference.domain : undefined
     const parent = reference !== undefined && typeof reference.parent === 'string' && reference.parent !== '' ? reference.parent : undefined
+    const backfill = reference !== undefined && Array.isArray(reference.backfill)
+      ? reference.backfill.filter((item): item is string => typeof item === 'string' && item !== '') : undefined
     const min = typeof field.min === 'number' && Number.isFinite(field.min) ? field.min : undefined
     const max = typeof field.max === 'number' && Number.isFinite(field.max) ? field.max : undefined
     const maxLength = typeof field.max_length === 'number' && Number.isSafeInteger(field.max_length) && field.max_length > 0 ? field.max_length : undefined
@@ -68,6 +76,9 @@ function parseFieldDefs(value: unknown, requiredNames: ReadonlySet<string>): rea
       ...(options.length > 0 ? { options } : {}),
       ...(domain === undefined ? {} : { reference: domain }),
       ...(parent === undefined ? {} : { referenceParent: parent }),
+      ...(backfill === undefined || backfill.length === 0 ? {} : { referenceBackfill: backfill }),
+      ...(reference !== undefined && reference.text === true ? { referenceText: true } : {}),
+      ...(writableNames === undefined ? {} : { writable: writableNames.has(name) }),
       ...(min === undefined ? {} : { min }),
       ...(max === undefined ? {} : { max }),
       ...(maxLength === undefined ? {} : { maxLength }),
@@ -86,13 +97,18 @@ function parseSchema(value: unknown): HrResourceSchema | undefined {
   const requiredNames = new Set(Array.isArray(schema.required)
     ? schema.required.filter((name): name is string => typeof name === 'string')
     : [])
+  const writableNames = parseWritableNames(schema.fields)
+  const transitions = Array.isArray(schema.transitions)
+    ? schema.transitions.filter((item): item is string => typeof item === 'string' && item !== '') : undefined
   return {
     title: typeof schema.title === 'string' ? schema.title : '',
     description: typeof schema.description === 'string' ? schema.description : '',
     statusField: typeof schema.status_field === 'string' && schema.status_field !== '' ? schema.status_field : undefined,
+    ...(typeof schema.default_status === 'string' && schema.default_status !== '' ? { defaultStatus: schema.default_status } : {}),
     states,
     statusLabels: parseEnumLabels(schema.status_labels),
-    fields: parseFieldDefs(schema.field_defs, requiredNames),
+    ...(transitions === undefined || transitions.length === 0 ? {} : { transitions }),
+    fields: parseFieldDefs(schema.field_defs, requiredNames, writableNames),
   }
 }
 

@@ -154,8 +154,11 @@ it('支持按 schema 新增、编辑与删除人力单据记录', async () => {
   expect(screen.getByRole('alert').textContent).toContain('请填写必填字段')
   fireEvent.change(screen.getByLabelText(/合同编号/u), { target: { value: 'HT-3' } })
   fireEvent.change(screen.getByLabelText(/合同类型/u), { target: { value: 'FIXED' } })
-  await waitFor(() => { expect(screen.getByLabelText(/员工/u).tagName).toBe('SELECT') })
-  fireEvent.change(screen.getByLabelText(/员工/u), { target: { value: '9' } })
+  await waitFor(() => {
+    const select = screen.getByRole('combobox', { name: '员工' })
+    expect(select.querySelector('option[value="9"]')).toBeTruthy()
+  })
+  fireEvent.change(screen.getByRole('combobox', { name: '员工' }), { target: { value: '9' } })
   fireEvent.change(screen.getByLabelText(/合同起始日/u), { target: { value: '2026-12-21' } })
   fireEvent.change(screen.getByLabelText(/备注/u), { target: { value: '新增备注' } })
   fireEvent.click(screen.getByRole('button', { name: '保存' }))

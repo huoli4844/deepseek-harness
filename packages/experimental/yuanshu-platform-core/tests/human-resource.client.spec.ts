@@ -10,21 +10,29 @@ it('业务域分组按统一生命周期划分，岗位薪酬带宽归属组织�
     .toEqual(['组织与编制', '招聘与配置', '员工全生命周期', '绩效与培养', '薪酬核算', '离职与交接'])
   const organization = HR_RESOURCE_GROUPS.find(group => group.tab === 'organization')
   expect(organization?.defaultResource).toBe('salary-bands')
-  expect(organization?.resources.map(item => item.id)).toEqual(['salary-bands'])
+  expect(organization?.resources.map(item => item.id)).toEqual(['salary-bands', 'members', 'assignments'])
   const recruit = HR_RESOURCE_GROUPS.find(group => group.tab === 'recruit')
-  expect(recruit?.resources.map(item => item.id)).toEqual(['candidates', 'applications', 'interviews', 'offers'])
+  expect(recruit?.resources.map(item => item.id)).toEqual([
+    'candidates', 'applications', 'interviews', 'offers', 'onboarding-requests', 'recruitment-stages',
+    'candidate-categories', 'candidate-category-members', 'candidate-communications',
+    'candidate-privacy-requests', 'candidate-exports',
+  ])
   const employee = HR_RESOURCE_GROUPS.find(group => group.tab === 'employee')
   expect(employee?.defaultResource).toBe('contracts')
   expect(employee?.resources.map(item => item.id)).toEqual([
-    'onboarding-tasks', 'onboarding-verifications', 'medical-checks', 'background-checks',
-    'contracts', 'probation-reviews', 'employee-changes',
+    'onboarding-tasks', 'onboarding-templates', 'onboarding-verifications', 'onboarding-responsibilities',
+    'onboarding-goals', 'onboarding-handovers', 'medical-checks', 'background-checks',
+    'background-report-access', 'contracts', 'probation-reviews', 'probation-goal-scores',
+    'employee-changes', 'lifecycle',
   ])
   const performance = HR_RESOURCE_GROUPS.find(group => group.tab === 'performance')
   expect(performance?.resources.map(item => item.id)).toEqual([
     'performance-results', 'performance-appeals', 'performance-cycles', 'performance-goals',
+    'performance-rubrics', 'performance-rubric-items',
     'performance-assignments', 'performance-scores', 'performance-score-dimensions',
     'improvement-plans', 'improvement-tasks', 'performance-recoveries',
     'training-courses', 'training-assignments', 'training-records', 'succession-plans',
+    'annual-plans', 'annual-plan-items',
   ])
   expect(performance?.subgroups?.map(group => group.label)).toEqual(['目标与评分', '结果与申诉', '改进与补救', '培养与继任'])
   expect(new Set(performance?.subgroups?.flatMap(group => group.resources)).size)

@@ -131,19 +131,34 @@ export async function uploadHrFile(file: File, signal: AbortSignal): Promise<HrU
   return { id, name }
 }
 
+/** 关联字段选项查询条件：关键字检索、上级字段值与编辑回显的已选值。 */
+export interface HrFieldOptionQuery {
+  readonly keyword?: string
+  readonly parent?: string
+  readonly selected?: string
+}
+
 /**
  * 读取关联字段的候选选项。
  * @param resource - 单据资源标识。
  * @param field - 关联字段名。
  * @param signal - 请求取消信号。
- * @returns 候选值与展示标签。
+ * @param query - 可选的 keyword、parent 与 selected 查询条件。
+ * @returns 候选值、展示标签与可回填的 facts。
  */
-export async function fetchHrFieldOptions(resource: string, field: string, signal: AbortSignal): Promise<readonly HrFieldOption[]> {
+export async function fetchHrFieldOptions(resource: string, field: string, signal: AbortSignal,
+  query: HrFieldOptionQuery = {}): Promise<readonly HrFieldOption[]> {
   if (!HR_RESOURCE_PATTERN.test(resource) || !HR_FIELD_PATTERN.test(field)) throw new BusinessReadError(400)
   const token = localStorage.getItem('workbench-client-token')
   const tenant = localStorage.getItem('yuanshu-active-tenant')
   if (!token || !tenant) throw new BusinessReadError(401)
-  const response = await fetch(`/yuanshu-workbench/organization/hr-records/${resource}/options/${field}`, {
+  const params = new URLSearchParams()
+  const keyword = query.keyword?.trim() ?? ''
+  if (keyword !== '') params.set('keyword', keyword)
+  if (query.parent !== undefined && query.parent !== '') params.set('parent', query.parent)
+  if (query.selected !== undefined && query.selected !== '') params.set('selected', query.selected)
+  const search = params.size > 0 ? `?${params.toString()}` : ''
+  const response = await fetch(`/yuanshu-workbench/organization/hr-records/${resource}/options/${field}${search}`, {
     signal, cache: 'no-store', headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant },
   })
   if (!sameRefreshedAccess(token, localStorage.getItem('workbench-client-token'))
@@ -163,7 +178,12 @@ export async function fetchHrFieldOptions(resource: string, field: string, signa
     const value = entry.value
     if (typeof value !== 'string' && typeof value !== 'number') continue
     const text = String(value)
-    options.push({ value: text, label: typeof entry.label === 'string' && entry.label !== '' ? entry.label : text })
+    const facts = businessObject(entry.facts) ? entry.facts : undefined
+    options.push({
+      value: text,
+      label: typeof entry.label === 'string' && entry.label !== '' ? entry.label : text,
+      ...(facts === undefined ? {} : { facts }),
+    })
   }
   return options
 }
@@ -202,7 +222,6 @@ export async function fetchHrRecordPage(resource: string, query: HrRecordQuery, 
   const params: Record<string, string> = {
     page: String(query.page),
     page_size: String(query.pageSize),
-    limit: String(query.pageSize),
   }
   if (query.status !== '') params.status = query.status
   const keyword = query.keyword.trim()

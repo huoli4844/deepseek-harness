@@ -78,6 +78,12 @@
   outline-offset: 1px;
 }
 
+.referenceField {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
 .fileField {
   display: grid;
   gap: 4px;

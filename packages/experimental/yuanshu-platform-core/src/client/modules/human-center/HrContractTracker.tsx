@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
-  dateOnly, daysFromToday, fieldDisplay, localDateText, scalarText, statusText,
+  dateOnly, daysFromToday, fieldDisplay, localDateText, scalarText, statusRaw, statusText,
 } from './hr-derived-utils.ts'
 import type { HrResourceSchema } from './hr-resource-model.ts'
 import { useHrDerivedRows } from './useHrDerivedRows.ts'
@@ -31,7 +31,11 @@ export function HrContractTracker({ schemaMap, today }: {
       const end = dateOnly(row.end_date)
       const remaining = end === undefined ? undefined : daysFromToday(end, todayText)
       const status = statusText(schema, row) ?? '状态未知'
-      const closed = status === '已终止' || status === '已到期'
+      const rawStatus = statusRaw(schema, row)
+      // 优先按状态原值判断关闭态，避免后台中文标签调整后统计失效；无 schema 时退回标签判断。
+      const closed = rawStatus === undefined
+        ? status === '已终止' || status === '已到期'
+        : rawStatus === 'TERMINATED' || rawStatus === 'EXPIRED'
       return {
         key: scalarText(row.id) ?? '',
         employee: fieldDisplay(schema, row, 'employee_id') ?? `员工 #${scalarText(row.employee_id) ?? '—'}`,

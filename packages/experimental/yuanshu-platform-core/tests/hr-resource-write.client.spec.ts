@@ -43,12 +43,22 @@ it('后台拒绝时透传中文原因与状态码', async () => {
   await expect(deleteHrRecord('contracts', 7, new AbortController().signal)).rejects.toBeInstanceOf(BusinessWriteError)
 })
 
-it('读取关联字段选项', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 200, data: [
-    { value: 9, label: '张三' }, { value: 10, label: '李四' },
-  ] })))
+it('读取关联字段选项并传递关键字、父级与回显参数', async () => {
+  const fetcher = vi.fn(async (_url: string, _init?: RequestInit) => Response.json({ code: 200, data: [
+    { value: 9, label: '张三', facts: { employee_id: 9, position_id: 3 } }, { value: 10, label: '李四' },
+  ] }))
+  vi.stubGlobal('fetch', fetcher)
   await expect(fetchHrFieldOptions('contracts', 'employee_id', new AbortController().signal))
-    .resolves.toEqual([{ value: '9', label: '张三' }, { value: '10', label: '李四' }])
+    .resolves.toEqual([
+      { value: '9', label: '张三', facts: { employee_id: 9, position_id: 3 } },
+      { value: '10', label: '李四' },
+    ])
+  expect(fetcher.mock.calls[0]?.[0]).toBe('/yuanshu-workbench/organization/hr-records/contracts/options/employee_id')
+  await expect(fetchHrFieldOptions('payroll-items', 'performance_result_id', new AbortController().signal, {
+    keyword: '张', parent: '12', selected: '9',
+  })).resolves.toHaveLength(2)
+  expect(fetcher.mock.calls[1]?.[0])
+    .toBe('/yuanshu-workbench/organization/hr-records/payroll-items/options/performance_result_id?keyword=%E5%BC%A0&parent=12&selected=9')
 })
 
 it('上传文件通过资料库同源代理并返回文件标识与名称', async () => {

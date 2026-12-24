@@ -179,7 +179,8 @@ it('业务域页面按阶段总览、办理视图与单据台账三层组织', a
   fireEvent.click(screen.getByRole('tab', { name: '单据台账' }))
   const resourceTabs = within(screen.getByRole('tablist', { name: '员工全生命周期单据台账' }))
   expect(resourceTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
-    '入职任务', '入职材料核验', '录用体检', '背景调查', '劳动合同', '试用评估', '员工变动',
+    '入职任务', '入职任务模板', '入职材料核验', '岗位职责明细', '入职试用目标', '入职交接事项',
+    '录用体检', '背景调查', '背调报告调阅申请', '劳动合同', '试用评估', '试用目标评分', '员工变动', '员工生命周期',
   ])
   await waitFor(() => { expect(mocks.page).toHaveBeenCalledWith('contracts', expect.anything(), expect.anything()) })
 })
@@ -219,7 +220,7 @@ it('组织与编制业务域展示只读总览、组织树、岗位与职级，�
   expect(screen.getByRole('region', { name: '职级目录' })).toBeTruthy()
   fireEvent.click(sections.getByRole('tab', { name: '单据台账' }))
   const resourceTabs = within(screen.getByRole('tablist', { name: '组织与编制单据台账' }))
-  expect(resourceTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['岗位薪酬带宽'])
+  expect(resourceTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['岗位薪酬带宽', '员工主档', '任职记录'])
   await waitFor(() => { expect(mocks.page).toHaveBeenCalledWith('salary-bands', expect.anything(), expect.anything()) })
 })
 
@@ -283,15 +284,17 @@ it('绩效台账按分组导航，切换一级页签后保留办理视图、台�
   fireEvent.click(groups.getByRole('tab', { name: '培养与继任' }))
   await waitFor(() => { expect(mocks.page).toHaveBeenCalledWith('training-courses', expect.anything(), expect.anything()) })
   const nextLedger = within(screen.getByRole('tablist', { name: '绩效与培养单据台账' }))
-  expect(nextLedger.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['培训课程', '培训指派', '培训记录', '关键岗位继任计划'])
-  expect(nextLedger.getByRole('tab', { name: '培训课程' }).getAttribute('aria-selected')).toBe('true')
+  expect(nextLedger.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+    '课程', '培训指派', '培训记录', '关键岗位继任计划', '员工年度目标计划', '员工年度目标明细',
+  ])
+  expect(nextLedger.getByRole('tab', { name: '课程' }).getAttribute('aria-selected')).toBe('true')
   fireEvent.click(screen.getByRole('tab', { name: '工作台' }))
   fireEvent.click(screen.getByRole('tab', { name: '绩效与培养' }))
   expect(await screen.findByRole('tablist', { name: '绩效与培养单据分组' })).toBeTruthy()
   expect(within(screen.getByRole('tablist', { name: '绩效与培养单据分组' }))
     .getByRole('tab', { name: '培养与继任' }).getAttribute('aria-selected')).toBe('true')
   expect(within(screen.getByRole('tablist', { name: '绩效与培养单据台账' }))
-    .getByRole('tab', { name: '培训课程' }).getAttribute('aria-selected')).toBe('true')
+    .getByRole('tab', { name: '课程' }).getAttribute('aria-selected')).toBe('true')
 })
 
 it('人力分析只展示独立分析内容，不重复运营总览的指标与图表', async () => {

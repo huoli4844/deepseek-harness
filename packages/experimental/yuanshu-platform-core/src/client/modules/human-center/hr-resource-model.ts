@@ -72,10 +72,11 @@ export interface HrRecordShortcutDefinition {
   readonly tab: HrTabId
 }
 
-/** 字段下拉选项。 */
+/** 字段下拉选项；关联字段附带选择后可回填到其他字段的 facts。 */
 export interface HrFieldOption {
   readonly value: string
   readonly label: string
+  readonly facts?: Readonly<Record<string, unknown>>
 }
 
 /** 单个字段的中文标题、类型与字典枚举含义。 */
@@ -92,6 +93,12 @@ export interface HrFieldDef {
   /** 关联字段关联的后台域标识；存在时通过 options 接口加载候选。 */
   readonly reference?: string
   readonly referenceParent?: string
+  /** 选择关联项后由后台提示自动回填的字段名。 */
+  readonly referenceBackfill?: readonly string[]
+  /** 关联值是否为业务编码而非数字主键。 */
+  readonly referenceText?: boolean
+  /** 是否在后台 schema.fields 可写清单内；缺省表示契约未声明可写清单。 */
+  readonly writable?: boolean
   readonly min?: number
   readonly max?: number
   readonly maxLength?: number
@@ -109,8 +116,12 @@ export interface HrResourceSchema {
   readonly title: string
   readonly description: string
   readonly statusField: string | undefined
+  /** 新建时的默认状态。 */
+  readonly defaultStatus?: string
   readonly states: readonly string[]
   readonly statusLabels: Readonly<Record<string, string>>
+  /** 状态流转规则：首项为初始状态，其余形如 FROM>TO。 */
+  readonly transitions?: readonly string[]
   readonly fields: readonly HrFieldDef[]
 }
 
@@ -167,7 +178,10 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
   {
     tab: 'organization', label: '组织与编制', defaultResource: 'salary-bands',
     description: '组织架构、部门岗位、职级带宽与组织编制',
-    resources: [{ id: 'salary-bands', label: '岗位薪酬带宽' }],
+    resources: [
+      { id: 'salary-bands', label: '岗位薪酬带宽' }, { id: 'members', label: '员工主档' },
+      { id: 'assignments', label: '任职记录' },
+    ],
   },
   {
     tab: 'recruit', label: '招聘与配置', defaultResource: 'candidates',
@@ -175,16 +189,23 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
     resources: [
       { id: 'candidates', label: '候选人' }, { id: 'applications', label: '岗位应聘记录' },
       { id: 'interviews', label: '面试安排' }, { id: 'offers', label: '录用单' },
+      { id: 'onboarding-requests', label: '入职需求' }, { id: 'recruitment-stages', label: '岗位招聘阶段' },
+      { id: 'candidate-categories', label: '候选人标签与人才库' }, { id: 'candidate-category-members', label: '候选人分类归属' },
+      { id: 'candidate-communications', label: '候选人沟通' }, { id: 'candidate-privacy-requests', label: '候选人隐私请求' },
+      { id: 'candidate-exports', label: '候选人导出申请' },
     ],
   },
   {
     tab: 'employee', label: '员工全生命周期', defaultResource: 'contracts',
     description: '入职办理、试用转正、劳动合同与员工异动',
     resources: [
-      { id: 'onboarding-tasks', label: '入职任务' }, { id: 'onboarding-verifications', label: '入职材料核验' },
+      { id: 'onboarding-tasks', label: '入职任务' }, { id: 'onboarding-templates', label: '入职任务模板' },
+      { id: 'onboarding-verifications', label: '入职材料核验' }, { id: 'onboarding-responsibilities', label: '岗位职责明细' },
+      { id: 'onboarding-goals', label: '入职试用目标' }, { id: 'onboarding-handovers', label: '入职交接事项' },
       { id: 'medical-checks', label: '录用体检' }, { id: 'background-checks', label: '背景调查' },
-      { id: 'contracts', label: '劳动合同' }, { id: 'probation-reviews', label: '试用评估' },
-      { id: 'employee-changes', label: '员工变动' },
+      { id: 'background-report-access', label: '背调报告调阅申请' }, { id: 'contracts', label: '劳动合同' },
+      { id: 'probation-reviews', label: '试用评估' }, { id: 'probation-goal-scores', label: '试用目标评分' },
+      { id: 'employee-changes', label: '员工变动' }, { id: 'lifecycle', label: '员工生命周期' },
     ],
   },
   {
@@ -193,22 +214,26 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
     resources: [
       { id: 'performance-results', label: '绩效结果' }, { id: 'performance-appeals', label: '绩效申诉' },
       { id: 'performance-cycles', label: '绩效周期' }, { id: 'performance-goals', label: '月度目标' },
+      { id: 'performance-rubrics', label: '中心绩效评分表' }, { id: 'performance-rubric-items', label: '评分表维度' },
       { id: 'performance-assignments', label: '评分任务' }, { id: 'performance-scores', label: '绩效评分' },
       { id: 'performance-score-dimensions', label: '评分维度' }, { id: 'improvement-plans', label: '改进计划' },
       { id: 'improvement-tasks', label: '改进任务' }, { id: 'performance-recoveries', label: '补救与补发' },
-      { id: 'training-courses', label: '培训课程' }, { id: 'training-assignments', label: '培训指派' },
+      { id: 'training-courses', label: '课程' }, { id: 'training-assignments', label: '培训指派' },
       { id: 'training-records', label: '培训记录' }, { id: 'succession-plans', label: '关键岗位继任计划' },
+      { id: 'annual-plans', label: '员工年度目标计划' }, { id: 'annual-plan-items', label: '员工年度目标明细' },
     ],
     subgroups: [
       {
         id: 'goal-scoring', label: '目标与评分',
-        resources: ['performance-goals', 'performance-assignments', 'performance-scores', 'performance-score-dimensions', 'performance-cycles'],
+        resources: ['performance-goals', 'performance-rubrics', 'performance-rubric-items',
+          'performance-assignments', 'performance-scores', 'performance-score-dimensions', 'performance-cycles'],
       },
       { id: 'result-appeal', label: '结果与申诉', resources: ['performance-results', 'performance-appeals'] },
       { id: 'improvement-recovery', label: '改进与补救', resources: ['improvement-plans', 'improvement-tasks', 'performance-recoveries'] },
       {
         id: 'development-succession', label: '培养与继任',
-        resources: ['training-courses', 'training-assignments', 'training-records', 'succession-plans'],
+        resources: ['training-courses', 'training-assignments', 'training-records', 'succession-plans',
+          'annual-plans', 'annual-plan-items'],
       },
     ],
   },
@@ -217,7 +242,8 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
     description: '工资批次、员工明细、工价与差异处理，按权限展示',
     resources: [
       { id: 'payroll-runs', label: '工资批次' }, { id: 'payroll-items', label: '员工工资明细' },
-      { id: 'payroll-rates', label: '工序工价' }, { id: 'payroll-components', label: '工资科目' },
+      { id: 'payroll-rates', label: '工序工价' }, { id: 'payroll-rate-tiers', label: '工价阶梯' },
+      { id: 'payroll-production-sources', label: '生产工资来源' }, { id: 'payroll-components', label: '工资科目' },
       { id: 'payroll-variance-tasks', label: '工资差异处理' },
     ],
   },
