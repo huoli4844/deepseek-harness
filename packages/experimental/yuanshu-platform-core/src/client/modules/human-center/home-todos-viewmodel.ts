@@ -9,6 +9,8 @@ export interface HrHomeTodoItem {
   readonly key: string
   readonly title: string
   readonly detail: string
+  /** 该单据的业务编号，用于从待办直接定位到台账中的对应记录。 */
+  readonly keyword: string
 }
 
 /** 待办分组跳转目标：对应业务域与单据台账资源。 */
@@ -78,6 +80,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today }: HrHomeTodoInput): r
         key: rowId(row) ?? `offboarding-${String(index)}`,
         title: employee,
         detail: joinParts([fieldDisplay(schema, row, 'offboarding_no'), statusText(schema, row) ?? '状态未知', lastText]),
+        keyword: scalarText(row.offboarding_no) ?? '',
         due: last ?? '9999-12-31',
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -106,6 +109,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today }: HrHomeTodoInput): r
         key: rowId(row) ?? `contract-${String(index)}`,
         title: employee ?? contractNo ?? `合同 #${scalarText(row.id) ?? '—'}`,
         detail: joinParts([contractNo, statusText(schema, row) ?? '状态未知', dueText]),
+        keyword: scalarText(row.contract_no) ?? '',
         due: end ?? '9999-12-31',
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -129,6 +133,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today }: HrHomeTodoInput): r
         key: rowId(row) ?? `probation-${String(index)}`,
         title: employee,
         detail: joinParts([fieldDisplay(schema, row, 'review_no'), `截止 ${due}（${remainingText(remaining)}）`]),
+        keyword: scalarText(row.review_no) ?? '',
         due,
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -151,6 +156,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today }: HrHomeTodoInput): r
         title: candidate,
         detail: joinParts([fieldDisplay(schema, row, 'interview_no'), `面试时间 ${timestampText(row.scheduled_at) ?? '未填写'}`,
           statusText(schema, row) ?? '状态未知']),
+        keyword: scalarText(row.interview_no) ?? '',
         at,
       }]
     }).sort((left, right) => left.at.localeCompare(right.at))
@@ -173,6 +179,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today }: HrHomeTodoInput): r
         title: candidate,
         detail: joinParts([fieldDisplay(schema, row, 'offer_no'), statusText(schema, row) ?? '状态未知',
           planned === undefined ? undefined : `计划到岗 ${planned}`]),
+        keyword: scalarText(row.offer_no) ?? '',
       }]
     })
     if (items.length > 0) groups.push({
@@ -193,6 +200,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today }: HrHomeTodoInput): r
           ?? `差异任务 #${scalarText(row.id) ?? '—'}`,
         detail: joinParts([fieldDisplay(schema, row, 'task_no'), statusText(schema, row) ?? '状态未知',
           deadline === undefined ? undefined : `截止 ${deadline}`]),
+        keyword: scalarText(row.task_no) ?? '',
       }]
     })
     if (items.length > 0) groups.push({

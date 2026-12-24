@@ -33,6 +33,8 @@ export function HrRecruitmentProgress({ schemaMap, today }: {
   const openRecord = useHrOpenRecord()
   const todayText = today ?? localDateText()
   const [query, setQuery] = useState('')
+  const [stageFilter, setStageFilter] = useState('')
+  const [offerFilter, setOfferFilter] = useState<'all' | 'over-band' | 'expired'>('all')
   const model = useMemo(() => {
     const applications = rows.applications ?? []
     const candidates = new Map((rows.candidates ?? []).flatMap((row) => {
@@ -63,6 +65,7 @@ export function HrRecruitmentProgress({ schemaMap, today }: {
         key: id,
         keyword: scalarText(row.application_no) ?? '',
         candidate: candidateName(row, candidates, schemaMap.candidates),
+        stageValue: statusRaw(appSchema, row) ?? '',
         stage: statusText(appSchema, row) ?? '阶段未知',
         request: fieldDisplay(appSchema, row, 'request_id') ?? '—',
         recruiter: fieldDisplay(appSchema, row, 'recruiter_user_id') ?? '未填写',
@@ -133,11 +136,15 @@ export function HrRecruitmentProgress({ schemaMap, today }: {
   const keyword = query.trim().toLowerCase()
   const matched = (value: string): boolean => keyword === '' || value.toLowerCase().includes(keyword)
   const shownApplications = model.applicationRows.filter(row =>
-    matched([row.candidate, row.stage, row.request, row.recruiter].join(' ')))
+    (stageFilter === '' || row.stageValue === stageFilter)
+    && matched([row.candidate, row.stage, row.request, row.recruiter].join(' ')))
   const shownInterviews = model.openInterviews.filter(row =>
     matched([row.candidate, row.no, row.interviewer, row.stage, row.statusLabel].join(' ')))
   const shownOffers = model.offerRows.filter(row =>
-    matched([row.candidate, row.no, row.statusLabel].join(' ')))
+    (offerFilter === 'all'
+      || (offerFilter === 'over-band' && row.bandState === '超带宽上限')
+      || (offerFilter === 'expired' && row.expired))
+    && matched([row.candidate, row.no, row.statusLabel].join(' ')))
 
   return <HrDerivedFrame title="招聘进展" state={state} reload={reload}
     description="汇总应聘阶段分布、面试待办与 Offer 带宽和有效期核对；带宽判定只比较拟薪与薪酬档位金额字段。">
@@ -156,10 +163,17 @@ export function HrRecruitmentProgress({ schemaMap, today }: {
         {' · '}录用 {shownOffers.length}/{model.offerRows.length}</span>
     </div>
     {model.stages.length > 0 && <section className={css.panel} aria-label="应聘阶段分布">
-      <strong>应聘阶段分布</strong>
-      <div className={css.statGrid}>{model.stages.map(stage => <div className={css.stat} key={stage.value}>
+      <div className={css.toolbar}>
+        <strong>应聘阶段分布</strong>
+        <span className={css.hint}>点击阶段可筛选下方应聘记录</span>
+        {stageFilter !== '' && <button type="button" className={css.actionButton}
+          onClick={() => { setStageFilter('') }}>清除阶段筛选</button>}
+      </div>
+      <div className={css.statGrid}>{model.stages.map(stage => <button type="button"
+        className={`${css.stat} ${css.stageButton}`} key={stage.value} aria-pressed={stageFilter === stage.value}
+        onClick={() => { setStageFilter(previous => previous === stage.value ? '' : stage.value) }}>
         <span>{stage.label}</span><strong>{stage.count}</strong><small>岗位应聘记录</small>
-      </div>)}</div>
+      </button>)}</div>
     </section>}
     <section className={css.panel} aria-label="岗位应聘记录">
       <div className={css.toolbar}>
@@ -207,6 +221,12 @@ export function HrRecruitmentProgress({ schemaMap, today }: {
     <section className={css.panel} aria-label="录用单核对">
       <div className={css.toolbar}>
         <strong>录用单核对</strong>
+        <button type="button" className={css.actionButton} aria-pressed={offerFilter === 'all'}
+          onClick={() => { setOfferFilter('all') }}>全部 {model.offerRows.length}</button>
+        <button type="button" className={css.actionButton} aria-pressed={offerFilter === 'over-band'}
+          onClick={() => { setOfferFilter('over-band') }}>超带宽 {model.summary.offersOverBand}</button>
+        <button type="button" className={css.actionButton} aria-pressed={offerFilter === 'expired'}
+          onClick={() => { setOfferFilter('expired') }}>已过期 {model.summary.offersExpired}</button>
         <span className={css.hint}>显示 {shownOffers.length} / 共 {model.offerRows.length} 条</span>
       </div>
       {model.offerRows.length === 0 ? <p className={css.hint}>暂无录用单。</p>

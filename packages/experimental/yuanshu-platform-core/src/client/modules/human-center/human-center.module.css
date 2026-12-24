@@ -256,6 +256,7 @@
 .hrQueueHeader h2, .hrResourceHeader h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .hrQueueHeader span, .hrResourceHeader span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .hrResourceHeader small { display: block; width: 100%; color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.hrResourceHeaderActions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .hrFilters { display: flex; flex-wrap: wrap; gap: 4px; }
 .hrFilter { padding: 3px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: 999px; background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; white-space: nowrap; }
 .hrFilter[aria-pressed='true'] { border-color: var(--hc-accent); background: var(--hc-accent-soft); color: var(--hc-accent); font-weight: 600; }

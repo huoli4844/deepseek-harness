@@ -265,7 +265,7 @@ export function HumanCenter({ onAskAssistant }: {
         <ManagementTabs label="工作台视图" value={homeView} variant="segmented" onChange={changeHomeView} items={HOME_VIEWS} />
         {homeView === 'overview' && <HomeMineView board={board} records={humanRecordItems(recordCounts)}
           decision={decision} schemaMap={schemaMap} loading={loading} error={error}
-          onOpen={openResource} onOpenView={openDomainView} />}
+          onOpen={openResource} onOpenView={openDomainView} onOpenRecord={openRecord} />}
         {homeView === 'analysis' && <HomeAnalysisView board={board} records={humanRecordItems(recordCounts)}
           loading={loading} recordsLoading={recordCounts === undefined} decision={decision}
           roleStats={roleStats} roleLoading={roleLoading} roleError={roleError} />}

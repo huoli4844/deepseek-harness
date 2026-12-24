@@ -87,6 +87,21 @@
   gap: var(--dsw-space-2, 8px);
 }
 
+.stageButton {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stageButton:hover {
+  border-color: var(--hc-accent, var(--dsw-alias-border-l4));
+}
+
+.stageButton[aria-pressed='true'] {
+  border-color: var(--hc-accent, var(--dsw-alias-border-l4));
+  background: var(--hc-accent-soft, var(--dsw-alias-bg-secondary));
+}
+
 .stat {
   display: grid;
   gap: 2px;

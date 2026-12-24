@@ -19,9 +19,11 @@ function initialStatuses(): Record<string, TodoLoadState> {
  * @param props - 人力 schema 映射、台账跳转回调与可选的今天日期。
  * @returns 今日待办分组面板。
  */
-export function HrHomeTodos({ schemaMap, onOpen, today }: {
+export function HrHomeTodos({ schemaMap, onOpen, onOpenRecord, today }: {
   readonly schemaMap: Readonly<Record<string, HrResourceSchema>>
   readonly onOpen?: ((tab: HrTabId, resource: string | undefined) => void) | undefined
+  /** 直接按单据编号打开对应台账记录；缺省时回退为打开资源台账首页。 */
+  readonly onOpenRecord?: ((resource: string, keyword?: string) => void) | undefined
   readonly today?: string | undefined
 }) {
   const [rows, setRows] = useState<Readonly<Record<string, readonly HrRecordRow[]>>>({})
@@ -75,8 +77,11 @@ export function HrHomeTodos({ schemaMap, onOpen, today }: {
             {group.count > 3 && <small>共 {group.count}</small>}</span></td>
           <td className={css.todoObject}>{item.title}</td>
           <td className={css.todoDetail}>{item.detail}</td>
-          <td><button type="button" className={css.todoAction} disabled={onOpen === undefined}
-            onClick={() => { onOpen?.(group.target.tab, group.target.resource) }}>{group.target.actionLabel}</button></td>
+          <td><button type="button" className={css.todoAction} disabled={onOpen === undefined && onOpenRecord === undefined}
+            onClick={() => {
+              if (onOpenRecord !== undefined && item.keyword !== '') onOpenRecord(group.target.resource, item.keyword)
+              else onOpen?.(group.target.tab, group.target.resource)
+            }}>{group.target.actionLabel}</button></td>
         </tr>)}</tbody>
       </table>
     </div>}

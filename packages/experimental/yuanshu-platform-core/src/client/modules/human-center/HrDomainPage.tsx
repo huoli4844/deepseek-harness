@@ -61,6 +61,10 @@ export function HrDomainPage({ group, section, onSectionChange, overview, views,
   const changeSection = useCallback((value: string) => {
     if (isDomainSection(value)) onSectionChange(value)
   }, [onSectionChange])
+  const openEmployeeProfile = useCallback(() => {
+    changeView('view:employee-profile')
+    onSectionChange('views')
+  }, [changeView, onSectionChange])
   return <section className={css.hrDomainPage} aria-label={group.label}>
     <header className={css.hrDomainHeader}>
       <div className={css.hrDomainHeaderRow}>
@@ -97,6 +101,7 @@ export function HrDomainPage({ group, section, onSectionChange, overview, views,
         <HrLedgerNav group={group} resource={resource} onResourceChange={onResourceChange} />
         <HrResourcePanel key={`${resource}:${ledgerNonce ?? 0}`} resources={group.resources} resource={resource}
           schema={schemaMap[resource]} onResourceChange={onResourceChange}
+          onOpenView={views.some(view => view.id === 'view:employee-profile') ? openEmployeeProfile : undefined}
           onAskAssistant={onAskAssistant} hideTabs initialKeyword={ledgerKeyword} />
       </>}
     </div>

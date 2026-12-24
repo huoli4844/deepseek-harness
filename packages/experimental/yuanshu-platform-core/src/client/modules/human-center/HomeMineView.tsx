@@ -36,7 +36,7 @@ const KPI_ICONS: Readonly<Record<string, ReactNode>> = {
  * @param props - 看板模型、单据计数、加载/失败状态与资源跳转回调。
  * @returns 人力运营总览页面。
  */
-export function HomeMineView({ board, records, decision, schemaMap, loading = false, error = false, onOpen, onOpenView }: {
+export function HomeMineView({ board, records, decision, schemaMap, loading = false, error = false, onOpen, onOpenView, onOpenRecord }: {
   readonly board: HumanBoard
   readonly records?: readonly HumanRecordItem[] | undefined
   readonly decision?: HumanDecisionBoard | undefined
@@ -47,6 +47,8 @@ export function HomeMineView({ board, records, decision, schemaMap, loading = fa
   readonly onOpen?: ((tab: HrTabId, resource: string | undefined) => void) | undefined
   /** 打开业务域办理视图并携带初始状态筛选。 */
   readonly onOpenView?: ((tab: HrTabId, view: string, status?: string) => void) | undefined
+  /** 按单据编号直接定位台账记录。 */
+  readonly onOpenRecord?: ((resource: string, keyword?: string) => void) | undefined
 }) {
   const kpis = humanOpsKpis(board).filter(kpi => CORE_KPI_IDS.has(kpi.id))
   const focuses = humanOpsFocuses(board)
@@ -59,7 +61,7 @@ export function HomeMineView({ board, records, decision, schemaMap, loading = fa
   }
   return <div className={css.root} aria-label="人力运营总览">
     {error && <p className={css.alert} role="alert">员工生命周期概览读取失败，请刷新重试。</p>}
-    {schemaMap !== undefined && <HrHomeTodos schemaMap={schemaMap} onOpen={onOpen} />}
+    {schemaMap !== undefined && <HrHomeTodos schemaMap={schemaMap} onOpen={onOpen} onOpenRecord={onOpenRecord} />}
     <section className={css.section} aria-label="人力关键指标">
       <header className={css.sectionHeader}>
         <div>

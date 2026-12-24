@@ -122,22 +122,25 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
       </div>
 
       <section className={derivedCss.panel} aria-label="绩效口径与待接入">
-        <header className={derivedCss.header}>
-          <div>
-            <h2>口径与待接入</h2>
-            <p>当前可计算的统计口径与尚未提供正式接口的绩效能力。</p>
+        <details className={overviewCss.moreDetails}>
+          <summary>口径与待接入说明</summary>
+          <header className={derivedCss.header}>
+            <div>
+              <h2>口径与待接入</h2>
+              <p>当前可计算的统计口径与尚未提供正式接口的绩效能力。</p>
+            </div>
+          </header>
+          <ul className={overviewCss.ruleList}>
+            {model.rules.map(rule => <li key={rule}>{rule}</li>)}
+          </ul>
+          <div className={css.hrIntroGrid}>
+            {HR_PERFORMANCE_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
+              <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
+              <strong>— — —</strong>
+              <small>{item.note}</small>
+            </div>)}
           </div>
-        </header>
-        <ul className={overviewCss.ruleList}>
-          {model.rules.map(rule => <li key={rule}>{rule}</li>)}
-        </ul>
-        <div className={css.hrIntroGrid}>
-          {HR_PERFORMANCE_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
-            <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
-            <strong>— — —</strong>
-            <small>{item.note}</small>
-          </div>)}
-        </div>
+        </details>
       </section>
     </>}
   </div>

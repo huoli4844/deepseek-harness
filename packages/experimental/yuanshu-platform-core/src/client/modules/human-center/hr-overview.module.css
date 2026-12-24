@@ -182,6 +182,18 @@
   color: var(--hc-ok);
 }
 
+.moreDetails {
+  display: grid;
+  gap: var(--dsw-space-2, 8px);
+  min-width: 0;
+}
+
+.moreDetails > summary {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+
 .ruleList {
   display: grid;
   gap: 4px;

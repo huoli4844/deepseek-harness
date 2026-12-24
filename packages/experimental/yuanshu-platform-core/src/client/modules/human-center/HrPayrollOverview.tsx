@@ -141,22 +141,25 @@ export function HrPayrollOverview({ schemaMap, today, period, onOpenRisk }: {
       </section>
 
       <section className={derivedCss.panel} aria-label="薪酬口径与待接入">
-        <header className={derivedCss.header}>
-          <div>
-            <h2>口径与待接入</h2>
-            <p>当前可计算的核对口径与尚未提供正式接口的薪酬能力。</p>
+        <details className={overviewCss.moreDetails}>
+          <summary>口径与待接入说明</summary>
+          <header className={derivedCss.header}>
+            <div>
+              <h2>口径与待接入</h2>
+              <p>当前可计算的核对口径与尚未提供正式接口的薪酬能力。</p>
+            </div>
+          </header>
+          <ul className={overviewCss.ruleList}>
+            {model.rules.map(rule => <li key={rule}>{rule}</li>)}
+          </ul>
+          <div className={css.hrIntroGrid}>
+            {HR_PAYROLL_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
+              <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
+              <strong>— — —</strong>
+              <small>{item.note}</small>
+            </div>)}
           </div>
-        </header>
-        <ul className={overviewCss.ruleList}>
-          {model.rules.map(rule => <li key={rule}>{rule}</li>)}
-        </ul>
-        <div className={css.hrIntroGrid}>
-          {HR_PAYROLL_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
-            <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
-            <strong>— — —</strong>
-            <small>{item.note}</small>
-          </div>)}
-        </div>
+        </details>
       </section>
     </>}
   </div>

@@ -44,13 +44,15 @@ interface HrStatusTarget {
 const HISTORY_UNSUPPORTED_RESOURCES: ReadonlySet<string> = new Set(['members'])
 
 /** 挂载时按资源读取一页单据；资源切换由父级 key 重新挂载，避免混用旧分页。 */
-export function HrResourcePanel({ resources, resource, schema, onResourceChange, intro, onAskAssistant, hideTabs = false, initialKeyword = '' }: {
+export function HrResourcePanel({ resources, resource, schema, onResourceChange, intro, onAskAssistant, onOpenView, hideTabs = false, initialKeyword = '' }: {
   readonly resources: readonly HrResourceRef[]
   readonly resource: string
   readonly schema: HrResourceSchema | undefined
   readonly onResourceChange: (resource: string) => void
   readonly intro?: ReactNode
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
+  /** 在同一业务域内切换到指定办理视图的快捷入口（如员工主档跳转员工档案筛选）。 */
+  readonly onOpenView?: (() => void) | undefined
   readonly hideTabs?: boolean | undefined
   readonly initialKeyword?: string | undefined
 }) {
@@ -170,10 +172,14 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
       <section className={css.hrResourceList} aria-label={title}>
         <header className={css.hrResourceHeader}>
           <div><h2>{title}</h2><span>{total === undefined ? '正在读取记录' : `共 ${total} 条`}</span></div>
-          <button type="button" className={css.hrPrimaryLink} disabled={schema === undefined || state !== 'ready'}
-            onClick={() => { setEditor({ key: `create-${String(Date.now())}`, mode: 'create' }); setNotice(undefined) }}>
-            新增记录
-          </button>
+          <div className={css.hrResourceHeaderActions}>
+            {resource === 'members' && onOpenView !== undefined && <button type="button" className={css.hrAuxButton}
+              onClick={onOpenView}>按状态与部门筛选人员</button>}
+            <button type="button" className={css.hrPrimaryLink} disabled={schema === undefined || state !== 'ready'}
+              onClick={() => { setEditor({ key: `create-${String(Date.now())}`, mode: 'create' }); setNotice(undefined) }}>
+              新增记录
+            </button>
+          </div>
           {schema?.description !== undefined && schema.description !== '' && <small>{schema.description}</small>}
         </header>
         <HrResourceOverview resource={resource} schema={schema} onStages={setStageCounts} />
