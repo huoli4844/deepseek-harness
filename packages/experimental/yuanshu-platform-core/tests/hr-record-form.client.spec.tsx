@@ -47,7 +47,7 @@ it('受保护状态只允许按 transitions 推进状态，且不展示不可写
     onClose={() => {}} onSaved={() => {}} />)
   expect(screen.queryByText('审批级别')).toBeNull()
   await waitFor(() => { expect(screen.getByRole('combobox', { name: '候选人' })).toBeTruthy() })
-  expect(screen.getByRole('combobox', { name: '候选人' }).disabled).toBe(true)
+  expect(selectOf(screen.getByRole('combobox', { name: '候选人' })).disabled).toBe(true)
   const status = selectOf(screen.getByRole('combobox', { name: '状态' }))
   expect([...status.options].map(option => option.value)).toEqual(['', 'PENDING_APPROVAL', 'APPROVED'])
   fireEvent.change(status, { target: { value: 'APPROVED' } })
@@ -69,7 +69,7 @@ it('存在上级字段的关联项在上级未填写时禁用，填写后带 par
     ],
   }
   render(<HrRecordForm resource="performance-goals" schema={schema} mode="create" onClose={() => {}} onSaved={() => {}} />)
-  expect(screen.getByRole('combobox', { name: '岗位 KPI' }).disabled).toBe(true)
+  expect(selectOf(screen.getByRole('combobox', { name: '岗位 KPI' })).disabled).toBe(true)
   expect(screen.getByText('请先填写员工')).toBeTruthy()
   await waitFor(() => {
     expect(selectOf(screen.getByRole('combobox', { name: '员工' })).querySelector('option[value="9"]')).toBeTruthy()
