@@ -7,6 +7,7 @@ import { strToU8, zipSync } from 'fflate'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import { fetchEffectivePlugins, resolveCachedPlugin, type EffectivePlugin } from '../src/plugin-sync.ts'
+import { openPluginStore } from '../src/plugin-store.ts'
 import { registerTenantRuntime, type TenantLoader } from '../src/tenant-runtime.ts'
 
 class FakeLoader implements TenantLoader {
@@ -111,26 +112,38 @@ it('解析后台生效清单并处理未授权与不可用', async () => {
   expect(unavailable).toEqual({ kind: 'unavailable' })
 })
 
-it('激活路由下载后台插件并挂载文件 URL 条目，后台不可用时沿用缓存', async () => {
-  const archive = pluginArchive(MANIFEST)
-  const plugin: EffectivePlugin = {
-    ...PLUGIN,
-    versions: [{ id: 8, version: '0.3.0-rc.4', sha256: archive.sha256, size_bytes: archive.bytes.byteLength }],
-  }
+it('激活路由按本地数据库复用相同版本，只下载有差异的版本，后台不可用时沿用本地清单', async () => {
+  const archive8 = pluginArchive({ ...MANIFEST, version: '0.3.0-rc.4' })
+  const archive9 = pluginArchive({ ...MANIFEST, version: '0.3.0-rc.5' })
+  let desired = 8
   let backendOnline = true
+  let downloads = 0
   const fetchMock = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
     const url = String(input)
     if (url.endsWith('/user/me')) return Response.json({ data: { id: 8 } })
     if (url.endsWith('/user/tenants')) return Response.json({ data: { current: { id: 5, code: 'hangyu' } } })
     if (!backendOnline) return Response.json({ code: 503 }, { status: 503 })
-    if (url.includes('/download')) return new Response(archive.body, { status: 200, headers: { 'x-checksum-sha256': archive.sha256 } })
-    if (url.includes('/me/workbench-plugins')) return Response.json({ code: 200, data: { list: [{
-      id: plugin.id,
-      plugin_key: plugin.pluginKey,
-      name: plugin.name,
-      description: plugin.description,
-      versions: plugin.versions,
-    }] } })
+    if (url.includes('/download')) {
+      downloads += 1
+      const isNew = url.includes('/versions/9/')
+      const archive = isNew ? archive9 : archive8
+      return new Response(archive.body, { status: 200, headers: { 'x-checksum-sha256': archive.sha256 } })
+    }
+    if (url.includes('/me/workbench-plugins')) {
+      const archive = desired === 9 ? archive9 : archive8
+      return Response.json({ code: 200, data: { list: [{
+        id: PLUGIN.id,
+        plugin_key: PLUGIN.pluginKey,
+        name: PLUGIN.name,
+        description: PLUGIN.description,
+        versions: [{
+          id: desired,
+          version: desired === 9 ? '0.3.0-rc.5' : '0.3.0-rc.4',
+          sha256: archive.sha256,
+          size_bytes: archive.bytes.byteLength,
+        }],
+      }] } })
+    }
     return new Response(null, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -156,15 +169,37 @@ it('激活路由下载后台插件并挂载文件 URL 条目，后台不可用�
     return { status: res.writeHead.mock.calls[0]?.[0] as number, body: JSON.parse(String(res.end.mock.calls[0]?.[0] ?? '{}')) as { data?: unknown } }
   }
   expect((await post()).status).toBe(200)
+  expect(downloads).toBe(1)
   const entry = loader.entries.get('dsh-yuanshu-demo')
   expect(entry?.name).toMatch(/^file:\/\/.+\/lib\/index\.js$/u)
   expect(String(entry?.name)).toContain('/plugins/14/8/lib/index.js')
-  expect(JSON.parse(readFileSync(join(pluginsDir, 'state', '5', '8.json'), 'utf8'))).toMatchObject({
-    plugins: [{ pluginId: 14, versionId: 8, packageName: MANIFEST.name }],
-  })
+  const store = openPluginStore(pluginsDir)
+  expect(store.hasSynced('5', '8')).toBe(true)
+  expect(store.list('5', '8')).toMatchObject([{
+    pluginId: PLUGIN.id, versionId: 8, version: '0.3.0-rc.4', packageName: MANIFEST.name,
+  }])
+  store.close()
+
+  // 同一清单再次登录直接读取本地数据库和磁盘缓存，不再下载。
+  expect((await post()).status).toBe(200)
+  expect(downloads).toBe(1)
+
+  // 版本变化时只下载新版本，并更新本地数据库记录。
+  desired = 9
+  expect((await post()).status).toBe(200)
+  expect(downloads).toBe(2)
+  expect(String(loader.entries.get('dsh-yuanshu-demo')?.name)).toContain('/plugins/14/9/lib/index.js')
+  const updated = openPluginStore(pluginsDir)
+  expect(updated.list('5', '8')).toMatchObject([{
+    pluginId: PLUGIN.id, versionId: 9, version: '0.3.0-rc.5', packageName: MANIFEST.name,
+  }])
+  updated.close()
+
   backendOnline = false
   expect((await post('/deactivate')).status).toBe(200)
   expect(loader.entries.has('dsh-yuanshu-demo')).toBe(false)
   expect((await post()).status).toBe(200)
+  expect(downloads).toBe(2)
   expect(loader.entries.has('dsh-yuanshu-demo')).toBe(true)
+  expect(String(loader.entries.get('dsh-yuanshu-demo')?.name)).toContain('/plugins/14/9/lib/index.js')
 })

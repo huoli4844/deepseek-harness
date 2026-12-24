@@ -28,6 +28,6 @@ kind: package-library
 
 ## Known Limitations and Deferred Work
 
-- 生效插件由后台租户与角色配置决定；`config/yuanshu.json` 的 `runtime.tenantsDir` 仅在没有缓存清单时作为开发兜底（见 [tenants/README.zh.md](../../../tenants/README.zh.md)）。下载的插件包会按后台 SHA-256 与大小校验后缓存到 `$DSH_HOME/yuanshu-workbench/plugins`（按插件与版本分目录）；下载失败时优先沿用上次缓存版本，没有缓存则跳过该插件。
+- 生效插件由后台租户与角色配置决定；`config/yuanshu.json` 的 `runtime.tenantsDir` 仅在没有缓存清单时作为开发兜底（见 [tenants/README.zh.md](../../../tenants/README.zh.md)）。已加载插件版本、包路径与 SHA-256 会按员工保存在本地 SQLite 数据库 `$DSH_HOME/yuanshu-workbench/plugins/plugins.sqlite`；下次登录复用相同版本记录，仅下载新增或版本不同的插件包。下载的插件包会按后台 SHA-256 与大小校验后缓存到 `$DSH_HOME/yuanshu-workbench/plugins`（按插件与版本分目录）；下载失败时优先沿用上次缓存版本，没有缓存则跳过该插件。
 - 本地开发目录只插入条目或覆盖已有条目的 `disabled` 与 `config`；`cordis.patch.yml` 中的 `!!js` 表达式会被拒绝。
 - 切换租户会先释放旧租户再挂载新租户；挂载失败时工作台回到基础插件并报告失败的路径。

@@ -8,8 +8,9 @@ import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { TenantIdentityUnavailable, TenantMismatch, TenantSessionExpired, verifyTenant } from './identity.ts'
+import { openPluginStore, type PluginStore } from './plugin-store.ts'
 import {
-  fetchEffectivePlugins, readCachedPlugins, resolveCachedPlugin, writeCachedPlugins,
+  cachedPluginAvailable, ensureRuntimeModulesLink, fetchEffectivePlugins, resolveCachedPlugin,
   type CachedPlugin,
 } from './plugin-sync.ts'
 
@@ -508,52 +509,83 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
     tenant: string, authorization: string, userId: string, signal: AbortSignal,
   ): Promise<TenantPlan> {
     if (pluginsDir !== undefined && pluginsDir !== '') {
-      const result = await fetchEffectivePlugins(
-        api, authorization, tenant, workbenchVersion, signal, options.fetchImpl,
-      )
-      if (result.kind === 'unauthorized') throw new TenantSessionExpired()
-      if (result.kind === 'ok') {
-        const previous = readCachedPlugins(pluginsDir, tenant, userId) ?? []
-        const previousById = new Map(previous.map(plugin => [plugin.pluginId, plugin]))
-        const resolved: CachedPlugin[] = []
-        const usedEntryIds = new Set<string>()
-        for (const plugin of result.plugins) {
-          const version = plugin.versions[0]
-          if (version === undefined) {
-            ctx.logger.warn('元枢插件没有可用版本，已跳过：%s', plugin.pluginKey)
-            continue
-          }
-          try {
-            const cached = await resolveCachedPlugin(
-              api, authorization, tenant, plugin, version, workbenchVersion, pluginsDir, signal,
-              {
-                ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
-                ...(options.runtimeModulesDir === undefined ? {} : { runtimeModulesDir: options.runtimeModulesDir }),
-              },
-            )
-            if (usedEntryIds.has(cached.entryId)) continue
-            usedEntryIds.add(cached.entryId)
-            resolved.push(cached)
-          } catch (error) {
-            const fallback = previousById.get(plugin.id)
-            if (fallback !== undefined && !usedEntryIds.has(fallback.entryId)) {
-              usedEntryIds.add(fallback.entryId)
-              resolved.push(fallback)
-              ctx.logger.warn('元枢插件下载失败，沿用上次缓存：%s %s', plugin.pluginKey,
-                error instanceof Error ? error.message : String(error))
-            } else {
-              ctx.logger.warn('元枢插件下载失败且没有可用缓存，已跳过：%s %s', plugin.pluginKey,
-                error instanceof Error ? error.message : String(error))
+      let store: PluginStore | undefined
+      try {
+        try {
+          store = openPluginStore(pluginsDir)
+        } catch (error) {
+          ctx.logger.warn('打开本地插件库失败，将直接使用磁盘缓存：%s',
+            error instanceof Error ? error.message : String(error))
+        }
+        const previous = store?.list(tenant, userId) ?? []
+        const result = await fetchEffectivePlugins(
+          api, authorization, tenant, workbenchVersion, signal, options.fetchImpl,
+        )
+        if (result.kind === 'unauthorized') throw new TenantSessionExpired()
+        if (result.kind === 'ok') {
+          const previousById = new Map(previous.map(plugin => [plugin.pluginId, plugin]))
+          const resolved: CachedPlugin[] = []
+          const usedEntryIds = new Set<string>()
+          for (const plugin of result.plugins) {
+            const version = plugin.versions[0]
+            if (version === undefined) {
+              ctx.logger.warn('元枢插件没有可用版本，已跳过：%s', plugin.pluginKey)
+              continue
+            }
+            const prior = previousById.get(plugin.id)
+            if (prior !== undefined && prior.versionId === version.id && prior.version === version.version
+              && (version.sha256 === '' || prior.sha256 === version.sha256) && cachedPluginAvailable(prior)) {
+              if (usedEntryIds.has(prior.entryId)) continue
+              usedEntryIds.add(prior.entryId)
+              resolved.push({
+                ...prior,
+                pluginKey: plugin.pluginKey,
+                description: prior.description !== '' ? prior.description : plugin.description,
+                sha256: prior.sha256 !== '' ? prior.sha256 : version.sha256,
+              })
+              continue
+            }
+            try {
+              const cached = await resolveCachedPlugin(
+                api, authorization, tenant, plugin, version, workbenchVersion, pluginsDir, signal,
+                {
+                  ...(options.fetchImpl === undefined ? {} : { fetchImpl: options.fetchImpl }),
+                  ...(options.runtimeModulesDir === undefined ? {} : { runtimeModulesDir: options.runtimeModulesDir }),
+                },
+              )
+              if (usedEntryIds.has(cached.entryId)) continue
+              usedEntryIds.add(cached.entryId)
+              resolved.push(cached)
+            } catch (error) {
+              const fallback = previousById.get(plugin.id)
+              if (fallback !== undefined && cachedPluginAvailable(fallback) && !usedEntryIds.has(fallback.entryId)) {
+                usedEntryIds.add(fallback.entryId)
+                resolved.push(fallback)
+                ctx.logger.warn('元枢插件下载失败，沿用上次缓存版本：%s %s', plugin.pluginKey,
+                  error instanceof Error ? error.message : String(error))
+              } else {
+                ctx.logger.warn('元枢插件下载失败且没有可用缓存，已跳过：%s %s', plugin.pluginKey,
+                  error instanceof Error ? error.message : String(error))
+              }
             }
           }
+          ensureRuntimeModulesLink(pluginsDir, options.runtimeModulesDir)
+          if (store !== undefined) {
+            try {
+              store.replace(tenant, userId, resolved)
+            } catch (error) {
+              ctx.logger.warn('写入本地插件库失败：%s', error instanceof Error ? error.message : String(error))
+            }
+          }
+          return pluginPlanFromCache(tenant, resolved)
         }
-        writeCachedPlugins(pluginsDir, tenant, userId, resolved)
-        return pluginPlanFromCache(tenant, resolved)
-      }
-      const cached = readCachedPlugins(pluginsDir, tenant, userId)
-      if (cached !== undefined) {
-        ctx.logger.warn('元枢生效插件清单读取失败，沿用上次缓存：租户 %s', tenant)
-        return pluginPlanFromCache(tenant, cached)
+        if (store?.hasSynced(tenant, userId) === true) {
+          const cached = previous.filter(cachedPluginAvailable)
+          ctx.logger.warn('元枢生效插件清单读取失败，沿用本地插件清单：租户 %s', tenant)
+          return pluginPlanFromCache(tenant, cached)
+        }
+      } finally {
+        store?.close()
       }
     }
     if (options.tenantsDir === '') return { tenant, actions: [] }

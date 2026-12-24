@@ -10,7 +10,6 @@ const MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
 const MAX_EXTRACTED_BYTES = 256 * 1024 * 1024
 const MAX_FILES = 5000
 const SAFE_ENTRY_ID = /[^A-Za-z0-9_-]/gu
-const PLUGIN_STATE_VERSION = 1
 
 /** 后台版本条目。 */
 export interface EffectivePluginVersion {
@@ -390,61 +389,20 @@ export async function resolveCachedPlugin(
   }
 }
 
-function statePath(pluginsDir: string, tenant: string, userId: string): string {
-  return join(pluginsDir, 'state', tenant, `${userId}.json`)
+/**
+ * 确保缓存根目录下可解析宿主运行时依赖。
+ * @param pluginsDir - 本地插件缓存根目录。
+ * @param runtimeModulesDir - 宿主运行时 node_modules 目录。
+ */
+export function ensureRuntimeModulesLink(pluginsDir: string, runtimeModulesDir: string | undefined): void {
+  ensureModulesLink(pluginsDir, runtimeModulesDir)
 }
 
 /**
- * 读取上次成功同步的插件缓存清单。
- * @param pluginsDir - 本地插件缓存根目录。
- * @param tenant - 租户标识。
- * @param userId - 员工标识。
- * @returns 缓存有效插件列表；文件缺失或损坏返回 undefined。
+ * 校验本地数据库记录对应的插件包入口文件仍存在。
+ * @param plugin - 本地记录的插件缓存。
+ * @returns 入口文件与清单都存在时为 true。
  */
-export function readCachedPlugins(pluginsDir: string, tenant: string, userId: string): readonly CachedPlugin[] | undefined {
-  const file = statePath(pluginsDir, tenant, userId)
-  if (!existsSync(file)) return undefined
-  try {
-    const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'))
-    const record = recordOf(parsed)
-    if (record?.version !== PLUGIN_STATE_VERSION || !Array.isArray(record.plugins)) return undefined
-    const plugins: CachedPlugin[] = []
-    for (const item of record.plugins) {
-      const row = recordOf(item)
-      if (row === undefined) continue
-      const pluginId = positiveInt(row.pluginId)
-      const versionId = positiveInt(row.versionId)
-      const entryId = text(row.entryId)
-      const packageName = text(row.packageName)
-      const version = text(row.version)
-      const dir = text(row.dir)
-      const entryPath = text(row.entryPath)
-      const pluginKey = text(row.pluginKey)
-      if (pluginId === undefined || versionId === undefined || entryId === ''
-        || packageName === '' || version === '' || dir === '' || entryPath === '' || pluginKey === '') continue
-      if (!existsSync(entryPath)) continue
-      plugins.push({
-        pluginId, pluginKey, versionId, version, packageName,
-        description: text(row.description), dir, entryPath,
-        sha256: text(row.sha256), entryId,
-      })
-    }
-    return plugins
-  } catch (_invalidState) {
-    // 损坏或旧格式状态文件触发重新向后台同步。
-    return undefined
-  }
-}
-
-/**
- * 保存本次成功解析的插件缓存清单，供后台不可用时兜底。
- * @param pluginsDir - 本地插件缓存根目录。
- * @param tenant - 租户标识。
- * @param userId - 员工标识。
- * @param plugins - 成功挂载的插件。
- */
-export function writeCachedPlugins(pluginsDir: string, tenant: string, userId: string, plugins: readonly CachedPlugin[]): void {
-  const file = statePath(pluginsDir, tenant, userId)
-  mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, `${JSON.stringify({ version: PLUGIN_STATE_VERSION, plugins }, null, 2)}\n`)
+export function cachedPluginAvailable(plugin: CachedPlugin): boolean {
+  return existsSync(plugin.entryPath) && existsSync(join(plugin.dir, 'package.json'))
 }
