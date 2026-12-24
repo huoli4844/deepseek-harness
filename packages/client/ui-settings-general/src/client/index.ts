@@ -40,6 +40,7 @@ import { GeneralSection, type GeneralSectionInjected } from './GeneralSection.ts
 import { SettingsSectionView } from './SettingsSectionView.tsx'
 import { GeneralGroup, DisplayGroup, InteractionGroup, NotificationsGroup, DataGroup, UpdatesGroup } from './GeneralGroup.tsx'
 import { CurrentVersionRow, type CurrentVersionRowInjected } from './CurrentVersionRow.tsx'
+import { DesktopUpdateCheckRow, type DesktopUpdateCheckRowInjected } from './DesktopUpdateCheckRow.tsx'
 import { DeveloperToolsRow, type DeveloperToolsRowInjected } from './DeveloperToolsRow.tsx'
 import { SettingsDocumentAction } from './SettingsDocumentAction.tsx'
 import type { SettingsDocumentActionInjected } from './SettingsDocumentAction.tsx'
@@ -73,7 +74,7 @@ const NS = 'settings'
  * ui-settings' apply, whose activation order relative to this one is NOT
  * constrained; registrations depend on their slots through `slots.inject()`.
  */
-export const inject = ['slots', 'locale', 'connection', 'remote', 'remote.settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']
+export const inject = ['slots', 'locale', 'connection', 'remote', 'remote:settings', 'configForms', 'shortcuts', 'modules', 'remoteAccess']
 
 /**
  * Register the `settings` dictionaries, the chrome content, and the General
@@ -115,8 +116,19 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en, ja, es, fr, de, ru, pt }), 'ui-settings-general: dictionaries')
   const connection = ctx.get('connection') as ConnectionHandle
   const carrier = (globalThis as typeof globalThis & { dshDesktop?: { protocolVersion: number; updates?: DesktopUpdateBridge } }).dshDesktop
-  const desktopUpdate = new DesktopUpdateSource(carrier?.protocolVersion === 1 ? carrier.updates : undefined)
+  const updateBridge = carrier?.protocolVersion === 1 ? carrier.updates : undefined
+  const desktopUpdate = new DesktopUpdateSource(updateBridge)
   ctx.effect(() => () => { desktopUpdate.dispose() }, 'ui-settings-general: desktop update carrier')
+  if (updateBridge?.check !== undefined) {
+    ctx.slots.inject('settings.general.group.updates.item', () => ctx.slots.register({
+      name: 'settings.general.group.updates.item', id: 'desktop-update-check', order: 102, locale: NS,
+      inject: (): DesktopUpdateCheckRowInjected => ({
+        hooks: { desktopUpdate: desktopUpdate.store },
+        check: () => desktopUpdate.check(),
+        open: () => { desktopUpdate.open() },
+      }),
+    }, DesktopUpdateCheckRow))
+  }
   const channelBridge = carrier?.protocolVersion === 1 ? carrier.updates?.channels : undefined
   if (channelBridge !== undefined) {
     const desktopChannel = new DesktopChannelSource(channelBridge)
@@ -194,7 +206,6 @@ export function apply(ctx: ClientContext): void {
   let onboardingVersion = -1
   let onboardingSteps: readonly SettingsOnboardingStep[] = []
   const shellInjected = (): SettingsRootInjected => ({
-    openDesktopUpdate: () => { desktopUpdate.open() },
     reconnect: () => { connection.reconnect() },
     hooks: {
       shortcuts: ctx.shortcuts.catalog,

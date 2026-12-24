@@ -8,14 +8,20 @@
     maxTasks: 256
     defaultEnabled: true
 
+# 对话记录统一写入本地 SQLite 单库，绑定员工账号后记录所属租户与员工字段。
+- id: session-persistence-jsonl
+  disabled: true
+
 - insert:
+    - id: session-persistence-sqlite
+      name: '@deepseek-ai/dsh-session-persistence-sqlite'
+      config:
+        root: !!js dshHomePath('sessions')
     - id: yuanshu-platform-core
       name: '@deepseek-ai/dsh-yuanshu-platform-core'
       config:
-        mcp:
-          url: !!js "process.env.YUANSHU_REMOTE_MCP_URL ?? 'https://8-148-158-251.sslip.io/api/v1/client/mcp'"
-          apiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"
-          startupTimeoutMs: !!js "Number(process.env.YUANSHU_MCP_STARTUP_TIMEOUT_MS ?? 30000)"
-          clientId: !!js "process.env.YUANSHU_MCP_CLIENT_ID ?? 'dsh-yuanshu'"
-        data:
-          apiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"
+        mcp: {}
+        data: {}
+        logging: {}
+    - id: yuanshu-plugin-updater
+      name: '@deepseek-ai/dsh-yuanshu-plugin-updater'

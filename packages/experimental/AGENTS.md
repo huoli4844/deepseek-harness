@@ -14,6 +14,7 @@ These rules supplement the [package rules](../AGENTS.md); the [experimental refe
 本节适用于元枢企业工作台。独立的内部业务插件放在本目录的 `<plugin-name>/`，现有工作台插件位于 `yuanshu-workbench/`。同一插件内的业务模块继续由该插件维护。随工作台分发的员工技能统一放入[技能包根目录](yuanshu-platform-core/skills/AGENTS.md)。业务智能体的开发目录及组合包归属见[智能体开发规则](yuanshu-platform-core/agents/AGENTS.md)。
 
 - 元枢自定义插件的名称、注册 ID 和目录名统一以 `yuanshu-` 开头。npm 包名保留仓库统一的 `@deepseek-ai/dsh-` 前缀，例为 `@deepseek-ai/dsh-yuanshu-platform-core`。包内独立业务插件目录也遵循该规则。更名时同步更新依赖、打包配置和插件总览，并兼容已持久化的旧标识。
+- 新增和现有插件的日志统一通过 `ctx.logger` 输出（宿主与客户端，不使用 `console.*` 作为业务日志）：宿主日志导出器每天写入 `$DSH_HOME/logs/host-YYYY-MM-DD.jsonl`，插件无需自行写文件。
 
 项目内新增或已有的元枢业务插件包，必须在本目录的[插件包总览](插件包总览.md)登记。每条记录至少包含包名、目录、功能描述、适用范围和维护入口；新增插件包时必须在同一变更中更新总览，不得只新增目录或 `package.json` 而遗漏登记。租户专属插件不写入基础启动清单，按[租户插件目录约定](插件包总览.md)在 `tenants/<租户标识>/` 登记，由登录后挂载；插件包本体仍在 `packages/experimental/`，技能与智能体留在基础包。
 

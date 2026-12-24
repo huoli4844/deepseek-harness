@@ -47,6 +47,8 @@ const manifest: DshPackageManifest = {
 
 `DshBundleManifest.listedByDefault` is an optional boolean, defaulting to true. False hides an installation-carried bundle from the default GUI lists until the profile enables or installs it; the management inventory remains complete. [Plugin Manager](../../client/ui-plugin-manager/README.md#use-this-package) owns the display and explicit activation paths.
 
+`DshBundleManifest.overridable` is an optional boolean, defaulting to false. True lets a profile-installed copy of the same package replace the installation-supplied copy when loading bundle layers and runtime resolution; every other bundle keeps installation-first resolution. [Plugin Manager](../../boot/plugin-manager/README.md) updates an overridable bundle in the profile and keeps the installation copy as the offline seed.
+
 The following metadata fields are optional. Omitting them leaves the format version or compatible host versions undeclared; readers do not infer defaults.
 
 | Field | Meaning |

@@ -14,11 +14,12 @@ import { fileURLToPath } from 'node:url'
 import { registerBusinessSkill } from './plugins/yuanshu-equipment-intake/capability-skill.ts'
 import { registerInterfaceLanguagePrompt } from './interface-language.ts'
 import { applyDailyReport } from './daily-report-runtime.ts'
+import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 import { registerAssistantSessions } from './assistant-session-routes.ts'
 import { loadEmployee, YuanShuIdentityUnavailable, YuanShuSessionExpired } from './employee.ts'
 import { EmployeeAccessStore } from './employee-access.ts'
 import { registerEmployeeAccess } from './employee-access-route.ts'
-import { loadHolidayYear } from './holiday-calendar.ts'
+import { HolidayCalendarStore } from './holiday-calendar.ts'
 import { loadRolePermissionCatalog } from './permission-catalog.ts'
 import { loadProjectCards, loadProjectTotal, summarizeProjectMetrics } from './project-cards.ts'
 import { loadAllBriefingMetrics } from './header-metrics.ts'
@@ -47,6 +48,8 @@ import { registerAgentStoreRoutes } from './agent-store/routes.ts'
 import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
 import { registerConversationSyncRoutes } from './conversation-sync/routes.ts'
 import { registerDsBotBridgeRoutes } from './ds-bot-bridge/routes.ts'
+import { installLocalLogFile, type LocalLogFileConfig } from './local-log-file.ts'
+import { registerClientLogRoute, registerLogInfoRoute } from './client-log-route.ts'
 import z from '@deepseek-ai/schemastery'
 import { API_QUERY_SKILL, BATCH_IMPORT_SKILL, DRIVE_FILES_SKILL, HR_ANALYSIS_SKILL, OPS_REPORT_SKILL, TODO_SKILL } from './locale-prompts.ts'
 
@@ -56,43 +59,51 @@ export const name = 'yuanshu-platform-core'
 /** Optional employee MCP connection for a single-account DSH Host. */
 export interface Config {
   /** Employee MCP authorization and request settings, or false to disable the connection. */
-  mcp: false | {
-    /** MCP endpoint. */
-    url: string
-    /** Registered OAuth client ID. */
-    clientId: string
-    /** YuanShu API base URL. */
-    apiUrl: string
+  mcp?: false | {
+    /** MCP endpoint override; omitted values come from config/yuanshu.json. */
+    url?: string
+    /** Registered OAuth client ID override; omitted values come from config/yuanshu.json. */
+    clientId?: string
+    /** YuanShu API base URL override; omitted values come from config/yuanshu.json. */
+    apiUrl?: string
     /** Deadline for MCP connection startup and initial tool discovery, in milliseconds. */
-    startupTimeoutMs: number
+    startupTimeoutMs?: number
     /** Deadline for workbench API and MCP tool requests, in milliseconds. */
-    requestTimeoutMs: number
+    requestTimeoutMs?: number
   }
   /** YuanShu business-data API configuration. */
-  data: {
-    /** Business API base URL. */
-    apiUrl: string
+  data?: {
+    /** Business API base URL override; omitted values come from config/yuanshu.json. */
+    apiUrl?: string
   }
+  /** Host log file export for every plugin's ctx.logger output, or false to disable it. */
+  logging?: LocalLogFileConfig
 }
 
 /** Validation and defaults for the optional employee connection. */
 export const Config: z<Config> = z.object({
   mcp: z.union([z.const(false), z.object({
-    url: z.string().required(),
-    clientId: z.string().required(),
-    apiUrl: z.string().required(),
-    startupTimeoutMs: z.number().min(1000).max(300_000).default(30_000),
-    requestTimeoutMs: z.number().min(1000).max(300_000).default(90_000),
+    url: z.string(),
+    clientId: z.string(),
+    apiUrl: z.string(),
+    startupTimeoutMs: z.number().min(1000).max(300_000),
+    requestTimeoutMs: z.number().min(1000).max(300_000),
   })]).default(false),
   data: z.object({
-    apiUrl: z.string().default('https://8-148-158-251.sslip.io'),
+    apiUrl: z.string(),
   }).default({}),
+  logging: z.union([z.const(false), z.object({
+    dir: z.string(),
+    fileName: z.string(),
+    maxDays: z.number().min(0).max(3650),
+    levels: z.dict(z.number().min(0).max(3)),
+  })]).default({}),
 })
 
 const account = { en: 'YuanShu account', zh: '元枢账号' }
 const connect = { en: 'Sign in to YuanShu', zh: '登录元枢' }
-/** 工作台会话使用的专用 Agent preset；只有它的会话能看到元枢 MCP 工具。 */
-const WORKBENCH_AGENT_PRESET = 'yuanshu'
+/** 工作台会话使用的默认 Agent preset；其他 preset 会话隐藏元枢 MCP 工具。 */
+const WORKBENCH_AGENT_PRESET = 'standard'
 /** 元枢 MCP 工具的全局命名空间前缀。 */
 const YUANSHU_TOOL_PREFIX = `mcp__${name}__`
 const copy: McpAccountCopy = {
@@ -320,8 +331,8 @@ async function proxyOrganizationRequest(
 /**
  * 对非工作台会话屏蔽元枢 MCP 工具。
  *
- * 全局 MCP 注册只为登录与 OAuth 账号面板服务：默认对话不应看到或加载这些工具；
- * 工作台会话通过专用 preset 创建，保持工具可用。
+ * 全局 MCP 注册只为登录与 OAuth 账号面板服务：其他对话不应看到或加载这些工具；
+ * 工作台会话使用默认 standard preset，保持工具可用。
  * @param ctx - Workbench plugin context.
  */
 function isolateYuanShuTools(ctx: Context): void {
@@ -372,12 +383,24 @@ function isolateYuanShuTools(ctx: Context): void {
  */
 export function apply(ctx: Context, config: Config): void {
   registerInterfaceLanguagePrompt(ctx)
+  const localLog = installLocalLogFile(ctx, config.logging)
+  const yuanshuConfig = loadYuanshuConfig()
+  const dataApi = (config.data?.apiUrl ?? yuanshuConfig.endpoints.dataApi).replace(/\/+$/u, '')
+  const mcp = config.mcp === false || config.mcp === undefined ? false : {
+    url: config.mcp.url ?? yuanshuConfig.endpoints.mcpUrl,
+    clientId: config.mcp.clientId ?? yuanshuConfig.runtime.mcpClientId,
+    apiUrl: (config.mcp.apiUrl ?? yuanshuConfig.endpoints.platformApi).replace(/\/+$/u, ''),
+    startupTimeoutMs: config.mcp.startupTimeoutMs ?? yuanshuConfig.runtime.mcpStartupTimeoutMs,
+    requestTimeoutMs: config.mcp.requestTimeoutMs ?? yuanshuConfig.runtime.mcpRequestTimeoutMs,
+  }
   // MCP 服务标识延续已授权账号，包迁移不重建员工授权。
   const name = 'yuanshu-workbench'
   let catalog: ReturnType<typeof createSwaggerLookup> | undefined
   let checkCapabilities: ((req: IncomingMessage, res: ServerResponse) => void) | undefined
-  const access = config.mcp === false ? undefined : new EmployeeAccessStore(config.mcp.apiUrl.replace(/\/+$/u, ''))
-  if (config.mcp !== false) applyDailyReport(ctx, config.data.apiUrl,
+  const access = mcp === false ? undefined : new EmployeeAccessStore(mcp.apiUrl)
+  const holidays = new HolidayCalendarStore()
+  ctx.effect(() => () => { holidays.close() }, 'yuanshu: close holiday database')
+  if (mcp !== false) applyDailyReport(ctx, dataApi,
     fileURLToPath(new URL('../skills/yuanshu-work-report/SKILL.md', import.meta.url)),
     {
       create: fileURLToPath(new URL('../skills/yuanshu-business-record-create/SKILL.md', import.meta.url)),
@@ -385,9 +408,9 @@ export function apply(ctx: Context, config: Config): void {
       delete: fileURLToPath(new URL('../skills/yuanshu-business-record-delete/SKILL.md', import.meta.url)),
       capabilities: fileURLToPath(new URL('../skills/yuanshu-business-capabilities/SKILL.md', import.meta.url)),
     },
-    (req, res) => { checkCapabilities?.(req, res) }, access, (lookup) => { catalog = lookup }, { server: name, api: config.mcp.apiUrl })
-  else ctx.inject(['webServer', 'sessionQuery', 'sessions'], (scope) => { registerAssistantSessions(scope, config.data.apiUrl) })
-  ctx.provide('yuanshuTodoIdentity', createTodoIdentity(config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl))
+    (req, res) => { checkCapabilities?.(req, res) }, access, (lookup) => { catalog = lookup }, { server: name, api: mcp.apiUrl })
+  else ctx.inject(['webServer', 'sessionQuery', 'sessions'], (scope) => { registerAssistantSessions(scope, dataApi) })
+  ctx.provide('yuanshuTodoIdentity', createTodoIdentity(mcp === false ? dataApi : mcp.apiUrl))
   const stores = new Map<string, TodoStore>()
   const forOwner = (key: string) => {
     const store = stores.get(key) ?? TodoStore.forOwner(key)
@@ -395,6 +418,24 @@ export function apply(ctx: Context, config: Config): void {
     return store
   }
   ctx.inject(['webServer'], (scope) => {
+    scope.effect(() => scope.webServer.register({
+      kind: 'exact',
+      path: '/yuanshu-workbench/holidays',
+      auth: 'required',
+      async handler(req, res) {
+        const send = (status: number, payload?: object): void => {
+          res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' })
+          res.end(payload === undefined ? undefined : JSON.stringify(payload))
+        }
+        if (req.method !== 'GET') { send(405); return }
+        const authorization = req.headers.authorization
+        if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) { send(401); return }
+        const year = Number(new URL(req.url ?? '/', 'http://localhost').searchParams.get('year'))
+        if (!Number.isInteger(year) || year < 2000 || year > 2100) { send(400); return }
+        try { send(200, { data: await holidays.load(year, scope.logger) }) }
+        catch { send(502) }
+      },
+    }), 'yuanshu: holiday calendar')
     registerTodoRoutes(scope, forOwner)
     scope.logger.info('yuanshu: local todo routes registered')
     // 个人页配置：按账号落在本机固定目录，浏览器清空数据不丢失。
@@ -402,17 +443,22 @@ export function apply(ctx: Context, config: Config): void {
     scope.logger.info('yuanshu: personal page routes registered')
     // 技能包：从元枢后台读取清单，支持下载、本机安装与上传。
     registerSkillStoreRoutes(scope, {
-      api: config.data.apiUrl.replace(/\/+$/u, ''),
+      api: dataApi,
       bundledSkillsRoot: fileURLToPath(new URL('../skills', import.meta.url)),
     })
     scope.logger.info('yuanshu: skill store routes registered')
-    registerConsoleSsoRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
-    registerUserConfigRoutes(scope, config.mcp === false ? config.data.apiUrl : config.mcp.apiUrl)
-    registerConversationSyncRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''))
+    registerConsoleSsoRoutes(scope, mcp === false ? dataApi : mcp.apiUrl)
+    registerUserConfigRoutes(scope, mcp === false ? dataApi : mcp.apiUrl)
+    registerConversationSyncRoutes(scope, dataApi)
     registerDsBotBridgeRoutes(scope)
+    // 浏览器侧插件日志转发到同一宿主日志文件，页面端无需单独写文件。
+    if (localLog !== undefined) {
+      registerClientLogRoute(scope, localLog)
+      registerLogInfoRoute(scope, localLog)
+    }
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {
-    registerAgentStoreRoutes(scope, config.data.apiUrl.replace(/\/+$/u, ''),
+    registerAgentStoreRoutes(scope, dataApi,
       id => scope.agentPresets.readDocument(id))
     scope.logger.info('yuanshu: agent store routes registered')
   })
@@ -456,7 +502,6 @@ export function apply(ctx: Context, config: Config): void {
       guidance: OPS_REPORT_SKILL.guidance,
     })
   })
-  const mcp = config.mcp
   if (mcp === false) return
   ctx.inject(['skills'], (scope) => {
     registerBusinessSkill(scope, {
@@ -478,7 +523,6 @@ export function apply(ctx: Context, config: Config): void {
       guidance: API_QUERY_SKILL.guidance,
     })
   })
-  const dataApi = config.data.apiUrl.replace(/\/+$/u, '')
   let connecting = false
   /** Live explicit-consent authorization: URL handed to the browser, awaiting the callback. */
   let pendingConsent: { url: string } | undefined
@@ -910,39 +954,6 @@ export function apply(ctx: Context, config: Config): void {
         }
       },
     }), 'yuanshu: identity API')
-
-    // 节假日：宿主侧代理公开数据源并按年缓存，浏览器不直连第三方；
-    // 失败时由 loadHolidayYear 回退磁盘缓存或报 502，客户端降级为仅周末=休。
-    scope.effect(() => scope.webServer.register({
-      kind: 'exact',
-      path: '/yuanshu-workbench/holidays',
-      auth: 'required',
-      async handler(req, res) {
-        const send = (status: number, payload?: object): void => {
-          res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' })
-          res.end(payload === undefined ? undefined : JSON.stringify(payload))
-        }
-        if (req.method !== 'GET') {
-          send(405)
-          return
-        }
-        const authorization = req.headers.authorization
-        if (authorization === undefined || !/^Bearer [^\s]+$/u.test(authorization)) {
-          send(401)
-          return
-        }
-        const year = Number(new URL(req.url ?? '/', 'http://localhost').searchParams.get('year'))
-        if (!Number.isInteger(year) || year < 2000 || year > 2100) {
-          send(400)
-          return
-        }
-        try {
-          send(200, { data: await loadHolidayYear(year, scope.logger) })
-        } catch {
-          send(502)
-        }
-      },
-    }), 'yuanshu: holiday calendar')
 
     scope.effect(() => scope.webServer.register({
       kind: 'prefix',

@@ -5,7 +5,7 @@ import type { AssistantPreferences } from '../../app/assistant-preferences.ts'
 import { resolveWorkbenchTranslate, type WorkbenchTranslate } from '../../shared/workbench-text.ts'
 import { assistantAccountKey, createCredentialGuard } from '../business-forms/index.ts'
 import { personalPagesChanged, readPersonalPages, writePages } from '../personal-pages/index.ts'
-import { configurationSource } from './source.ts'
+import { configurationSource, fetchLogDirectory } from './source.ts'
 import { ConfigurationSync } from './sync.ts'
 import type { ConfigurationStatus, PersonalConfiguration } from './model.ts'
 import {
@@ -79,6 +79,7 @@ export function usePersonalConfig(input: Inputs) {
       account = await assistantAccountKey(lifetime.signal)
       const source = configurationSource(account, lifetime.signal, t)
       const localPages = await readPersonalPages(account)
+      const logDirectory = await fetchLogDirectory(lifetime.signal).catch(() => undefined)
       lifetime.signal.throwIfAborted()
       runtime = new ConfigurationSync(source, (next, state) => {
         if (lifetime.signal.aborted) return
@@ -86,10 +87,13 @@ export function usePersonalConfig(input: Inputs) {
       }, t)
       engine.current = runtime
       const local: PersonalConfiguration = { schemaVersion: 1,
+        ...(logDirectory === undefined ? {} : { logging: { directory: logDirectory } }),
         appearance: { theme: current.current.theme, textSize: current.current.textSize },
         assistant: current.current.assistant, sidebar: readSidebarDisplay(), personalPages: localPages, skills: [], agents: [] }
       const restored = await runtime.start(local)
-      const mergedBase = { ...restored, ...early.current,
+      const mergedBase = { ...restored,
+        ...(logDirectory === undefined ? {} : { logging: { directory: logDirectory } }),
+        ...early.current,
         ...(edits.pages ? { personalPages: await readPersonalPages(account) } : {}) }
       const localSidebar = readSidebarDisplay()
       const mergedSidebar = edits.sidebar ? localSidebar : mergedBase.sidebar ?? localSidebar

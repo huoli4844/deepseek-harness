@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { DatabaseSync } from 'node:sqlite'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
+import { SessionLogOffset, SessionSeq, SessionId } from '@deepseek-ai/dsh-session'
+import { SessionPersistenceNotFoundError } from '@deepseek-ai/dsh-session-persistence'
 import { createLiveSession, MemorySessionDataService } from '@deepseek-ai/dsh-agent-loop-testkit'
 import { meta, oneTurnLog, runPersistenceContract } from '../../session-persistence/tests/contract.ts'
 import { persistenceFixture } from './fixtures/persistence.ts'
@@ -62,6 +64,44 @@ describe('SQLite persistence plugin', () => {
     await writer.append(oneTurnLog())
     await writer.close()
     expect(await readdir(fixture.root)).not.toContain('.segments')
+  })
+
+  it('records the owning tenant and user on the Session row and carries them to forks', async () => {
+    const fixture = await persistenceFixture()
+    const { persistence, context } = await fixture.mount('sqlite')
+    const owner = context.get('sessionPersistenceSqlite')
+    expect(owner).toBeDefined()
+    const header = meta('owned', '/workspace')
+    const events = oneTurnLog()
+    const writer = await persistence.create(header)
+    await writer.append(events)
+    await writer.flush()
+    await owner?.setSessionOwner(header.id, { tenant: 7, user: 42 })
+    await writer.close()
+    const endSeq = SessionLogOffset(events.length)
+    const fork = await persistence.create({ ...meta('forked'), isSeeded: true }, {
+      inheritedEventCount: endSeq,
+      parentSource: { sessionId: header.id, endSeq,
+        continuation: [{ type: 'session/end-seed', seq: SessionSeq(endSeq), time: 0, data: { inherited: true } }] },
+    })
+    await fork.close()
+    await context.fiber.dispose()
+    const db = new DatabaseSync(join(fixture.root, '.segments', 'sessions.sqlite'))
+    try {
+      expect(db.prepare('SELECT session_id, tenant_id, user_id FROM session_summary ORDER BY session_id').all()
+        .map(row => ({ ...row }))).toEqual([
+        { session_id: 'forked', tenant_id: 7, user_id: 42 },
+        { session_id: 'owned', tenant_id: 7, user_id: 42 },
+      ])
+    } finally { db.close() }
+  })
+
+  it('refuses to record an owner for a Session absent from SQLite', async () => {
+    const fixture = await persistenceFixture()
+    const { context } = await fixture.mount('sqlite')
+    const owner = context.get('sessionPersistenceSqlite')
+    await expect(owner?.setSessionOwner(SessionId('missing'), { tenant: 7, user: 42 }))
+      .rejects.toBeInstanceOf(SessionPersistenceNotFoundError)
   })
 
   it('drains live Session events before provider disposal', async () => {

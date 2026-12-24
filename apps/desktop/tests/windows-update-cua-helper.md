@@ -14,7 +14,7 @@ A 的 helper 必须由 Host 进程持有共享服务的 Job 句柄，这样 A �
 
 | 环节 | 实现与取证点 |
 | --- | --- |
-| 左下角账户行 | 更新按钮经 `updates.open()`、`updatesOpen` IPC 进入主进程的 `openUpdatePrompt()`。选择可用版本开始下载，准备就绪后另行确认重启。分别记录两次点击。[按钮](../../../packages/client/ui-settings-general/src/client/DesktopUpdateIndicator.tsx) · [更新入口](../../../packages/client/ui-settings-general/src/client/desktop-update-source.ts) · [preload](../src/preload-app.ts) · [主进程](../src/main.ts) |
+| 更新入口 | 左下角账户行不再显示更新按钮；设置 → 通用设置 → 版本与更新中的「检查更新」负责手动检查，壳拥有的更新状态提示仍经 `updates.open()`、`updatesOpen` IPC 进入主进程的 `openUpdatePrompt()`。选择可用版本开始下载，准备就绪后另行确认重启。[检查更新行](../../../packages/client/ui-settings-general/src/client/DesktopUpdateCheckRow.tsx) · [更新入口](../../../packages/client/ui-settings-general/src/client/desktop-update-source.ts) · [preload](../src/preload-app.ts) · [主进程](../src/main.ts) |
 | 安装交接 | 确认前 Host 检查活动任务，确认后锁定并复查。安装要求 Host 在 10 秒优雅关闭期限内退出、退出码为 0，并已发送 `shutdown-complete`。准备完成后调用 `quitAndInstall(true, true)` 请求静默安装并重启。[Host 退出](../src/host-process.ts) · [更新协调器](../src/update-coordinator.ts) |
 | 文件替换 | NSIS 按完整路径检查 Desktop 主程序，同路径更新先把 B 解到同卷的 `<安装目录>.new-*`，再将现有目录移到 `.old-*` 并将 B 提升到正式路径。目录操作对 Windows 错误 5、32、33 有限重试，提升失败会尝试恢复旧目录。安装器不检查也不结束 helper 进程。[安装器](../scripts/installer.nsh) · [目录替换与恢复](../scripts/installer-directories.nsh) |
 | helper 的身份 | 内置 x64 helper 在下方 PowerShell 的 `$relativeHelper` 路径。Host 对实际 exe 计算 SHA-256，以该摘要作为 `--runtime-key` 启动 `--serve` 连接器，在原生 Windows 下同时用 `--host-pid` 传入 Host 自身的 PID。连接器打开或创建以用户、会话和摘要区分的命名 kill-on-close Job，把一个句柄复制到 Host 进程，再复用或通过显式 breakaway 在连接器子进程 Job 之外启动 `--shared-server`；服务启动时加入同一命名 Job，由它执行 CUA 请求。管道按用户、Windows 会话和摘要区分，连接器会核对服务端 PID 和映像文件摘要。[打包路径](../scripts/verify-windows-cua-helper.ts) · [ASAR 拆包](../scripts/windows-asar-unpack.mjs) · [路径解析](../../../packages/computer-use/cua-windows/src/native-build.ts) · [服务身份](../../../packages/computer-use/cua-windows/native/entry/SharedRuntime.cs) |
@@ -62,7 +62,7 @@ foreach ($helper in $helpers) {
 | --- | --- | --- |
 | A 工作区就绪 | 确认 A 和 HA。保持 CUA 已启用，直到安装确认前均不调用，也不打开会主动探测 helper 的页面。 | 同样确认 A 和 HA。通过已安装 Desktop 的 CUA 授权并读取测试记事本，先取得标记文字。随后用一个有界的 `cua_run_code` 程序对已选窗口连续执行 `await win.getAccessibilityTree()`，保留工具记录。 |
 | 点击左下角 | 向两组提供同一个 B。待左下角出现可用更新，保存两种 helper 角色计数为零的快照，记录点击 UTC。 | 在读取进行时，由测试者点击同一更新项。点击前立即记录 A 的 `--serve` 和 `--shared-server` 两个 PID、各自的路径、key 及哈希。 |
-| 确认安装 | 在 ready 状态再次确认零进程并点击“安装并重启”。用连续进程轨迹检查两个快照间是否有短暂启动。 | 在最终确认前再次核对两个角色与工具调用，选择“停止任务并更新”。用 Session 调用时段和对应管道上的读写事件核对两个点击时段均有实际工作。若读取已结束或只在等授权，本轮记“时序未命中”，从 A 快照重做。 |
+| 确认安装 | 在 ready 状态再次确认零进程并点击“安装并重启”。用连续进程轨迹检查两个快照间是否有短暂启动。 | 在最终确认前再次核对两个角色与工具调用，选择“中断会话并更新”。用 Session 调用时段和对应管道上的读写事件核对两个点击时段均有实际工作。若读取已结束或只在等授权，本轮记“时序未命中”，从 A 快照重做。 |
 | 安装交接 | 持续观察至 NSIS 退出、Desktop 自动重启和首次 CUA 完成。 | 另记 A 最后一笔读取何时完成或中断，A 的 Host、连接器和共享服务分别何时退出，共享服务是否在 Host 退出后、目录备份前结束，以及哪一个进程跨过了目录备份、提升或 B 启动。保留原始现场，期间不手工停止 helper 或补跑安装器。 |
 
 收集两版按 PID 区分的 JSONL journal，包括 `download-requested`、目标版本和状态变化、`install-confirmed`、`quit-requested`、`started` 记录的 `version` 字段及 `workspace-ready` 或失败事件。若 B 由 Explorer 启动，在交互测试账户设置用户级 journal 目录并广播环境变更，测后还原。保留 feed 请求、UI 时间和错误详情。用 PML 的 Process Create 和 Process Exit 对齐旧 Desktop、Host、两个 helper、实际启动的 NSIS 及其 worker 的 PID、路径、命令行、时间和 Exit Status。也可在点击前启动独立观察程序，发现来自本轮 updater cache 的目标安装器时立即持有其进程句柄，等待退出并读取 ExitCode。若准备阶段已报错且没有安装器创建事件，记录“未启动”；若漏采，记录“未知”。

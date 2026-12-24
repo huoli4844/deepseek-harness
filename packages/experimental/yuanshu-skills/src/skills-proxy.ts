@@ -1,5 +1,7 @@
 /** 技能市场后台路由映射：限定路径与方法，不访问网络。 */
 
+import { pluginProxyRoute } from './plugin-proxy.ts'
+
 /** 技能 ID：元枢生成，字母数字、下划线、连字符与点号。 */
 const SKILL_ID = /^\/yuanshu-skills\/skills\/([A-Za-z0-9._-]+)\/(export-package|package)$/u
 
@@ -9,6 +11,7 @@ export type SkillsProxyDecision =
   | { readonly type: 'binary'; readonly remote: string }
   | { readonly type: 'write'; readonly remote: string }
   | { readonly type: 'upload'; readonly remote: string }
+  | { readonly type: 'delete'; readonly remote: string }
   | { readonly type: 'method'; readonly allow: string }
 
 /** 只读列表路由。 */
@@ -16,6 +19,9 @@ const LIST_ROUTES: Readonly<Record<string, string>> = {
   '/yuanshu-skills/skills': '/api/v1/skills',
   '/yuanshu-skills/skill-sources': '/api/v1/skill-sources',
   '/yuanshu-skills/skill-packages': '/api/v1/skill-packages',
+  '/yuanshu-skills/tenants': '/api/v1/tenants',
+  '/yuanshu-skills/user-tenants': '/api/v1/user/tenants',
+  '/yuanshu-skills/roles/all': '/api/v1/roles/all',
 }
 
 /**
@@ -27,6 +33,8 @@ const LIST_ROUTES: Readonly<Record<string, string>> = {
  * @returns 转发决策。
  */
 export function skillsProxyRoute(pathname: string, method: string): SkillsProxyDecision | undefined {
+  const plugin = pluginProxyRoute(pathname, method)
+  if (plugin !== undefined) return plugin
   const skill = SKILL_ID.exec(pathname)
   if (skill !== null) {
     if (method !== 'GET') return { type: 'method', allow: 'GET' }

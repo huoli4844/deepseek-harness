@@ -47,9 +47,18 @@ describe('desktop release metadata', () => {
 const coordinators: InstanceType<typeof DesktopUpdateCoordinator>[] = []
 afterEach(() => { for (const item of coordinators.splice(0)) item.dispose() })
 
+type FixtureCheckResult = {
+  isUpdateAvailable: boolean
+  updateInfo: {
+    version: string
+    releaseName?: string | null
+    releaseNotes?: string | Array<{ version: string; note: string | null }> | null
+  }
+}
+
 function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>) {
   const events = new EventEmitter()
-  const checkForUpdates = vi.fn(async () => ({
+  const checkForUpdates = vi.fn(async (): Promise<FixtureCheckResult> => ({
     isUpdateAvailable: true,
     updateInfo: { version: '1.1.0-rc.2' },
   }))
@@ -113,6 +122,25 @@ describe('desktop update coordinator', () => {
       await expect(f.coordinator.install('1.1.0-rc.2')).rejects.toThrow(/not ready/u)
     } finally { prepared.resolve(['verified']); await downloading }
     expect(f.coordinator.state.phase).toBe('ready')
+  })
+
+  it('exposes release notes and the latest version for available and up-to-date checks', async () => {
+    const f = fixture('stable', '1.1.0-rc.2')
+    f.checkForUpdates.mockResolvedValueOnce({
+      isUpdateAvailable: false,
+      updateInfo: { version: '1.1.0-rc.2', releaseName: 'v1.1.0-rc.2', releaseNotes: '修复问题\n新增功能' },
+    })
+    expect(await f.coordinator.check()).toEqual({
+      phase: 'idle', latestVersion: '1.1.0-rc.2', releaseName: 'v1.1.0-rc.2', releaseNotes: '修复问题\n新增功能',
+    })
+    f.checkForUpdates.mockResolvedValueOnce({
+      isUpdateAvailable: true,
+      updateInfo: { version: '1.1.0-rc.3', releaseName: 'v1.1.0-rc.3', releaseNotes: [{ version: '1.1.0-rc.3', note: '更新说明' }] },
+    })
+    expect(await f.coordinator.check()).toEqual({
+      phase: 'available', version: '1.1.0-rc.3', latestVersion: '1.1.0-rc.3', releaseName: 'v1.1.0-rc.3',
+      releaseNotes: '## 1.1.0-rc.3\n更新说明',
+    })
   })
 
   it('consumes late updater errors until an in-flight check settles after disposal', async () => {

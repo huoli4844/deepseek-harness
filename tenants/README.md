@@ -36,6 +36,6 @@ Tenant-specific plugins are not part of the base launch lists, and the YuanShu b
 ## Local development
 
 1. Create the two files under `tenants/<tenant-id>/` and put the plugin package itself under `packages/experimental/`, shipped with the installation.
-2. Set `YUANSHU_TENANTS_DIR=$PWD/tenants` before launching; an installed build points it at the `tenants/` directory inside the installation.
+2. Set `runtime.tenantsDir` in the fixed `config/yuanshu.json` to `tenants` (a relative path resolves against the configuration root) or an absolute path; an installed build points it at the `tenants/` directory inside the installation.
 3. After logging in to that tenant, the workbench client calls `/yuanshu-tenant/activate`. When the host cannot find the directory, its log names the missing path; `GET /yuanshu-tenant/state` shows the mounted tenant.
 4. Logout or tenant switch releases the mounted entries. Do not edit `YUANSHU_DESKTOP_BUNDLES`, the `launchBundles` list in `apps/cli/src/bin.ts`, or the tenant plugin list in `start-desktop.sh`.

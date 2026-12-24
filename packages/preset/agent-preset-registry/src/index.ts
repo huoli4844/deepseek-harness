@@ -11,6 +11,7 @@ import type { Session } from '@deepseek-ai/dsh-session'
 import type {} from '@deepseek-ai/dsh-settings'
 import type {} from '@deepseek-ai/dsh-tools'
 import type { AgentPresetDocument, AgentPresetRoster } from './types.ts'
+import type { PresetDisplaySource } from './types.ts'
 import { entryListProblem, type PresetDefinition } from './definition.ts'
 import type { AgentPreset, Config } from './preset.ts'
 import { agentPresetProjectionDefinition, agentPresetSelectableProjectionDefinition } from './session.ts'
@@ -54,6 +55,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
   static inject = ['loader', 'sessionProjections', 'agents']
   static Config = z.object({
     default: z.string(),
+    aliases: z.dict(z.string()).default({}),
     selectedDefault: z.string().volatile(),
   })
   private agentPresetProjectionHandle!: ProjectionHandle<string | null>
@@ -94,7 +96,16 @@ export class AgentPresetRegistry extends TypertRemoteService {
   }
 
   /** Default preset for a subsequently created session; undefined when the deployment configures none. */
-  get defaultId(): string | undefined { return this.config.selectedDefault.get() ?? this.config.default }
+  get defaultId(): string | undefined {
+    const selected = this.config.selectedDefault.get() ?? this.config.default
+    return selected === undefined ? undefined : this.canonicalId(selected)
+  }
+
+  /** Resolve a retired preset ID to its current definition ID. */
+  private canonicalId(id: string): string {
+    const aliases = this.config.aliases
+    return aliases !== undefined && Object.hasOwn(aliases, id) ? aliases[id] ?? id : id
+  }
 
   /** The requested preset, or the default for a caller that names none. */
   private requested(id: string | undefined): string {
@@ -104,7 +115,7 @@ export class AgentPresetRegistry extends TypertRemoteService {
         available: [...this.definitions.keys()],
       })
     }
-    return wanted
+    return this.canonicalId(wanted)
   }
 
   /**
@@ -259,10 +270,11 @@ export class AgentPresetRegistry extends TypertRemoteService {
    */
   @Remote('read')
   readDocument(agentPreset: string): Promise<AgentPresetDocument> {
-    const record = this.definitions.get(agentPreset)
+    const target = this.canonicalId(agentPreset)
+    const record = this.definitions.get(target)
     if (record === undefined) {
-      return Promise.reject(new RemoteError('agent-preset/not-found', `Unknown agent preset: ${agentPreset}`,
-        { agentPreset, available: [...this.definitions.keys()] }))
+      return Promise.reject(new RemoteError('agent-preset/not-found', `Unknown agent preset: ${target}`,
+        { agentPreset: target, available: [...this.definitions.keys()] }))
     }
     const { id, name, description, plugins } = record.config
     // The Loader's own dialect, so `!!js` conditions read as declared rather than as expression objects.
@@ -368,6 +380,23 @@ export class AgentPresetRegistry extends TypertRemoteService {
     return Promise.resolve(this.composedPreset(agent.ctx) ?? null)
   }
 
+  /** Read the display metadata for the preset a Session records.
+   * @param agent Target Agent.
+   * @returns The recorded preset's display source, or null when none is recorded or its definition is unavailable.
+   */
+  @Remote('label')
+  remoteLabel(agent: Agent): PresetDisplaySource | null {
+    const id = this.presetForSession(agent.session)
+    if (id === null) return null
+    const config = this.definitions.get(id)?.config
+    if (config === undefined) return null
+    return {
+      id,
+      ...(config.name === undefined ? {} : { name: config.name }),
+      ...(config.description === undefined ? {} : { description: config.description }),
+    }
+  }
+
   /** Read a service supplied inside an Agent's isolated preset group.
    * @param agent Agent whose composition is queried.
    * @param name Cordis service name.
@@ -402,15 +431,16 @@ export class AgentPresetRegistry extends TypertRemoteService {
    */
   @Remote('select')
   async select(agent: Agent, agentPreset: string): Promise<string> {
+    const target = this.canonicalId(agentPreset)
     const turn = (this.switches.get(agent.id) ?? Promise.resolve()).then(async () => {
       const boundary = this.owner.agents.turnBoundaryOf(agent.session)
       if (boundary.openTurnStartSeq !== null || this.selectableProjectionHandle.stateOf(agent.session) === 'started') {
-        throw new RemoteError('agent-preset/locked', 'This session has already started', { sessionId: agent.id, agentPreset })
+        throw new RemoteError('agent-preset/locked', 'This session has already started', { sessionId: agent.id, agentPreset: target })
       }
-      const current = this.definitions.get(agentPreset)?.generation
+      const current = this.definitions.get(target)?.generation
       if (current !== undefined && this.generationFor(agent.ctx) === current
-        && this.agentPresetProjectionHandle.stateOf(agent.session) === agentPreset) return agentPreset
-      const preset = await this.recompose(agent.ctx, agentPreset)
+        && this.canonicalId(this.agentPresetProjectionHandle.stateOf(agent.session) ?? '') === target) return target
+      const preset = await this.recompose(agent.ctx, target)
       agent.session.append('agent-preset/selected', { agentPreset: preset.id })
       return preset.id
     })

@@ -4,7 +4,10 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { apply, inject } from '../src/client/index.ts'
 import type { PluginsEventFrame } from '../src/types.ts'
 
-afterEach(() => { vi.restoreAllMocks() })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
 
 async function collect(items: AsyncIterable<unknown>): Promise<unknown[]> {
   const out: unknown[] = []
@@ -58,8 +61,8 @@ function harness() {
   ctx.provide('remoteAccess', {
     whenAccess: (_action: string, callback: () => () => unknown) => { revoke.push(callback()); return () => {} },
   } as never)
-  // `$mount` provides the generated namespace as its own service under `remote.pluginEvents`.
-  const provideNamespace = (): void => { ctx.provide('remote.pluginEvents', pluginEvents as never) }
+  // `$mount` provides the generated namespace as its own service under `remote:pluginEvents`.
+  const provideNamespace = (): void => { ctx.provide('remote:pluginEvents', pluginEvents as never) }
   return { ctx, sync, reload, stream, unmount, opened, follow, revoke, provideNamespace }
 }
 
@@ -97,6 +100,23 @@ it('forwards the baseline and increments to the entry controller while access al
   expect(h.stream.disposed).toHaveBeenCalledOnce()
   await fiber.dispose()
   expect(h.unmount).toHaveBeenCalledOnce()
+  await h.ctx.fiber.dispose()
+})
+
+it('reloads the document when a bulk rebuild replaces many entries at once', async () => {
+  const h = harness()
+  h.provideNamespace()
+  const fiber = h.ctx.plugin({ apply, inject })
+  await fiber.await()
+  const reload = vi.fn()
+  vi.stubGlobal('location', { reload })
+  h.stream.push(1, baseline)
+  for (let index = 0; index < 8; index++) {
+    h.stream.push(1, { type: 'rebuilt', id: `pkg-${index}`, rev: 'r2' })
+  }
+  await vi.waitFor(() => { expect(reload).toHaveBeenCalledOnce() })
+  expect(h.reload).not.toHaveBeenCalled()
+  await fiber.dispose()
   await h.ctx.fiber.dispose()
 })
 

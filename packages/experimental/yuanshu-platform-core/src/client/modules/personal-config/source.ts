@@ -6,6 +6,28 @@ import { parseConfiguration, stableConfiguration } from './viewmodel.ts'
 const base = '/yuanshu-workbench/personal-config'
 export const configurationName = 'yuanshu-workbench-v1'
 
+/**
+ * 读取宿主当前本机日志文件夹地址，写入个人配置保存。
+ * @param signal - 页面生命周期中止信号。
+ * @returns 日志目录绝对路径；宿主未启用日志或读取失败时返回 undefined。
+ */
+export async function fetchLogDirectory(signal: AbortSignal): Promise<string | undefined> {
+  const token = localStorage.getItem('workbench-client-token') ?? ''
+  const tenant = localStorage.getItem('yuanshu-active-tenant') ?? ''
+  const response = await fetch('/yuanshu-workbench/logs/info', {
+    signal,
+    headers: {
+      authorization: `Bearer ${token}`,
+      'X-Active-Tenant': tenant,
+      accept: 'application/json',
+    },
+  })
+  if (!response.ok) return undefined
+  const body: unknown = await response.json()
+  const directory: unknown = typeof body === 'object' && body !== null ? Reflect.get(body, 'directory') : undefined
+  return typeof directory === 'string' && directory.length > 0 && directory.length <= 4096 ? directory : undefined
+}
+
 /** 为本次同步固定凭据，账号切换后禁止继续提交旧账号内容。 */
 export function configurationSource(account: string, signal: AbortSignal, translate?: WorkbenchTranslate) {
   const t = resolveWorkbenchTranslate(translate)

@@ -10,7 +10,8 @@ import { HarnessError } from '@deepseek-ai/dsh-llm'
 import { assertNever } from '@deepseek-ai/dsh-util-values'
 import { SessionPersistence, SessionAlreadyExistsError, SessionPersistenceNotFoundError, materializeCreateHeader } from '@deepseek-ai/dsh-session-persistence'
 import type { SessionAccess, SessionPersistenceCreateOptions, SessionPersistenceOpenOptions,
-  SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot } from '@deepseek-ai/dsh-session-persistence'
+  SessionPersistenceStatOptions, SessionPersistenceListOptions, SessionPersistenceSnapshot,
+  SessionDeletionReservation, SessionPersistenceCapabilities } from '@deepseek-ai/dsh-session-persistence'
 import { SessionId } from '@deepseek-ai/dsh-session'
 import type { SessionHeader } from '@deepseek-ai/dsh-session'
 import { publishNewFileWin32, ensureDurableDirectoryWin32 } from './win32.ts'
@@ -25,6 +26,14 @@ import { LegacySessionMigration } from './migration.ts'
 import type { JsonlBackend } from './migration.ts'
 
 const marker = z.object({ id: z.string().transform(SessionId), database: z.string() }).strict()
+
+/** Verified tenant and user numbers recorded on a stored Session. */
+export interface SessionOwner {
+  /** Owning tenant number. */
+  readonly tenant: number
+  /** Owning user number within the tenant. */
+  readonly user: number
+}
 
 /** Word one derived-table failure for the log; each kind names what was skipped and what happens next. */
 function describeDerivationFailure(failure: DerivationFailure): string {
@@ -189,6 +198,19 @@ export class SqliteSessionPersistence extends SessionPersistence {
     try { await directory.sync() } finally { await directory.close() }
   }
 
+  /**
+   * Record the owning tenant and user of one Session in the SQLite database.
+   * @param id - Session identity.
+   * @param owner - verified tenant and user numbers.
+   * @returns resolves once the stored row carries the owner values.
+   * @throws {SessionPersistenceNotFoundError} when the Session row does not exist in SQLite.
+   */
+  async setSessionOwner(id: SessionId, owner: SessionOwner): Promise<void> {
+    await this.start()
+    await this.sqlite.assertRoutingDatabase()
+    await this.sqlite.setSessionOwner(id, owner)
+  }
+
   async create(header: SessionHeader, options?: SessionPersistenceCreateOptions) {
     options?.signal?.throwIfAborted()
     const snapshot = materializeCreateHeader(header)
@@ -245,6 +267,24 @@ export class SqliteSessionPersistence extends SessionPersistence {
   }
 
   async flush(): Promise<void> { await this.sqlite.flush() }
+
+  /**
+   * Report that this backend cannot delete a Session.
+   * @returns `delete: false`.
+   */
+  capabilities(): SessionPersistenceCapabilities {
+    return { delete: false }
+  }
+
+  /**
+   * Refuse deletion: shared fork Segments make a single Session's rows undeletable here.
+   * @param id - the Session the caller asked to reserve.
+   * @returns never; always rejects.
+   * @throws {HarnessError} with `SESSION_DELETE_UNSUPPORTED`.
+   */
+  reserveDeletion(id: SessionId): Promise<SessionDeletionReservation> {
+    return Promise.reject(new HarnessError(`Session "${id}" cannot be deleted: SQLite Session persistence does not support deletion`, 'SESSION_DELETE_UNSUPPORTED'))
+  }
 
   /**
    * Reclaim unused SQLite pages and truncate the WAL on an isolated worker connection.

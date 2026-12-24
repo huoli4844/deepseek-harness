@@ -21,7 +21,8 @@
   "dsh": {
     "manifestVersion": 1,
     "bundle": {
-      "patch": "./dsh/cordis.patch.yml"
+      "patch": "./dsh/cordis.patch.yml",
+      "overridable": true
     },
     "client": {
       "platform": "web",

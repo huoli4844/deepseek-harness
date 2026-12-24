@@ -277,11 +277,10 @@
 
     # YuanShu is the identity provider for the Shaoshi deployment. The Host
     # serves /login and redirects unauthenticated root requests there.
+    # Backend addresses come from config/yuanshu.json.
     - id: yuanshu-login-server
       name: '@deepseek-ai/dsh-yuanshu-login-server'
       inject: [webServer, connection, webApp]
-      config:
-        yuanshuApiUrl: !!js "process.env.YUANSHU_REMOTE_API_URL ?? 'https://8-148-158-251.sslip.io'"
 
     # Raw Blob and ReadableStream uploads run independently of Connection's
     # RPC and generation service.
@@ -372,6 +371,11 @@
       name: '@deepseek-ai/dsh-skill-office'
       config:
         pythonEnvironment: !!js "ctx.get('profileContext')?.name === 'desktop' && process.env.DSH_PRIMARY_RUNTIME ? 'workspace-dependencies' : 'user'"
+
+    # Reusable read-only CodeMirror code viewer Factory (`code.viewer`), consumed
+    # by document previews and other surfaces.
+    - id: ui-code-viewer
+      name: '@deepseek-ai/dsh-client-ui-code-viewer'
 
     # The right Sidebar's document tab: bounded file reads with selectable
     # Markdown, code, HTML, PDF, Office, and plain-text renderers.
@@ -710,3 +714,6 @@
   disabled: false
   config:
     default: standard
+    aliases:
+      yuanshu: standard
+      yuanshu-hr-analysis: standard

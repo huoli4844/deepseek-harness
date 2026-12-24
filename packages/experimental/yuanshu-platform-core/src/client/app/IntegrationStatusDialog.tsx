@@ -9,6 +9,9 @@ import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { IntegrationSnapshot, IntegrationTarget, IntegrationTestTarget } from './integration-api.ts'
 import css from './IntegrationStatusDialog.module.css'
 
+/** 禁用状态复选框不需要响应变更。 */
+const ignoreChange = (): void => undefined
+
 /** 把宿主返回的 ISO 时间显示为本地时刻。 */
 function checkedTime(value: string | null): string {
   return value === null ? '' : new Date(value).toLocaleTimeString(undefined, { hour12: false, timeZone: 'Asia/Shanghai' })
@@ -45,7 +48,6 @@ export function IntegrationStatusDialog({
   const syncApi = useCallback(() => { onTest('api', true) }, [onTest])
   const detailsApi = useCallback(() => { onDetails('api') }, [onDetails])
   const testDatabase = useCallback(() => { onTest('database') }, [onTest])
-  const ignoreChange = useCallback(() => undefined, [])
   const status = (connected: boolean | undefined) => connected === true ? t('sync.connected') : t('sync.disconnected')
   const lastCheck = (value: string | null | undefined) => value === null || value === undefined
     ? t('sync.never')
@@ -113,16 +115,6 @@ export function IntegrationStatusDialog({
           {t('sync.paths', { count: String(api?.paths ?? '—') })}
         </p>
         {failure(api?.connected, api?.errorCode, api?.error)}
-      </section>
-
-      <section className={css.row} aria-label={t('sync.feishu')}>
-        <div className={css.head}>
-          <span className={css.dot} data-connected={snapshot?.feishu?.state === 'connected'}
-            data-pending={!snapshot?.feishu || snapshot.feishu.state === 'checking'} aria-hidden />
-          <strong>{t('sync.feishu')}</strong>
-          <span className={css.state}>{snapshot?.feishu?.status ?? t('sync.feishuReading')}</span>
-        </div>
-        <p className={css.meta}>{snapshot?.feishu?.detail ?? t('sync.feishuDetail')}</p>
       </section>
 
       <section className={css.row} aria-label={t('sync.database')}>

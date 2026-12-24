@@ -254,6 +254,38 @@ describe('runtime resolution', { concurrent: false }, () => {
       .toEqual({ marker: 1 })
   })
 
+  it('routes an overridable profile bundle in place of its installation copy', async () => {
+    const f = fixture()
+    const profileCopy = join(f.profile.dir, 'node_modules', '@deepseek-ai', 'dsh-core')
+    pkg(profileCopy, '@deepseek-ai/dsh-core', 2)
+    file(join(profileCopy, 'package.json'), JSON.stringify({
+      name: '@deepseek-ai/dsh-core', version: '2.0.0', type: 'module',
+      exports: { import: './index.js', require: './index.cjs' },
+      dsh: { bundle: { patch: './cordis.patch.yml', overridable: true } },
+    }))
+    file(join(profileCopy, 'cordis.patch.yml'), '[]\n')
+    file(join(f.profile.dir, 'package.json'), JSON.stringify({
+      name: 'dsh-profile-web', private: true,
+      dependencies: { '@deepseek-ai/dsh-core': '2.0.0' },
+      dsh: { profile: { bundles: ['@deepseek-ai/dsh-core'] } },
+    }))
+    f.profile.layers.push({
+      packageName: '@deepseek-ai/dsh-core', packageDir: profileCopy,
+      patchPaths: [join(profileCopy, 'cordis.patch.yml')], patches: [],
+    })
+    const resolution = await resolutionOf(f)
+    expect(resolution.entries.find(entry => entry.name === '@deepseek-ai/dsh-core')).toMatchObject({
+      packageDir: profileCopy,
+      version: '2.0.0',
+      scope: 'profile',
+    })
+    expect(resolution.bundlePlugins).toEqual([])
+    const registration = installRuntimeInterception(resolution)
+    registrations.push(registration)
+    const require = createRequire(join(f.profile.dir, 'entry.cjs'))
+    expect(require('@deepseek-ai/dsh-core')).toEqual({ marker: 2 })
+  })
+
   it('fails resolution construction before writing when the profile manifest is malformed', async () => {
     const f = fixture()
     file(join(f.profile.dir, 'package.json'), '{')

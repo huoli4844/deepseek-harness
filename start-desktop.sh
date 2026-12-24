@@ -84,6 +84,7 @@ build_workbench() {
     "$ROOT/packages/client/ui-settings-account/tsconfig.json" "$ROOT/packages/client/ui-conversation/tsconfig.json" "$ROOT/packages/client/ui-plugin-manager/tsconfig.json" \
     "$ROOT/packages/client/ui-layout/tsconfig.json" "$ROOT/packages/client/ui-sidebar-right/tsconfig.json" \
     "$ROOT/packages/client/ui-entry-customization/tsconfig.json" \
+    "$ROOT/packages/client/ui-settings-general/tsconfig.json" \
     "$ROOT/packages/experimental/api-speech-to-text/tsconfig.json" "$ROOT/packages/experimental/client-ui-voice-input/tsconfig.json" \
     "$ROOT/packages/experimental/liveshare/tsconfig.json" >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
@@ -96,6 +97,7 @@ build_workbench() {
     "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" "$ROOT/packages/client/ui-settings-account" "$ROOT/packages/client/ui-conversation" "$ROOT/packages/client/ui-plugin-manager" \
     "$ROOT/packages/client/ui-layout" "$ROOT/packages/client/ui-sidebar-right" \
     "$ROOT/packages/client/ui-entry-customization" \
+    "$ROOT/packages/client/ui-settings-general" \
     "$ROOT/packages/experimental/api-speech-to-text" "$ROOT/packages/experimental/client-ui-voice-input" "$ROOT/packages/experimental/liveshare"; do
     if ! ( cd "$pkg" && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       tail -20 "$BUILD_LOG" >&2
@@ -116,6 +118,16 @@ build_workbench() {
   done
   echo "编译元枢租户运行时 ……"
   if ! ( cd "$ROOT/packages/experimental/yuanshu-tenant-runtime" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译元枢预制插件更新器 ……"
+  if ! ( cd "$ROOT/packages/experimental/yuanshu-plugin-updater" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译元枢固定配置库 ……"
+  if ! ( cd "$ROOT/packages/yuanshu/yuanshu-config" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
     exit 1
   fi

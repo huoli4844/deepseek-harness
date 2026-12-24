@@ -39,7 +39,6 @@ export function desktopUpdateErrorSummary(state: DesktopUpdateState, messages: D
     install: messages.updateInstallFailed,
     'install-network': messages.updateInstallNetworkFailed,
     'stop-failed': messages.updateStopFailed,
-    'tasks-changed': messages.updateTasksChanged,
     'tasks-unavailable': messages.updateTasksUnavailable,
     'fullscreen-timeout': messages.updateFullscreenTimeout,
   }
@@ -48,12 +47,17 @@ export function desktopUpdateErrorSummary(state: DesktopUpdateState, messages: D
 
 /**
  * @param state - Main-process updater state.
+ * @param currentVersion - Installed application version shown alongside update status.
  * @returns Semantic status without localized copy, diagnostics, or installation controls.
  */
-export function presentDesktopUpdate(state: DesktopUpdateState): DesktopUpdatePresentation {
+export function presentDesktopUpdate(state: DesktopUpdateState, currentVersion?: string): DesktopUpdatePresentation {
   return {
     phase: state.phase,
+    ...(currentVersion === undefined || currentVersion === '' ? {} : { currentVersion }),
     ...(state.version === undefined ? {} : { version: state.version }),
+    ...(state.latestVersion === undefined ? {} : { latestVersion: state.latestVersion }),
+    ...(state.releaseName === undefined ? {} : { releaseName: state.releaseName }),
+    ...(state.releaseNotes === undefined ? {} : { releaseNotes: state.releaseNotes }),
     ...(state.percent === undefined ? {} : { percent: Math.floor(state.percent) }),
     ...(state.phase === 'error' ? { failure: desktopUpdateFailureKind(state) } : {}),
   }

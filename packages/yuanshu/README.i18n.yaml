@@ -3,23 +3,23 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/yuanshu/README.md
 /:
-  en: 7e953c7603a90140
-  zh: c378384f66b5d550
-/yuanshu-yuanshu-sign-in:
-  en: 2783b255b817cee8
-  zh: 2e07aff07cb71d9c
-/yuanshu-yuanshu-sign-in/summary:
-  en: c8a68c4dc4221efc
-  zh: c150f9a43670b17f
-/yuanshu-yuanshu-sign-in/table-of-contents:
+  en: 56a3840566f1c39c
+  zh: d615dbee716ee189
+/yuanshu-yuanshu-sign-in-and-fixed-configuration:
+  en: 63065ccc84e86e9f
+  zh: e34dfc2c0e3ad0da
+/yuanshu-yuanshu-sign-in-and-fixed-configuration/summary:
+  en: 75d79fcefc4f73de
+  zh: 9e4f674f641f0ab4
+/yuanshu-yuanshu-sign-in-and-fixed-configuration/table-of-contents:
   en: 1eb35b015a6c423f
   zh: a8a3dceee2c9e943
-/yuanshu-yuanshu-sign-in/packages:
-  en: 7fa6e0d080385b12
-  zh: 32d5898f829f277d
-/yuanshu-yuanshu-sign-in/related-documentation:
+/yuanshu-yuanshu-sign-in-and-fixed-configuration/packages:
+  en: 5ab7f7093e8d053a
+  zh: 97736c557efa39ae
+/yuanshu-yuanshu-sign-in-and-fixed-configuration/related-documentation:
   en: 24461b0d4ca76ef0
   zh: 774a42d147dd09d6
-/yuanshu-yuanshu-sign-in/dev-note:
+/yuanshu-yuanshu-sign-in-and-fixed-configuration/dev-note:
   en: b75c8458928b72b9
   zh: 003ba4e17b4b5269

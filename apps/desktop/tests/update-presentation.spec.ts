@@ -33,7 +33,7 @@ it('keeps raw diagnostics out of error tooltips in both locales', () => {
       message: 'translated or changed copy', technicalDetails: 'private diagnostic' }, messages)).toBe(messages.updateStopFailed)
     for (const [preparationFailure, expected] of [
       ['fullscreen-timeout', messages.updateFullscreenTimeout],
-      ['tasks-changed', messages.updateTasksChanged], ['tasks-unavailable', messages.updateTasksUnavailable],
+      ['tasks-unavailable', messages.updateTasksUnavailable],
     ] as const) {
       expect(desktopUpdateErrorSummary({ phase: 'error', failedOperation: 'install', preparationFailure,
         message: 'different locale' }, messages)).toBe(expected)
@@ -43,6 +43,15 @@ it('keeps raw diagnostics out of error tooltips in both locales', () => {
     expect(desktopUpdateErrorSummary({ phase: 'error', failedOperation: 'install', message: 'internal failure',
       technicalDetails: 'private diagnostic' }, messages)).toBe(messages.updateInstallFailed)
   }
+})
+
+it('reports the installed application version alongside update status when provided', () => {
+  expect(presentDesktopUpdate({ phase: 'idle', latestVersion: '0.3.0-rc.4' }, '0.3.0-rc.4')).toEqual({
+    phase: 'idle',
+    currentVersion: '0.3.0-rc.4',
+    latestVersion: '0.3.0-rc.4',
+  })
+  expect(presentDesktopUpdate({ phase: 'idle' }, '')).toEqual({ phase: 'idle' })
 })
 
 it('offers actionable filesystem recovery without exposing paths in the indicator', () => {

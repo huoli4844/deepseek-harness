@@ -36,6 +36,6 @@
 ## 本地开发
 
 1. 在 `tenants/<租户标识>/` 建立上面两个文件，租户插件包本体放在 `packages/experimental/` 并随安装包构建。
-2. 启动前设置 `YUANSHU_TENANTS_DIR=$PWD/tenants`；打包安装时指向安装包内的 `tenants/`。
+2. 在固定配置 `config/yuanshu.json` 中把 `runtime.tenantsDir` 设为 `tenants`（相对路径基于配置文件根目录解析）或绝对路径；打包安装时指向安装包内的 `tenants/`。
 3. 登录该租户后，工作台客户端调用 `/yuanshu-tenant/activate`；宿主找不到目录时会在日志给出缺少的路径，可用 `GET /yuanshu-tenant/state` 查看当前挂载的租户。
 4. 登出或切换租户会释放已挂载条目；不要修改 `YUANSHU_DESKTOP_BUNDLES`、`apps/cli/src/bin.ts` 的 `launchBundles` 或 `start-desktop.sh` 的租户插件清单。

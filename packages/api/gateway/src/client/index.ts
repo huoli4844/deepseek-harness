@@ -1,6 +1,6 @@
 /**
  * Client projection of generated Typert Remote descriptors. Contributions
- * install traced `remote.<namespace>` services; no JavaScript Proxy
+ * install traced `remote:<namespace>` services; no JavaScript Proxy
  * participates in method lookup, invocation, or type exposure.
  */
 
@@ -217,7 +217,9 @@ class ClientRemoteService extends Service implements ClientRemote {
     const callerCtx = this.ctx
     const owned = callerCtx.effect(async () => {
       const dispose = await this.enqueue(() => this.mountContribution(callerCtx, contribution))
-      return () => this.enqueue(dispose)
+      // Unmount outside the mutation queue: withdrawing a namespace service waits for its dependents to unload,
+      // and those dependents unmount their own contributions through this same queue, which would deadlock.
+      return () => dispose()
     }, `api-gateway.client.$mount(${JSON.stringify(contribution.package)})`)
     await owned
     return async () => { await owned() }
@@ -764,8 +766,8 @@ function installMethods(
 
 const REMOTE_NAMESPACE_FIELDS = new Set(['ctx', 'empty', 'invokeRemote', 'methods', 'name', 'namespace'])
 
-function remoteServiceKey(namespace: string): `remote.${string}` {
-  return `remote.${namespace}`
+function remoteServiceKey(namespace: string): `remote:${string}` {
+  return `remote:${namespace}`
 }
 
 function endpointOf(descriptor: Pick<InvocationDescriptor, 'namespace' | 'method'>): string {

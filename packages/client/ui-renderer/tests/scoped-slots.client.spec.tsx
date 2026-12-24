@@ -123,7 +123,7 @@ function makeHost() {
       : <>{children}</>,
   }
   const scopeRevision = observable(0)
-  let activeScopeAdapter = sessionAdapter
+  let activeScopeAdapter: SlotScopeAdapter | undefined = sessionAdapter
 
   const bump = (key: string) => {
     versions.set(key, (versions.get(key) ?? 0) + 1)
@@ -246,6 +246,11 @@ function makeHost() {
       activeScopeAdapter = adapter
       scopeRevision.set(scopeRevision.getSnapshot() + 1)
     },
+    clearScope: () => {
+      activeScopeAdapter = undefined
+      scopeRevision.set(scopeRevision.getSnapshot() + 1)
+    },
+    sessionAdapter,
   }
 }
 
@@ -314,6 +319,36 @@ describe('root outlet', () => {
     expect(() => render(<>{createSlotRenderer().renderRoot(empty.host, {})}</>))
       .toThrow(/boot order/)
     spy.mockRestore()
+  })
+
+  it('keeps a mounted root outlet empty while its entry is replaced, then renders the replacement', () => {
+    const h = makeHost()
+    const remove = h.add('root', { component: () => <b>first</b> })
+    const renderer = createSlotRenderer()
+    const view = render(<>{renderer.renderRoot(h.host, {})}</>)
+    expect(view.container.textContent).toBe('first')
+
+    act(() => { remove() })
+    expect(view.container.querySelector('[data-slot="root"]')).not.toBeNull()
+    expect(view.container.textContent).toBe('')
+
+    let removeNext = () => {}
+    act(() => { removeNext = h.add('root', { component: () => <b>second</b> }) })
+    expect(view.container.textContent).toBe('second')
+    act(() => { removeNext() })
+  })
+
+  it('keeps the mounted root at an absent session binding while the scope adapter is replaced', () => {
+    const h = makeHost()
+    h.addSession('s1')
+    const view = mountRoot(h, {}, () => <b>shell</b>).view
+    expect(view.container.textContent).toBe('shell')
+
+    act(() => { h.clearScope() })
+    expect(view.container.textContent).toBe('shell')
+
+    act(() => { h.replaceScope(h.sessionAdapter) })
+    expect(view.container.textContent).toBe('shell')
   })
 
   it('passes renderRoot owner props into the root component', () => {

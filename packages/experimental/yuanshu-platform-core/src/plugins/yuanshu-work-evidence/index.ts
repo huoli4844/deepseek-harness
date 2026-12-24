@@ -3,6 +3,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type { Session } from '@deepseek-ai/dsh-session'
 import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import type { SessionEvent } from '@deepseek-ai/dsh-session/types'
+import type {} from '@deepseek-ai/dsh-session-persistence-sqlite'
 import { beijingDay, field, type DailyIdentity, type WorkEvidence } from '../../business-forms/model.ts'
 
 declare module '@deepseek-ai/dsh-session/types' {
@@ -31,6 +32,11 @@ export function recordedOwners(events: readonly SessionEvent[]) {
 /** 仅表示此会话必须另开；基础设施失败不应被误报为归属冲突。 */
 export class SessionOwnershipError extends Error {}
 
+/** 把已验证的员工归属同步到本地 SQLite 会话库；未启用 SQLite 存储时跳过。 */
+async function recordSessionOwner(ctx: Context, session: Session, identity: DailyIdentity): Promise<void> {
+  await ctx.get('sessionPersistenceSqlite')?.setSessionOwner(session.id, { tenant: identity.tenant, user: identity.user })
+}
+
 /** 验证持久化归属；旧的无归属历史会话必须新建，不能自动认领。 */
 export async function bindOwner(ctx: Context, session: Session, identity: DailyIdentity): Promise<void> {
   if (session.header.isSeeded || session.header.origin === 'subagent') throw new SessionOwnershipError('Derived sessions cannot bind enterprise accounts')
@@ -38,6 +44,7 @@ export async function bindOwner(ctx: Context, session: Session, identity: DailyI
   const owners = recordedOwners(snapshot.events)
   if (owners.length !== 0) {
     if (owners.length !== 1 || owners[0]?.user !== identity.user || owners[0].tenant !== identity.tenant) throw new SessionOwnershipError('Account ownership mismatch')
+    await recordSessionOwner(ctx, session, identity)
     return
   }
   if (snapshot.events.some(event => event.type === 'user/message' || event.type === 'turn/start')) {
@@ -46,6 +53,7 @@ export async function bindOwner(ctx: Context, session: Session, identity: DailyI
   if (session.seq !== snapshot.events.length) throw new Error('Session changed during account binding')
   appendPluginRecord(session, 'plugin:yuanshu-workbench/account-owner', { user: identity.user, tenant: identity.tenant })
   await ctx.sessions.flush(session)
+  await recordSessionOwner(ctx, session, identity)
 }
 
 function visibleText(event: SessionEvent): string {

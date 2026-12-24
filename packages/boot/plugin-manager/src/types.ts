@@ -87,6 +87,8 @@ export interface BundleInfo {
   description?: string
   /** Default GUI visibility after package and Host checks; selected or profile-installed bundles remain manageable. */
   listedByDefault?: boolean
+  /** Whether the bundle declares that a profile-installed copy replaces its installation copy. */
+  overridable?: boolean
   /**
    * Selected in the profile manifest; a selected bundle whose layer was skipped carries the load `error`, and none of
    * its `rows` has an `entryId`.

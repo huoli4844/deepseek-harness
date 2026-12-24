@@ -44,7 +44,7 @@ Disable the default JSONL provider in your profile patch or `--patch` overlay an
 
 Fork creation drains a local parent writer, then references the persisted parent prefix and writes the continuation, the child's events from `endSeq`, into a new Segment in one transaction. Read opens and fork creation wait for a local parent's in-progress close to drain; a drain or flush failure stops creation. Later parent writes remain in the parent history. A prefix beyond the parent's persisted event count rejects creation; a failed transaction rolls back the child and releases its write lease. If routing publication fails after commit, the error reports that history remains stored and the Session can be reopened.
 
-The database lives at `<root>/.segments/sessions.sqlite`. Application callers continue to use `ctx.sessionPersistence` and its Session handles.
+The database lives at `<root>/.segments/sessions.sqlite`. Application callers continue to use `ctx.sessionPersistence` and its Session handles. While mounted, the provider also registers `ctx.sessionPersistenceSqlite.setSessionOwner(id, { tenant, user })` to record the owning tenant and user on a stored Session row; a forked Session inherits its parent's owner.
 
 | Field | Default | Meaning |
 |---|---|---|
@@ -62,7 +62,7 @@ Open `<root>/.segments/sessions.sqlite` read-only with any SQLite 3.38 or later 
 
 | View | One row per | Columns beyond `session_id` |
 |---|---|---|
-| `session_summary` | Session | `created_at`, `cwd`, `parent_session`, `origin`, `agent_preset`, `inherited_count`, `event_count`, `last_event_time` |
+| `session_summary` | Session | `created_at`, `cwd`, `parent_session`, `origin`, `agent_preset`, `tenant_id`, `user_id`, `inherited_count`, `event_count`, `last_event_time` |
 | `session_events` | event | `seq`, `type`, `time`, `surface_op`, `source_seqs`, `ignorable`, `codec`, `data`, `event_no` |
 | `session_llm_calls` | model call that reported usage | `seq`, `time`, `provider`, `model`, `turn`, `step`, `input_tokens`, `output_tokens`, `cache_read_tokens`, `cache_write_tokens`, `reasoning_tokens` |
 | `session_tools` | tool call, with its result when stored | `seq`, `time`, `tool`, `turn`, `step`, `result_seq`, `is_error`, `error_code`, `duration_ms` |
@@ -76,9 +76,10 @@ Every view except `session_summary` and `session_tools` also returns `segment_id
 SELECT tool, count(*) AS calls, sum(is_error) AS errors FROM session_tools WHERE session_id = ? GROUP BY tool;
 SELECT sum(input_tokens), sum(output_tokens) FROM session_llm_calls WHERE session_id = ?;
 SELECT seq, data ->> 'model' FROM session_events WHERE session_id = ? AND type = 'model/selection' AND codec = 0;
+SELECT session_id FROM session_summary WHERE tenant_id = ? AND user_id = ? ORDER BY created_at DESC;
 ```
 
-Times are Unix milliseconds. `data` is JSON text when `codec` is `0`, which SQLite's JSON operators read directly, and Zstandard bytes when `codec` is `1`. A database upgraded from a damaged frame layout also holds `codec` `255` rows: `type` is `storage/unreadable` and `data` is an empty blob, one row per sequence whose stored bytes could not be decoded. These rows keep the Segment's event count, appear in `session_events`, and count in `session_summary.event_count`; reading the Session that holds one fails as storage corruption. A stored value of at least 1,024 characters is compressed whenever compression shrinks it, so the largest events are the ones JSON operators cannot read: `SELECT` a `data ->> ...` expression from a filtered query, because one compressed row in the result raises `malformed JSON` and fails the whole statement. Add `AND codec = 0` to skip them, or use a derived table. The tables `llm_calls`, `tool_calls`, `tool_results` and `compactions` hold each stored event once, so use them for totals across the whole store; summing a `session_*` view over all Sessions counts a shared event once per Session that inherits it. Token columns are the usage each call reported; the `tokenUsage` projection remains the figure DSH displays.
+`tenant_id` and `user_id` hold the owning tenant and user recorded after a Session is bound; unowned Sessions and rows upgraded from schema version 3 hold NULL. Times are Unix milliseconds. `data` is JSON text when `codec` is `0`, which SQLite's JSON operators read directly, and Zstandard bytes when `codec` is `1`. A database upgraded from a damaged frame layout also holds `codec` `255` rows: `type` is `storage/unreadable` and `data` is an empty blob, one row per sequence whose stored bytes could not be decoded. These rows keep the Segment's event count, appear in `session_events`, and count in `session_summary.event_count`; reading the Session that holds one fails as storage corruption. A stored value of at least 1,024 characters is compressed whenever compression shrinks it, so the largest events are the ones JSON operators cannot read: `SELECT` a `data ->> ...` expression from a filtered query, because one compressed row in the result raises `malformed JSON` and fails the whole statement. Add `AND codec = 0` to skip them, or use a derived table. The tables `llm_calls`, `tool_calls`, `tool_results` and `compactions` hold each stored event once, so use them for totals across the whole store; summing a `session_*` view over all Sessions counts a shared event once per Session that inherits it. Token columns are the usage each call reported; the `tokenUsage` projection remains the figure DSH displays.
 
 The first open of a new or upgraded database analyzes it once, and each close refreshes the statistics of the tables that changed. Without them SQLite reads every result in a Segment for each tool call instead of seeking the derived index: on a store of 84,000 tool calls, `session_tools` takes 2.3 s before the analysis and 22 ms after it.
 
@@ -134,7 +135,7 @@ WAL is enabled before schema publication so a concurrent reader cannot prevent t
 | [migration.ts](src/migration.ts) | Import sequencing, ownership handoff and cancellation. |
 | [sqlite.ts](src/sqlite.ts) | Database, Segment access, handles and durability. |
 | [schema.ts](src/schema.ts) | The current schema version, the application id, and the tables every current database holds. |
-| [resources/sql/](resources/sql/schema/v3.sql) | Static SQL, including versioned schema scripts and queries for event, derived and cold storage. Released schema scripts and upgrade statements are immutable. |
+| [resources/sql/](resources/sql/schema/v4.sql) | Static SQL, including versioned schema scripts and queries for event, derived and cold storage. Released schema scripts and upgrade statements are immutable. |
 | [sql.ts](src/sql.ts) | The only reader of `resources/sql/`: the closed list of file names and their text. |
 | [migrations/](src/migrations/index.ts) | Opening a database: creation, the ordered upgrade steps and refusals; one module per retired layout, which reads only its own `upgrade/` files and the schema file of the version it writes. |
 | [row.ts](src/row.ts) | Event row encoding: envelope columns and `data` as JSON text or one Zstandard frame. |
@@ -188,7 +189,7 @@ These constraints apply when selecting this provider.
 - Processes of different builds must not write one database at the same time. An earlier build fails once a later one upgrades the schema. A derived table is caught up when a build that holds its derivation opens the database; if a process of a build without that derivation is still running then and appends afterwards, the rows of those events are missing until the table's version changes.
 - An open that meets another process's write lock, such as a running upgrade, blocks its process for the five-second busy timeout and then fails with `SESSION_STORAGE_LOCKED`, on every platform. SQLite releases its locks when a process exits, so a lock that outlives the timeout belongs to a live writer; replacing its file would leave that writer appending to bytes no Session reads. Close the other process and reopen.
 - Recovery moves a damaged database aside instead of deleting it, so a storage root keeps one full copy per recovery. Remove an `*.unreadable-*` file once its Sessions are no longer needed.
-- Sessions cannot be deleted, so storage shared between forks is never reclaimed.
+- Sessions cannot be deleted: forks share their parent's stored Segments, so one Session's rows cannot be removed alone. `capabilities()` reports `delete: false`, `reserveDeletion` rejects with `SESSION_DELETE_UNSUPPORTED`, and storage shared between forks is never reclaimed.
 - Restoring an archived Session commits all payloads in one transaction, so a partial restore cannot occur.
 - Full-text Session search needs a durable index `path`; with `:memory:` the index rebuilds at startup and reopens every indexed cold Session.
 - A new or rebuilt derived table cannot derive rows from archived payloads until those Sessions reopen.

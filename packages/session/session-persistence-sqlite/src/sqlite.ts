@@ -107,6 +107,7 @@ interface PendingAppend {
 const metadata = z.object({ header: z.string(), event_count: z.number().int().nonnegative(), base_seq: z.number().int().nonnegative(),
   head_segment_id: z.number().int(), head_segment_uuid: z.string().transform(segmentId), inherited_count: z.number().int().nonnegative() })
 const sessionIdentityRow = z.object({ session_id: z.string().transform(sessionIdentity) })
+const sessionOwnerRow = z.object({ tenant_id: z.number().int().nullable(), user_id: z.number().int().nullable() })
 const segmentFields = { segment_id: z.number().int(), segment_uuid: z.string().transform(segmentId),
   event_count: z.number().int().nonnegative() }
 const segmentRow = z.union([
@@ -785,10 +786,20 @@ export class SqliteStore {
   }
 
   private insertSession(db: DatabaseSync, header: SessionHeader, head: number,
-    inheritedCount: number, encoded: readonly EncodedEvent[]): void {
+    inheritedCount: number, encoded: readonly EncodedEvent[],
+    owner: { readonly tenant_id: number | null; readonly user_id: number | null } = { tenant_id: null, user_id: null }): void {
     const openedAt = this.coldAfterMs === undefined ? 0 : Date.now()
-    this.statement(db, 'store/insert-session').run(header.id, JSON.stringify(header), head, inheritedCount, openedAt)
+    this.statement(db, 'store/insert-session').run(header.id, JSON.stringify(header), head, inheritedCount, openedAt,
+      owner.tenant_id, owner.user_id)
     this.insertEvents(db, head, encoded)
+  }
+
+  /** Read one Session's stored owning tenant and user, with NULL members while it is unowned. */
+  private sessionOwner(db: DatabaseSync, id: SessionId): { readonly tenant_id: number | null; readonly user_id: number | null } {
+    const raw = this.statement(db, 'store/session-owner').get(id)
+    if (raw === undefined) return { tenant_id: null, user_id: null }
+    try { return sessionOwnerRow.parse(raw) }
+    catch (error: unknown) { throw this.corruption(`session "${id}": stored SQLite Session owner is invalid`, error) }
   }
 
   /** Store consecutive event rows; the last row's sequence fixes the Segment's event count. */
@@ -940,7 +951,7 @@ export class SqliteStore {
           if (source.endSeq > 0 && this.coldRow(db, source.sessionId) !== undefined) return false
           const cut = this.cut(db, parent, source.endSeq)
           const head = this.newSegment(db, segmentId(randomUUID()), cut.parent, cut.end)
-          this.insertSession(db, header, head, inheritedCount, encoded)
+          this.insertSession(db, header, head, inheritedCount, encoded, this.sessionOwner(db, source.sessionId))
           return true
         })
         if (committed) break
@@ -1309,6 +1320,25 @@ export class SqliteStore {
     row = this.row(db, header.id)
     if (row === undefined) throw new HarnessError('Committed Session metadata is unavailable', 'SESSION_STORAGE_CORRUPT')
     return row
+  }
+
+  /**
+   * Record the owning tenant and user of one stored Session.
+   * @param id - Session identity.
+   * @param owner - verified tenant and user numbers.
+   * @returns resolves once the stored row carries the owner values.
+   * @throws {SessionPersistenceNotFoundError} when no stored Session has that identity.
+   */
+  async setSessionOwner(id: SessionId, owner: { readonly tenant: number; readonly user: number }): Promise<void> {
+    this.check()
+    if (!await this.exists()) throw new SessionPersistenceNotFoundError(id)
+    const db = await this.database()
+    this.check()
+    await this.commit(db, () => {
+      this.check()
+      const result = this.statement(db, 'store/set-session-owner').run(owner.tenant, owner.user, id)
+      if (result.changes === 0) throw new SessionPersistenceNotFoundError(id)
+    })
   }
 
   /**

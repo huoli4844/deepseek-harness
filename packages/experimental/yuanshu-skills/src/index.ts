@@ -4,20 +4,23 @@ import type {} from '@deepseek-ai/dsh-host-webserver'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
 import { skillsProxyRoute } from './skills-proxy.ts'
+import { isPluginVersionUpload } from './plugin-proxy.ts'
+import { LocalPluginPackageError, packageInstalledPlugin } from './local-plugin-package.ts'
 import z from '@deepseek-ai/schemastery'
+import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
 
 /** 稳定插件名，供 Loader 与补丁文件引用。 */
 export const name = 'yuanshu-skills'
 
 /** 技能市场插件配置。 */
 export interface Config {
-  /** 元枢后台 API 基地址。 */
-  apiUrl: string
+  /** 元枢后台 API 基地址覆盖；未填写时读取 config/yuanshu.json。 */
+  apiUrl?: string
 }
 
 /** 配置校验与默认值。 */
 export const Config: z<Config> = z.object({
-  apiUrl: z.string().default('http://localhost:8081'),
+  apiUrl: z.string(),
 })
 
 /** 上游查询与写请求超时（毫秒）。 */
@@ -28,6 +31,9 @@ const UPLOAD_TIMEOUT_MS = 10 * 60_000
 
 /** JSON 写请求体上限（字节）：安装来源只含少量字段。 */
 const JSON_MAX_BYTES = 256 * 1024
+
+/** 本机已安装插件打包路由：供已安装插件上传弹窗获取 ZIP。 */
+const LOCAL_PLUGIN_PACKAGE_PATH = '/yuanshu-skills/workbench-plugins/local-package'
 
 /** 读取请求体，超出上限直接返回 undefined 由调用方拒绝。 */
 async function readBody(req: IncomingMessage, limit: number): Promise<string | undefined> {
@@ -40,6 +46,48 @@ async function readBody(req: IncomingMessage, limit: number): Promise<string | u
     chunks.push(buffer)
   }
   return Buffer.concat(chunks).toString('utf8')
+}
+
+/** 返回同源本地打包接口错误。 */
+function sendPackageError(res: ServerResponse, status: number, error: string): void {
+  res.writeHead(status, { 'cache-control': 'no-store', 'content-type': 'application/json' })
+  res.end(JSON.stringify({ error }))
+}
+
+/**
+ * 打包本机已安装插件并返回 ZIP 字节，供浏览器提交到插件市场。
+ * @param ctx - 插件上下文。
+ * @param req - 同源 POST 请求，请求体为 `{ name }`。
+ * @param res - 响应对象。
+ */
+async function serveLocalPluginPackage(ctx: Context, req: IncomingMessage, res: ServerResponse): Promise<void> {
+  if (req.method !== 'POST') { sendPackageError(res, 405, '仅支持 POST 请求'); return }
+  if (req.headers['sec-fetch-site'] !== 'same-origin') { sendPackageError(res, 403, '仅支持同源请求'); return }
+  const raw = await readBody(req, JSON_MAX_BYTES)
+  if (raw === undefined) { sendPackageError(res, 413, '请求体过大'); return }
+  let body: unknown
+  try { body = JSON.parse(raw) } catch (_error) {
+    sendPackageError(res, 400, '请求格式不正确')
+    return
+  }
+  const name = typeof body === 'object' && body !== null && 'name' in body
+    && typeof body.name === 'string' ? body.name : ''
+  const profile = ctx.get('profileContext')
+  if (profile === undefined) { sendPackageError(res, 503, '当前运行环境不支持打包本机插件'); return }
+  try {
+    const { filename, archive } = await packageInstalledPlugin(profile, name)
+    res.writeHead(200, {
+      'cache-control': 'no-store',
+      'content-type': 'application/zip',
+      'content-length': String(archive.byteLength),
+      'content-disposition': `attachment; filename="${filename}"`,
+    })
+    res.end(Buffer.from(archive))
+  } catch (error) {
+    if (error instanceof LocalPluginPackageError) { sendPackageError(res, error.status, error.message); return }
+    ctx.logger.warn('YuanShu local plugin package failed', error instanceof Error ? error.name : 'unknown error')
+    sendPackageError(res, 502, '本机插件打包失败')
+  }
 }
 
 /** 流式转发所需的 Node 扩展字段。 */
@@ -129,7 +177,7 @@ async function proxySkillsRequest(
  * @param config - 元枢后台 API 基地址。
  */
 export function apply(ctx: Context, config: Config): void {
-  const api = config.apiUrl.replace(/\/+$/u, '')
+  const api = (config.apiUrl ?? loadYuanshuConfig().endpoints.skillsApi).replace(/\/+$/u, '')
   ctx.inject(['webServer'], (scope) => {
     scope.effect(() => scope.webServer.register({
       kind: 'prefix',
@@ -143,7 +191,18 @@ export function apply(ctx: Context, config: Config): void {
           return
         }
         const pathname = new URL(req.url ?? '/', 'http://localhost').pathname
-        const isUpload = pathname === '/yuanshu-skills/skills/import-package'
+        if (pathname === LOCAL_PLUGIN_PACKAGE_PATH) {
+          try {
+            await serveLocalPluginPackage(scope, req, res)
+          } catch (error) {
+            if (!res.headersSent) {
+              scope.logger.warn('YuanShu local plugin package unavailable', error instanceof Error ? error.name : 'unknown error')
+              sendPackageError(res, 502, '本机插件打包失败')
+            }
+          }
+          return
+        }
+        const isUpload = pathname === '/yuanshu-skills/skills/import-package' || isPluginVersionUpload(pathname)
         const lifetime = new AbortController()
         const close = () => { lifetime.abort() }
         res.once('close', close)

@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest'
+import { resolveYuanshuUpdateFeed } from '../src/yuanshu-update-feed.ts'
+
+describe('yuanshu update feed', () => {
+  it('returns undefined until a feed URL is configured', () => {
+    expect(resolveYuanshuUpdateFeed({ url: '', channel: 'stable' }, 'darwin', 'arm64')).toBeUndefined()
+    expect(resolveYuanshuUpdateFeed({ url: '   ', channel: 'stable' }, 'darwin', 'arm64')).toBeUndefined()
+  })
+
+  it('appends the target directory to one shared update root', () => {
+    expect(resolveYuanshuUpdateFeed({ url: 'https://updates.example.com/yuanshu/feeds', channel: 'stable' }, 'darwin', 'arm64'))
+      .toEqual({ url: 'https://updates.example.com/yuanshu/feeds/mac-arm64/', channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater' })
+    expect(resolveYuanshuUpdateFeed({ url: 'https://updates.example.com/yuanshu/feeds/', channel: 'develop' }, 'win32', 'x64'))
+      .toEqual({ url: 'https://updates.example.com/yuanshu/feeds/win-x64/', channel: 'develop', updaterCacheDirName: 'yuanshu-desktop-updater' })
+  })
+
+  it('keeps an address that already names the current target directory', () => {
+    expect(resolveYuanshuUpdateFeed({ url: 'https://updates.example.com/feeds/linux-x64', channel: 'nightly' }, 'linux', 'x64'))
+      .toEqual({ url: 'https://updates.example.com/feeds/linux-x64/', channel: 'nightly', updaterCacheDirName: 'yuanshu-desktop-updater' })
+  })
+
+  it('rejects unsupported platforms and architectures', () => {
+    expect(() => resolveYuanshuUpdateFeed({ url: 'https://updates.example.com/feeds', channel: 'stable' }, 'freebsd', 'x64'))
+      .toThrow(/unsupported feed platform/u)
+    expect(() => resolveYuanshuUpdateFeed({ url: 'https://updates.example.com/feeds', channel: 'stable' }, 'darwin', 'ia32'))
+      .toThrow(/unsupported feed architecture/u)
+  })
+
+  it('recognizes Gitee public repository URLs as release sources', () => {
+    const expected = {
+      kind: 'gitee', owner: 'yuanshu', repo: 'desktop-release', channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    }
+    expect(resolveYuanshuUpdateFeed({ url: 'https://gitee.com/yuanshu/desktop-release', channel: 'stable' }, 'darwin', 'arm64'))
+      .toEqual(expected)
+    expect(resolveYuanshuUpdateFeed({ url: 'https://gitee.com/yuanshu/desktop-release/', channel: 'stable' }, 'win32', 'x64'))
+      .toEqual(expected)
+    expect(resolveYuanshuUpdateFeed({ url: 'https://gitee.com/yuanshu/desktop-release.git', channel: 'stable' }, 'linux', 'x64'))
+      .toEqual(expected)
+    expect(resolveYuanshuUpdateFeed({ url: 'https://gitee.com/yuanshu/desktop-release/releases', channel: 'stable' }, 'darwin', 'arm64'))
+      .toEqual(expected)
+  })
+
+  it('uses per-platform update repositories and falls back to the shared URL', () => {
+    const config = {
+      url: 'https://gitee.com/yuanshu/desktop-shared',
+      urls: { mac: 'https://gitee.com/yuanshu/desktop-mac', win: 'https://gitee.com/yuanshu/desktop-win', linux: '' },
+      channel: 'stable' as const,
+    }
+    expect(resolveYuanshuUpdateFeed(config, 'darwin', 'arm64')).toEqual({
+      kind: 'gitee', owner: 'yuanshu', repo: 'desktop-mac', channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+    expect(resolveYuanshuUpdateFeed(config, 'win32', 'x64')).toEqual({
+      kind: 'gitee', owner: 'yuanshu', repo: 'desktop-win', channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+    expect(resolveYuanshuUpdateFeed(config, 'linux', 'x64')).toEqual({
+      kind: 'gitee', owner: 'yuanshu', repo: 'desktop-shared', channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+    expect(resolveYuanshuUpdateFeed({
+      url: '', urls: { win: 'https://updates.example.com/yuanshu/feeds' }, channel: 'develop',
+    }, 'win32', 'x64')).toEqual({
+      url: 'https://updates.example.com/yuanshu/feeds/win-x64/', channel: 'develop', updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+  })
+})

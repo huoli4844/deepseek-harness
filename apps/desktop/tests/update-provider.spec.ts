@@ -134,4 +134,47 @@ describe('desktop feed metadata headers', () => {
       'x-client-device-id': 'device-uuid-1',
     })
   })
+
+  it('uses a fixed feed override when app-update.yml is absent', async () => {
+    const captured: RequestOptions[] = []
+    const executor = {
+      request: vi.fn(async (options: RequestOptions) => {
+        captured.push(options)
+        return 'version: 1.1.0\nfiles:\n  - url: app.zip\n    sha512: ZmFrZQ==\n    size: 4\n'
+      }),
+    } as object as ElectronHttpExecutor
+    const updater = {
+      channel: 'stable',
+      isAddNoCacheQuery: true,
+      app: { whenReady: async () => {} },
+      clientPromise: null as Promise<DesktopUpdateProvider> | null,
+      configOnDisk: { value: Promise.reject(new Error('ENOENT: app-update.yml')) },
+      stagingUserIdPromise: { value: Promise.resolve('device-uuid-1') },
+      createProviderRuntimeOptions: () => ({ isUseMultipleRangeRequest: true, platform: 'darwin' as const, executor }),
+      async getUpdateInfoAndProvider() {
+        const provider = await this.clientPromise
+        if (provider === null) throw new Error('missing provider')
+        provider.setRequestHeaders({ 'x-user-staging-id': 'device-uuid-1' })
+        return { info: await provider.getLatestVersion(), provider }
+      },
+    }
+    const metadata: DesktopFeedMetadata = {
+      configVersion: '0', channel: 'stable', channelSource: 'default', clientVersion: '1.0.0', bundledDshVersion: '1.0.0',
+      platform: 'darwin', arch: 'arm64',
+    }
+    installDesktopUpdateProvider(updater as object as AppUpdater, () => metadata, {
+      url: 'https://updates.example.com/yuanshu/feeds/mac-arm64/',
+      channel: 'stable',
+      updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+    const resolved = await updater.getUpdateInfoAndProvider()
+    expect(resolved.info.version).toBe('1.1.0')
+    expect(captured[0]?.path).toMatch(/^\/yuanshu\/feeds\/mac-arm64\/stable-mac\.yml\?/u)
+    await expect(updater.configOnDisk.value).resolves.toMatchObject({
+      provider: 'generic',
+      url: 'https://updates.example.com/yuanshu/feeds/mac-arm64/',
+      channel: 'stable',
+      updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+  })
 })

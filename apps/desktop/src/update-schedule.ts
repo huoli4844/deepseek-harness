@@ -9,21 +9,33 @@ export interface DesktopUpdateScheduleConfig {
   readonly intervalMs: number
   readonly maxBackoffMs: number
   readonly jitter: number
+  /** Whether periodic polling arms a timer; false keeps manual checks available only. Defaults to true. */
+  readonly automatic?: boolean
+}
+
+/** Values supplied by the shipped YuanShu configuration when its environment does not override them. */
+export interface DesktopUpdateScheduleDefaults {
+  readonly intervalMs?: number
+  readonly automatic?: boolean
 }
 
 /**
  * Resolve ordinary-update polling settings without changing mandatory-policy scheduling.
  * @param env - Desktop process environment.
- * @returns Validated durations and fractional jitter.
+ * @param defaults - Interval and automatic-polling policy read from config/yuanshu.json.
+ * @returns Validated durations, fractional jitter, and whether polling is automatic.
  */
-export function resolveDesktopUpdateScheduleConfig(env: NodeJS.ProcessEnv): DesktopUpdateScheduleConfig {
-  const intervalMs = resolveDurationMs(env, 'DSH_DESKTOP_UPDATE_CHECK_INTERVAL_MS', 600_000)
+export function resolveDesktopUpdateScheduleConfig(
+  env: NodeJS.ProcessEnv,
+  defaults: DesktopUpdateScheduleDefaults = {},
+): DesktopUpdateScheduleConfig {
+  const intervalMs = resolveDurationMs(env, 'DSH_DESKTOP_UPDATE_CHECK_INTERVAL_MS', defaults.intervalMs ?? 600_000)
   const maxBackoffMs = resolveDurationMs(env, 'DSH_DESKTOP_UPDATE_CHECK_MAX_BACKOFF_MS', Math.max(intervalMs, 3_600_000))
   const jitter = Number(env.DSH_DESKTOP_UPDATE_CHECK_JITTER ?? 0.2)
   if (!Number.isFinite(jitter) || jitter < 0 || jitter > 1 || maxBackoffMs < intervalMs) {
     throw new Error('desktop update: check jitter must be in [0, 1] and max backoff must cover the check interval')
   }
-  return { intervalMs, maxBackoffMs, jitter }
+  return { intervalMs, maxBackoffMs, jitter, automatic: defaults.automatic ?? true }
 }
 
 /** One completion-based deadline shared by periodic, foreground, resume, and explicit checks. */
@@ -40,12 +52,14 @@ export class DesktopUpdateSchedule {
    * @param config - Validated polling options.
    * @param random - Instance-local uniform sample in [0, 1).
    * @param now - Monotonic milliseconds, independent of wall-clock corrections.
+   * @param afterCheck - Runs once after each settled check, such as for background downloads.
    */
   constructor(
     private readonly updates: Pick<DesktopUpdateCoordinator, 'check' | 'state'>,
     private readonly config: DesktopUpdateScheduleConfig,
     private readonly random: () => number = Math.random,
     private readonly now: () => number = () => performance.now(),
+    private readonly afterCheck?: (state: DesktopUpdateState) => void,
   ) {
     this.delay = config.intervalMs
   }
@@ -69,6 +83,7 @@ export class DesktopUpdateSchedule {
     }).then(
       (state) => {
         this.complete(state.phase === 'error' && state.failedOperation === 'check')
+        this.afterCheck?.(state)
         return state
       },
       (error: unknown) => { this.complete(true); throw error },
@@ -91,7 +106,8 @@ export class DesktopUpdateSchedule {
   }
 
   private schedule(failed: boolean): void {
-    if (this.disposed) return
+    const automatic = this.config.automatic ?? true
+    if (this.disposed || !automatic) return
     const { intervalMs, maxBackoffMs, jitter } = this.config
     this.delay = failed ? Math.min(maxBackoffMs, this.delay * 2) : intervalMs
     const lower = Math.max(1_000, this.delay * (1 - jitter))

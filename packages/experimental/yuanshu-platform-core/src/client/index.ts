@@ -41,6 +41,7 @@ import { startTodoReminders } from './modules/todos/todos-reminder.ts'
 import { assistantAccountKey, bindAssistantSession, BusinessFormError, ConversationBusinessForms, createCredentialGuard } from './modules/business-forms/index.ts'
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
 import { installTokenRefreshFetch } from './token-refresh.ts'
+import { installClientLogForward } from './log-forward.ts'
 import { syncTenantRuntime } from './tenant-runtime-sync.ts'
 import { watchConversation } from './conversation-sync-source.ts'
 
@@ -56,8 +57,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   }
 }
 
-/** 工作台会话使用的专用 Agent preset：仅它可看到元枢 MCP 工具。 */
-const WORKBENCH_AGENT_PRESET = 'yuanshu'
+/** 工作台会话使用的默认 Agent preset；元枢能力由技能和已授权的 MCP 工具提供。 */
+const WORKBENCH_AGENT_PRESET = 'standard'
 const ASSISTANT_SESSION_KEY = 'dsh.yuanshu.workbench.assistant-sessions.v2'
 const ASSISTANT_SOURCE = 'yuanshuWorkbench'
 
@@ -89,6 +90,7 @@ export const inject = [
  * @param ctx - 提供原生设置、插槽与会话能力的客户端上下文。
  */
 export function apply(ctx: Context): void {
+  installClientLogForward(ctx)
   const hangyuTenant = isHangyuTenant()
   const settingsSource = createSettingsSource(ctx)
   // 航宇租户的智能问答浮窗同样依赖该工厂渲染工作区选择器，必须对所有租户注册。

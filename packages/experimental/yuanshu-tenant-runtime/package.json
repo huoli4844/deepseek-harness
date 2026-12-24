@@ -16,7 +16,8 @@
   "dsh": {
     "manifestVersion": 1,
     "bundle": {
-      "patch": "./dsh/cordis.patch.yml"
+      "patch": "./dsh/cordis.patch.yml",
+      "overridable": true
     }
   },
   "scripts": {
@@ -27,6 +28,7 @@
   },
   "dependencies": {
     "@deepseek-ai/cordis-plugin-include": "workspace:~",
+    "@deepseek-ai/dsh-yuanshu-config": "workspace:*",
     "@deepseek-ai/schemastery": "workspace:~"
   },
   "devDependencies": {
