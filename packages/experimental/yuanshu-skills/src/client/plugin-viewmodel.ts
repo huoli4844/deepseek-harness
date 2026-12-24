@@ -1,11 +1,12 @@
 /** 元枢工作台插件管理表单的纯函数转换与校验。 */
-import type { PluginDraft, PluginEditor, PluginFields, PluginVersionInput, WorkbenchPluginInput } from './plugin-model.ts'
+import type { PluginDraft, PluginEditor, PluginFields, PluginRoleInput, PluginVersionInput, WorkbenchPluginInput } from './plugin-model.ts'
 
 /** 空白配置表单，发布状态默认为草稿。 */
 export const EMPTY_PLUGIN_DRAFT: PluginDraft = {
   pluginKey: '', name: '', scope: 'global', category: '', description: '', icon: '', ownerTenantId: '',
-  mandatory: false, published: false, version: '', workbenchVersionRange: '', releaseNotes: '', file: undefined,
-  versionPublished: false, recommended: false, tenantEnabled: false, allowedVersionRange: '',
+  accessMode: 'none', roleIds: [], mandatory: false, published: false, version: '', workbenchVersionRange: '',
+  releaseNotes: '', file: undefined, versionPublished: false, recommended: false, tenantEnabled: false,
+  allowedVersionRange: '',
 }
 
 const SEMVER_CORE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(.*)$/u
@@ -45,11 +46,12 @@ export function draftForEditor(editor: PluginEditor): PluginDraft {
 
 function validateCreateIdentity(draft: PluginDraft): string | undefined {
   if (!/^[a-z][a-z0-9._-]{0,63}$/u.test(draft.pluginKey.trim())) return '插件标识须以小写字母开头，最多 64 个字符'
-  if (draft.scope === 'tenant' && !/^[1-9]\d*$/u.test(draft.ownerTenantId.trim())) return '请填写有效的所属租户 ID'
+  if (draft.scope === 'tenant' && !/^[1-9]\d*$/u.test(draft.ownerTenantId.trim())) return '请选择所属租户'
   if (draft.scope === 'tenant') {
     const ownerTenantId = BigInt(draft.ownerTenantId)
-    if (ownerTenantId > BigInt(Number.MAX_SAFE_INTEGER)) return '所属租户 ID 超出有效范围'
+    if (ownerTenantId > BigInt(Number.MAX_SAFE_INTEGER)) return '所属租户超出有效范围'
   }
+  if (draft.accessMode === 'roles' && draft.roleIds.length === 0) return '请至少选择一个可访问角色'
   return undefined
 }
 
@@ -137,6 +139,16 @@ export function pluginFieldsFromDraft(draft: PluginDraft): PluginFields {
 export function pluginInputFromDraft(draft: PluginDraft): WorkbenchPluginInput {
   return { ...pluginFieldsFromDraft(draft), plugin_key: draft.pluginKey.trim(), scope: draft.scope,
     ...(draft.scope === 'tenant' ? { owner_tenant_id: Number(draft.ownerTenantId) } : {}) }
+}
+
+/**
+ * 把创建草稿转换为插件角色授权字段。
+ * @param draft - 创建草稿。
+ * @returns 保存角色授权所需字段。
+ */
+export function pluginRoleInputFromDraft(draft: PluginDraft): PluginRoleInput {
+  return { tenantId: draft.scope === 'tenant' ? draft.ownerTenantId.trim() : undefined,
+    accessMode: draft.accessMode, roleIds: draft.roleIds }
 }
 
 /**

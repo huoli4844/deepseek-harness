@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /** 插件管理的认证、分页、完整更新和上传请求。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { createWorkbenchPlugin, listWorkbenchPlugins, packageLocalPlugin, updateWorkbenchPlugin,
-  updateWorkbenchPluginVersion, uploadWorkbenchPluginVersion } from '../src/client/plugin-source.ts'
+import { createWorkbenchPlugin, listRoleOptions, listTenantOptions, listWorkbenchPlugins, packageLocalPlugin,
+  saveWorkbenchPluginRoles, updateWorkbenchPlugin, updateWorkbenchPluginVersion, uploadWorkbenchPluginVersion }
+  from '../src/client/plugin-source.ts'
 import { parsePluginDetail } from '../src/client/plugin-response.ts'
 import { pluginInputFromDraft, EMPTY_PLUGIN_DRAFT, validatePluginDraft } from '../src/client/plugin-viewmodel.ts'
 import { executePluginOperation } from '../src/client/plugin-operation.ts'
@@ -98,6 +99,44 @@ it('本机插件打包请求提交包名并读取 ZIP 文件名，失败时携�
     .rejects.toMatchObject({ message: '本机没有找到该插件包', status: 404 })
 })
 
+it('读取租户下拉选项时过滤停用租户，无平台权限时回退到员工可访问租户', async () => {
+  localStorage.setItem('workbench-client-token', 'employee-token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  const mock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/tenants')) {
+      return Response.json({ code: 200, data: { list: [
+        { id: 3, name: '少仕科技', code: 'shaoshi', status: 'active' },
+        { id: 18, name: '航宇智造', code: 'hangyu' },
+        { id: 9, name: '停用租户', code: 'disabled', status: 'disabled' },
+      ], total: 3 } })
+    }
+    return Response.json({ code: 200, data: { list: [{ id: 18, name: '航宇智造', code: 'hangyu' }], current: 18 } })
+  })
+  vi.stubGlobal('fetch', mock)
+  await expect(listTenantOptions(new AbortController().signal)).resolves.toEqual([
+    { id: '3', name: '少仕科技', code: 'shaoshi' },
+    { id: '18', name: '航宇智造', code: 'hangyu' },
+  ])
+  expect(mock.mock.calls[0]?.[0]).toBe('/yuanshu-skills/tenants?page=1&page_size=100')
+
+  mock.mockImplementation(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/tenants')) return Response.json({ code: 403 }, { status: 403 })
+    return Response.json({ code: 200, data: { list: [{ id: 18, name: '航宇智造', code: 'hangyu' }], current: 18 } })
+  })
+  await expect(listTenantOptions(new AbortController().signal)).resolves.toEqual([{ id: '18', name: '航宇智造', code: 'hangyu' }])
+  expect(mock.mock.calls.map(call => call[0])).toContain('/yuanshu-skills/user-tenants')
+})
+
+it('后台拒绝时保留服务端返回的具体原因', async () => {
+  localStorage.setItem('workbench-client-token', 'employee-token')
+  localStorage.setItem('yuanshu-active-tenant', '3')
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ code: 403, message: '只能创建当前租户的插件' }, { status: 403 })))
+  await expect(createWorkbenchPlugin(pluginInputFromDraft(DRAFT), new AbortController().signal))
+    .rejects.toMatchObject({ status: 403, message: '只能创建当前租户的插件' })
+})
+
 it('缺失登录和后台拒绝权限时停止写入', async () => {
   const mock = mockResponse({}, 403)
   await expect(createWorkbenchPlugin(pluginInputFromDraft(DRAFT), new AbortController().signal)).rejects.toMatchObject({ status: 403 })
@@ -106,16 +145,50 @@ it('缺失登录和后台拒绝权限时停止写入', async () => {
   expect(mock).toHaveBeenCalledTimes(1)
 })
 
+it('读取启用角色选项并保存插件角色授权', async () => {
+  localStorage.setItem('workbench-client-token', 'employee-token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  const mock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/roles/all')) {
+      return Response.json({ code: 200, data: [
+        { id: 51, name: '管理员', code: 'admin', status: 1 },
+        { id: 52, name: '停用角色', code: 'off', status: 0 },
+      ] })
+    }
+    return Response.json({ code: 200, data: {} })
+  })
+  vi.stubGlobal('fetch', mock)
+  await expect(listRoleOptions('3', new AbortController().signal)).resolves.toEqual([
+    { id: '51', name: '管理员', code: 'admin', active: true },
+  ])
+  expect(mock.mock.calls[0]?.[0]).toBe('/yuanshu-skills/roles/all?status=1')
+  expect(new Headers(mock.mock.calls[0]?.[1]?.headers).get('x-active-tenant')).toBe('3')
+  await saveWorkbenchPluginRoles('21', { tenantId: '3', accessMode: 'roles', roleIds: ['51', '52'] },
+    new AbortController().signal)
+  const [url, init] = mock.mock.calls[1]!
+  expect(url).toBe('/yuanshu-skills/workbench-plugins/21/roles')
+  expect(init?.method).toBe('PUT')
+  expect(new Headers(init?.headers).get('x-active-tenant')).toBe('3')
+  expect(JSON.parse(init?.body as string)).toEqual({ tenant_id: 3, access_mode: 'roles', role_ids: [51, 52] })
+  await saveWorkbenchPluginRoles('21', { tenantId: undefined, accessMode: 'all', roleIds: [] },
+    new AbortController().signal)
+  expect(JSON.parse(mock.mock.calls[2]?.[1]?.body as string)).toEqual({ access_mode: 'all', role_ids: [] })
+  expect(new Headers(mock.mock.calls[2]?.[1]?.headers).get('x-active-tenant')).toBe('18')
+})
+
 it('上传失败后记录已创建插件且重试复用记录', async () => {
   const mock = mockResponse({ id: 21 })
   mock.mockResolvedValueOnce(Response.json({ code: 200, data: { id: 21 } }))
+    .mockResolvedValueOnce(Response.json({ code: 200, data: {} }))
     .mockResolvedValueOnce(Response.json({ code: 503 }, { status: 503 }))
   const created = vi.fn()
   await expect(executePluginOperation({ kind: 'create' }, DRAFT, created, new AbortController().signal)).rejects.toMatchObject({ status: 503 })
   expect(created).toHaveBeenCalledWith('21')
   await executePluginOperation({ kind: 'create', createdId: '21' }, DRAFT, created, new AbortController().signal)
   expect(mock.mock.calls.map(call => call[0])).toEqual(['/yuanshu-skills/workbench-plugins',
-    '/yuanshu-skills/workbench-plugins/21/versions', '/yuanshu-skills/workbench-plugins/21',
+    '/yuanshu-skills/workbench-plugins/21/roles', '/yuanshu-skills/workbench-plugins/21/versions',
+    '/yuanshu-skills/workbench-plugins/21', '/yuanshu-skills/workbench-plugins/21/roles',
     '/yuanshu-skills/workbench-plugins/21/versions'])
 })
 
@@ -126,6 +199,8 @@ it('表单拒绝无效插件标识、无效租户、空包和未上架推荐版�
   expect(validatePluginDraft({ kind: 'create' }, { ...DRAFT, version: '1.2.3-beta.1+build' })).toBeUndefined()
   expect(validatePluginDraft({ kind: 'create' }, { ...DRAFT, pluginKey: 'BAD' })).toContain('插件标识')
   expect(validatePluginDraft({ kind: 'create' }, { ...DRAFT, ownerTenantId: '-1' })).toContain('租户')
+  expect(validatePluginDraft({ kind: 'create' }, { ...DRAFT, accessMode: 'roles', roleIds: [] })).toContain('角色')
+  expect(validatePluginDraft({ kind: 'create' }, { ...DRAFT, accessMode: 'roles', roleIds: ['51'] })).toBeUndefined()
   expect(validatePluginDraft({ kind: 'create' }, { ...DRAFT, file: new File([], 'empty.zip') })).toContain('不能为空')
   const detail = parsePluginDetail({ plugin: PLUGIN, versions: [{ id: 31, version: '1.0.0', filename: 'report.zip',
     release_notes: '', workbench_version_range: '', published: false, is_recommended: false }] })

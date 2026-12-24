@@ -19,6 +19,9 @@ const LIST_ROUTES: Readonly<Record<string, string>> = {
   '/yuanshu-skills/skills': '/api/v1/skills',
   '/yuanshu-skills/skill-sources': '/api/v1/skill-sources',
   '/yuanshu-skills/skill-packages': '/api/v1/skill-packages',
+  '/yuanshu-skills/tenants': '/api/v1/tenants',
+  '/yuanshu-skills/user-tenants': '/api/v1/user/tenants',
+  '/yuanshu-skills/roles/all': '/api/v1/roles/all',
 }
 
 /**

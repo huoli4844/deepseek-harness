@@ -33,6 +33,53 @@ it('管理员看见后台插件并能打开包含配置和上传字段的登记�
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 
+it('登记指定租户插件时从租户列表选择所属租户并默认当前租户', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/tenants')) {
+      return Response.json({ code: 200, data: { list: [
+        { id: 3, name: '少仕科技', code: 'shaoshi' },
+        { id: 18, name: '航宇智造', code: 'hangyu' },
+      ], total: 2 } })
+    }
+    return Response.json({ data: { list: [plugin], total: 1, platform_admin: true } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<PluginManagementContainer onBack={vi.fn()} />)
+  expect(await screen.findByText('报表插件')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '登记并上传插件' }))
+  fireEvent.change(screen.getByRole('combobox', { name: '发布范围' }), { target: { value: 'tenant' } })
+  const select = await screen.findByRole<HTMLSelectElement>('combobox', { name: '所属租户' })
+  await screen.findByRole('option', { name: '少仕科技（shaoshi）' })
+  await waitFor(() => { expect(select.value).toBe('18') })
+  expect(screen.getByRole('option', { name: '航宇智造（hangyu）' })).toBeTruthy()
+})
+
+it('登记插件选择指定角色时加载当前租户角色列表', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/roles/all')) {
+      return Response.json({ code: 200, data: [{ id: 51, name: '管理员', code: 'admin', status: 1 }] })
+    }
+    return Response.json({ data: { list: [plugin], total: 1, platform_admin: true } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<PluginManagementContainer onBack={vi.fn()} />)
+  expect(await screen.findByText('报表插件')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '登记并上传插件' }))
+  fireEvent.change(screen.getByRole('combobox', { name: '访问模式' }), { target: { value: 'roles' } })
+  expect(await screen.findByRole('checkbox', { name: '管理员（admin）' })).toBeTruthy()
+  const rolesCall = fetchMock.mock.calls.find((call) => {
+    const url = typeof call[0] === 'string' ? call[0] : call[0] instanceof URL ? call[0].href : call[0].url
+    return url.startsWith('/yuanshu-skills/roles/all')
+  })
+  expect(new Headers(rolesCall?.[1]?.headers).get('x-active-tenant')).toBe('18')
+})
+
 it('直接作为插件市场页签展示时不显示返回本机插件按钮，并回报总数', async () => {
   mockList(true)
   const onCountChange = vi.fn()
@@ -76,7 +123,7 @@ it('租户管理员可见租户配置，写入失败时保留弹窗和错误原�
   expect(screen.queryByRole('button', { name: '登记并上传插件' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '租户配置' }))
   fireEvent.click(await screen.findByRole('button', { name: '提交' }))
-  expect((await screen.findByRole('alert')).textContent).toContain('当前账号没有插件管理权限')
+  expect((await screen.findByRole('alert')).textContent).toContain('无权限')
   expect(screen.getByText('为当前所属租户启用')).toBeTruthy()
   expect(screen.getByRole('button', { name: '取消' })).toBeTruthy()
   await waitFor(() => { expect(fetchMock).toHaveBeenCalledTimes(3) })

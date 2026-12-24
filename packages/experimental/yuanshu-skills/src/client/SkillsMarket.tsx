@@ -9,6 +9,7 @@ import {
   saveBlob, searchMarketCards, uploadLocalAgent, uploadLocalSkill, type MarketCard, type MarketDependencies,
   type MarketItemKind, type MarketSection, type MarketTab, type PluginsLoader, type SkillsErrorKind,
 } from './skills-store.ts'
+import { listWorkbenchPlugins } from './plugin-source.ts'
 import css from './skills.module.css'
 import { LocalPluginUploadDialog } from './LocalPluginUploadDialog.tsx'
 import { PluginManagementContainer } from './PluginManagementContainer.tsx'
@@ -106,6 +107,9 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const [dialog, setDialog] = useState<'install' | 'import' | undefined>(undefined)
   const [detail, setDetail] = useState<MarketCard | undefined>(undefined)
   const [pluginUploadCard, setPluginUploadCard] = useState<MarketCard>()
+  const [pluginAdmin, setPluginAdmin] = useState(false)
+  const [pluginRefreshSignal, setPluginRefreshSignal] = useState(0)
+  const [pluginCreateSignal, setPluginCreateSignal] = useState(0)
   const [busy, setBusy] = useState(false)
   const [source, setSource] = useState('')
   const [ref, setRef] = useState('')
@@ -147,6 +151,18 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
     void loadAll()
     return () => { generation.current += 1 }
   }, [loadAll])
+  useEffect(() => {
+    const controller = new AbortController()
+    void listWorkbenchPlugins({ keyword: '', page: 1 }, AbortSignal.any([
+      controller.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    ])).then((result) => {
+      if (!controller.signal.aborted) setPluginCount(result.total)
+    }).catch((error: unknown) => {
+      // 插件计数加载失败时不阻塞其他市场页签，进入插件市场后再展示错误。
+      void error
+    })
+    return () => { controller.abort() }
+  }, [])
   useEffect(() => () => {
     if (noticeTimer.current !== undefined) clearTimeout(noticeTimer.current)
   }, [])
@@ -204,7 +220,11 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
     void run(() => importPackage(file, AbortSignal.timeout(REQUEST_TIMEOUT_MS)), t('skills.importDone'))
   }, [run, t])
 
-  const refresh = useCallback(() => { void loadAll() }, [loadAll])
+  const refresh = useCallback(() => {
+    if (section === 'plugins') setPluginRefreshSignal(value => value + 1)
+    else void loadAll()
+  }, [loadAll, section])
+  const openPluginCreate = useCallback(() => { setPluginCreateSignal(value => value + 1) }, [])
   const changeQuery = useCallback((event: ChangeEvent<HTMLInputElement>) => { setQuery(event.target.value) }, [])
   const openInstall = useCallback(() => {
     setSource(''); setRef(''); setDialog('install')
@@ -260,11 +280,13 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         <Input className={css.search as string} type="search" icon={<IconSearchOutlineRegular size={14} />}
           value={query} onChange={changeQuery} aria-label={t('skills.search.label')}
           placeholder={t('skills.search.placeholder')} />
-        {section !== 'plugins' && <Button onClick={refresh} disabled={loading}>{t('skills.refresh')}</Button>}
+        <Button onClick={refresh} disabled={section !== 'plugins' && loading}>{t('skills.refresh')}</Button>
         {section === 'skills' && <>
           <Button onClick={openInstall}>{t('skills.install')}</Button>
           <Button onClick={openImport}>{t('skills.import')}</Button>
         </>}
+        {section === 'plugins' && pluginAdmin &&
+          <Button onClick={openPluginCreate}>{t('skills.createPlugin')}</Button>}
       </div>
     </header>
 
@@ -287,12 +309,15 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
         {t(`skills.tab.${item}`)}
         {countOf(item) !== undefined && <span className={css.tabCount}>{countOf(item)}</span>}
       </button>)}
-      {section !== 'plugins' && <span className={css.count}>{t('skills.count', { count: cards.length })}</span>}
+      {section === 'plugins'
+        ? pluginCount !== undefined && <span className={css.count}>{t('skills.count', { count: pluginCount })}</span>
+        : <span className={css.count}>{t('skills.count', { count: cards.length })}</span>}
     </nav>
 
     <section className={css.body}>
       {section === 'plugins'
         ? <PluginManagementContainer keyword={trimmedQuery} onCountChange={setPluginCount}
+          onAdminChange={setPluginAdmin} refreshSignal={pluginRefreshSignal} createSignal={pluginCreateSignal}
           emptyText={t('skills.empty')} searchEmptyText={t('skills.searchEmpty')} />
         : <>
           {loading && <p className={css.state}>{t('skills.loading')}</p>}

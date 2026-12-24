@@ -51,6 +51,15 @@ it('工作台插件管理路由映射到后台管理接口并限制方法', () =
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/tenant-settings', 'PUT')).toEqual({
     type: 'write', remote: '/api/v1/workbench-plugins/12/tenant-settings',
   })
+  expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/roles', 'GET')).toEqual({
+    type: 'read', remote: '/api/v1/workbench-plugins/12/roles',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/roles', 'PUT')).toEqual({
+    type: 'write', remote: '/api/v1/workbench-plugins/12/roles',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/roles', 'DELETE')).toEqual({
+    type: 'method', allow: 'GET, PUT',
+  })
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/versions', 'POST')).toEqual({
     type: 'upload', remote: '/api/v1/workbench-plugins/12/versions',
   })
@@ -63,4 +72,12 @@ it('工作台插件管理路由映射到后台管理接口并限制方法', () =
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/versions', 'GET')).toEqual({ type: 'method', allow: 'POST' })
   expect(skillsProxyRoute('/workbench-plugins', 'GET')).toBeUndefined()
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/x/versions', 'POST')).toBeUndefined()
+})
+
+it('租户列表只读代理映射到后台租户接口', () => {
+  expect(skillsProxyRoute('/yuanshu-skills/tenants', 'GET')).toEqual({ type: 'read', remote: '/api/v1/tenants' })
+  expect(skillsProxyRoute('/yuanshu-skills/user-tenants', 'GET')).toEqual({ type: 'read', remote: '/api/v1/user/tenants' })
+  expect(skillsProxyRoute('/yuanshu-skills/tenants', 'POST')).toEqual({ type: 'method', allow: 'GET' })
+  expect(skillsProxyRoute('/yuanshu-skills/roles/all', 'GET')).toEqual({ type: 'read', remote: '/api/v1/roles/all' })
+  expect(skillsProxyRoute('/yuanshu-skills/roles/all', 'POST')).toEqual({ type: 'method', allow: 'GET' })
 })
