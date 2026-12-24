@@ -14,6 +14,10 @@ import { createElement } from 'react'
 import { DoclibWorkbench } from './DoclibWorkbench.tsx'
 import { OutputSyncMount } from './drive/use-output-sync.ts'
 import { en, zh } from './locales.ts'
+import ontology from './ontology/default-model.json'
+
+/** 正式随包 OWL 索引中的流程总数，与资料中心流程树共用数据。 */
+export const ontologyFlowCount = ontology.flows.length
 
 export { DoclibWorkbench, OutputSyncMount, en, zh }
 export { ProjectTemplateBrowser } from './templates/ProjectTemplateBrowser.tsx'

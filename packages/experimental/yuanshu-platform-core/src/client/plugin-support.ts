@@ -44,3 +44,6 @@ export { AssistantWorkspaceProvider } from './app/AssistantWorkspace.tsx'
 export { RailWorkspaceTree } from './app/RailWorkspaceTree.tsx'
 
 export { isHangyuTenant } from './app/startup-panel.ts'
+export { bindAssistantSession, hasEnterpriseLogin } from './modules/business-forms/source.ts'
+export { LocaleScope, useLocaleText, useLocaleId, createLocaleScope,
+  type LocaleBindings, type LocaleText } from './shared/locale-context.tsx'
