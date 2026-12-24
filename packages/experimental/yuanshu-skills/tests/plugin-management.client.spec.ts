@@ -27,8 +27,10 @@ afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
 
 it('创建配置按正式字段提交并只在租户范围携带所属租户', () => {
   expect(pluginInputFromDraft(DRAFT)).toEqual({ plugin_key: 'report-panel', name: '报表插件', scope: 'tenant',
-    category: '办公', description: '生成报表', icon: 'chart', mandatory: true, published: false, owner_tenant_id: 18 })
+    category: '办公', description: '生成报表', icon: 'chart', mandatory: true, published: false, platformShared: false,
+    owner_tenant_id: 18 })
   expect(pluginInputFromDraft({ ...DRAFT, scope: 'global' })).not.toHaveProperty('owner_tenant_id')
+  expect(pluginInputFromDraft({ ...DRAFT, scope: 'global', platformShared: true })).toMatchObject({ platformShared: true })
 })
 
 it('分页查询将搜索传给后台并携带当前员工和租户', async () => {
@@ -56,10 +58,11 @@ it('创建插件保留 JSON 类型和完整字段并读取后台生成的标识'
 
 it('插件与版本编辑发送全部可编辑字段包括 false 和空字符串', async () => {
   const mock = mockResponse({})
-  await updateWorkbenchPlugin('21', { name: '报表', description: '', category: '', icon: '', published: false, mandatory: false },
-    new AbortController().signal)
+  await updateWorkbenchPlugin('21', { name: '报表', scope: 'tenant', description: '', category: '', icon: '',
+    published: false, mandatory: false, platformShared: false }, new AbortController().signal)
   expect(JSON.parse(mock.mock.calls[0]?.[1]?.body as string))
-    .toEqual({ name: '报表', description: '', category: '', icon: '', published: false, mandatory: false })
+    .toEqual({ name: '报表', scope: 'tenant', description: '', category: '', icon: '', published: false,
+      mandatory: false, platform_shared: false })
   await updateWorkbenchPluginVersion('21', '31', { version: '1.0.0', workbenchVersionRange: '', releaseNotes: '',
     published: false, recommended: false }, new AbortController().signal)
   expect(JSON.parse(mock.mock.calls[1]?.[1]?.body as string))
@@ -204,6 +207,11 @@ it('表单拒绝无效插件标识、无效租户、空包和未上架推荐版�
   expect(validatePluginDraft({ kind: 'create' }, { ...DRAFT, file: new File([], 'empty.zip') })).toContain('不能为空')
   const detail = parsePluginDetail({ plugin: PLUGIN, versions: [{ id: 31, version: '1.0.0', filename: 'report.zip',
     release_notes: '', workbench_version_range: '', published: false, is_recommended: false }] })
+  expect(detail.plugin.platformShared).toBe(false)
+  expect(detail.plugin.ownerTenantId).toBeUndefined()
+  const shared = parsePluginDetail({ plugin: { ...PLUGIN, platform_shared: true, owner_tenant_id: 3 }, versions: [] }).plugin
+  expect(shared.platformShared).toBe(true)
+  expect(shared.ownerTenantId).toBe('3')
   expect(validatePluginDraft({ kind: 'version', plugin: detail.plugin, version: detail.versions[0]! },
     { ...DRAFT, recommended: true, versionPublished: false })).toContain('上架')
 })

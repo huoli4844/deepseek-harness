@@ -55,6 +55,7 @@ it('登记指定租户插件时从租户列表选择所属租户并默认当前�
   await screen.findByRole('option', { name: '少仕科技（shaoshi）' })
   await waitFor(() => { expect(select.value).toBe('18') })
   expect(screen.getByRole('option', { name: '航宇智造（hangyu）' })).toBeTruthy()
+  expect(screen.getByRole<HTMLInputElement>('checkbox', { name: '平台共享（仅平台全局插件可开启）' }).disabled).toBe(true)
 })
 
 it('登记插件选择指定角色时加载当前租户角色列表', async () => {
@@ -78,6 +79,28 @@ it('登记插件选择指定角色时加载当前租户角色列表', async () =
     return url.startsWith('/yuanshu-skills/roles/all')
   })
   expect(new Headers(rolesCall?.[1]?.headers).get('x-active-tenant')).toBe('18')
+})
+
+it('租户管理员可查看启用状态和关联租户并编辑本租户插件', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '3')
+  const tenantPlugin = { ...plugin, owner_tenant_id: 3, tenant_enabled: true, published: true }
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/tenants')) {
+      return Response.json({ code: 200, data: { list: [{ id: 3, name: '少仕科技', code: 'shaoshi' }], total: 1 } })
+    }
+    if (url.includes('/21')) return Response.json({ data: { plugin: tenantPlugin, versions: [] } })
+    return Response.json({ data: { list: [tenantPlugin], total: 1, platform_admin: false } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<PluginManagementContainer onBack={vi.fn()} />)
+  expect(await screen.findByText('报表插件')).toBeTruthy()
+  expect(await screen.findByText('租户已启用')).toBeTruthy()
+  expect(await screen.findByText('关联租户 少仕科技（shaoshi）')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '编辑' }))
+  expect((await screen.findByRole<HTMLInputElement>('textbox', { name: '插件名称' })).value).toBe('报表插件')
+  expect(screen.getByRole<HTMLSelectElement>('combobox', { name: '发布范围' }).disabled).toBe(true)
 })
 
 it('直接作为插件市场页签展示时不显示返回本机插件按钮，并回报总数', async () => {

@@ -20,6 +20,7 @@ interface FormProps {
   readonly editor: PluginEditor
   readonly draft: PluginDraft
   readonly busy: boolean
+  readonly platformAdmin: boolean
   readonly tenantOptions: TenantOptionsState
   readonly roleOptions: RoleOptionsState
   readonly onChange: PluginFieldChange
@@ -41,7 +42,7 @@ function TextField({ label, name, value, disabled, onChange }: {
  * @param props - 受控草稿与操作类型。
  * @returns 配置表单。
  */
-export function PluginForm({ editor, draft, busy, tenantOptions, roleOptions, onChange }: FormProps) {
+export function PluginForm({ editor, draft, busy, platformAdmin, tenantOptions, roleOptions, onChange }: FormProps) {
   const creating = editor.kind === 'create'
   const basic = creating || editor.kind === 'edit'
   const upload = creating || editor.kind === 'upload'
@@ -63,12 +64,19 @@ export function PluginForm({ editor, draft, busy, tenantOptions, roleOptions, on
         loading={roleOptions.loading} failed={roleOptions.failed} disabled={busy || identityLocked}
         copy={ROLE_COPY} onChange={onChange} onRetry={roleOptions.reload} />
     </>}
+    {editor.kind === 'edit' && <label className={css.field}><span>发布范围</span>
+      <select name="scope" value={draft.scope} disabled={busy || !platformAdmin} onChange={onChange}>
+        <option value="global">平台全局</option><option value="tenant">指定租户</option>
+      </select></label>}
     {basic && <fieldset className={css.group} disabled={busy}>
       <TextField label="插件名称" name="name" value={draft.name} disabled={busy} onChange={onChange} />
       <TextField label="分类" name="category" value={draft.category} disabled={busy} onChange={onChange} />
       <TextField label="图标标识或地址" name="icon" value={draft.icon} disabled={busy} onChange={onChange} />
       <label className={css.field}><span>插件说明</span><textarea name="description" value={draft.description} disabled={busy} onChange={onChange} /></label>
       <label className={css.check}><input name="mandatory" type="checkbox" checked={draft.mandatory} disabled={busy} onChange={onChange} />必须启用</label>
+      <label className={css.check}><input name="platformShared" type="checkbox"
+        checked={draft.scope === 'global' && draft.platformShared} disabled={busy || draft.scope !== 'global'}
+        onChange={onChange} />平台共享（仅平台全局插件可开启）</label>
       {!creating && <label className={css.check}>
         <input name="published" type="checkbox" checked={draft.published} onChange={onChange} />发布插件</label>}
     </fieldset>}

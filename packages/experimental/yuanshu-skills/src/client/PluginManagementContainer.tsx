@@ -41,7 +41,8 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
   const tenant = useRef<string | null>(null)
   const refreshSeen = useRef(refreshSignal)
   const createSeen = useRef(createSignal)
-  const tenantOptions = useTenantOptions(editor?.kind === 'create' && draft.scope === 'tenant')
+  const needsTenantNames = result?.list.some(plugin => plugin.scope === 'tenant' && plugin.ownerTenantId !== undefined) === true
+  const tenantOptions = useTenantOptions((editor?.kind === 'create' && draft.scope === 'tenant') || needsTenantNames)
   const roleTenantId = draft.scope === 'tenant' ? draft.ownerTenantId : tenant.current ?? ''
   const roleOptions = useRoleOptions(
     editor?.kind === 'create' && draft.accessMode === 'roles' && (draft.scope !== 'tenant' || draft.ownerTenantId !== ''),
@@ -175,7 +176,11 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
       if (version !== undefined) openEditor({ kind: action, plugin: detail.plugin, version })
       return
     }
-    if (id !== undefined && action !== undefined && (action === 'details' || action === 'tenant' || result?.platformAdmin === true)) {
+    const target = result?.list.find(item => item.id === id)
+    const canEditTenant = action === 'edit' && target?.scope === 'tenant'
+      && target.ownerTenantId !== undefined && target.ownerTenantId === tenant.current
+    if (id !== undefined && action !== undefined
+      && (action === 'details' || action === 'tenant' || result?.platformAdmin === true || canEditTenant)) {
       void openPlugin(action, id)
     }
   }, [detail, onBack, openEditor, openPlugin, refresh, result, submit])
@@ -202,16 +207,18 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
     }
     const { name, value } = target
     setDraft((current) => {
-      if (name === 'ownerTenantId' || (name === 'scope' && value === 'global')) {
-        return { ...current, [name]: value, roleIds: [] }
+      if (name === 'scope') {
+        const scope = value === 'tenant' ? 'tenant' : 'global'
+        return { ...current, scope, roleIds: [], ...(scope === 'tenant' ? { platformShared: false } : {}) }
       }
+      if (name === 'ownerTenantId') return { ...current, ownerTenantId: value, roleIds: [] }
       return { ...current, [name]: value }
     })
   }, [])
 
   return <PluginManagement result={result} loading={loading} error={error} notice={notice} editor={editor}
-    draft={draft} tenantOptions={tenantOptions} roleOptions={roleOptions} busy={busy} detail={detail}
-    page={query.page} showBack={onBack !== undefined}
+    draft={draft} tenantOptions={tenantOptions} roleOptions={roleOptions} activeTenantId={tenant.current ?? ''}
+    busy={busy} detail={detail} page={query.page} showBack={onBack !== undefined}
     emptyMessage={query.keyword === '' ? emptyText : searchEmptyText}
     onAction={onAction} onChange={onChange} onClose={close} onCloseDetail={closeDetail} />
 }

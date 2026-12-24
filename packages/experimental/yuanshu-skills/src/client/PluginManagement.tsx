@@ -19,6 +19,7 @@ export interface PluginManagementProps {
   readonly draft: PluginDraft
   readonly tenantOptions: TenantOptionsState
   readonly roleOptions: RoleOptionsState
+  readonly activeTenantId: string
   readonly busy: boolean
   readonly detail: PluginDetail | undefined
   readonly page: number
@@ -48,8 +49,8 @@ function editorTitle(editor: PluginEditor): string {
  * @returns 插件管理视图。
  */
 export function PluginManagement(props: PluginManagementProps) {
-  const { result, loading, notice, error, editor, draft, tenantOptions, roleOptions, busy, detail, page, showBack,
-    emptyMessage, onAction, onChange, onClose, onCloseDetail } = props
+  const { result, loading, notice, error, editor, draft, tenantOptions, roleOptions, activeTenantId, busy, detail, page,
+    showBack, emptyMessage, onAction, onChange, onClose, onCloseDetail } = props
   const admin = result?.platformAdmin === true
   const deleting = editor?.kind === 'delete' || editor?.kind === 'deleteVersion'
   const deleteName = editor?.kind === 'delete' ? editor.plugin.name : editor?.kind === 'deleteVersion' ? editor.version.version : ''
@@ -68,34 +69,50 @@ export function PluginManagement(props: PluginManagementProps) {
     {!loading && error === undefined && result?.list.length === 0 &&
       <p className={skillsCss.state}>{emptyMessage ?? '暂无记录。'}</p>}
     {!loading && error === undefined && (result?.list.length ?? 0) > 0 && <div className={skillsCss.grid}>
-      {result?.list.map(plugin => <article className={skillsCss.card} key={plugin.id}>
-        <span className={skillsCss.cardTop}>
-          <span className={`${skillsCss.tile} ${skillsCss.plugin}`} aria-hidden="true">
-            <IconCordisPluginOutlineRegular size={22} />
+      {result?.list.map((plugin) => {
+        const owner = plugin.ownerTenantId === undefined
+          ? undefined
+          : tenantOptions.tenants.find(option => option.id === plugin.ownerTenantId)
+        const ownerLabel = plugin.scope === 'global'
+          ? '平台全局'
+          : owner === undefined
+            ? (plugin.ownerTenantId === undefined ? '— — —' : `租户 #${plugin.ownerTenantId}`)
+            : `${owner.name}${owner.code === '' ? '' : `（${owner.code}）`}`
+        const canEdit = admin || (plugin.scope === 'tenant' && activeTenantId !== ''
+          && plugin.ownerTenantId === activeTenantId)
+        return <article className={skillsCss.card} key={plugin.id}>
+          <span className={skillsCss.cardTop}>
+            <span className={`${skillsCss.tile} ${skillsCss.plugin}`} aria-hidden="true">
+              <IconCordisPluginOutlineRegular size={22} />
+            </span>
+            <span className={skillsCss.nameWrap}>
+              <span className={skillsCss.cardName}>{plugin.name}</span>
+              <span className={skillsCss.badge}>{plugin.scope === 'global' ? '平台全局' : '指定租户'}</span>
+              <span className={skillsCss.badge}>{plugin.published ? '已发布' : '未发布'}</span>
+              {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
+                <span className={skillsCss.badge}>{plugin.tenantEnabled ? '租户已启用' : '租户未启用'}</span>}
+              {plugin.mandatory && <span className={skillsCss.badge}>必须启用</span>}
+              {plugin.platformShared && <span className={skillsCss.badge}>平台共享</span>}
+            </span>
           </span>
-          <span className={skillsCss.nameWrap}>
-            <span className={skillsCss.cardName}>{plugin.name}</span>
-            <span className={skillsCss.badge}>{plugin.scope === 'global' ? '平台全局' : '指定租户'}</span>
-            <span className={skillsCss.badge}>{plugin.published ? '已发布' : '未发布'}</span>
-            {plugin.mandatory && <span className={skillsCss.badge}>必须启用</span>}
+          <span className={skillsCss.description}>{plugin.description || '— — —'}</span>
+          <span className={skillsCss.chips}>
+            <span className={skillsCss.chip}>关联租户 {ownerLabel}</span>
+            <span className={skillsCss.chip}>{plugin.pluginKey}</span>
+            <span className={skillsCss.chip}>分类 {plugin.category || '— — —'}</span>
+            {plugin.allowedVersionRange !== '' &&
+              <span className={skillsCss.chip}>版本范围 {plugin.allowedVersionRange}</span>}
           </span>
-        </span>
-        <span className={skillsCss.description}>{plugin.description || '— — —'}</span>
-        <span className={skillsCss.chips}>
-          <span className={skillsCss.chip}>{plugin.pluginKey}</span>
-          <span className={skillsCss.chip}>分类 {plugin.category || '— — —'}</span>
-        </span>
-        <div className={css.cardActions}>
-          <Button size="sm" variant="outline" data-action="details" data-id={plugin.id} onClick={onAction} disabled={busy}>版本管理</Button>
-          {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
-            <Button size="sm" variant="outline" data-action="tenant" data-id={plugin.id} onClick={onAction} disabled={busy}>租户配置</Button>}
-          {admin && <>
-            <Button size="sm" variant="outline" data-action="upload" data-id={plugin.id} onClick={onAction} disabled={busy}>上传版本</Button>
-            <Button size="sm" variant="outline" data-action="edit" data-id={plugin.id} onClick={onAction} disabled={busy}>编辑</Button>
-            <Button size="sm" variant="outline" data-action="delete" data-id={plugin.id} onClick={onAction} disabled={busy}>删除</Button>
-          </>}
-        </div>
-      </article>)}
+          <div className={css.cardActions}>
+            <Button size="sm" variant="outline" data-action="details" data-id={plugin.id} onClick={onAction} disabled={busy}>版本管理</Button>
+            {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
+              <Button size="sm" variant="outline" data-action="tenant" data-id={plugin.id} onClick={onAction} disabled={busy}>租户配置</Button>}
+            {admin && <Button size="sm" variant="outline" data-action="upload" data-id={plugin.id} onClick={onAction} disabled={busy}>上传版本</Button>}
+            {canEdit && <Button size="sm" variant="outline" data-action="edit" data-id={plugin.id} onClick={onAction} disabled={busy}>编辑</Button>}
+            {admin && <Button size="sm" variant="outline" data-action="delete" data-id={plugin.id} onClick={onAction} disabled={busy}>删除</Button>}
+          </div>
+        </article>
+      })}
     </div>}
     {result !== undefined && result.total > PLUGIN_PAGE_SIZE && <div className={css.pager}>
       <span className={css.hint}>共 {result.total} 个插件 · 第 {page} 页</span>
@@ -127,7 +144,7 @@ export function PluginManagement(props: PluginManagementProps) {
         <Button data-action="submit" onClick={onAction} disabled={busy}>{busy ? '正在提交…' : deleting ? '确认删除' : '提交'}</Button></>}>
       {error !== undefined && <p role="alert">{error}</p>}
       {deleting ? <p>确认删除“{deleteName}”？删除后将停止分发。</p>
-        : <PluginForm editor={editor} draft={draft} busy={busy} tenantOptions={tenantOptions}
+        : <PluginForm editor={editor} draft={draft} busy={busy} platformAdmin={admin} tenantOptions={tenantOptions}
           roleOptions={roleOptions} onChange={onChange} />}
     </Modal>}
   </section>
