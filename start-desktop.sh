@@ -84,7 +84,7 @@ build_workbench() {
     "$ROOT/packages/client/ui-settings-account/tsconfig.json" "$ROOT/packages/client/ui-conversation/tsconfig.json" "$ROOT/packages/client/ui-plugin-manager/tsconfig.json" \
     "$ROOT/packages/client/ui-layout/tsconfig.json" "$ROOT/packages/client/ui-sidebar-right/tsconfig.json" \
     "$ROOT/packages/client/ui-entry-customization/tsconfig.json" \
-    "$ROOT/packages/client/ui-settings-general/tsconfig.json" \
+    "$ROOT/packages/client/ui-settings-general/tsconfig.json" "$ROOT/packages/client/ui-code-viewer/tsconfig.json" \
     "$ROOT/packages/experimental/api-speech-to-text/tsconfig.json" "$ROOT/packages/experimental/client-ui-voice-input/tsconfig.json" \
     "$ROOT/packages/experimental/liveshare/tsconfig.json" >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
@@ -97,7 +97,7 @@ build_workbench() {
     "$ROOT/packages/client/ui-settings-models" "$ROOT/packages/client/ui-settings-subagent" "$ROOT/packages/client/ui-settings-account" "$ROOT/packages/client/ui-conversation" "$ROOT/packages/client/ui-plugin-manager" \
     "$ROOT/packages/client/ui-layout" "$ROOT/packages/client/ui-sidebar-right" \
     "$ROOT/packages/client/ui-entry-customization" \
-    "$ROOT/packages/client/ui-settings-general" \
+    "$ROOT/packages/client/ui-settings-general" "$ROOT/packages/client/ui-code-viewer" \
     "$ROOT/packages/experimental/api-speech-to-text" "$ROOT/packages/experimental/client-ui-voice-input" "$ROOT/packages/experimental/liveshare"; do
     if ! ( cd "$pkg" && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
       tail -20 "$BUILD_LOG" >&2
@@ -106,6 +106,7 @@ build_workbench() {
   done
   for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-hangyu" "$ROOT/packages/experimental/yuanshu-hangyu-tasks" "$CLIENT_PKG" \
     "$ROOT/packages/experimental/yuanshu-conversation-home" "$ROOT/packages/experimental/yuanshu-session-panel" \
+    "$ROOT/packages/experimental/client-ui-worktree" \
     "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-voice-runtime" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback" \
     "$ROOT/packages/experimental/yuanshu-skills"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"
@@ -128,6 +129,16 @@ build_workbench() {
   fi
   echo "编译元枢固定配置库 ……"
   if ! ( cd "$ROOT/packages/yuanshu/yuanshu-config" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译元枢登录服务 ……"
+  if ! ( cd "$ROOT/packages/yuanshu/yuanshu-login-server" && "$TSC_BIN" -b tsconfig.host.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  echo "编译辅助模型与工作树客户端 ……"
+  if ! ( cd "$ROOT/packages/llm/auxiliary-model" && "$TSC_BIN" -b tsconfig.json && "$TSDOWN_BIN" ) >> "$BUILD_LOG" 2>&1; then
     tail -20 "$BUILD_LOG" >&2
     exit 1
   fi

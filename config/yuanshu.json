@@ -14,7 +14,7 @@
     "mcpClientId": "dsh-yuanshu",
     "mcpStartupTimeoutMs": 30000,
     "mcpRequestTimeoutMs": 90000,
-    "tenantsDir": ""
+    "tenantsDir": "tenants"
   },
   "appUpdate": {
     "url": "",
