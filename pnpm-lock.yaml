@@ -648,45 +648,15 @@ importers:
       '@deepseek-ai/dsh-yuanshu-avatar-voice':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-avatar-voice
-      '@deepseek-ai/dsh-yuanshu-engineering-calendar':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-engineering-calendar
-      '@deepseek-ai/dsh-yuanshu-executive-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-executive-center
       '@deepseek-ai/dsh-yuanshu-feedback':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-feedback
-      '@deepseek-ai/dsh-yuanshu-finance-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-finance-center
-      '@deepseek-ai/dsh-yuanshu-human-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-human-center
-      '@deepseek-ai/dsh-yuanshu-material-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-material-center
-      '@deepseek-ai/dsh-yuanshu-my-tasks':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-my-tasks
-      '@deepseek-ai/dsh-yuanshu-project-management':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-project-management
-      '@deepseek-ai/dsh-yuanshu-public-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-public-center
-      '@deepseek-ai/dsh-yuanshu-quality-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-quality-center
       '@deepseek-ai/dsh-yuanshu-tenant-runtime':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-tenant-runtime
       '@deepseek-ai/dsh-yuanshu-voice-runtime':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-voice-runtime
-      '@deepseek-ai/dsh-yuanshu-work-records':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-work-records
       '@deepseek-ai/schemastery':
         specifier: link:../../vendor/schemastery
         version: link:../../vendor/schemastery

@@ -31,7 +31,7 @@ it('基础版升级移除旧业务包依赖及加载项，重复启动不改配�
   onTestFinished(() => { rmSync(root, { recursive: true, force: true }) })
   const path = join(root, 'package.json')
   const removed = ['my-tasks', 'hangyu-tasks', 'project-management', 'work-records', 'engineering-calendar', 'procurement-center',
-    'material-center', 'quality-center', 'finance-center', 'human-center']
+    'material-center', 'quality-center', 'finance-center', 'human-center', 'executive-center', 'public-center']
     .map(name => `@deepseek-ai/dsh-yuanshu-${name}`)
   writeFileSync(path, JSON.stringify({ dependencies: {
     custom: '1.0.0', ...Object.fromEntries(removed.map(name => [name, 'workspace:*'])),

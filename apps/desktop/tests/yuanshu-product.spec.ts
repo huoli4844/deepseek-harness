@@ -40,6 +40,8 @@ it('首次安装加载元枢业务包，旧配置补齐且不覆盖其他设置'
     '@deepseek-ai/dsh-yuanshu-quality-center',
     '@deepseek-ai/dsh-yuanshu-finance-center',
     '@deepseek-ai/dsh-yuanshu-human-center',
+    '@deepseek-ai/dsh-yuanshu-executive-center',
+    '@deepseek-ai/dsh-yuanshu-public-center',
   ]
   for (const name of tenantBundles) {
     expect(manifest.dsh.profile.bundles).not.toContain(name)
@@ -51,7 +53,7 @@ it('首次安装加载元枢业务包，旧配置补齐且不覆盖其他设置'
   createPluginProfile(root)
   const migrated: unknown = JSON.parse(readFileSync(path, 'utf8'))
   expect(migrated).toMatchObject({ dependencies: { custom: '1.0.0' }, dsh: { profile: {
-    bundles: ['@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'custom-bundle',
+    bundles: ['@deepseek-ai/dsh-base', '@deepseek-ai/dsh-web-app', '@deepseek-ai/dsh-desktop-host', 'custom-bundle',
       ...YUANSHU_DESKTOP_BUNDLES, ...YUANSHU_DESKTOP_EXTRA_BUNDLES],
   } } })
   const before = readFileSync(path, 'utf8')

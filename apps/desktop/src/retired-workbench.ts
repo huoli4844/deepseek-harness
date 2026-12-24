@@ -16,6 +16,8 @@ const removedBusinessBundles = new Set([
   '@deepseek-ai/dsh-yuanshu-quality-center',
   '@deepseek-ai/dsh-yuanshu-finance-center',
   '@deepseek-ai/dsh-yuanshu-human-center',
+  '@deepseek-ai/dsh-yuanshu-executive-center',
+  '@deepseek-ai/dsh-yuanshu-public-center',
 ])
 interface Manifest {
   dependencies?: Record<string, string>
