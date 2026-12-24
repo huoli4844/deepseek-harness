@@ -13,6 +13,7 @@
     "packages/experimental/yuanshu-doclib/src/client/charts/agent-network.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/model.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/neural-geometry.ts",
+    "packages/experimental/yuanshu-doclib/src/client/charts/ontology-graph.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/planning.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/radial-network.ts",
     "packages/experimental/yuanshu-doclib/src/client/charts/viewmodel.ts",
