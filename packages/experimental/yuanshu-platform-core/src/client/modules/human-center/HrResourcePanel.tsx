@@ -5,6 +5,8 @@ import { ManagementTabs } from '../../shared/management/ManagementTabs.tsx'
 import { WorkbenchModal } from '../../shared/BusinessFormModal.tsx'
 import { BusinessReadError } from '../../shared/business-read.ts'
 import { HrRecordForm } from './HrRecordForm.tsx'
+import { HrRecordHistory } from './HrRecordHistory.tsx'
+import { HrResourceOverview } from './HrResourceOverview.tsx'
 import { deleteHrRecord, fetchHrRecordPage } from './hr-resource-source.ts'
 import { hrResourceCards } from './hr-resource-viewmodel.ts'
 import type { HrLoadState, HrRecordCard, HrRecordPage, HrRecordRow, HrResourceRef, HrResourceSchema } from './hr-resource-model.ts'
@@ -74,6 +76,7 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
   const selected = cards.find(card => String(card.key) === selectedKey) ?? cards[0]
   const selectedRow = selected === undefined ? undefined
     : result?.items.find((row, index) => recordKey(row, index) === String(selected.key))
+  const selectedRecordId = recordIdOf(selectedRow)
   const total = result?.total
   const pageCount = total === undefined ? undefined : Math.max(1, Math.ceil(total / LIST_PAGE_SIZE))
   const changePage = useCallback((next: number) => { setPage(next); setSelectedKey('') }, [])
@@ -129,6 +132,7 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
           </button>
           {schema?.description !== undefined && schema.description !== '' && <small>{schema.description}</small>}
         </header>
+        <HrResourceOverview resource={resource} schema={schema} />
         <form className={css.hrResourceFilters} onSubmit={(event) => {
           event.preventDefault()
           const input = new FormData(event.currentTarget).get('keyword')
@@ -196,6 +200,7 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
             {selected.fields.length > 0 ? <dl className={css.hrFields}>{selected.fields.map(field =>
               <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
               : <p className={css.hrEmpty}>当前记录暂无更多可展示字段。</p>}
+            {selectedRecordId !== undefined && <HrRecordHistory resource={resource} recordId={selectedRecordId} schema={schema} />}
             {schema?.description !== undefined && schema.description !== '' && <p className={css.hrDetailMeta}>字段与状态按当前后台契约与字典展示；完整办理请以对应后台单据流程为准。</p>}
             <section className={css.hrAssistant} aria-label="人力助手">
               <header className={css.hrAssistantHead}><strong>人力助手 · 已带入当前记录字段</strong><span>{title}</span></header>

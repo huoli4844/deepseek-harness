@@ -138,3 +138,24 @@ it('schema 缺失时只展示记录键与值，不把空值显示为零', () => 
   expect(model.cards[0]?.fields).toEqual([{ label: 'name', value: '测试' }, { label: 'count', value: '0' }])
   expect(model.statusOptions).toEqual([])
 })
+
+it('员工主档补充展示列表返回的姓名与当前部门只读字段', () => {
+  const parsed = parseHrSchemaMap({
+    members: {
+      title: '员工主档', description: '', status_field: 'status',
+      fields: ['employee_no', 'joined_on'],
+      field_defs: [
+        { name: 'employee_no', title: '工号', type: 'string' },
+        { name: 'joined_on', title: '入职日期', type: 'string' },
+      ],
+    },
+  })
+  const schema = parsed.members
+  expect(schema).toBeDefined()
+  if (schema === undefined) return
+  expect(schema.fields.find(field => field.name === 'nickname')?.writable).toBe(false)
+  const card = hrResourceCards(schema, [{ id: 12, nickname: '少仕管理员用户', department_name: '管理中心', employee_no: null }]).cards[0]
+  expect(card?.heading).toBe('少仕管理员用户')
+  expect(card?.fields).toContainEqual({ label: '当前部门', value: '管理中心' })
+  expect(card?.listFields).toEqual([{ label: '当前部门', value: '管理中心' }])
+})

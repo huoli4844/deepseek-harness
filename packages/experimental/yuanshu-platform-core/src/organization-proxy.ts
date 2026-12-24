@@ -25,6 +25,8 @@ const HR_RECORD_ITEM_PATTERN = /^\/yuanshu-workbench\/organization\/hr-records\/
 const HR_RECORD_OPTIONS_PATTERN = new RegExp(
   '^/yuanshu-workbench/organization/hr-records/([a-z][a-z0-9-]{0,63})'
   + '/options/([a-z][a-z0-9_]{0,63})$', 'u')
+const HR_RECORD_OVERVIEW_PATTERN = /^\/yuanshu-workbench\/organization\/hr-records\/([a-z][a-z0-9-]{0,63})\/overview$/u
+const HR_RECORD_HISTORY_PATTERN = /^\/yuanshu-workbench\/organization\/hr-records\/([a-z][a-z0-9-]{0,63})\/history\/([1-9]\d*)$/u
 
 /** 组织成员写接口路径：按可选后缀转发到本地后台 /api/v1/users/{id}(/status|/roles)。 */
 const ORGANIZATION_USER_WRITE_PATTERN = /^\/yuanshu-workbench\/organization\/users\/(\d+)(?:\/(status|roles))?$/u
@@ -47,6 +49,16 @@ export type OrganizationProxyDecision =
  * 未知路径返回 undefined，方法不匹配返回 method 决策供代理回复 405。
  */
 export function organizationProxyRoute(pathname: string, method: string): OrganizationProxyDecision | undefined {
+  const hrOverview = HR_RECORD_OVERVIEW_PATTERN.exec(pathname)
+  if (hrOverview !== null) {
+    if (method !== 'GET') return { type: 'method', allow: 'GET' }
+    return { type: 'read', remote: `/api/v1/apps/shaoshi/hr/${hrOverview[1] ?? ''}/overview` }
+  }
+  const hrHistory = HR_RECORD_HISTORY_PATTERN.exec(pathname)
+  if (hrHistory !== null) {
+    if (method !== 'GET') return { type: 'method', allow: 'GET' }
+    return { type: 'read', remote: `/api/v1/apps/shaoshi/hr/${hrHistory[1] ?? ''}/history/${hrHistory[2] ?? ''}` }
+  }
   const hrOptions = HR_RECORD_OPTIONS_PATTERN.exec(pathname)
   if (hrOptions !== null) {
     if (method !== 'GET') return { type: 'method', allow: 'GET' }

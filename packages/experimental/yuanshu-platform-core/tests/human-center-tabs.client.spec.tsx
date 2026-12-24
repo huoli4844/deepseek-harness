@@ -209,7 +209,7 @@ it('组织与编制业务域展示只读总览、组织树、岗位与职级，�
   fireEvent.click(sections.getByRole('tab', { name: '阶段总览' }))
   fireEvent.click(sections.getByRole('tab', { name: '办理视图' }))
   const viewTabs = within(screen.getByRole('tablist', { name: '组织与编制办理视图' }))
-  expect(viewTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['组织树', '岗位与职级'])
+  expect(viewTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['组织树', '岗位与职级', '引用对账'])
   fireEvent.click(viewTabs.getByRole('tab', { name: '组织树' }))
   expect(screen.getByRole('region', { name: '部门层级' })).toBeTruthy()
   expect(screen.getAllByText('技术中心').length).toBeGreaterThan(0)

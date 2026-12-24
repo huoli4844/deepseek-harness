@@ -112,6 +112,14 @@ function parseSchema(value: unknown): HrResourceSchema | undefined {
   }
 }
 
+/** 列表响应返回但表单契约未声明的只读展示字段；仅用于卡片与详情显示，不参与提交。 */
+const RESPONSE_DISPLAY_FIELDS: Readonly<Record<string, readonly HrFieldDef[]>> = {
+  members: [
+    { name: 'nickname', title: '姓名', type: 'string', widget: undefined, enumLabels: {}, writable: false },
+    { name: 'department_name', title: '当前部门', type: 'string', widget: undefined, enumLabels: {}, writable: false },
+  ],
+}
+
 /**
  * 解析 /hr/schema 返回的 data，按资源标识生成字段契约与字典枚举。
  * @param raw - 后台 data 字段。
@@ -123,7 +131,9 @@ export function parseHrSchemaMap(raw: unknown): Readonly<Record<string, HrResour
   const result: Record<string, HrResourceSchema> = {}
   for (const [resource, value] of Object.entries(map)) {
     const parsed = parseSchema(value)
-    if (parsed !== undefined) result[resource] = parsed
+    if (parsed === undefined) continue
+    const extras = (RESPONSE_DISPLAY_FIELDS[resource] ?? []).filter(field => !parsed.fields.some(item => item.name === field.name))
+    result[resource] = extras.length === 0 ? parsed : { ...parsed, fields: [...parsed.fields, ...extras] }
   }
   return result
 }
@@ -159,8 +169,8 @@ function isCompactField(field: HrFieldDef): boolean {
   return field.widget !== 'json' && field.type !== 'object' && field.type !== 'array'
 }
 
-const SUMMARY_PERSON_FIELD = /^(?:employee_id|candidate_id|successor_user_id|owner_user_id)$/u
-const SUMMARY_ORG_FIELD = /^(?:(?:target_)?department_id|(?:target_)?position_id)$/u
+const SUMMARY_PERSON_FIELD = /^(?:employee_id|candidate_id|successor_user_id|owner_user_id|nickname)$/u
+const SUMMARY_ORG_FIELD = /^(?:(?:target_)?department_id|(?:target_)?position_id|department_name)$/u
 
 /** 列表摘要只保留人员、部门与岗位字段；其余字段放入右侧详情。 */
 function isListSummaryField(field: HrFieldDef): boolean {
@@ -193,7 +203,7 @@ function cardFor(row: HrRecordRow, index: number, schema: HrResourceSchema | und
     return value === undefined ? [] : [{ field, value }]
   })
   const short = valued.filter(entry => entry.value.length <= 40)
-  const headingEntry = short.find(entry => /(^|_)(name|title)$/u.test(entry.field.name))
+  const headingEntry = short.find(entry => /(?:name|title)$/u.test(entry.field.name))
     ?? short.find(entry => /_no$/u.test(entry.field.name) && entry.field.name !== 'version_no')
     ?? short.find(entry => /_code$/u.test(entry.field.name))
     ?? short[0]

@@ -6,6 +6,7 @@ import type { HrDomainSection, HrDomainView } from './HrDomainPage.tsx'
 import { HrOrgCatalogView } from './HrOrgCatalogView.tsx'
 import { HrOrgOverview } from './HrOrgOverview.tsx'
 import { HrOrgTreeView } from './HrOrgTreeView.tsx'
+import { HrReferenceAuditView } from './HrReferenceAuditView.tsx'
 import { fetchHrOrgSnapshot } from './hr-org-source.ts'
 import { orgOverview } from './hr-org-viewmodel.ts'
 import type { HrOrgSnapshot, HrOrgTarget } from './hr-org-model.ts'
@@ -13,6 +14,7 @@ import type { HrResourceGroup, HrResourceSchema } from './hr-resource-model.ts'
 
 const ORG_TREE_VIEW = 'view:org-tree'
 const ORG_CATALOG_VIEW = 'view:org-catalog'
+const ORG_AUDIT_VIEW = 'view:reference-audit'
 
 /**
  * 展示组织与编制域的阶段总览、组织树/岗位与职级办理视图和岗位薪酬带宽台账。
@@ -100,6 +102,11 @@ export function HrOrganizationDomain({ group, section, onSectionChange, resource
       label: '岗位与职级',
       content: <HrOrgCatalogView snapshot={snapshot} loading={viewLoading} failed={failed}
         reload={reload} onOpenLedger={openLedger} />,
+    },
+    {
+      id: ORG_AUDIT_VIEW,
+      label: '引用对账',
+      content: <HrReferenceAuditView />,
     },
   ]
   return <HrDomainPage group={group} section={section} onSectionChange={onSectionChange}

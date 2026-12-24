@@ -38,6 +38,13 @@
   background: var(--dsw-alias-bg-primary);
 }
 
+.sectionTitle {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 .message {
   margin: 0;
   padding: 18px 12px;
