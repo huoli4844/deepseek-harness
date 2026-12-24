@@ -223,15 +223,20 @@ describe('LocalFileReferenceService', () => {
       // Deliberately proves cleanup tolerates JavaScript callers rejecting non-Error values.
       // oxlint-disable-next-line typescript/prefer-promise-reject-errors
       .mockReturnValueOnce({ dispose: () => Promise.reject('string cleanup') } as never)
+      // 已释放的 fiber 可能同步返回 undefined，清理流程不得因读取 catch 抛出异常。
+      .mockReturnValueOnce({ dispose: () => undefined } as never)
     const first = await stubAgent(ctx, 'cleanup-one')
     const second = await stubAgent(ctx, 'cleanup-two')
-    expect(inject).toHaveBeenCalledTimes(2)
+    const third = await stubAgent(ctx, 'cleanup-three')
+    expect(inject).toHaveBeenCalledTimes(3)
     await first.dispose()
     await second.dispose()
+    await third.dispose()
     await vi.waitFor(() => {
       expect(warn).toHaveBeenCalledWith('file-reference-local: prompt cleanup failed: error cleanup')
       expect(warn).toHaveBeenCalledWith('file-reference-local: prompt cleanup failed: string cleanup')
     })
+    expect(warn).toHaveBeenCalledTimes(2)
     await expect(fiber.dispose()).resolves.toBeUndefined()
   })
 })

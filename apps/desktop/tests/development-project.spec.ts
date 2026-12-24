@@ -102,6 +102,34 @@ describe('desktop development project', () => {
 
   })
 
+  it('reuses an up-to-date development project without deleting it and swaps changed content atomically', () => {
+    const root = temporaryRoot()
+    const cli = join(root, 'cli')
+    const host = join(root, 'host')
+    const dependency = join(root, 'workspace')
+    const dependencyDir = join(root, 'hoisted')
+    mkdirSync(join(cli, 'node_modules'), { recursive: true })
+    mkdirSync(join(host, 'lib'), { recursive: true })
+    mkdirSync(dependencyDir, { recursive: true })
+    mkdirSync(dependency)
+    writeFileSync(join(cli, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version: '1.2.3', dependencies: { shared: 'workspace:^' } }))
+    writeFileSync(join(host, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-desktop-host', version: '1.2.3' }))
+    writeFileSync(join(host, 'lib/index.js'), '')
+    writeFileSync(join(dependency, 'package.json'), JSON.stringify({ name: 'shared', version: '1.2.3' }))
+    symlinkSync(dependency, join(cli, 'node_modules/shared'), process.platform === 'win32' ? 'junction' : 'dir')
+    const options = { projectDir: join(root, 'runtime'), cliDir: cli, hostDir: host, dependencyDir, release: release(), target: 'mac-arm64' as const }
+    const project = prepareDevelopmentProject(options)
+    writeFileSync(join(project, '.unchanged'), '1')
+    prepareDevelopmentProject(options)
+    expect(readFileSync(join(project, '.unchanged'), 'utf8')).toBe('1')
+    writeFileSync(join(cli, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh', version: '1.2.4', dependencies: { shared: 'workspace:^' } }))
+    writeFileSync(join(host, 'package.json'), JSON.stringify({ name: '@deepseek-ai/dsh-desktop-host', version: '1.2.4' }))
+    prepareDevelopmentProject({ ...options, release: release('1.2.4') })
+    expect(() => readFileSync(join(project, '.unchanged'), 'utf8')).toThrow()
+    const runtime = JSON.parse(readFileSync(join(project, 'desktop-runtime.json'), 'utf8')) as { release: { version: string } }
+    expect(runtime.release.version).toBe('1.2.4')
+  })
+
   it('rejects a CLI package from another release', () => {
     const root = temporaryRoot()
     const cli = join(root, 'apps', 'cli')

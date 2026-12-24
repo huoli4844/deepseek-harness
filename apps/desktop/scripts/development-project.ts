@@ -7,12 +7,14 @@ import {
   readFileSync,
   readdirSync,
   realpathSync,
+  renameSync,
   rmSync,
   symlinkSync,
   unlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { randomUUID } from 'node:crypto'
+import { basename, dirname, join } from 'node:path'
 import { createDevelopmentProjectMetadata } from '../src/project-manager.ts'
 import type { DesktopRelease } from '../src/release.ts'
 import { DESKTOP_RUNTIME_FILE, type DesktopRuntimeDescriptor } from '../src/runtime-tree.ts'
@@ -117,6 +119,42 @@ function mirrorWorkspaceDependencies(roots: readonly string[], destinationRoot: 
   return names
 }
 
+/** 判断现有开发项目是否与待发布内容一致，避免重复启动时短暂移除整个目录。 */
+function currentProjectMatches(projectDir: string, stagedDir: string): boolean {
+  try {
+    if (readFileSync(join(projectDir, DESKTOP_RUNTIME_FILE), 'utf8')
+      !== readFileSync(join(stagedDir, DESKTOP_RUNTIME_FILE), 'utf8')) return false
+    if (readFileSync(join(projectDir, 'package.json'), 'utf8')
+      !== readFileSync(join(stagedDir, 'package.json'), 'utf8')) return false
+    const runtime = JSON.parse(readFileSync(join(stagedDir, DESKTOP_RUNTIME_FILE), 'utf8')) as DesktopRuntimeDescriptor
+    return runtime.sharedPackages.every(pkg =>
+      realpathSync(join(projectDir, pkg.path)) === realpathSync(join(stagedDir, pkg.path)))
+  } catch {
+    // 缺文件、断链或旧版没有 runtime 描述都视为需要替换。
+    return false
+  }
+}
+
+/** 以临时目录原子替换旧项目，缩短宿主读取到不完整目录的窗口。 */
+function replaceProjectDirectory(stagedDir: string, projectDir: string): void {
+  const backupDir = join(dirname(projectDir), `.${basename(projectDir)}.${process.pid}-${randomUUID()}.backup`)
+  let hadExisting = true
+  try {
+    lstatSync(projectDir)
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    hadExisting = false
+  }
+  if (hadExisting) renameSync(projectDir, backupDir)
+  try {
+    renameSync(stagedDir, projectDir)
+  } catch (error) {
+    if (hadExisting) renameSync(backupDir, projectDir)
+    throw error
+  }
+  if (hadExisting) rmSync(backupDir, { recursive: true, force: true })
+}
+
 /**
  * Replace one disposable project with links to the current built workspace.
  * @param options - Project destination, CLI package, release identity, and build target.
@@ -144,26 +182,38 @@ export function prepareDevelopmentProject(options: DevelopmentProjectOptions): s
     throw new Error('desktop development: apps/desktop-host/lib/index.js is missing; run pnpm run build')
   }
 
-  removeOwnedPath(options.projectDir)
-  createDevelopmentProjectMetadata(options.projectDir, options.release)
-  const destinationModules = join(options.projectDir, 'node_modules')
-  mkdirSync(destinationModules, { recursive: true })
-  const names = [
-    ...mirrorDependencyLinks(options.dependencyDir, destinationModules),
-    ...mirrorWorkspaceDependencies([options.cliDir, options.hostDir], destinationModules),
-  ]
-  const dshLink = join(destinationModules, '@deepseek-ai', 'dsh')
-  removeOwnedPath(dshLink)
-  linkDirectory(options.cliDir, dshLink)
-  const hostLink = join(destinationModules, '@deepseek-ai', 'dsh-desktop-host')
-  removeOwnedPath(hostLink)
-  linkDirectory(options.hostDir, hostLink)
-  const sharedPackages = [...new Set([...names, '@deepseek-ai/dsh', '@deepseek-ai/dsh-desktop-host'])].flatMap((name) => {
-    const manifest = readManifest(join(destinationModules, name, 'package.json'))
-    return typeof manifest.version === 'string' ? [{ name, version: manifest.version, path: `node_modules/${name}` }] : []
-  })
-  const runtime: DesktopRuntimeDescriptor = { schemaVersion: 1, release: options.release,
-    ...desktopTargetPlatform(options.target), sharedPackages, files: [] }
-  writeFileSync(join(options.projectDir, DESKTOP_RUNTIME_FILE), `${JSON.stringify(runtime, undefined, 2)}\n`)
+  const parent = dirname(options.projectDir)
+  mkdirSync(parent, { recursive: true })
+  const stagedDir = join(parent, `.${basename(options.projectDir)}.${process.pid}-${randomUUID()}.staging`)
+  try {
+    createDevelopmentProjectMetadata(stagedDir, options.release)
+    const destinationModules = join(stagedDir, 'node_modules')
+    mkdirSync(destinationModules, { recursive: true })
+    const names = [
+      ...mirrorDependencyLinks(options.dependencyDir, destinationModules),
+      ...mirrorWorkspaceDependencies([options.cliDir, options.hostDir], destinationModules),
+    ]
+    const dshLink = join(destinationModules, '@deepseek-ai', 'dsh')
+    removeOwnedPath(dshLink)
+    linkDirectory(options.cliDir, dshLink)
+    const hostLink = join(destinationModules, '@deepseek-ai', 'dsh-desktop-host')
+    removeOwnedPath(hostLink)
+    linkDirectory(options.hostDir, hostLink)
+    const sharedPackages = [...new Set([...names, '@deepseek-ai/dsh', '@deepseek-ai/dsh-desktop-host'])].flatMap((name) => {
+      const manifest = readManifest(join(destinationModules, name, 'package.json'))
+      return typeof manifest.version === 'string' ? [{ name, version: manifest.version, path: `node_modules/${name}` }] : []
+    })
+    const runtime: DesktopRuntimeDescriptor = { schemaVersion: 1, release: options.release,
+      ...desktopTargetPlatform(options.target), sharedPackages, files: [] }
+    writeFileSync(join(stagedDir, DESKTOP_RUNTIME_FILE), `${JSON.stringify(runtime, undefined, 2)}\n`)
+    if (currentProjectMatches(options.projectDir, stagedDir)) {
+      removeOwnedPath(stagedDir)
+      return options.projectDir
+    }
+    replaceProjectDirectory(stagedDir, options.projectDir)
+  } catch (error) {
+    removeOwnedPath(stagedDir)
+    throw error
+  }
   return options.projectDir
 }
