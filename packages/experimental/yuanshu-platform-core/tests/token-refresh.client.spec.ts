@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { installTokenRefreshFetch, refreshAccessToken, REFRESH_TOKEN_KEY, sameRefreshedAccess } from '../src/client/token-refresh.ts'
+import { ACCESS_TOKEN_REFRESHED_EVENT, installTokenRefreshFetch, refreshAccessToken, REFRESH_TOKEN_KEY, sameRefreshedAccess } from '../src/client/token-refresh.ts'
 import { createCredentialGuard } from '../src/client/modules/business-forms/source.ts'
 
 afterEach(() => {
@@ -24,6 +24,10 @@ function refreshResponse(): Response {
   return Response.json({ code: 200, message: 'success', data: { access_token: 'new-access', refresh_token: 'new-refresh' } })
 }
 
+function authFailure(): Response {
+  return Response.json({ code: 401, message: 'Token has been revoked', error_code: 'AUTH_TOKEN_REVOKED' }, { status: 401 })
+}
+
 describe('云端令牌静默刷新', () => {
   it('401 后轮换令牌并以新 Bearer 重放原请求', async () => {
     localStorage.setItem('workbench-client-token', 'old-access')
@@ -33,7 +37,7 @@ describe('云端令牌静默刷新', () => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       if (url === '/yuanshu-api/api/v1/refresh') return refreshResponse()
       return new Headers(init?.headers).get('authorization') === 'Bearer new-access'
-        ? Response.json({ data: { ok: true } }) : new Response(null, { status: 401 })
+        ? Response.json({ data: { ok: true } }) : authFailure()
     })
     const response = await call('/yuanshu-workbench/customers', { headers: { authorization: 'Bearer old-access' } })
     expect(response.status).toBe(200)
@@ -56,7 +60,7 @@ describe('云端令牌静默刷新', () => {
     fetchMock.mockImplementation(async (input, init) => {
       if (input === '/yuanshu-api/api/v1/refresh') return refreshResponse()
       return new Headers(init?.headers).get('authorization') === 'Bearer new-access'
-        ? Response.json({ data: { file_id: 42 } }) : new Response(null, { status: 401 })
+        ? Response.json({ data: { file_id: 42 } }) : authFailure()
     })
     const response = await call('/yuanshu-workbench/feedback/upload', {
       method: 'POST', headers: { authorization: 'Bearer old-access' }, body: form,
@@ -84,7 +88,8 @@ describe('云端令牌静默刷新', () => {
   it('刷新被拒绝时清除刷新令牌并返回原始 401', async () => {
     localStorage.setItem(REFRESH_TOKEN_KEY, 'expired-refresh')
     const { call, fetchMock } = setup()
-    fetchMock.mockResolvedValue(new Response(null, { status: 401 }))
+    fetchMock.mockImplementation(async input => input === '/yuanshu-api/api/v1/refresh'
+      ? Response.json({ message: 'invalid refresh token' }, { status: 401 }) : authFailure())
     const response = await call('/yuanshu-workbench/customers')
     expect(response.status).toBe(401)
     expect(fetchMock.mock.calls).toHaveLength(2)
@@ -93,9 +98,21 @@ describe('云端令牌静默刷新', () => {
 
   it('无刷新令牌时不发起刷新', async () => {
     const { call, fetchMock } = setup()
-    fetchMock.mockResolvedValue(new Response(null, { status: 401 }))
+    fetchMock.mockResolvedValue(authFailure())
     await call('/yuanshu-workbench/customers')
     expect(fetchMock.mock.calls).toHaveLength(1)
+  })
+
+  it('宿主业务路由的会话 401 不触发令牌刷新', async () => {
+    localStorage.setItem('workbench-client-token', 'old-access')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh')
+    const { call, fetchMock } = setup()
+    fetchMock.mockResolvedValue(Response.json({ data: null }, { status: 401 }))
+    const response = await call('/yuanshu-workbench/daily-report-runtime/personal-page-draft')
+    expect(response.status).toBe(401)
+    expect(fetchMock.mock.calls).toHaveLength(1)
+    expect(localStorage.getItem('workbench-client-token')).toBe('old-access')
+    expect(localStorage.getItem(REFRESH_TOKEN_KEY)).toBe('old-refresh')
   })
 
   it('刷新接口自身的 401 不重放，避免循环', async () => {
@@ -124,7 +141,7 @@ describe('云端令牌静默刷新', () => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       if (url === '/yuanshu-api/api/v1/refresh') return refreshResponse()
       return new Headers(init?.headers).get('authorization') === 'Bearer new-access'
-        ? Response.json({ data: { ok: true } }) : new Response(null, { status: 401 })
+        ? Response.json({ data: { ok: true } }) : authFailure()
     })
     const [first, second] = await Promise.all([
       call('/yuanshu-workbench/customers', { headers: { authorization: 'Bearer old-access' } }),
@@ -134,6 +151,17 @@ describe('云端令牌静默刷新', () => {
     expect(second.status).toBe(200)
     const refreshCalls = fetchMock.mock.calls.filter(([input]) => input === '/yuanshu-api/api/v1/refresh')
     expect(refreshCalls).toHaveLength(1)
+  })
+
+  it('刷新成功后广播凭证变更事件', async () => {
+    localStorage.setItem('workbench-client-token', 'old-access')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh')
+    const listener = vi.fn()
+    window.addEventListener(ACCESS_TOKEN_REFRESHED_EVENT, listener)
+    vi.stubGlobal('fetch', vi.fn<typeof fetch>(async () => refreshResponse()))
+    await expect(refreshAccessToken()).resolves.toBe(true)
+    expect(listener).toHaveBeenCalledTimes(1)
+    window.removeEventListener(ACCESS_TOKEN_REFRESHED_EVENT, listener)
   })
 
   it('refreshAccessToken 对缺字段的响应返回 false 且不写回令牌', async () => {

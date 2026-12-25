@@ -40,7 +40,7 @@ import { en, zh } from './core/locales/locales.ts'
 import { startTodoReminders } from './modules/todos/todos-reminder.ts'
 import { assistantAccountKey, bindAssistantSession, BusinessFormError, ConversationBusinessForms, createCredentialGuard } from './modules/business-forms/index.ts'
 import { initializeEnterpriseLogin } from './modules/business-forms/source.ts'
-import { installTokenRefreshFetch } from './token-refresh.ts'
+import { ACCESS_TOKEN_REFRESHED_EVENT, installTokenRefreshFetch } from './token-refresh.ts'
 import { installClientLogForward } from './log-forward.ts'
 import { syncTenantRuntime } from './tenant-runtime-sync.ts'
 import { watchConversation } from './conversation-sync-source.ts'
@@ -105,9 +105,13 @@ export function apply(ctx: Context): void {
   ctx.effect(() => {
     syncTenantRuntime()
     if (typeof window === 'undefined') return () => {}
-    const onStorage = () => { syncTenantRuntime() }
-    window.addEventListener('storage', onStorage)
-    return () => { window.removeEventListener('storage', onStorage) }
+    const onCredentialsChanged = () => { syncTenantRuntime() }
+    window.addEventListener('storage', onCredentialsChanged)
+    window.addEventListener(ACCESS_TOKEN_REFRESHED_EVENT, onCredentialsChanged)
+    return () => {
+      window.removeEventListener('storage', onCredentialsChanged)
+      window.removeEventListener(ACCESS_TOKEN_REFRESHED_EVENT, onCredentialsChanged)
+    }
   }, 'yuanshu: tenant runtime sync')
   ctx.effect(() => ctx.locale.register('yuanshu.workbench', { en, zh }), 'yuanshu: locale')
   const t = ctx.locale.bind('yuanshu.workbench')
