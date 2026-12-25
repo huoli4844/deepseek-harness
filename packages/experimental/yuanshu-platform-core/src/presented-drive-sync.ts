@@ -140,7 +140,16 @@ export function registerPresentedDriveSync(ctx: Context, forms: BusinessForms, a
         if (lease.session.header.cwd !== item.cwd) { pending.delete(key); continue }
         try {
           const root = await realpath(item.cwd)
-          const title = ctx.get('workspaceRegistry')?.list().find(workspace => workspace.path === root)?.title
+          const registry = ctx.get('workspaceRegistry')
+          const title = registry === undefined ? undefined : registry.list().find((workspace) => {
+            try {
+              return registry.environments.mainDirectory(workspace.defaultEnvironmentId) === root
+            } catch (error) {
+              // 环境记录缺失时跳过该工作区，不影响其他工作区匹配。
+              void error
+              return false
+            }
+          })?.title
           await uploadPresented(api, lease.credential, item.cwd, title, item.path, AbortSignal.timeout(10 * 60_000))
           if (pending.get(key) === item) pending.delete(key)
         } catch (error) { ctx.logger.warn('元枢对话交付文件同步失败', error) }
