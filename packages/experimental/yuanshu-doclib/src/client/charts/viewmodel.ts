@@ -1,6 +1,7 @@
 /** 将受控图表数据转换为 ECharts 选项；只处理已校验的业务汇总。 */
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ChartSpec } from './model.ts'
+import { ontologyGraphOptions } from './ontology-graph.ts'
 import { agentNetworkOptions } from './agent-network.ts'
 import { waveformOptions } from './waveform.ts'
 import { costStripOptions, capacityWeeksOptions } from './planning.ts'
@@ -136,6 +137,7 @@ function gantt(spec: Extract<ChartSpec, { kind: 'gantt' }>, palette: readonly st
 
 /** 构造固定图表选项；调用前先运行 parseChartSpec。 */
 export function chartOptions(spec: ChartSpec, palette: readonly string[], theme?: Partial<FlowColors>): EChartsCoreOption {
+  if (spec.kind === 'ontology-graph') return ontologyGraphOptions(spec, palette, { ...DEFAULT_FLOW_COLORS, ...theme })
   if (spec.kind === 'waveform') return waveformOptions(spec, palette, theme)
   if (spec.kind === 'agent-network') return agentNetworkOptions(spec, palette, theme)
   if (spec.kind === 'business-flow') {

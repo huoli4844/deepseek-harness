@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { parseChartSpec } from '../../yuanshu-doclib/src/client/charts/model.ts'
 import { chartOptions } from '../../yuanshu-doclib/src/client/charts/viewmodel.ts'
 import { chartPalette } from '../../yuanshu-doclib/src/client/charts/palette.ts'
+import { layoutOntologyGraph3D, projectOntologyPoint } from '../../yuanshu-doclib/src/client/charts/ontology-graph-3d.ts'
 
 const axis = { labels: ['一月', '二月'], series: [{ name: '收入', values: [10, 20] }] }
 const items = [{ name: '项目', value: 10 }]
@@ -95,6 +96,26 @@ describe('工作台固定图表目录', () => {
       start: '2026-02-01', end: '2026-01-01' }] })).toThrow()
     expect(() => parseChartSpec({ kind: 'sankey', title: '引用', nodes: [{ name: '收入' }, { name: '成本' }],
       links: [{ source: '收入', target: '利润', value: 1 }] })).toThrow()
+  })
+
+  it('本体图谱校验节点引用并生成二维关系图与三维投影', () => {
+    const input = { kind: 'ontology-graph', title: '企业本体图谱', zoom: 1, showLabels: false, mode: '3d', autoRotate: true,
+      nodes: [{ id: 0, label: '采购管理', category: 'process', x: 0, y: 0, active: true },
+        { id: 1, label: '采购订单', category: 'object', x: 10, y: 5, active: false }],
+      edges: [{ source: 0, target: 1, label: '', active: true }] }
+    const spec = parseChartSpec(input)
+    expect(spec).toMatchObject({ kind: 'ontology-graph', mode: '3d' })
+    expect(chartOptions(spec, colors)).toMatchObject({ series: [{ type: 'graph', layout: 'none', data: [
+      { id: '0', name: '采购管理', x: 0, y: 0 }, { id: '1', name: '采购订单', x: 10, y: 5 }] }] })
+    expect(() => parseChartSpec({ ...input, edges: [{ source: 0, target: 9, label: '', active: false }] })).toThrow('本体图谱')
+    expect(() => parseChartSpec({ ...input, nodes: [input.nodes[0], input.nodes[0]] })).toThrow('本体图谱')
+    if (spec.kind !== 'ontology-graph') throw new Error('本体图谱规格缺失')
+    const layout = layoutOntologyGraph3D(spec.nodes)
+    expect(layout.size).toBe(2)
+    for (const point of layout.values()) expect(Math.hypot(point.x, point.y, point.z)).toBeGreaterThan(0.05)
+    const projected = projectOntologyPoint(layout.get(0) ?? { x: 0, y: 0, z: 0 },
+      { yaw: 0, pitch: 0, zoom: 1 }, 600, 400)
+    expect(Number.isFinite(projected.x) && Number.isFinite(projected.y) && projected.scale > 0).toBe(true)
   })
 
   it('折线在悬停时保留线条颜色和宽度', () => {
