@@ -158,6 +158,30 @@ it('质量助手会带入当前选中对象与字段上下文', async () => {
   expect(ask.mock.calls[0]?.[0]).toContain('INSP-01')
   expect(ask.mock.calls[0]?.[0]).toContain('检验结论=不合格')
 })
+it('CAPA 页可维护质量异常整改措施，提交到现有质量异常更新接口', async () => {
+  const withException: QualitySnapshot = {
+    ...snapshot,
+    'quality-exceptions': { state: 'ready', rows: [
+      { id: 301, code: 'EXC-1', title: '来料异常跟进', handler_user_id: 7, status: 'open',
+        description: '批次异常', correction_action: '先隔离' },
+    ] },
+  }
+  const write = vi.fn(async () => undefined)
+  render(<QualityCenter t={t} source={async () => withException} write={write} />)
+  fireEvent.click(await screen.findByRole('tab', { name: '闭环与追溯' }))
+  fireEvent.click(screen.getByRole('tab', { name: 'CAPA 与放行' }))
+  expect(screen.getByRole('heading', { name: '整改措施维护（质量异常）' })).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: '维护整改措施' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /更新异常进展/ }))
+  expect(dialog.getByLabelText<HTMLTextAreaElement>(/纠正措施/).value).toBe('先隔离')
+  fireEvent.change(dialog.getByLabelText(/预防措施/), { target: { value: '增加来料抽检' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认更新' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/quality-exceptions/301', 'PUT',
+    expect.objectContaining({ title: '来料异常跟进', correction_action: '先隔离', preventive_action: '增加来料抽检' }))
+})
+
 it('质量工作台默认展示当前员工负责和检验的个人待办，排除他人记录', async () => {
   const dueDeadline = new Date(Date.now() + 2 * 86_400_000).toISOString()
   const personal: QualitySnapshot = {
@@ -203,6 +227,30 @@ it('质量工作台默认展示当前员工负责和检验的个人待办，排�
   expect(screen.queryByText('NCM-MINE')).toBeNull()
   expect(screen.getAllByText('来料异常跟进').length).toBeGreaterThan(0)
   expect(screen.getAllByText('升级处理异常').length).toBeGreaterThan(0)
+})
+it('我的质量待办支持关键词搜索与只看逾期和临期', async () => {
+  const personal: QualitySnapshot = {
+    ...snapshot,
+    inspections: { state: 'ready', rows: [
+      { id: 101, code: 'INSP-ME', inspector_user_id: 7, status: 'pending', conclusion: 'pending',
+        inspected_qty: 10, defective_qty: 0, created_at: '2026-12-18T02:00:00Z' },
+    ] },
+    'ncm-orders': { state: 'ready', rows: [
+      { id: 201, code: 'NCM-MINE', handler_user_id: 7, status: 'open', severity: 'major',
+        deadline: '2000-01-01T00:00:00Z', defect_description: '尺寸超差' },
+    ] },
+    'quality-exceptions': { state: 'ready', rows: [] },
+  }
+  render(<QualityCenter t={t} source={async () => personal} />)
+  await screen.findByRole('heading', { name: '我的质量待办' })
+  expect(screen.getByText('INSP-ME')).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('搜索我的质量待办'), { target: { value: 'NCM-MINE' } })
+  expect(screen.getAllByText('NCM-MINE').length).toBeGreaterThan(0)
+  expect(screen.queryByText('INSP-ME')).toBeNull()
+  fireEvent.change(screen.getByLabelText('搜索我的质量待办'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: '只看逾期与临期' }))
+  expect(screen.getAllByText('NCM-MINE').length).toBeGreaterThan(0)
+  expect(screen.queryByText('INSP-ME')).toBeNull()
 })
 it('无法确认当前员工身份时不冒充个人待办数量', async () => {
   render(<QualityCenter t={t} source={async () => ({ ...snapshot, identity: { state: 'denied' } })} />)

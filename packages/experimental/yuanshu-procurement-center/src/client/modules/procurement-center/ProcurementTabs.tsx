@@ -50,7 +50,7 @@ function actionsForKind(kind: 'order' | 'requisition' | 'supplier', byId: Readon
     if (source === undefined) return undefined
     const view = procurementActionView(source, kind, access)
     const actions: RecordWorkbenchAction[] = view.actions.map(entry => ({
-      label: entry.label, primary: entry.label === '交付确认' || entry.label === '编辑请购',
+      label: entry.label, primary: entry.label === '交付确认' || entry.label === '编辑请购' || entry.label === '编辑供应商',
       onClick: () => { onRequestWrite(entry.action) },
     }))
     return { actions, ...(view.hint === undefined ? {} : { hint: view.hint }) }
@@ -122,7 +122,7 @@ export function ProcurementOrdersTab({ data, workspace, access, onAskAssistant, 
 }
 
 /** 供应商页签：档案列表与供应商分析图表共用同一份完整档案快照。 */
-export function ProcurementSuppliersTab({ data, workspace, onAskAssistant }: Omit<TabProps, 't' | 'access' | 'onRequestWrite'>) {
+export function ProcurementSuppliersTab({ data, workspace, access, onAskAssistant, onRequestWrite }: Omit<TabProps, 't'>) {
   const [sub, setSub] = useState<'records' | 'analysis'>('records')
   const [filter, setFilter] = useState<SupplierScoreFilter>(emptyScoreFilter)
   const changeSub = useCallback((value: string) => {
@@ -130,13 +130,15 @@ export function ProcurementSuppliersTab({ data, workspace, onAskAssistant }: Omi
   }, [])
   const supplierRecords = useMemo(() => supplierInsightRecords(data?.suppliers), [data?.suppliers])
   const insights = useMemo(() => supplierInsights(supplierRecords, filter), [supplierRecords, filter])
+  const supplierMap = useMemo(() => new Map(workspace.suppliers.map(item => [item.id, item])), [workspace.suppliers])
   return <>
     <SegmentedTabs label="供应商视图" value={sub} onChange={changeSub} items={SUPPLIER_TABS} />
     {sub === 'records' && <RecordWorkbench key="suppliers" title="供应商档案" ariaLabel="供应商档案"
       read={readState(data?.suppliers?.state)} items={workspace.suppliers}
-      note="只读视图：供应商档案用于核对准入状态、评分、联系人与付款条件；准入审批与档案修改请回到供应商流程。"
+      note="供应商档案用于核对准入状态、评分、联系人与付款条件；档案修改需二次确认，提交成功后自动重新读取采购数据。"
       assistantName="采购助手" assistantPrompts={['汇总这家供应商的档案与评分要点', '核对这家供应商的准入状态与联系人信息']}
-      searchPlaceholder="搜索供应商名称、编码、联系人、负责人或准入状态…" onAskAssistant={onAskAssistant} />}
+      searchPlaceholder="搜索供应商名称、编码、联系人、负责人或准入状态…" onAskAssistant={onAskAssistant}
+      actionsFor={actionsForKind('supplier', supplierMap, access, onRequestWrite)} />}
     {sub === 'analysis' && <div className={css.analysisScroll}><SupplierInsights model={insights} filter={filter} onFilter={setFilter} /></div>}
   </>
 }

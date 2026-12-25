@@ -84,8 +84,7 @@ export function HomeMineView({ board, records, decision, schemaMap, loading = fa
         </button>)}
       </div>
     </section>
-    <details className={css.morePanel}>
-      <summary>更多运营信息（岗位公共关注、资源入口与跨业务域关注）</summary>
+    <div className={css.morePanel}>
       <div className={css.morePanelBody}>
         <div className={css.bottomGrid}>
           <section className={css.panel} aria-label="岗位公共关注">
@@ -136,6 +135,6 @@ export function HomeMineView({ board, records, decision, schemaMap, loading = fa
           </div>
         </section>}
       </div>
-    </details>
+    </div>
   </div>
 }

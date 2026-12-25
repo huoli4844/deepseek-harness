@@ -15,10 +15,10 @@
 
 ## 数据与边界
 
-- 项目卡、详情与资源表沿用既有宿主只读代理与 `ProjectManagementDetails` 视图模型；`ManagementResource` 增加 `milestones`、`gates`，状态字段无正式字典时保留后台原值。
-- 已接入的更新写入口复用共享 `BusinessWriteModal` 与 `writeBusinessResource`，经宿主同源写代理提交，需员工确认并等待成功回执后重新读取当前项目资源；提交中禁止重复操作，失败保留输入并显示可读错误（含权限不足）。
-- 写入口覆盖项目任务（`PUT projects/{code}/tasks/{id}`）、项目风险（`risks/{id}`）、项目变更（`changes/{id}`）与项目门禁（`gates/{id}`）。表单字段仅使用已确认的请求字段：任务必填 `name`，风险/变更必填 `title`，门禁必填 `gate_code`、`gate_name`、`gate_seq`；缺记录 `id`、项目编码或必填值时该行不提供可点击按钮并在操作列标明「缺少字段」。状态下拉来自正式字典，字典不可用时降级为保留当前原值的文本输入，不编造枚举。
-- 交付、验收、里程碑、工程变更、项目 SOP 与受控文档保持只读，不新增其他写接口或白名单。
+- 项目卡、详情与资源表沿用既有宿主只读代理与 `ProjectManagementDetails` 视图模型；`ManagementResource` 包含 `milestones`、`gates`，里程碑与交付状态使用正式字典解释。
+- 已接入的新增与更新写入口复用共享 `BusinessWriteModal` 与 `writeBusinessResource`，经宿主同源写代理提交，需员工确认并等待成功回执后重新读取当前项目资源；提交中禁止重复操作，失败保留输入并显示可读错误（含权限不足）。
+- 更新写入口覆盖项目任务（`PUT projects/{code}/tasks/{id}`）、项目风险（`risks/{id}`）、项目变更（`changes/{id}`）、项目门禁（`gates/{id}`）、里程碑（`milestones/{id}`）与交付（`deliveries/{id}`）；新增入口覆盖里程碑（`POST projects/{code}/milestones`）与交付（`POST projects/{code}/deliveries`）。表单字段仅使用已确认的请求字段：任务必填 `name`，风险/变更必填 `title`，门禁必填 `gate_code`、`gate_name`、`gate_seq`，里程碑必填 `name`，交付必填 `deliverables`、`customer_receiver`；缺记录 `id`、项目编码或必填值时该行不提供可点击按钮并在操作列标明「缺少字段」。状态下拉来自正式字典，字典不可用时降级为保留当前原值的文本输入，不编造枚举。
+- 验收、工程变更、项目 SOP 与受控文档保持只读，不新增其他写接口或白名单。
 - 个人字段缺失或部分缺失时逐项说明，不补零、不编造个人任务/风险/门禁/里程碑。
 - 受控文档只读取 `id`、`code`、`name` 与 `total`；版本、状态与更新时间字段待确认前不展示。
 - 项目助手通过 `onAskAssistant` 回调由插件面板接入工作台助手会话，页面本身不直接调用助手服务；写操作仅在表格行确认弹窗中执行。

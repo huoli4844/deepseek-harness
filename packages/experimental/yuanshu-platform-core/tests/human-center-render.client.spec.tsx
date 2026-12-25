@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 人力中心统计图渲染：缺少概览时保留明确空态，有数据时展示柱状图与曲线图。 */
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HomeAnalysisView } from '../src/client/modules/human-center/HomeAnalysisView.tsx'
 import { HomeMineView } from '../src/client/modules/human-center/HomeMineView.tsx'
@@ -41,7 +41,6 @@ it('运营总览展示 KPI、岗位公共关注与资源入口，不堆叠分析
   expect(screen.getByText('46')).toBeTruthy()
   expect(screen.queryByRole('img')).toBeNull()
   expect(screen.queryByRole('region', { name: '在职人员结构' })).toBeNull()
-  fireEvent.click(screen.getByText(/更多运营信息/u))
   expect(screen.getByRole('region', { name: '岗位公共关注' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '资源入口' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '跨业务域关注' })).toBeTruthy()

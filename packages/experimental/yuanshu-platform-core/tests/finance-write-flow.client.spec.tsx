@@ -21,6 +21,12 @@ const t: WorkbenchT = (key, params) =>
 const FULL_ACCESS: PersonalAccess = {
   state: 'ready', userId: 7, permissions: [FINANCE_WRITE_PERMISSIONS.recordPaymentReceipt],
 }
+const ALL_WRITE_ACCESS: PersonalAccess = {
+  state: 'ready', userId: 7, permissions: [
+    FINANCE_WRITE_PERMISSIONS.invoiceCreate, FINANCE_WRITE_PERMISSIONS.invoiceUpdate,
+    FINANCE_WRITE_PERMISSIONS.budgetCreate, FINANCE_WRITE_PERMISSIONS.budgetUpdate,
+  ],
+}
 const DENIED_ACCESS: PersonalAccess = { state: 'ready', userId: 7, permissions: [] }
 
 function snapshot(): FinanceSnapshot {
@@ -81,6 +87,83 @@ it('权限不足或状态不合适时不显示写按钮并说明边界', async (
   fireEvent.click(screen.getByRole('button', { name: /^付款申请 PR-1/ }))
   expect(await screen.findByText('待审批的付款申请在审批通过后才能登记付款。')).toBeTruthy()
   expect(screen.queryByRole('button', { name: '登记付款' })).toBeNull()
+})
+
+function invoiceBudgetSnapshot(): FinanceSnapshot {
+  return {
+    projects: { state: 'ready', rows: [{
+      code: 'P1', name: '项目甲', managerName: '张工', startDate: '2026-01-01', endDate: '2026-12-31',
+      budget: { amount: 10000n, categories: new Map([['材料', 10000n]]), committed: null, forecast: null,
+        entries: [{ id: 9, category: '材料', budget_amount: '10000', budget_type: 'direct', remark: '初始' }] },
+      cost: { amount: 5000n, costs: [] },
+    }] },
+    contracts: { state: 'ready', rows: [] },
+    invoices: { state: 'ready', rows: [
+      { id: 20, invoice_no: 'INV-1', payment_status: 'unpaid', invoice_amount: '50000',
+        contract_id: '10', invoice_date: '2026-12-20' },
+    ] },
+    requests: { state: 'ready', rows: [] },
+  }
+}
+
+it('发票支持新建与更新，经二次确认写入并刷新财务数据', async () => {
+  const source = vi.fn(async () => invoiceBudgetSnapshot())
+  const write = vi.fn(async () => undefined)
+  render(<FinanceCenter t={t} source={source} access={async () => ALL_WRITE_ACCESS} write={write} />)
+  fireEvent.click(await screen.findByRole('tab', { name: '单据台账' }))
+  fireEvent.click(screen.getByRole('tab', { name: '发票' }))
+  fireEvent.click(await screen.findByRole('button', { name: /^发票 INV-1/ }))
+  fireEvent.click(await screen.findByRole('button', { name: '更新发票' }))
+  const update = within(await screen.findByRole('dialog', { name: /更新发票/ }))
+  expect(update.getByLabelText<HTMLInputElement>(/发票编号/).value).toBe('INV-1')
+  expect(update.getByLabelText<HTMLInputElement>(/发票金额/).value).toBe('50000')
+  fireEvent.change(update.getByLabelText(/发票金额/), { target: { value: '52000' } })
+  fireEvent.click(update.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(update.getByRole('button', { name: '确认更新发票' }))
+  expect(await update.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenNthCalledWith(1, '/api/v1/apps/shaoshi/invoices/20', 'PUT',
+    expect.objectContaining({ invoice_no: 'INV-1', invoice_amount: 52000 }))
+  await waitFor(() => { expect(source).toHaveBeenCalledTimes(2) })
+  fireEvent.click(update.getByRole('button', { name: '完成' }))
+  await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+  fireEvent.click(await screen.findByRole('button', { name: '新建发票' }))
+  const create = within(await screen.findByRole('dialog', { name: /新建发票/ }))
+  fireEvent.change(create.getByLabelText(/发票编号/), { target: { value: 'INV-2' } })
+  fireEvent.change(create.getByLabelText(/发票金额/), { target: { value: '100' } })
+  fireEvent.click(create.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(create.getByRole('button', { name: '确认创建发票' }))
+  expect(await create.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenNthCalledWith(2, '/api/v1/apps/shaoshi/invoices', 'POST',
+    expect.objectContaining({ invoice_no: 'INV-2', invoice_amount: 100 }))
+})
+
+it('项目预算支持新增与逐项更新，经二次确认写入并刷新财务数据', async () => {
+  const source = vi.fn(async () => invoiceBudgetSnapshot())
+  const write = vi.fn(async () => undefined)
+  render(<FinanceCenter t={t} source={source} access={async () => ALL_WRITE_ACCESS} write={write} />)
+  fireEvent.click(await screen.findByRole('tab', { name: '项目预算与成本' }))
+  expect(await screen.findByRole('button', { name: /项目 项目甲/ })).toBeTruthy()
+  fireEvent.click(await screen.findByRole('button', { name: '新增预算' }))
+  const create = within(await screen.findByRole('dialog', { name: /新增项目预算/ }))
+  fireEvent.change(create.getByLabelText(/预算分类/), { target: { value: '人工' } })
+  fireEvent.change(create.getByLabelText(/预算金额/), { target: { value: '5000' } })
+  fireEvent.click(create.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(create.getByRole('button', { name: '确认新增预算' }))
+  expect(await create.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenNthCalledWith(1, '/api/v1/apps/shaoshi/projects/P1/budgets', 'POST',
+    expect.objectContaining({ category: '人工', budget_amount: 5000 }))
+  await waitFor(() => { expect(source).toHaveBeenCalledTimes(2) })
+  fireEvent.click(create.getByRole('button', { name: '完成' }))
+  await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+  fireEvent.click(await screen.findByRole('button', { name: '编辑预算' }))
+  const edit = within(await screen.findByRole('dialog', { name: /更新项目预算/ }))
+  expect(edit.getByLabelText<HTMLInputElement>(/预算分类/).value).toBe('材料')
+  fireEvent.change(edit.getByLabelText(/备注/), { target: { value: '调整说明' } })
+  fireEvent.click(edit.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(edit.getByRole('button', { name: '确认更新预算' }))
+  expect(await edit.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenNthCalledWith(2, '/api/v1/apps/shaoshi/projects/P1/budgets/9', 'PUT',
+    expect.objectContaining({ category: '材料', budget_amount: 10000, remark: '调整说明' }))
 })
 
 it('付款申请台账对已审批记录提供登记付款，缺失编号或状态无法确认的记录不提供入口', async () => {

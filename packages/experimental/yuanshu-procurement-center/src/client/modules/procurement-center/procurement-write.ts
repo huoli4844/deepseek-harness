@@ -1,4 +1,4 @@
-/** 采购写操作入口：为请购新建/编辑、订单交付确认与跟进记录构造字段、二次确认动作和请求体。 */
+/** 采购写操作入口：为请购新建/编辑、订单交付确认、跟进记录与供应商编辑构造字段、二次确认动作和请求体。 */
 import { compactWriteBody, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
 import { accessAllows, type PersonalAccess } from '../../shared/personal-identity.ts'
 import type { ProcurementListItem } from './procurement-workspace.ts'
@@ -9,6 +9,7 @@ export const PROCUREMENT_WRITE_PERMISSIONS = {
   requisitionUpdate: 'shaoshi.business.procurement.requisitions:update',
   orderUpdate: 'shaoshi.business.procurement.orders:update',
   followupCreate: 'shaoshi.business.procurement.deliveries:create',
+  supplierUpdate: 'shaoshi.menu.suppliers:update',
 } as const
 
 const URGENCY_OPTIONS = [
@@ -175,6 +176,80 @@ export function orderFollowupAction(item: ProcurementListItem): BusinessWriteAct
   }
 }
 
+/**
+ * 构造供应商编辑动作；字段来自供应商更新接口契约，编码与名称必填。
+ * @param item - 当前选中的供应商台账条目。
+ * @returns 可交给通用写弹窗执行的供应商更新动作。
+ */
+export function supplierEditAction(item: ProcurementListItem): BusinessWriteAction {
+  const id = numericId(item.record.id) ?? ''
+  const record = item.record
+  const text = (key: string) => recordText(record, key)
+  return {
+    id: `supplier-edit:${id}`,
+    title: `编辑供应商 · ${item.title}`,
+    description: '修改供应商名称、编码、分类、联系人、付款条件与准入状态；提交后由后台校验并更新供应商档案。',
+    submitLabel: '确认保存供应商',
+    successText: '供应商档案已更新，正在重新读取采购数据。',
+    note: '字段来自供应商更新接口契约（supplierPayload）；编码与名称必填，其他字段留空则不提交。',
+    permission: PROCUREMENT_WRITE_PERMISSIONS.supplierUpdate,
+    path: `/api/v1/apps/shaoshi/suppliers/${id}`,
+    method: 'PUT',
+    fields: [
+      { name: 'code', label: '供应商编码', type: 'text', required: true, placeholder: '最多 50 个字符' },
+      { name: 'name', label: '供应商名称', type: 'text', required: true, placeholder: '最多 200 个字符' },
+      { name: 'short_name', label: '简称', type: 'text' },
+      { name: 'category', label: '分类', type: 'text', placeholder: '按后台分类字典原值填写' },
+      { name: 'supplier_type', label: '供应商类型', type: 'text', placeholder: '按后台供应商类型字典原值填写' },
+      { name: 'admission_status', label: '准入状态', type: 'text', placeholder: '按后台准入状态字典原值填写' },
+      { name: 'contact_person', label: '联系人', type: 'text' },
+      { name: 'contact_phone', label: '联系电话', type: 'text' },
+      { name: 'contact_email', label: '联系邮箱', type: 'text' },
+      { name: 'address', label: '地址', type: 'textarea' },
+      { name: 'payment_terms', label: '付款条款', type: 'text' },
+      { name: 'bank_info', label: '银行信息', type: 'text' },
+      { name: 'owner_user_id', label: '负责人用户标识', type: 'number', min: 1, step: '1' },
+      { name: 'status', label: '状态', type: 'number', step: '1', placeholder: '按后台状态字典原值填写，例如 1 或 0' },
+      { name: 'legacy_number', label: '旧版编号', type: 'text' },
+      { name: 'remark', label: '备注', type: 'textarea' },
+    ],
+    initialValues: {
+      code: text('code'),
+      name: text('name'),
+      short_name: text('short_name'),
+      category: text('category'),
+      supplier_type: text('supplier_type'),
+      admission_status: text('admission_status'),
+      contact_person: text('contact_person'),
+      contact_phone: text('contact_phone'),
+      contact_email: text('contact_email'),
+      address: text('address'),
+      payment_terms: text('payment_terms'),
+      bank_info: text('bank_info'),
+      owner_user_id: text('owner_user_id'),
+      status: text('status'),
+      legacy_number: text('legacy_number'),
+      remark: text('remark'),
+    },
+    buildBody: (values) => {
+      const code = recordText({ code: values.code }, 'code').trim()
+      const name = recordText({ name: values.name }, 'name').trim()
+      if (code === '') throw new Error('供应商编码不能为空。')
+      if (code.length > 50) throw new Error('供应商编码不能超过 50 个字符。')
+      if (name === '') throw new Error('供应商名称不能为空。')
+      if (name.length > 200) throw new Error('供应商名称不能超过 200 个字符。')
+      const body = compactWriteBody(values, ['owner_user_id', 'status'])
+      for (const [key, label] of [['owner_user_id', '负责人用户标识'], ['status', '状态']] as const) {
+        const value = body[key]
+        if (value !== undefined && (typeof value !== 'number' || !Number.isInteger(value))) {
+          throw new Error(`${label}需填写整数。`)
+        }
+      }
+      return body
+    },
+  }
+}
+
 /** 一条可执行的采购写操作及其按钮文案。 */
 export interface ProcurementActionEntry {
   readonly label: string
@@ -196,7 +271,13 @@ export interface ProcurementActionView {
  */
 export function procurementActionView(item: ProcurementListItem, kind: 'order' | 'requisition' | 'supplier',
   access: PersonalAccess | undefined): ProcurementActionView {
-  if (kind === 'supplier') return { actions: [] }
+  if (kind === 'supplier') {
+    if (numericId(item.record.id) === undefined) return { actions: [], hint: '该供应商记录缺少有效标识，暂不能编辑。' }
+    if (!accessAllows(access, PROCUREMENT_WRITE_PERMISSIONS.supplierUpdate)) {
+      return { actions: [], hint: '当前账号未授予供应商编辑操作权限。' }
+    }
+    return { actions: [{ label: '编辑供应商', action: supplierEditAction(item) }] }
+  }
   if (kind === 'requisition') {
     if (!canEditRequisition(item)) return { actions: [], hint: '仅草稿或待审批状态的请购单提供编辑入口。' }
     if (!accessAllows(access, PROCUREMENT_WRITE_PERMISSIONS.requisitionUpdate)) {

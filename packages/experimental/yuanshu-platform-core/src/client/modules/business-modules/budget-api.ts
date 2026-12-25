@@ -1,6 +1,7 @@
 /** 对照云端汇总与明细解析所选项目的财务数据，不依赖展示组件。 */
 import { listRegistrationProjects, requestProject } from './project-registration-api.ts'
 import { boundedRead } from '../../shared/bounded-read.ts'
+import type { BusinessRecord } from '../../shared/business-collection.ts'
 import type { ProjectCost } from './budget-model.ts'
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -25,8 +26,14 @@ async function load(code: string, resource: 'budgets' | 'costs', signal: AbortSi
   return { summary: data.summary, items: data.items as readonly unknown[] }
 }
 
-/** 使用预算接口返回的项目汇总，预算版本和分项由服务端处理。 */
-export async function loadBudgets(code: string, signal: AbortSignal) {
+/** 使用预算接口返回的项目汇总，预算版本和分项由服务端处理；原始预算行用于行级更新。 */
+export async function loadBudgets(code: string, signal: AbortSignal): Promise<{
+  readonly categories: Map<string, bigint> | undefined
+  readonly amount: bigint | null
+  readonly committed: bigint | null
+  readonly forecast: bigint | null
+  readonly entries?: readonly BusinessRecord[] | undefined
+}> {
   const { summary, items } = await load(code, 'budgets', signal)
   const categories = new Map<string, bigint>()
   for (const item of items) {
@@ -40,7 +47,8 @@ export async function loadBudgets(code: string, signal: AbortSignal) {
   return { categories: reconciled ? categories : undefined,
     amount,
     committed: verifiedTotal(summary.committed_total, items.length),
-    forecast: verifiedTotal(summary.forecast_total, items.length) }
+    forecast: verifiedTotal(summary.forecast_total, items.length),
+    entries: items.filter(record) }
 }
 
 /** 统计采用成本接口总额，趋势按各笔成本的交易月归集。 */

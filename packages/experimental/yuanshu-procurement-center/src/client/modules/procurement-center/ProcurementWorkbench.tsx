@@ -23,6 +23,14 @@ function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
     : state === 'failure' ? '当前员工身份读取失败，请稍后重试或检查登录状态。' : '正在读取当前员工身份…'
 }
 
+function matchesQuery(item: ProcurementPersonalItem, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return true
+  return [item.title, item.status, item.summary, item.meta, item.side ?? '', item.tags.join(' '),
+    ...item.fields.map(field => `${field.label} ${field.value}`)]
+    .some(text => text.toLowerCase().includes(needle))
+}
+
 /** 渲染个人采购工作台：概览、筛选、分页队列、详情与写操作入口。 */
 export function ProcurementWorkbench({ data, access, t, onAskAssistant, onRequestWrite, embedded = false }: {
   readonly data: ProcurementDashboardData | undefined
@@ -38,6 +46,8 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
+  const [query, setQuery] = useState('')
+  const [priorityOnly, setPriorityOnly] = useState(false)
   const noticeStates = useMemo(() => new Map(queue.notices.map(notice => [notice.key, notice.state])), [queue.notices])
   const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
   if (queue.state !== 'ready') {
@@ -48,7 +58,9 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
     </section>
   }
   const filteredGroups = queue.groups.map(group => ({
-    ...group, items: group.items.filter(item => filter === 'all' || item.filter === filter),
+    ...group,
+    items: group.items.filter(item => (filter === 'all' || item.filter === filter)
+      && (!priorityOnly || item.group !== 'open') && matchesQuery(item, query)),
   })).filter(group => group.items.length > 0)
   const flat = filteredGroups.flatMap(group => group.items.map(item => ({ group, item })))
   const range = pageWindow(flat.length, page)
@@ -63,6 +75,12 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
   const actions = selected === undefined ? undefined : procurementActionView(selected.source, selected.kind, access)
   const changeFilter = (next: ProcurementPersonalFilter): void => {
     setFilter(next); setPage(1); setSelectedId(''); setQuestion('')
+  }
+  const changeQuery = (next: string): void => {
+    setQuery(next); setPage(1); setSelectedId(''); setQuestion('')
+  }
+  const togglePriority = (): void => {
+    setPriorityOnly(value => !value); setPage(1); setSelectedId(''); setQuestion('')
   }
   const ask = (prompt: string): void => {
     if (selected === undefined || onAskAssistant === undefined) return
@@ -101,12 +119,23 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
     </section>}
     <div className={css.workbench}>
       <section className={css.listPanel} aria-label="我的采购待办队列">
-        <header className={css.listHeader}><div><h2>我的采购待办</h2><span>共 {queue.items.length} 项</span></div></header>
+        <header className={css.listHeader}><div><h2>我的采购待办</h2><span>共 {queue.items.length} 项{flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}</span></div></header>
         <div className={css.personalFilters} role="group" aria-label="个人采购待办筛选">
           {FILTERS.map(item => <button type="button" key={item.key} className={css.personalFilter}
             aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
             {item.label} ({countLabel(item.key)})
           </button>)}
+        </div>
+        <div className={css.workbenchTools}>
+          <label className={css.workbenchSearch}>
+            <span>搜索</span>
+            <input type="search" className={css.workbenchSearchInput} aria-label="搜索我的采购待办"
+              placeholder="按标题、编号、状态或负责人搜索" value={query}
+              onChange={(event) => { changeQuery(event.target.value) }} />
+          </label>
+          <button type="button" className={css.priorityToggle} aria-pressed={priorityOnly} onClick={togglePriority}>
+            只看逾期与临期
+          </button>
         </div>
         {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的采购待办事项。' : '当前筛选下没有待处理事项。'}</p>
           : <div className={css.listRows}>

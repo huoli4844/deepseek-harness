@@ -10,6 +10,7 @@ import {
   IconListPenOutlineRegular,
   IconWarningTriangleOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { ExecutiveTabId } from '../model.ts'
 import type { HomeMineModel } from '../view-model.ts'
 import { DecisionQueue } from './DecisionQueue.tsx'
 import { FieldCard, SectionCard, SectionNotice } from './Primitives.tsx'
@@ -20,6 +21,7 @@ export interface MineViewProps {
   readonly model: HomeMineModel
   readonly onDecisionQueryChange: (query: string) => void
   readonly onSelectDecision: (id: string) => void
+  readonly onOpenTab?: ((tab: ExecutiveTabId) => void) | undefined
 }
 
 const BRIEFING_ICONS: readonly ReactNode[] = [
@@ -94,7 +96,7 @@ function BriefingSection({ model }: { readonly model: HomeMineModel['briefing'] 
  * @param props - 我的工作台展示模型与决策队列回调。
  * @returns 我的工作台元素。
  */
-export function MineView({ model, onDecisionQueryChange, onSelectDecision }: MineViewProps) {
+export function MineView({ model, onDecisionQueryChange, onSelectDecision, onOpenTab }: MineViewProps) {
   return (
     <div className={css.execDashboard}>
       <section className={css.execHero} aria-label="经营决策总览">
@@ -102,13 +104,22 @@ export function MineView({ model, onDecisionQueryChange, onSelectDecision }: Min
           <span className={css.execHeroEyebrow}>经营工作台 · 今日概览</span>
           <h2 className={css.execHeroTitle}>经营决策总览</h2>
         </div>
-        {model.decisions.state === 'ready' && (
-          <div className={css.execHeroStat}>
-            <span>待决策事项</span>
-            <strong>{model.decisions.total}</strong>
-            <small>当前筛选显示 {model.decisions.filtered} 项</small>
-          </div>
-        )}
+        <div className={css.execHeroSide}>
+          {model.decisions.state === 'ready' && (
+            <div className={css.execHeroStat}>
+              <span>待决策事项</span>
+              <strong>{model.decisions.total}</strong>
+              <small>当前筛选显示 {model.decisions.filtered} 项</small>
+            </div>
+          )}
+          {onOpenTab !== undefined && (
+            <div className={css.execHeroActions} role="group" aria-label="经营快捷入口">
+              <button type="button" className={css.execQuickLink} onClick={() => { onOpenTab('overview') }}>经营总览</button>
+              <button type="button" className={css.execQuickLink} onClick={() => { onOpenTab('risks') }}>风险与协同</button>
+              <button type="button" className={css.execQuickLink} onClick={() => { onOpenTab('reports') }}>经营报告</button>
+            </div>
+          )}
+        </div>
       </section>
       <BriefingSection model={model.briefing} />
       <SectionCard title="决策队列" note="来源：岗位决策队列；支持按标题或摘要筛选并查看详情。">
@@ -118,10 +129,7 @@ export function MineView({ model, onDecisionQueryChange, onSelectDecision }: Min
           onSelect={onSelectDecision}
         />
       </SectionCard>
-      <details className={css.execMore}>
-        <summary>更多信息与帮助</summary>
-        <ProfileSection model={model.profile} />
-      </details>
+      <ProfileSection model={model.profile} />
     </div>
   )
 }

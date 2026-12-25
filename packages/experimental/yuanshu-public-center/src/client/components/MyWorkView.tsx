@@ -4,7 +4,7 @@
  * 纯展示组件，只消费视图模型和注入回调；不请求数据，不复制其他工作台页面。
  */
 import type { MyWorkPanelId } from '../my-work-model.ts'
-import type { MyWorkViewModel } from '../my-work-viewmodel.ts'
+import type { MyWorkItemFilter, MyWorkViewModel } from '../my-work-viewmodel.ts'
 import { FieldCard, InfoField, SectionCard, SectionNotice, fieldValueText } from './Primitives.tsx'
 import { MyWorkOverview } from './MyWorkOverview.tsx'
 import css from '../public-center.module.css'
@@ -13,6 +13,7 @@ import css from '../public-center.module.css'
 export interface MyWorkViewProps {
   readonly model: MyWorkViewModel
   readonly onOpenWorkbench: (panelId: MyWorkPanelId, label: string) => void
+  readonly onOpenItems?: ((filter: MyWorkItemFilter, selectedItemId?: string) => void) | undefined
 }
 
 /** 渲染岗位与范围区块。 */
@@ -101,6 +102,63 @@ function MilestonesSection({ model }: { readonly model: MyWorkViewModel['milesto
   )
 }
 
+/** 渲染首页优先事项列表，点击事项进入工作台事项详情。 */
+function PriorityItemsSection({ model, onOpenItems }: {
+  readonly model: MyWorkViewModel['items']
+  readonly onOpenItems?: ((filter: MyWorkItemFilter, selectedItemId?: string) => void) | undefined
+}) {
+  const focus = [...model.list]
+    .sort((first, second) => Number(second.kind === 'risk') - Number(first.kind === 'risk'))
+    .slice(0, 5)
+  return (
+    <SectionCard title="优先事项" note={model.note}>
+      {model.state !== 'ready'
+        ? <SectionNotice state={model.state} what="优先事项" />
+        : focus.length === 0
+          ? (
+            <dl className={css.fieldList}>
+              <InfoField label="优先事项" field={model.placeholder} />
+            </dl>
+          )
+          : (
+            <>
+              <ul className={css.list} aria-label="优先事项列表">
+                {focus.map((item) => {
+                  const content = <>
+                    <div className={css.itemHeader}>
+                      <strong>{item.title}</strong>
+                      <span className={css.tag} data-kind={item.kind}>{item.kindLabel}</span>
+                    </div>
+                    {item.meta !== '' && <span className={css.itemMeta}>{item.meta}</span>}
+                  </>
+                  return (
+                    <li key={item.id}>
+                      {onOpenItems === undefined
+                        ? <div className={css.rowItem}>{content}</div>
+                        : (
+                          <button type="button" className={`${css.rowItem} ${css.focusItem}`}
+                            onClick={() => { onOpenItems('all', item.id) }}>
+                            {content}
+                          </button>
+                        )}
+                    </li>
+                  )
+                })}
+              </ul>
+              {onOpenItems !== undefined && (
+                <div className={css.sectionActions}>
+                  <button type="button" className={css.actionButton}
+                    onClick={() => { onOpenItems('all') }}>
+                    查看全部工作事项（{model.total}）
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+    </SectionCard>
+  )
+}
+
 /** 渲染快捷入口卡片。 */
 function QuickEntriesSection({
   entries,
@@ -113,17 +171,12 @@ function QuickEntriesSection({
     <SectionCard title="快捷入口" note="跳转到对应业务工作台；目标工作台未注册或未启用时在顶部显示说明。">
       <div className={css.quickGrid}>
         {entries.map(entry => (
-          <article key={entry.id} className={css.quickCard}>
+          <button key={entry.id} type="button" className={css.quickCard}
+            aria-label={`打开${entry.label}`}
+            onClick={() => { onOpenWorkbench(entry.panelId, entry.label) }}>
             <strong className={css.quickTitle}>{entry.label}</strong>
-            <p className={css.quickDescription}>{entry.description}</p>
-            <button
-              type="button"
-              className={css.actionButton}
-              onClick={() => { onOpenWorkbench(entry.panelId, entry.label) }}
-            >
-              打开{entry.label}
-            </button>
-          </article>
+            <span className={css.quickDescription}>{entry.description}</span>
+          </button>
         ))}
       </div>
     </SectionCard>
@@ -135,11 +188,12 @@ function QuickEntriesSection({
  * @param props - 视图模型与工作台跳转回调。
  * @returns 我的工作概览元素。
  */
-export function MyWorkView({ model, onOpenWorkbench }: MyWorkViewProps) {
+export function MyWorkView({ model, onOpenWorkbench, onOpenItems }: MyWorkViewProps) {
   return (
     <div className={css.myWorkDash}>
-      <MyWorkOverview model={model} />
+      <MyWorkOverview model={model} onOpenItems={onOpenItems} />
       <div className={css.myWorkGrid}>
+        <PriorityItemsSection model={model.items} onOpenItems={onOpenItems} />
         <div className={css.myWorkSide}>
           <BriefingSection model={model.briefing} />
           <MilestonesSection model={model.milestones} />

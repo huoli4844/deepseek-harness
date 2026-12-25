@@ -17,6 +17,13 @@ function rowSummary(row: PersonalRow): string {
     .join(' · ')
 }
 
+function matchesRow(row: PersonalRow, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return true
+  return [row.title, row.context, ...row.fields.map(field => `${field.label} ${field.value ?? ''}`)]
+    .some(text => text.toLowerCase().includes(needle))
+}
+
 /**
  * 渲染我的工作台：个人任务、风险、门禁、里程碑列表与详情。
  * @param props - 工作台首页数据与工作台助手回调。
@@ -28,7 +35,13 @@ export function ProjectPersonalWorkbench({ home, onAskAssistant }: {
 }) {
   const view = useMemo(() => personalWorkbenchView(home), [home])
   const [selectedKey, setSelectedKey] = useState<string>()
-  const selected = view.sections.flatMap(section => section.rows).find(row => row.key === selectedKey)
+  const [query, setQuery] = useState('')
+  const sections = useMemo(() => view.sections.map(section => ({
+    ...section,
+    rows: section.rows.filter(row => matchesRow(row, query)),
+  })), [view.sections, query])
+  const visibleCount = sections.reduce((total, section) => total + section.rows.length, 0)
+  const selected = sections.flatMap(section => section.rows).find(row => row.key === selectedKey)
   if (!view.hasPersonalField) {
     return <div className={css.personalWorkbench}>
       <section className={css.notice} aria-label="我的工作台">
@@ -52,17 +65,30 @@ export function ProjectPersonalWorkbench({ home, onAskAssistant }: {
     </section>}
     <div className={css.split}>
       <section className={css.listPanel} aria-label="我的个人事项">
-        <header className={css.panelHeader}><h2>我的工作台</h2><span>任务、风险、门禁与里程碑</span></header>
+        <header className={css.panelHeader}>
+          <h2>我的工作台</h2>
+          <span>任务、风险、门禁与里程碑 · 共 {visibleCount} 项</span>
+        </header>
         <div className={css.panelBody}>
-          {view.sections.map(section => <section key={section.key} className={css.section} aria-label={section.title}>
-            <h3 className={css.groupTitle}>{section.title}</h3>
+          <div className={css.personalTools}>
+            <label className={css.personalSearch}>
+              <span>搜索</span>
+              <input type="search" className={css.personalSearchInput} aria-label="搜索我的个人事项"
+                placeholder="按任务、项目、负责人或状态搜索" value={query}
+                onChange={(event) => { setQuery(event.target.value); setSelectedKey(undefined) }} />
+            </label>
+          </div>
+          {sections.map(section => <section key={section.key} className={css.section} aria-label={section.title}>
+            <h3 className={css.groupTitle}>
+              {section.title}{section.state === 'available' ? ` · ${section.rows.length}` : ''}
+            </h3>
             {section.state === 'unavailable'
               ? <div className={css.missingBlock}>
                 <MissingValue status="pending" source={PERSONAL_SOURCE} />
                 <p className={css.muted}>岗位投影未返回{section.title.replace(/^我的/u, '')}字段，暂不能展示个人事项。</p>
               </div>
               : section.rows.length === 0
-                ? <p className={css.muted}>当前没有分配给你的{section.title.replace(/^我的/u, '')}。</p>
+                ? <p className={css.muted}>{query.trim() === '' ? '当前没有分配给你的' : '没有匹配当前搜索的'}{section.title.replace(/^我的/u, '')}。</p>
                 : <div className={css.rows}>{section.rows.map(row => <button type="button" key={row.key}
                   className={css.rowButton} aria-pressed={selected?.key === row.key}
                   onClick={() => { setSelectedKey(row.key) }}>

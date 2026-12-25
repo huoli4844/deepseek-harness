@@ -21,7 +21,6 @@ it('工作台默认展示我的工作台，支持决策筛选与驾驶舱占位�
   const onAskAssistant = vi.fn()
   render(<Panel source={sourceOf(readySnapshot())} onOpenWorkbench={onOpenWorkbench} onAskAssistant={onAskAssistant} />)
   expect(await screen.findByRole('tab', { name: '经营驾驶舱' })).toBeTruthy()
-  fireEvent.click(screen.getByText('更多信息与帮助'))
   expect(screen.getByRole('heading', { name: '岗位与范围' })).toBeTruthy()
   expect(screen.getByText('总经理')).toBeTruthy()
   expect(screen.getByText(/范围类型 company/u)).toBeTruthy()
@@ -101,8 +100,16 @@ it('权限受限时显示受限说明且不显示伪造数值', async () => {
   render(<Panel source={sourceOf(deniedSnapshot())} />)
   expect(await screen.findAllByText(/读取权限受限/u)).not.toHaveLength(0)
   expect(screen.queryByText('0')).toBeNull()
-  fireEvent.click(screen.getByText('更多信息与帮助'))
   expect(screen.getByRole('heading', { name: '岗位与范围' })).toBeTruthy()
+})
+
+it('我的工作台提供经营快捷入口，可直接切换到经营总览', async () => {
+  render(<Panel source={sourceOf(readySnapshot())} />)
+  await screen.findByRole('tab', { name: '经营驾驶舱' })
+  expect(screen.getByRole('heading', { name: '岗位与范围' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '经营总览' }))
+  expect(await screen.findByRole('heading', { name: '业务域总览' })).toBeTruthy()
+  expect(screen.getByRole('tab', { name: '经营总览' }).getAttribute('aria-selected')).toBe('true')
 })
 
 it('来源就绪但无数据时显示占位符、状态标签与来源', async () => {

@@ -115,7 +115,8 @@ export function ProcurementCenter({ t, source = createProcurementSource(), dashb
           onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
       </div>}
       {tab === 'suppliers' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
-        <ProcurementSuppliersTab data={board} workspace={workspace} onAskAssistant={onAskAssistant} />
+        <ProcurementSuppliersTab data={board} workspace={workspace} access={accessState}
+          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
       </div>}
     </div>
     {drill && <DashboardDetails title={drill.title} records={drill.rows} t={t} onClose={closeDrill} />}

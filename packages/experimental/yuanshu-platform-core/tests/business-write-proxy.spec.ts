@@ -37,7 +37,7 @@ function setup(permissions: readonly string[] = ['shaoshi.business.procurement.o
 
 afterEach(() => { vi.unstubAllGlobals() })
 
-it('白名单只允许采购与物资写接口，拒绝删除、未知路径与非法标识', () => {
+it('白名单只允许已核对的业务写接口，拒绝删除、未知路径与非法标识', () => {
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/purchase-orders/12/delivery', 'PUT')?.permission)
     .toBe('shaoshi.business.procurement.orders:update')
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/arrivals/9/receive', 'POST')?.permission)
@@ -46,7 +46,16 @@ it('白名单只允许采购与物资写接口，拒绝删除、未知路径与�
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/purchase-orders/0/delivery', 'PUT')).toBeUndefined()
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/purchase-orders/12/delivery?x=1', 'PUT')).toBeUndefined()
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/purchase-orders/12', 'DELETE')).toBeUndefined()
-  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/suppliers/12', 'PUT')).toBeUndefined()
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/suppliers/12', 'PUT')?.permission).toBe('shaoshi.menu.suppliers:update')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/suppliers/0', 'PUT')).toBeUndefined()
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/invoices', 'POST')?.permission).toBe('shaoshi.business.finance.invoices:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/invoices/20', 'PUT')?.permission).toBe('shaoshi.business.finance.invoices:update')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/budgets', 'POST')?.permission).toBe('shaoshi.business.finance.budgets:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/budgets/9', 'PUT')?.permission).toBe('shaoshi.business.finance.budgets:update')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/milestones', 'POST')?.permission).toBe('shaoshi.business.project.milestones:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/milestones/4', 'PUT')?.permission).toBe('shaoshi.business.project.milestones:update')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/deliveries', 'POST')?.permission).toBe('shaoshi.business.service.deliveries:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/deliveries/6', 'PUT')?.permission).toBe('shaoshi.business.service.deliveries:update')
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/inspections/7', 'PUT')?.permission).toBe('shaoshi.business.quality.inspections:update')
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/payment-requests/5/receipts', 'POST')?.permission).toBe('shaoshi.business.finance.payments:update')
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/tasks/3', 'PUT')?.permission).toBe('shaoshi.business.project.tasks:update')
@@ -93,7 +102,7 @@ it('实时目录模板路径可与实际带标识请求匹配，且仍核对声�
   }])
   const ok = await ask({ path: '/api/v1/apps/shaoshi/projects/PRJ-2026-007/tasks/3', method: 'PUT', body: { name: '任务' } })
   expect(ok).toEqual({ status: 200, body: { data: { id: 3 } } })
-  const denied = await setup(['shaoshi.business.project.tasks:update'], [{
+  const denied = setup(['shaoshi.business.project.tasks:update'], [{
     method: 'PUT', path: '/api/v1/apps/shaoshi/projects/{code}/tasks/{id}', permission: 'shaoshi.business.quality.inspections:update',
   }])
   expect((await denied.ask({ path: '/api/v1/apps/shaoshi/projects/PRJ-2026-007/tasks/3', method: 'PUT', body: { name: '任务' } })).status).toBe(409)

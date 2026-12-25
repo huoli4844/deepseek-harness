@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { FinanceDetailPanel } from './FinanceDetailPanel.tsx'
 import type { FinanceLedger, FinanceLedgerFilter, FinanceLedgerKind } from './finance-ledger-model.ts'
 import { financeLedgerPrompt } from './finance-ledger-viewmodel.ts'
-import { financePaymentActionView } from './finance-write.ts'
+import { financeInvoiceActionView, financeInvoiceCreateView, financePaymentActionView } from './finance-write.ts'
 import type { BusinessWriteAction } from '../../shared/business-write.ts'
 import type { PersonalAccess } from '../../shared/personal-identity.ts'
 import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
@@ -43,8 +43,12 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
   const range = pageWindow(visible.length, page)
   const pageItems = visible.slice(range.start, range.end)
   const selected = pageItems.find(item => item.id === selectedId) ?? pageItems[0]
+  const invoiceAction = selected?.invoice === undefined ? undefined : financeInvoiceActionView(selected.invoice, access)
   const paymentAction = selected?.payment === undefined ? undefined : financePaymentActionView(selected.payment, access)
-  const writeAction = onRequestWrite === undefined ? undefined : paymentAction?.action
+  const actionView = invoiceAction ?? paymentAction
+  const writeAction = onRequestWrite === undefined ? undefined : actionView?.action
+  const actionLabel = selected?.invoice === undefined ? '登记付款' : '更新发票'
+  const invoiceCreate = kind === 'invoice' ? financeInvoiceCreateView(access) : undefined
   const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
   const ask = (prompt: string): void => {
     if (selected === undefined) return
@@ -68,6 +72,13 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
           <input className={css.ledgerSearch} aria-label="搜索单据" placeholder="搜索单号、状态或关联对象…"
             value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); setSelectedId('') }} />
           <span>{visible.length} 条匹配</span>
+          {kind === 'invoice' && onRequestWrite !== undefined && invoiceCreate !== undefined && (
+            <button type="button" className={css.ledgerAction} disabled={invoiceCreate.action === undefined}
+              title={invoiceCreate.action === undefined ? invoiceCreate.hint : undefined}
+              onClick={() => { if (invoiceCreate.action !== undefined) onRequestWrite(invoiceCreate.action) }}>
+              新建发票
+            </button>
+          )}
         </div>
         {loading && scoped.length === 0 ? <p className={css.queueEmpty}>正在加载单据台账…</p>
           : visible.length === 0 ? <p className={css.queueEmpty}>当前筛选下没有匹配的单据。</p>
@@ -98,9 +109,11 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
         fields={selected.fields} evidence={selected.evidence}
         note={onRequestWrite === undefined
           ? '只读台账：用于单据检索与关联核对；处理动作请回到财务工作台。'
-          : '付款申请台账仅对已审批且具真实编号的记录提供登记付款；写操作需二次确认，成功回执后自动刷新财务数据。'}
-        actionHint={paymentAction?.hint}
-        actions={writeAction !== undefined && onRequestWrite !== undefined ? [{ label: '登记付款', primary: true,
+          : kind === 'invoice'
+            ? '发票台账支持新建发票与更新发票基础字段；写操作需二次确认，成功回执后自动刷新财务数据。'
+            : '付款申请台账仅对已审批且具真实编号的记录提供登记付款；写操作需二次确认，成功回执后自动刷新财务数据。'}
+        actionHint={actionView?.hint}
+        actions={writeAction !== undefined && onRequestWrite !== undefined ? [{ label: actionLabel, primary: true,
           onClick: () => { onRequestWrite(writeAction) } }] : undefined}
         assistantPrompts={selected.assistantPrompts} question={question} onQuestionChange={setQuestion}
         onAsk={onAskAssistant === undefined ? undefined : ask} />

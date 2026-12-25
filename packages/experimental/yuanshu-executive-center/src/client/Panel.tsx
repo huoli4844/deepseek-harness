@@ -64,6 +64,7 @@ function renderTab(
     readonly onSelectRiskTab: (tab: RiskSubTabId) => void
     readonly onDecisionQueryChange: (query: string) => void
     readonly onSelectDecision: (id: string) => void
+    readonly onSelectTab: (tab: ExecutiveTabId) => void
     readonly onOpenWorkbench: (panelId: ExecutivePanelId, label: string) => void
     readonly onAskAssistant: (prompt: string, label: string) => void
     readonly onRefresh: () => void
@@ -79,6 +80,7 @@ function renderTab(
               model={model.home.mine}
               onDecisionQueryChange={handlers.onDecisionQueryChange}
               onSelectDecision={handlers.onSelectDecision}
+              onOpenTab={handlers.onSelectTab}
             />
           )
           : handlers.homeTab === 'cockpit'
@@ -218,6 +220,7 @@ export function Panel({ onAskAssistant, onOpenWorkbench, source }: PanelProps) {
               onSelectRiskTab: setRiskTab,
               onDecisionQueryChange: setDecisionQuery,
               onSelectDecision: setSelectedDecisionId,
+              onSelectTab: selectTab,
               onOpenWorkbench: openWorkbench,
               onAskAssistant: askAssistant,
               onRefresh: refresh,

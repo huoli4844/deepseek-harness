@@ -18,6 +18,7 @@ import { financeQueue } from '../src/client/modules/finance-center/finance-queue
 import { financePayrollView } from '../src/client/modules/finance-center/finance-payroll-viewmodel.ts'
 import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
 import { FinanceScreen } from '../src/client/modules/finance-center/FinanceScreen.tsx'
+import { FinanceWorkbench } from '../src/client/modules/finance-center/FinanceWorkbench.tsx'
 
 afterEach(cleanup)
 
@@ -219,5 +220,30 @@ describe('财务中心页面', () => {
     expect(html).toContain('财务待办队列')
     expect(html).toContain('待审批付款申请')
     expect(html).toContain('— — —')
+  })
+
+  it('财务待办队列支持关键词搜索与只看逾期和临期', () => {
+    const makeItem = (id: string, group: 'today' | 'follow-up', title: string, filter: 'payments' | 'payroll') => ({
+      id, kind: 'payment-pending' as const, filter, group, title, status: '待处理', statusTone: 'warn' as const,
+      summary: '摘要', meta: '元信息', tags: ['待处理'], fields: [{ label: '编号', value: id }], steps: [],
+      evidence: [], nextStep: '下一步', assistantContext: '上下文', assistantPrompts: ['提示'],
+    })
+    const today = makeItem('today-1', 'today', '付款申请 PR-1', 'payments')
+    const follow = makeItem('follow-1', 'follow-up', '工资批次 PAY-1', 'payroll')
+    const queue = {
+      items: [today, follow],
+      groups: [{ key: 'today' as const, label: '今日', items: [today] }, { key: 'follow-up' as const, label: '后续跟进', items: [follow] }],
+      kpis: [], counts: { all: 2, payments: 1, invoices: 0, projects: 0, payroll: 1 }, notices: [],
+    }
+    render(<FinanceWorkbench queue={queue} loading={false} />)
+    expect(screen.getByRole('button', { name: /付款申请 PR-1/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /工资批次 PAY-1/ })).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('搜索财务待办'), { target: { value: 'PAY-1' } })
+    expect(screen.getByRole('button', { name: /工资批次 PAY-1/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /付款申请 PR-1/ })).toBeNull()
+    fireEvent.change(screen.getByLabelText('搜索财务待办'), { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: '只看逾期与临期' }))
+    expect(screen.getByRole('button', { name: /付款申请 PR-1/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /工资批次 PAY-1/ })).toBeNull()
   })
 })

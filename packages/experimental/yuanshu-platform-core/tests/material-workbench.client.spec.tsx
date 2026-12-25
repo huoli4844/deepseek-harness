@@ -139,6 +139,27 @@ it('个人待办与台账详情把当前对象字段带入物资助手提问', a
   expect(ask).toHaveBeenCalledTimes(2)
   expect(ask.mock.calls[1]?.[0]).toContain('仓库=一仓')
 })
+it('我的物资待办支持关键词搜索与只看逾期和临期', async () => {
+  const dated: MaterialSnapshot = {
+    ...snapshot,
+    arrivals: { state: 'ready', rows: [
+      { id: 24, material_id: 1, material_name: '物料乙', arrived_qty: 2, arrived_date: '2099-01-01', received_by: 7, received_at: '' },
+      { id: 25, material_id: 1, material_name: '物料丙', arrived_qty: 3, arrived_date: '2000-01-01', received_by: 7, received_at: '' },
+    ] },
+    'stock-checks': { state: 'ready', rows: [] },
+  }
+  render(<MaterialCenter t={t} source={async () => dated} access={async () => access} />)
+  await screen.findByRole('heading', { name: '我的物资待办' })
+  expect(screen.getAllByText(/到货 #24/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/到货 #25/).length).toBeGreaterThan(0)
+  fireEvent.change(screen.getByLabelText('搜索我的物资待办'), { target: { value: '物料丙' } })
+  expect(screen.getAllByText(/到货 #25/).length).toBeGreaterThan(0)
+  expect(screen.queryByText(/到货 #24/)).toBeNull()
+  fireEvent.change(screen.getByLabelText('搜索我的物资待办'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: '只看逾期与临期' }))
+  expect(screen.getAllByText(/到货 #25/).length).toBeGreaterThan(0)
+  expect(screen.queryByText(/到货 #24/)).toBeNull()
+})
 it('个人工作台概览明确提示逾期事项，不把逾期描述成暂无临期或逾期', () => {
   const queue = personalMaterialWorkbench(snapshot, access, t, new Date('2026-12-19T12:00:00+08:00'))
   expect(queue.kpis.find(kpi => kpi.key === 'all')?.detail).toBe('已逾期 2 项')

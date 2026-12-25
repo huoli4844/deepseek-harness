@@ -44,12 +44,25 @@ function mockFetch() {
         { id: 9, title: '交付节点调整', status: 'pending' },
       ], total: 1 } })
     }
+    if (url === '/yuanshu-workbench/projects/A/milestones') {
+      return Response.json({ code: 200, data: { items: [
+        { id: 4, name: '样件验证', plan_date: '2026-12-20', status: 'pending', progress_percent: 40, is_critical: true },
+        { id: 5, plan_date: '2026-12-21', status: 'pending' },
+      ], total: 2 } })
+    }
+    if (url.startsWith('/yuanshu-workbench/projects/A/deliveries')) {
+      return Response.json({ code: 200, data: { items: [
+        { id: 6, deliverables: '样机及检测报告', customer_receiver: '客户甲', status: 'pending', planned_date: '2026-12-25' },
+      ], total: 1 } })
+    }
     const dictionaries: Readonly<Record<string, readonly { value: string; label: string }[]>> = {
       ss_project_task_status: [{ value: 'in_progress', label: '进行中' }, { value: 'done', label: '已完成' }],
       ss_project_risk_level: [{ value: 'low', label: '低' }, { value: 'high', label: '高' }],
       ss_project_risk_status: [{ value: 'open', label: '待处理' }, { value: 'closed', label: '已关闭' }],
       ss_project_change_status: [{ value: 'pending', label: '待审批' }, { value: 'approved', label: '已批准' }],
       shaoshi_gate_status: [{ value: 'pending', label: '待评审' }, { value: 'passed', label: '通过' }],
+      ss_project_milestone_status: [{ value: 'pending', label: '待完成' }, { value: 'completed', label: '已完成' }],
+      ss_project_delivery_status: [{ value: 'pending', label: '待交付' }, { value: 'delivered', label: '已交付' }],
     }
     const name = url.replace('/yuanshu-workbench/dicts/', '')
     if (url.startsWith('/yuanshu-workbench/dicts/')) return Response.json({ code: 200, data: dictionaries[name] ?? [] })
@@ -127,4 +140,54 @@ it('风险与变更子页签分别提供对应更新入口', async () => {
   expect(await screen.findByRole('button', { name: '更新风险' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '项目变更' }))
   expect(await screen.findByRole('button', { name: '处理变更' })).toBeTruthy()
+})
+
+it('项目里程碑支持新增与更新，缺名称的行不提供更新按钮', async () => {
+  seedSession()
+  mockFetch()
+  const write = vi.fn(async () => undefined)
+  render(<ProjectManagementDetails card={card} tab="milestones" t={t} onTabChange={() => { }} write={write} />)
+  expect(await screen.findByRole('button', { name: '新增里程碑' })).toBeTruthy()
+  expect(screen.getAllByRole('button', { name: '更新里程碑' })).toHaveLength(1)
+  expect(screen.getByText('缺少字段')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '更新里程碑' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /更新里程碑/ }))
+  expect(dialog.getByLabelText<HTMLInputElement>(/里程碑名称/).value).toBe('样件验证')
+  expect(dialog.getByLabelText<HTMLInputElement>(/计划日期/).value).toBe('2026-12-20')
+  fireEvent.change(dialog.getByLabelText(/状态/), { target: { value: 'completed' } })
+  fireEvent.change(dialog.getByLabelText(/进度/), { target: { value: '100' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认更新里程碑' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/projects/A/milestones/4', 'PUT', expect.objectContaining({
+    name: '样件验证', status: 'completed', progress_percent: 100, is_critical: true,
+  }))
+  fireEvent.click(dialog.getByRole('button', { name: '完成' }))
+  await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+  fireEvent.click(screen.getByRole('button', { name: '新增里程碑' }))
+  const create = within(await screen.findByRole('dialog', { name: /新增里程碑/ }))
+  fireEvent.change(create.getByLabelText(/里程碑名称/), { target: { value: '试产评审' } })
+  fireEvent.click(create.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(create.getByRole('button', { name: '确认创建里程碑' }))
+  expect(await create.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/projects/A/milestones', 'POST', expect.objectContaining({ name: '试产评审' }))
+})
+
+it('项目交付支持新增与更新，缺必填字段的行不提供更新按钮', async () => {
+  seedSession()
+  mockFetch()
+  const write = vi.fn(async () => undefined)
+  render(<ProjectManagementDetails card={card} tab="deliveries" t={t} onTabChange={() => { }} write={write} />)
+  expect(await screen.findByRole('button', { name: '新增交付' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '更新交付' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /更新交付/ }))
+  expect(dialog.getByLabelText<HTMLInputElement>(/交付物/).value).toBe('样机及检测报告')
+  expect(dialog.getByLabelText<HTMLInputElement>(/客户接收人/).value).toBe('客户甲')
+  fireEvent.change(dialog.getByLabelText(/状态/), { target: { value: 'delivered' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认更新交付' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/projects/A/deliveries/6', 'PUT', expect.objectContaining({
+    deliverables: '样机及检测报告', customer_receiver: '客户甲', status: 'delivered', planned_date: '2026-12-25',
+  }))
 })

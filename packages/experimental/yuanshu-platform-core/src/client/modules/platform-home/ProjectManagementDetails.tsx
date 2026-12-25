@@ -9,7 +9,8 @@ import type { ManagementResource, ManagementResult, ManagementTab } from './proj
 import type { ProjectDetailTab } from './project-selection-viewmodel.ts'
 import { loadProjectManagement, managementResourcePaged } from './project-management-source.ts'
 import { managementColumns, managementOverview, managementRows, managementSort, managementTotal } from './project-management-viewmodel.ts'
-import { isProjectWriteResource, PROJECT_WRITE_LABELS, projectWriteAvailability, type ProjectWriteAvailability } from './project-write.ts'
+import { isProjectCreateResource, isProjectWriteResource, PROJECT_CREATE_LABELS, PROJECT_WRITE_LABELS,
+  projectCreateAvailability, projectWriteAvailability, type ProjectWriteAvailability } from './project-write.ts'
 import { ProjectManagementTable, ProjectOverviewScreen } from './ProjectManagementScreens.tsx'
 import css from './project-management.module.css'
 
@@ -127,11 +128,20 @@ function ManagementTableContainer({ resource, projectCode, result, page, onPage,
         onClick={() => { onRequestWrite(entry.action) }}>{label}</button>
     }
   }
+  let toolbar: ReactNode = undefined
+  if (isProjectCreateResource(resource)) {
+    const entry = projectCreateAvailability(resource, projectCode, result.dictionaries)
+    toolbar = 'action' in entry
+      ? <button type="button" className={css.primaryAction} onClick={() => { onRequestWrite(entry.action) }}>
+        {PROJECT_CREATE_LABELS[resource]}
+      </button>
+      : <span className={css.actionUnavailable} title={entry.reason}>{PROJECT_CREATE_LABELS[resource]}不可用</span>
+  }
   return <ProjectManagementTable columns={managementColumns[resource]}
     rows={paged ? rows : rows.slice((localPage - 1) * 20, localPage * 20)}
     total={total} loaded={rows.length} page={currentPage} pageCount={count}
     canGoNext={count === undefined ? rows.length === 20 : currentPage < count} onPage={changePage}
-    sortKey={sortKey} descending={descending} onSort={onSort} t={t}
+    sortKey={sortKey} descending={descending} onSort={onSort} t={t} toolbar={toolbar}
     actionsLabel={renderActions === undefined ? undefined : '操作'} renderActions={renderActions}
     notice={hasUnavailable ? '部分记录缺少更新所需的记录标识或必填字段，未提供写入口；悬停“缺少字段”可查看原因。' : undefined} />
 }

@@ -150,7 +150,6 @@ it('运营总览展示真实指标、岗位公共关注与资源入口，个人�
   expect(screen.queryByRole('img', { name: '在职人员结构' })).toBeNull()
   expect(screen.queryByRole('img', { name: '近期人员变更趋势' })).toBeNull()
   expect(screen.queryByRole('img', { name: '人力业务单据分布' })).toBeNull()
-  fireEvent.click(screen.getByText(/更多运营信息/u))
   const publicFocus = screen.getByRole('region', { name: '岗位公共关注' })
   expect(within(publicFocus).getByText(/非个人待办/u)).toBeTruthy()
   expect(within(publicFocus).getByText('3 人')).toBeTruthy()

@@ -1,4 +1,5 @@
 /** 财务对象详情通用面板：展示金额、单据链、字段、证据、下一步、动作与对象级助手。 */
+import type { ReactNode } from 'react'
 import type { FinanceQueueEvidence, FinanceQueueField, FinanceQueueStep, FinanceQueueTone } from './finance-queue-model.ts'
 import css from './finance-center.module.css'
 
@@ -7,11 +8,13 @@ export interface FinanceDetailAction {
   readonly label: string
   readonly onClick: () => void
   readonly primary?: boolean
+  readonly disabled?: boolean | undefined
+  readonly title?: string | undefined
 }
 
 /** 渲染当前选中财务对象的详情，不负责数据加载或选中状态。 */
 export function FinanceDetailPanel({ title, status, statusTone, meta, amount, amountLabel, summary, steps, fields,
-  evidence, nextStep, note, actionHint, actions, assistantPrompts, question, onQuestionChange, onAsk }: {
+  evidence, nextStep, note, actionHint, actions, extra, assistantPrompts, question, onQuestionChange, onAsk }: {
   readonly title: string
   readonly status: string
   readonly statusTone: FinanceQueueTone
@@ -26,6 +29,8 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
   readonly note?: string | undefined
   readonly actionHint?: string | undefined
   readonly actions?: readonly FinanceDetailAction[] | undefined
+  /** 详情面板内的对象级扩展区域，例如发票预算分项或行级操作。 */
+  readonly extra?: ReactNode | undefined
   readonly assistantPrompts: readonly string[]
   readonly question: string
   readonly onQuestionChange: (value: string) => void
@@ -49,9 +54,11 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
       {nextStep !== undefined && <div className={css.detailNext}><strong>建议下一步</strong><p>{nextStep}</p></div>}
       {actions !== undefined && actions.length > 0 && <div className={css.detailActions}>
         {actions.map((action, index) => <button key={action.label} type="button" className={css.detailAction}
-          data-primary={index === 0 || action.primary === true ? 'true' : undefined} onClick={action.onClick}>{action.label}</button>)}
+          data-primary={index === 0 || action.primary === true ? 'true' : undefined}
+          disabled={action.disabled} title={action.title} onClick={action.onClick}>{action.label}</button>)}
       </div>}
       {actionHint !== undefined && <p className={css.actionHint}>{actionHint}</p>}
+      {extra}
       {steps !== undefined && steps.length > 0 && <ol className={css.detailSteps} aria-label="单据链">
         {steps.map(step => <li key={step.label} className={css.detailStep} data-state={step.state}>{step.label}</li>)}
       </ol>}

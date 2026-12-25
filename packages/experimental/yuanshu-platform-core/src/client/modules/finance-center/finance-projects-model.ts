@@ -1,4 +1,5 @@
 /** 项目预算与成本视图模型：项目列表、筛选与详情投影类型。 */
+import type { BusinessRecord } from '../../shared/business-collection.ts'
 import type { FinanceQueueEvidence, FinanceQueueField, FinanceQueueTone } from './finance-queue-model.ts'
 
 /** 项目筛选键。 */
@@ -20,6 +21,10 @@ export interface FinanceProjectViewItem {
   readonly nextStep: string
   readonly assistantContext: string
   readonly assistantPrompts: readonly string[]
+  /** 项目编码；缺失或不符合写接口要求时不能新增预算。 */
+  readonly projectCode?: string | undefined
+  /** 预算接口返回的原始预算行，用于逐项更新。 */
+  readonly budgetEntries?: readonly BusinessRecord[] | undefined
 }
 
 /** 项目预算与成本页面投影结果。 */

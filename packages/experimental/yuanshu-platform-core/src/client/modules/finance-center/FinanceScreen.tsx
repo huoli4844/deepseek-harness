@@ -52,8 +52,8 @@ type ExpenditureView = typeof EXPENDITURE_VIEWS[number]['id']
 
 const SCOPES: Readonly<Record<FinanceTabId, string>> = {
   home: '个人待办按经办/审批/复核归属；公司级财务指标见财务分析（C 类待接入）。',
-  documents: '合同与发票为只读台账；付款申请台账仅对已审批记录提供登记付款；费用报销与发票转让字段契约待确认，暂不读取记录。',
-  budget: '按项目查看预算、累计成本、执行率与分类结构；成本过账字段契约待确认。',
+  documents: '合同台账为只读；发票台账支持新建发票与更新基础字段；付款申请台账仅对已审批记录提供登记付款；费用报销与发票转让字段契约待确认，暂不读取记录。',
+  budget: '按项目查看预算、累计成本、执行率与分类结构；预算支持新增与逐项更新；成本过账字段契约待确认。',
   expenditure: '按所选期间统计已登记支出与已批准待支出；工资批次仅展示安全字段与汇总参考。',
 }
 
@@ -139,7 +139,8 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
       {tab === 'documents' && documentView === 'contracts' && <FinanceLedgerView key="contracts" kind="contract"
         ledger={ledger} loading={loading} onAskAssistant={onAskAssistant} />}
       {tab === 'documents' && documentView === 'invoices' && <FinanceLedgerView key="invoices" kind="invoice"
-        ledger={ledger} loading={loading} onAskAssistant={onAskAssistant} />}
+        ledger={ledger} loading={loading} onAskAssistant={onAskAssistant}
+        access={access} onRequestWrite={onRequestWrite} />}
       {tab === 'documents' && documentView === 'payments' && <FinanceLedgerView key="payments" kind="request"
         ledger={ledger} loading={loading} onAskAssistant={onAskAssistant}
         access={access} onRequestWrite={onRequestWrite} />}
@@ -152,7 +153,7 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
         description="只读接口目录已登记发票转让列表路径，但返回条目未声明字段契约，转让状态含义与权限规则待核对；当前不展示转让记录。"
         points={['转出方、关联发票、金额与处理状态需以后台正式字段契约为准。', '转让登记与修改写接口未纳入宿主写白名单，暂不提供操作入口。']} />}
       {tab === 'budget' && budgetView === 'budget' && <FinanceProjectsView board={projects} loading={loading}
-        onAskAssistant={onAskAssistant} />}
+        onAskAssistant={onAskAssistant} access={access} onRequestWrite={onRequestWrite} />}
       {tab === 'budget' && budgetView === 'postings' && <FinancePendingPanel title="成本过账" grade="B"
         statusLabel="字段待确认" sourceLabel="项目成本过账接口（按项目查询，字段待确认）"
         description="成本过账接口按单个项目查询，返回记录字段未在只读接口目录中声明，跨项目汇总口径待后台提供；当前不展示过账列表，也不伪造过账记录。"

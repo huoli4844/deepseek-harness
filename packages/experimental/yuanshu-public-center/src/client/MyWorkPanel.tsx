@@ -112,6 +112,12 @@ export function MyWorkPanel({ onOpenWorkbench, source }: MyWorkPanelProps) {
   const changeTab = useCallback((value: string) => {
     if (value === 'overview' || value === 'workbench' || value === 'local') setTab(value)
   }, [])
+  const openItems = useCallback((filter: WorkbenchKindFilter, selectedItemId?: string) => {
+    setSelectedKey(selectedItemId)
+    setKind(filter)
+    setQuery('')
+    setTab('workbench')
+  }, [])
   const refresh = useCallback(() => { setReloadToken(value => value + 1) }, [])
 
   return (
@@ -131,7 +137,7 @@ export function MyWorkPanel({ onOpenWorkbench, source }: MyWorkPanelProps) {
               </div>
             )}
             {load.kind === 'ready' && model !== undefined && (
-              <MyWorkView model={model} onOpenWorkbench={openWorkbench} />
+              <MyWorkView model={model} onOpenWorkbench={openWorkbench} onOpenItems={openItems} />
             )}
           </>
         )}

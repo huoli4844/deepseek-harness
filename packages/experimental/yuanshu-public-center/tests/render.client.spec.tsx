@@ -69,6 +69,21 @@ it('我的工作概览展示岗位、简报与里程碑，并可切换到工作�
   expect(onOpenWorkbench).toHaveBeenCalledWith('yuanshu-finance-center')
 })
 
+it('我的工作概览直接展示优先事项，并支持指标卡与快捷入口跳转', async () => {
+  const onOpenWorkbench = vi.fn(() => true)
+  render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={onOpenWorkbench} />)
+  expect(await screen.findByRole('heading', { name: '优先事项' })).toBeTruthy()
+  expect(screen.getByText('交付延期风险')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /交付延期风险/u }))
+  expect(screen.getByRole('heading', { name: '交付延期风险' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: '概览' }))
+  fireEvent.click(screen.getByRole('button', { name: '查看风险事项（1）' }))
+  expect(screen.getByRole('button', { name: '风险 1' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.click(screen.getByRole('tab', { name: '概览' }))
+  fireEvent.click(screen.getByRole('button', { name: '打开财务工作台' }))
+  expect(onOpenWorkbench).toHaveBeenCalledWith('yuanshu-finance-center')
+})
+
 it('目标工作台不可用时我的工作给出说明而不是抛出异常', async () => {
   const first = render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={() => false} />)
   await screen.findByText('项目经理')

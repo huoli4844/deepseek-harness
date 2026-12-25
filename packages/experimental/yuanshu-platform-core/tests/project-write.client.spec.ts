@@ -2,7 +2,8 @@
 import { expect, it } from 'vitest'
 import type { BusinessWriteAction } from '../src/client/shared/business-write.ts'
 import {
-  isProjectWriteResource, PROJECT_WRITE_LABELS, projectWriteAvailability,
+  isProjectCreateResource, isProjectWriteResource, PROJECT_CREATE_LABELS, PROJECT_WRITE_LABELS,
+  projectCreateAvailability, projectWriteAvailability,
 } from '../src/client/modules/platform-home/project-write.ts'
 
 function actionOf(result: ReturnType<typeof projectWriteAvailability>): BusinessWriteAction {
@@ -120,10 +121,18 @@ it('门禁更新预填必填项并使用门禁状态字典，缺失字典时降�
 })
 
 it('缺少记录标识、项目编码或必填字段时不提供动作，只返回具体原因', () => {
-  expect(PROJECT_WRITE_LABELS).toEqual({ tasks: '更新任务', risks: '更新风险', changes: '处理变更', gates: '更新门禁' })
+  expect(PROJECT_WRITE_LABELS).toEqual({
+    tasks: '更新任务', risks: '更新风险', changes: '处理变更', gates: '更新门禁',
+    milestones: '更新里程碑', deliveries: '更新交付',
+  })
+  expect(PROJECT_CREATE_LABELS).toEqual({ milestones: '新增里程碑', deliveries: '新增交付' })
   expect(isProjectWriteResource('tasks')).toBe(true)
-  expect(isProjectWriteResource('milestones')).toBe(false)
-  expect(projectWriteAvailability('deliveries', 'P001', { id: 1 }, {})).toBeUndefined()
+  expect(isProjectWriteResource('milestones')).toBe(true)
+  expect(isProjectWriteResource('deliveries')).toBe(true)
+  expect(isProjectCreateResource('milestones')).toBe(true)
+  expect(isProjectCreateResource('tasks')).toBe(false)
+  expect(reasonOf(projectWriteAvailability('deliveries', 'P001', { id: 1 }, {}))).toContain('交付物')
+  expect(reasonOf(projectWriteAvailability('milestones', 'P001', { id: 1 }, {}))).toContain('名称')
   expect(reasonOf(projectWriteAvailability('tasks', 'bad/code', { id: 1, name: '任务' }, {}))).toContain('项目编码')
   expect(reasonOf(projectWriteAvailability('tasks', 'P001', { name: '缺少标识' }, {}))).toContain('有效标识')
   expect(reasonOf(projectWriteAvailability('tasks', 'P001', { id: 1 }, {}))).toContain('任务名称')
@@ -131,4 +140,48 @@ it('缺少记录标识、项目编码或必填字段时不提供动作，只返�
   expect(reasonOf(projectWriteAvailability('changes', 'P001', { id: 1 }, {}))).toContain('标题')
   expect(reasonOf(projectWriteAvailability('gates', 'P001', { id: 1, gate_code: 'G-03', gate_name: '门禁' }, {})))
     .toContain('gate_seq')
+})
+
+it('里程碑与交付支持更新和新建，字段来自契约并校验必填与数值', () => {
+  const milestone = actionOf(projectWriteAvailability('milestones', 'P001', {
+    id: 4, name: '样件验证', status: 'pending', plan_date: '2026-12-20T00:00:00Z',
+    progress_percent: 40, owner_user_id: 8, is_critical: true, sort_order: 2,
+  }, { ss_project_milestone_status: { pending: '待完成', completed: '已完成' } }))
+  expect(milestone.path).toBe('/api/v1/apps/shaoshi/projects/P001/milestones/4')
+  expect(milestone.permission).toBe('shaoshi.business.project.milestones:update')
+  expect(milestone.fields.find(field => field.name === 'status')?.options).toEqual([
+    { value: 'pending', label: '待完成' }, { value: 'completed', label: '已完成' },
+  ])
+  expect(milestone.initialValues).toMatchObject({
+    name: '样件验证', status: 'pending', plan_date: '2026-12-20', progress_percent: '40', is_critical: true,
+  })
+  expect(milestone.buildBody({ name: '样件验证', status: 'completed', progress_percent: '100', is_critical: true }))
+    .toEqual({ name: '样件验证', status: 'completed', progress_percent: 100, is_critical: true })
+  expect(() => milestone.buildBody({ name: '里程碑', owner_user_id: '0' })).toThrow('负责人用户标识不能小于 1')
+
+  const milestoneCreate = actionOf(projectCreateAvailability('milestones', 'P001', {}))
+  expect(milestoneCreate).toMatchObject({
+    path: '/api/v1/apps/shaoshi/projects/P001/milestones', method: 'POST',
+    permission: 'shaoshi.business.project.milestones:create',
+  })
+  expect(() => milestoneCreate.buildBody({ name: '' })).toThrow('里程碑名称不能为空')
+
+  const delivery = actionOf(projectWriteAvailability('deliveries', 'P001', {
+    id: 6, deliverables: '样机及检测报告', customer_receiver: '客户甲', status: 'pending',
+    planned_date: '2026-12-25', actual_date: '2026-12-26', acceptance_id: 12,
+  }, { ss_project_delivery_status: { pending: '待交付', delivered: '已交付' } }))
+  expect(delivery.path).toBe('/api/v1/apps/shaoshi/projects/P001/deliveries/6')
+  expect(delivery.permission).toBe('shaoshi.business.service.deliveries:update')
+  expect(delivery.buildBody({ deliverables: '样机及检测报告', customer_receiver: '客户甲',
+    status: 'delivered', acceptance_id: '12', actual_date: '2026-12-26' })).toEqual({
+    deliverables: '样机及检测报告', customer_receiver: '客户甲', status: 'delivered',
+    acceptance_id: 12, actual_date: '2026-12-26',
+  })
+  expect(() => delivery.buildBody({ deliverables: '样机', customer_receiver: '' })).toThrow('客户接收人不能为空')
+
+  const deliveryCreate = actionOf(projectCreateAvailability('deliveries', 'P001', {}))
+  expect(deliveryCreate).toMatchObject({
+    path: '/api/v1/apps/shaoshi/projects/P001/deliveries', method: 'POST',
+    permission: 'shaoshi.business.service.deliveries:create',
+  })
 })

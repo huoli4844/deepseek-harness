@@ -8,7 +8,7 @@ const dictionaries: Readonly<Record<ManagementResource, readonly string[]>> = {
   risks: ['ss_project_risk_status', 'ss_project_risk_level'],
   changes: ['ss_project_change_status'], deliveries: ['ss_project_delivery_status'],
   acceptances: ['ss_project_acceptance_status', 'ss_project_acceptance_result'],
-  milestones: [], gates: ['shaoshi_gate_status'],
+  milestones: ['ss_project_milestone_status'], gates: ['shaoshi_gate_status'],
 }
 
 /** 安全缩窄后台的对象，拒绝数组与空值。 */

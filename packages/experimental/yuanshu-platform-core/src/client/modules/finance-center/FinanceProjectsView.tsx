@@ -1,11 +1,29 @@
-/** 项目预算与成本页面：按项目对象查看预算、成本、分类证据与助手上下文。 */
+/** 项目预算与成本页面：按项目对象查看预算、成本、分类证据，并提供预算新增与逐项更新入口。 */
 import { useCallback, useMemo, useState } from 'react'
 import { FinanceDetailPanel } from './FinanceDetailPanel.tsx'
 import type { FinanceProjectFilter } from './finance-projects-model.ts'
 import { financeProjectsPrompt } from './finance-projects-viewmodel.ts'
 import type { FinanceProjectsBoard } from './finance-projects-model.ts'
+import { financeBudgetCreateView, financeBudgetEditView } from './finance-write.ts'
+import type { BusinessWriteAction } from '../../shared/business-write.ts'
+import type { PersonalAccess } from '../../shared/personal-identity.ts'
 import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import css from './finance-center.module.css'
+
+function entryText(entry: Readonly<Record<string, unknown>>, key: string): string {
+  const value = entry[key]
+  return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : ''
+}
+
+function budgetSummary(entry: Readonly<Record<string, unknown>>): string {
+  return [
+    entryText(entry, 'budget_type') === '' ? undefined : `类型 ${entryText(entry, 'budget_type')}`,
+    entryText(entry, 'budget_amount') === '' ? undefined : `预算 ${entryText(entry, 'budget_amount')}`,
+    entryText(entry, 'committed_amount') === '' ? undefined : `已承诺 ${entryText(entry, 'committed_amount')}`,
+    entryText(entry, 'forecast_amount') === '' ? undefined : `预测 ${entryText(entry, 'forecast_amount')}`,
+    entryText(entry, 'remark') === '' ? undefined : `备注 ${entryText(entry, 'remark')}`,
+  ].filter((item): item is string => item !== undefined).join(' · ')
+}
 
 const FILTERS: readonly { readonly key: FinanceProjectFilter; readonly label: string }[] = [
   { key: 'all', label: '全部' },
@@ -15,10 +33,12 @@ const FILTERS: readonly { readonly key: FinanceProjectFilter; readonly label: st
 ]
 
 /** 展示项目预算与成本对象列表、选中项目详情与对象级助手入口。 */
-export function FinanceProjectsView({ board, loading, onAskAssistant }: {
+export function FinanceProjectsView({ board, loading, onAskAssistant, access, onRequestWrite }: {
   readonly board: FinanceProjectsBoard
   readonly loading: boolean
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
+  readonly access?: PersonalAccess | undefined
+  readonly onRequestWrite?: ((action: BusinessWriteAction) => void) | undefined
 }) {
   const [filter, setFilter] = useState<FinanceProjectFilter>('all')
   const [query, setQuery] = useState('')
@@ -32,6 +52,8 @@ export function FinanceProjectsView({ board, loading, onAskAssistant }: {
   const range = pageWindow(visible.length, page)
   const pageItems = visible.slice(range.start, range.end)
   const selected = pageItems.find(item => item.id === selectedId) ?? pageItems[0]
+  const createBudget = financeBudgetCreateView(selected?.projectCode, access)
+  const budgetEntries = selected?.budgetEntries ?? []
   const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
   const ask = (prompt: string): void => {
     if (selected === undefined) return
@@ -82,7 +104,30 @@ export function FinanceProjectsView({ board, loading, onAskAssistant }: {
         title={selected.title} status={selected.status} statusTone={selected.statusTone} meta={selected.meta}
         amount={selected.amount} amountLabel={selected.amountLabel} summary={selected.summary}
         fields={selected.fields} evidence={selected.evidence} nextStep={selected.nextStep}
-        note="预算差额不等于利润；分类与成本构成来自当前项目快照。"
+        note="预算差额不等于利润；分类与成本构成来自当前项目快照；预算新增与更新需二次确认，提交成功后自动重新读取财务数据。"
+        actions={onRequestWrite === undefined ? undefined : [{ label: '新增预算', primary: true,
+          disabled: createBudget.action === undefined, title: createBudget.hint,
+          onClick: () => { if (createBudget.action !== undefined) onRequestWrite(createBudget.action) } }]}
+        actionHint={onRequestWrite === undefined ? undefined : createBudget.hint}
+        extra={onRequestWrite === undefined ? undefined : <section className={css.budgetEntries} aria-label="预算分项">
+          <header className={css.budgetEntriesHead}><strong>预算分项</strong><span>共 {budgetEntries.length} 项</span></header>
+          {budgetEntries.length === 0
+            ? <p className={css.actionHint}>当前项目未返回可逐项编辑的预算分项，可通过“新增预算”补充。</p>
+            : <ul className={css.budgetList}>{budgetEntries.map((entry, index) => {
+              const key = typeof entry.id === 'string' || typeof entry.id === 'number' ? String(entry.id) : String(index)
+              const edit = financeBudgetEditView(selected.projectCode, entry, access)
+              const summary = budgetSummary(entry)
+              return <li key={key} className={css.budgetRow}>
+                <span className={css.budgetRowMain}>
+                  <strong>{entryText(entry, 'category') === '' ? '未分类预算' : entryText(entry, 'category')}</strong>
+                  {summary !== '' && <small>{summary}</small>}
+                </span>
+                <button type="button" className={css.detailAction} disabled={edit.action === undefined}
+                  title={edit.hint}
+                  onClick={() => { if (edit.action !== undefined) onRequestWrite(edit.action) }}>编辑预算</button>
+              </li>
+            })}</ul>}
+        </section>}
         assistantPrompts={selected.assistantPrompts} question={question} onQuestionChange={setQuestion}
         onAsk={onAskAssistant === undefined ? undefined : ask} />
         : <aside className={css.detailPanel}><p className={css.queueEmpty}>选择左侧项目查看预算、成本和分类证据。</p></aside>}

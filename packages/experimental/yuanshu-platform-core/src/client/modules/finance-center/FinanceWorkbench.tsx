@@ -19,6 +19,14 @@ const FILTERS: readonly { readonly key: FinanceQueueFilter; readonly label: stri
   { key: 'payroll', label: '工资' },
 ]
 
+function matchesQuery(item: FinanceWorkItem, query: string): boolean {
+  const needle = query.trim().toLowerCase()
+  if (needle === '') return true
+  return [item.title, item.status, item.summary, item.meta, item.amount ?? '', item.amountLabel ?? '',
+    item.tags.join(' '), ...item.fields.map(field => `${field.label} ${field.value}`)]
+    .some(text => text.toLowerCase().includes(needle))
+}
+
 /** 展示财务待办队列、选中项详情与对象级助手入口。 */
 export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAssistant, access, onRequestWrite }: {
   readonly queue: FinanceQueue
@@ -33,9 +41,13 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
+  const [query, setQuery] = useState('')
+  const [priorityOnly, setPriorityOnly] = useState(false)
   const groups = useMemo(() => queue.groups.map(group => ({
-    ...group, items: group.items.filter(item => filter === 'all' || item.filter === filter),
-  })).filter(group => group.items.length > 0), [queue.groups, filter])
+    ...group,
+    items: group.items.filter(item => (filter === 'all' || item.filter === filter)
+      && (!priorityOnly || item.group !== 'follow-up') && matchesQuery(item, query)),
+  })).filter(group => group.items.length > 0), [queue.groups, filter, priorityOnly, query])
   const flat = useMemo(() => groups.flatMap(group => group.items.map(item => ({ group, item }))), [groups])
   const range = pageWindow(flat.length, page)
   const pageEntries = flat.slice(range.start, range.end)
@@ -59,6 +71,18 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
     setSelectedId('')
     setQuestion('')
   }, [])
+  const changeQuery = (next: string): void => {
+    setQuery(next)
+    setPage(1)
+    setSelectedId('')
+    setQuestion('')
+  }
+  const togglePriority = (): void => {
+    setPriorityOnly(value => !value)
+    setPage(1)
+    setSelectedId('')
+    setQuestion('')
+  }
   const selectItem = (id: string): void => {
     setSelectedId(id)
     setQuestion('')
@@ -83,7 +107,7 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
     <div className={css.queueLayout}>
       <section className={css.queuePanel} aria-label="财务待办队列">
         <header className={css.queueHeader}>
-          <div><h2>待办队列</h2><span>{loading ? '正在读取财务快照…' : `共 ${queue.items.length} 项`}</span></div>
+          <div><h2>待办队列</h2><span>{loading ? '正在读取财务快照…' : `共 ${queue.items.length} 项${flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}`}</span></div>
           <div className={css.queueFilters} role="group" aria-label="工作项筛选">
             {FILTERS.map(item => <button type="button" key={item.key} className={css.queueFilter}
               aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
@@ -91,6 +115,17 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
             </button>)}
           </div>
         </header>
+        <div className={css.queueTools}>
+          <label className={css.queueSearch}>
+            <span>搜索</span>
+            <input type="search" className={css.queueSearchInput} aria-label="搜索财务待办"
+              placeholder="按标题、编号、状态或负责人搜索" value={query}
+              onChange={(event) => { changeQuery(event.target.value) }} />
+          </label>
+          <button type="button" className={css.priorityToggle} aria-pressed={priorityOnly} onClick={togglePriority}>
+            只看逾期与临期
+          </button>
+        </div>
         {loading && queue.items.length === 0 ? <p className={css.queueEmpty}>正在加载财务工作项…</p>
           : groups.length === 0 ? <p className={css.queueEmpty}>当前筛选下没有待处理工作项。</p>
             : <div className={css.queueGroups}>

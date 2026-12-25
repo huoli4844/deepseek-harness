@@ -6,7 +6,7 @@ import {
   IconPlanOutlineRegular,
   IconWarningTriangleOutlineRegular,
 } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { MyWorkViewModel } from '../my-work-viewmodel.ts'
+import type { MyWorkItemFilter, MyWorkViewModel } from '../my-work-viewmodel.ts'
 import css from '../public-center.module.css'
 
 interface OverviewKpi {
@@ -16,6 +16,7 @@ interface OverviewKpi {
   readonly hint: string
   readonly tone: 'accent' | 'warn' | 'info' | 'success'
   readonly icon: ReactNode
+  readonly filter?: MyWorkItemFilter
 }
 
 const PLACEHOLDER = '— — —'
@@ -25,19 +26,19 @@ function kpiTiles(model: MyWorkViewModel): readonly OverviewKpi[] {
   const milestonesReady = model.milestones.state === 'ready'
   return [
     {
-      key: 'items', label: '工作事项',
+      key: 'items', label: '工作事项', filter: 'all',
       value: itemsReady ? String(model.items.total) : PLACEHOLDER,
       hint: itemsReady ? `风险 ${model.items.riskCount} · 任务 ${model.items.taskCount}` : '来源：工作台风险与任务投影',
       tone: 'accent', icon: <IconListPenOutlineRegular size={18} aria-hidden />,
     },
     {
-      key: 'risks', label: '风险事项',
+      key: 'risks', label: '风险事项', filter: 'risk',
       value: itemsReady ? String(model.items.riskCount) : PLACEHOLDER,
       hint: itemsReady ? '当前岗位投影风险项' : '来源：工作台风险与任务投影',
       tone: 'warn', icon: <IconWarningTriangleOutlineRegular size={18} aria-hidden />,
     },
     {
-      key: 'tasks', label: '待办任务',
+      key: 'tasks', label: '待办任务', filter: 'task',
       value: itemsReady ? String(model.items.taskCount) : PLACEHOLDER,
       hint: itemsReady ? '当前岗位投影任务项' : '来源：工作台风险与任务投影',
       tone: 'info', icon: <IconCheckCircleOutlineRegular size={18} aria-hidden />,
@@ -52,11 +53,14 @@ function kpiTiles(model: MyWorkViewModel): readonly OverviewKpi[] {
 }
 
 /**
- * 渲染我的工作总览头部与统计卡片。
- * @param props - 我的工作视图模型。
+ * 渲染我的工作总览头部与可跳转的统计卡片。
+ * @param props - 我的工作视图模型与事项筛选跳转回调。
  * @returns 个人工作总览头部元素。
  */
-export function MyWorkOverview({ model }: { readonly model: MyWorkViewModel }) {
+export function MyWorkOverview({ model, onOpenItems }: {
+  readonly model: MyWorkViewModel
+  readonly onOpenItems?: ((filter: MyWorkItemFilter) => void) | undefined
+}) {
   return (
     <section className={css.myWorkHero} aria-label="个人工作总览">
       <div className={css.myWorkHeroText}>
@@ -64,16 +68,26 @@ export function MyWorkOverview({ model }: { readonly model: MyWorkViewModel }) {
         <h2 className={css.myWorkHeroTitle}>个人工作总览</h2>
       </div>
       <div className={css.myWorkKpis} aria-label="工作概览统计">
-        {kpiTiles(model).map(kpi => (
-          <article key={kpi.key} className={css.myWorkKpi} data-tone={kpi.tone}>
+        {kpiTiles(model).map((kpi) => {
+          const content = <>
             <span className={css.myWorkKpiIcon} aria-hidden>{kpi.icon}</span>
             <div className={css.myWorkKpiBody}>
               <span>{kpi.label}</span>
               <strong>{kpi.value}</strong>
               <small>{kpi.hint}</small>
             </div>
-          </article>
-        ))}
+          </>
+          const filter = kpi.filter
+          if (filter === undefined || onOpenItems === undefined) {
+            return <article key={kpi.key} className={css.myWorkKpi} data-tone={kpi.tone}>{content}</article>
+          }
+          return (
+            <button key={kpi.key} type="button" className={css.myWorkKpi} data-tone={kpi.tone}
+              aria-label={`查看${kpi.label}（${kpi.value}）`} onClick={() => { onOpenItems(filter) }}>
+              {content}
+            </button>
+          )
+        })}
       </div>
     </section>
   )

@@ -5,6 +5,7 @@ import type { BusinessWriteAction } from '../../shared/business-write.ts'
 import type { QualitySnapshot } from './model.ts'
 import type { QualityWorkspace } from './quality-workspace.ts'
 import { QualityDataWorkbench } from './QualityDataWorkbench.tsx'
+import { qualityActionView } from './quality-write.ts'
 import css from './quality-center.module.css'
 
 interface TabProps {
@@ -82,8 +83,8 @@ export function QualityIssuesTab({ snapshot, workspace, onAskAssistant, onReques
   </>
 }
 
-/** 闭环与追溯页签：到货批次关联保留只读台账；CAPA 与放行按 C 类说明面板展示计划字段与缺口。 */
-export function QualityClosureTab({ snapshot, workspace, onAskAssistant }: TabProps) {
+/** 闭环与追溯页签：到货批次关联保留只读台账；CAPA 与放行说明缺口，并提供质量异常整改措施写入口。 */
+export function QualityClosureTab({ snapshot, workspace, onAskAssistant, onRequestWrite }: TabProps) {
   const [sub, setSub] = useState<'arrivals' | 'capa'>('arrivals')
   const changeSub = useCallback((value: string) => {
     if (value === 'arrivals' || value === 'capa') setSub(value)
@@ -94,15 +95,39 @@ export function QualityClosureTab({ snapshot, workspace, onAskAssistant }: TabPr
       read={snapshot?.arrivals} items={workspace.arrivals} assistantPrompts={ARRIVAL_PROMPTS}
       note="只读视图：按到货记录核对关联检验与质量异常；批次放行状态需以后台正式接口为准。"
       onAskAssistant={onAskAssistant} />}
-    {sub === 'capa' && <section className={css.pendingPanel} aria-label="CAPA 与放行">
-      <h2>CAPA / 批次放行 · 接口待接入（C）</h2>
-      <p>当前没有正式只读或写接口，页面不以静态流程冒充闭环结果；已有到货批次与检验、异常关联线索用于追溯。</p>
-      <ul className={css.pendingList}>
-        <li>CAPA 查询计划字段：主键、关联异常/审核发现/项目、计划完成日期、状态、验证和关闭时间；区分七日内到期与逾期</li>
-        <li>批次质量状态计划字段：批次号、项目/物料、计量单位、质量放行状态、让步接收含义与有效范围</li>
-        <li>已有替代线索：arrivals、inspections、ncm-orders、quality-exceptions 按 ID 可核对关联；不能据此推断放行状态</li>
-        <li>缺口：qa_capa_actions / qwh_lots 正式查询与写入契约、CP/验证流程、批次放行写权限</li>
-      </ul>
-    </section>}
+    {sub === 'capa' && <>
+      <section className={css.pendingPanel} aria-label="CAPA 与放行">
+        <h2>CAPA / 批次放行 · 接口待接入（C）</h2>
+        <p>当前没有正式只读或写接口，页面不以静态流程冒充闭环结果；已有到货批次与检验、异常关联线索用于追溯。</p>
+        <ul className={css.pendingList}>
+          <li>CAPA 查询计划字段：主键、关联异常/审核发现/项目、计划完成日期、状态、验证和关闭时间；区分七日内到期与逾期</li>
+          <li>批次质量状态计划字段：批次号、项目/物料、计量单位、质量放行状态、让步接收含义与有效范围</li>
+          <li>已有替代线索：arrivals、inspections、ncm-orders、quality-exceptions 按 ID 可核对关联；不能据此推断放行状态</li>
+          <li>缺口：qa_capa_actions / qwh_lots 正式查询与写入契约、CP/验证流程、批次放行写权限</li>
+        </ul>
+      </section>
+      <section className={css.pendingPanel} aria-label="整改措施维护">
+        <h2>整改措施维护（质量异常）</h2>
+        <p>CAPA 独立查询与写入接口尚未发布；当前可直接维护质量异常的根因、纠正措施与预防措施，提交后由后台更新并重新读取质量数据。</p>
+        {workspace.exceptions.length === 0
+          ? <p>当前没有可维护整改措施的质量异常记录。</p>
+          : <ul className={css.capaList}>
+            {workspace.exceptions.map((item) => {
+              const actionView = qualityActionView('exception', item.record)
+              return <li key={item.id} className={css.capaRow}>
+                <span className={css.capaRowMain}>
+                  <strong>{item.title}</strong>
+                  <small>{item.summary}</small>
+                </span>
+                {onRequestWrite !== undefined && <button type="button" className={css.actionButton}
+                  disabled={actionView.action === undefined} title={actionView.hint}
+                  onClick={() => { if (actionView.action !== undefined) onRequestWrite(actionView.action) }}>
+                  维护整改措施
+                </button>}
+              </li>
+            })}
+          </ul>}
+      </section>
+    </>}
   </>
 }

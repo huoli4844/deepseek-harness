@@ -50,6 +50,8 @@ function projectItem(row: FinanceProject): FinanceProjectViewItem {
       + `负责人 ${row.managerName || '未登记'}；预算 ${money(budget ?? undefined) ?? '待核实'}，累计成本 ${money(cost ?? undefined) ?? '待核实'}，执行率 ${utilization ?? '待核实'}。`,
     assistantPrompts: over ? ['为什么这个项目超预算？', '生成项目成本复核摘要']
       : !known ? ['这个项目缺少哪些财务口径？'] : ['这个项目的预算执行情况如何？', '生成项目成本摘要'],
+    ...(row.code === '' ? {} : { projectCode: row.code }),
+    budgetEntries: row.budget?.entries ?? [],
   }
 }
 

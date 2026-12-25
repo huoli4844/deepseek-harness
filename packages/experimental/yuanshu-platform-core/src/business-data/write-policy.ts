@@ -19,10 +19,19 @@ export const BUSINESS_WRITE_RULES: readonly BusinessWriteRule[] = [
   { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/ncm-orders\/[1-9]\d*$/u, permission: 'shaoshi.business.quality.exceptions:update' },
   { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/quality-exceptions\/[1-9]\d*$/u, permission: 'shaoshi.business.quality.exceptions:update' },
   { method: 'POST', pattern: /^\/api\/v1\/apps\/shaoshi\/payment-requests\/[1-9]\d*\/receipts$/u, permission: 'shaoshi.business.finance.payments:update' },
+  { method: 'POST', pattern: /^\/api\/v1\/apps\/shaoshi\/invoices$/u, permission: 'shaoshi.business.finance.invoices:create' },
+  { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/invoices\/[1-9]\d*$/u, permission: 'shaoshi.business.finance.invoices:update' },
+  { method: 'POST', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/budgets$/u, permission: 'shaoshi.business.finance.budgets:create' },
+  { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/budgets\/[1-9]\d*$/u, permission: 'shaoshi.business.finance.budgets:update' },
+  { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/suppliers\/[1-9]\d*$/u, permission: 'shaoshi.menu.suppliers:update' },
   { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/tasks\/[1-9]\d*$/u, permission: 'shaoshi.business.project.tasks:update' },
   { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/risks\/[1-9]\d*$/u, permission: 'shaoshi.business.project.risks:update' },
   { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/changes\/[1-9]\d*$/u, permission: 'shaoshi.business.project.changes:update' },
   { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/gates\/[1-9]\d*$/u, permission: 'shaoshi.business.project.gates:update' },
+  { method: 'POST', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/milestones$/u, permission: 'shaoshi.business.project.milestones:create' },
+  { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/milestones\/[1-9]\d*$/u, permission: 'shaoshi.business.project.milestones:update' },
+  { method: 'POST', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/deliveries$/u, permission: 'shaoshi.business.service.deliveries:create' },
+  { method: 'PUT', pattern: /^\/api\/v1\/apps\/shaoshi\/projects\/[A-Za-z0-9][A-Za-z0-9._-]{0,63}\/deliveries\/[1-9]\d*$/u, permission: 'shaoshi.business.service.deliveries:update' },
 ]
 
 /**

@@ -13,6 +13,8 @@ export const PROJECT_WRITE_PERMISSIONS = {
   risks: 'shaoshi.business.project.risks:update',
   changes: 'shaoshi.business.project.changes:update',
   gates: 'shaoshi.business.project.gates:update',
+  milestones: 'shaoshi.business.project.milestones:update',
+  deliveries: 'shaoshi.business.service.deliveries:update',
 } as const
 
 /** 支持写入的项目资源。 */
@@ -21,6 +23,21 @@ export type ProjectWriteResource = keyof typeof PROJECT_WRITE_PERMISSIONS
 /** 项目记录行内更新按钮文案。 */
 export const PROJECT_WRITE_LABELS: Readonly<Record<ProjectWriteResource, string>> = {
   tasks: '更新任务', risks: '更新风险', changes: '处理变更', gates: '更新门禁',
+  milestones: '更新里程碑', deliveries: '更新交付',
+}
+
+/** 支持新建动作的项目资源及对应后台权限编码。 */
+export const PROJECT_CREATE_PERMISSIONS = {
+  milestones: 'shaoshi.business.project.milestones:create',
+  deliveries: 'shaoshi.business.service.deliveries:create',
+} as const
+
+/** 支持新建动作的项目资源。 */
+export type ProjectCreateResource = keyof typeof PROJECT_CREATE_PERMISSIONS
+
+/** 项目记录新建按钮文案。 */
+export const PROJECT_CREATE_LABELS: Readonly<Record<ProjectCreateResource, string>> = {
+  milestones: '新增里程碑', deliveries: '新增交付',
 }
 
 /** 单条记录能否更新：可执行动作或不可更新的具体原因。 */
@@ -46,10 +63,19 @@ const PROJECT_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/u
 /**
  * 判断资源是否具有当前已确认的更新接口。
  * @param resource - 项目专题资源。
- * @returns 属于任务、风险、变更或门禁时返回 true。
+ * @returns 属于任务、风险、变更、门禁、里程碑或交付时返回 true。
  */
 export function isProjectWriteResource(resource: ManagementResource): resource is ProjectWriteResource {
   return resource in PROJECT_WRITE_PERMISSIONS
+}
+
+/**
+ * 判断资源是否具有当前已确认的新建接口。
+ * @param resource - 项目专题资源。
+ * @returns 属于里程碑或交付时返回 true。
+ */
+export function isProjectCreateResource(resource: ManagementResource): resource is ProjectCreateResource {
+  return resource in PROJECT_CREATE_PERMISSIONS
 }
 
 function positiveId(value: unknown): string | undefined {
@@ -248,6 +274,151 @@ function gateAvailability(projectCode: string, id: string, record: ProjectRecord
   } }
 }
 
+function dateText(record: ProjectRecord, ...keys: readonly string[]): string {
+  const value = text(record, ...keys)
+  return value === undefined ? '' : value.slice(0, 10)
+}
+
+function flagValue(record: ProjectRecord, ...keys: readonly string[]): boolean {
+  for (const key of keys) {
+    const value = record[key]
+    if (value === true || value === 1 || value === '1' || value === 'true') return true
+  }
+  return false
+}
+
+function milestoneFields(dictionaries: ProjectDictionaries, record?: ProjectRecord): readonly BusinessWriteField[] {
+  const status = record === undefined ? undefined : text(record, 'status')
+  return [
+    { name: 'code', label: '里程碑编码', type: 'text' },
+    { name: 'name', label: '里程碑名称', type: 'text', required: true },
+    dictionaryField('status', '状态', dictionaries.ss_project_milestone_status, status),
+    { name: 'plan_date', label: '计划日期', type: 'date' },
+    { name: 'actual_date', label: '实际日期', type: 'date' },
+    { name: 'progress_percent', label: '进度（%）', type: 'number', min: 0, step: 'any' },
+    { name: 'owner_user_id', label: '负责人用户标识', type: 'number', min: 1, step: '1' },
+    { name: 'milestone_type', label: '里程碑类型', type: 'text' },
+    { name: 'duration_days', label: '时长（天）', type: 'number', min: 0, step: '1' },
+    { name: 'is_critical', label: '关键里程碑', type: 'checkbox' },
+    { name: 'sort_order', label: '排序序号', type: 'number', step: '1' },
+    { name: 'description', label: '说明', type: 'textarea' },
+  ]
+}
+
+function milestoneInitialValues(record: ProjectRecord): BusinessWriteValues {
+  return {
+    code: initialText(record, 'code'),
+    name: initialText(record, 'name'),
+    status: initialText(record, 'status'),
+    plan_date: dateText(record, 'plan_date'),
+    actual_date: dateText(record, 'actual_date'),
+    progress_percent: initialText(record, 'progress_percent'),
+    owner_user_id: initialText(record, 'owner_user_id'),
+    milestone_type: initialText(record, 'milestone_type'),
+    duration_days: initialText(record, 'duration_days'),
+    is_critical: flagValue(record, 'is_critical'),
+    sort_order: initialText(record, 'sort_order'),
+    description: initialText(record, 'description'),
+  }
+}
+
+function buildMilestoneBody(values: BusinessWriteValues): Readonly<Record<string, unknown>> {
+  return buildBody(values, [{ key: 'name', label: '里程碑名称' }], [
+    { key: 'progress_percent', label: '进度（%）', minimum: 0 },
+    { key: 'owner_user_id', label: '负责人用户标识', integer: true, minimum: 1 },
+    { key: 'duration_days', label: '时长（天）', integer: true, minimum: 0 },
+    { key: 'sort_order', label: '排序序号', integer: true },
+  ])
+}
+
+function deliveryFields(dictionaries: ProjectDictionaries, record?: ProjectRecord): readonly BusinessWriteField[] {
+  const status = record === undefined ? undefined : text(record, 'status')
+  return [
+    { name: 'deliverables', label: '交付物', type: 'text', required: true },
+    { name: 'customer_receiver', label: '客户接收人', type: 'text', required: true },
+    dictionaryField('status', '状态', dictionaries.ss_project_delivery_status, status),
+    { name: 'delivery_type', label: '交付类型', type: 'text', placeholder: '按后台交付类型原值填写' },
+    { name: 'planned_date', label: '计划交付', type: 'date' },
+    { name: 'actual_date', label: '实际交付', type: 'date' },
+    { name: 'acceptance_id', label: '验收标识', type: 'number', min: 1, step: '1' },
+    { name: 'shipment_id', label: '发运标识', type: 'number', min: 1, step: '1' },
+    { name: 'signed_delivery_note_file_id', label: '签收单文件标识', type: 'number', min: 1, step: '1' },
+    { name: 'attachment_url', label: '附件链接', type: 'text' },
+    { name: 'remark', label: '备注', type: 'textarea' },
+  ]
+}
+
+function deliveryInitialValues(record: ProjectRecord): BusinessWriteValues {
+  return {
+    deliverables: initialText(record, 'deliverables'),
+    customer_receiver: initialText(record, 'customer_receiver'),
+    status: initialText(record, 'status'),
+    delivery_type: initialText(record, 'delivery_type'),
+    planned_date: dateText(record, 'planned_date'),
+    actual_date: dateText(record, 'actual_date'),
+    acceptance_id: initialText(record, 'acceptance_id'),
+    shipment_id: initialText(record, 'shipment_id'),
+    signed_delivery_note_file_id: initialText(record, 'signed_delivery_note_file_id'),
+    attachment_url: initialText(record, 'attachment_url'),
+    remark: initialText(record, 'remark'),
+  }
+}
+
+function buildDeliveryBody(values: BusinessWriteValues): Readonly<Record<string, unknown>> {
+  return buildBody(values, [
+    { key: 'deliverables', label: '交付物' },
+    { key: 'customer_receiver', label: '客户接收人' },
+  ], [
+    { key: 'acceptance_id', label: '验收标识', integer: true, minimum: 1 },
+    { key: 'shipment_id', label: '发运标识', integer: true, minimum: 1 },
+    { key: 'signed_delivery_note_file_id', label: '签收单文件标识', integer: true, minimum: 1 },
+  ])
+}
+
+function milestoneAvailability(projectCode: string, id: string, record: ProjectRecord,
+  dictionaries: ProjectDictionaries): ProjectWriteAvailability {
+  const name = text(record, 'name')
+  if (name === undefined || name.trim() === '') return { reason: '里程碑记录缺少名称，无法满足更新必填字段。' }
+  return { action: {
+    id: `project-milestone:${projectCode}:${id}`,
+    title: `更新里程碑 · ${name}`,
+    description: '更新里程碑名称、状态、计划与实际日期、进度与负责人；提交后由后台更新里程碑记录。',
+    submitLabel: '确认更新里程碑',
+    successText: '里程碑已更新，正在重新读取当前项目数据。',
+    note: '仅提交已填写的字段；里程碑名称必填，状态选项来自后台字典。',
+    permission: PROJECT_WRITE_PERMISSIONS.milestones,
+    path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/milestones/${id}`,
+    method: 'PUT',
+    fields: milestoneFields(dictionaries, record),
+    initialValues: milestoneInitialValues(record),
+    buildBody: buildMilestoneBody,
+  } }
+}
+
+function deliveryAvailability(projectCode: string, id: string, record: ProjectRecord,
+  dictionaries: ProjectDictionaries): ProjectWriteAvailability {
+  const deliverables = text(record, 'deliverables')
+  const receiver = text(record, 'customer_receiver')
+  if (deliverables === undefined || deliverables.trim() === ''
+    || receiver === undefined || receiver.trim() === '') {
+    return { reason: '交付记录缺少交付物或客户接收人，无法满足更新必填字段。' }
+  }
+  return { action: {
+    id: `project-delivery:${projectCode}:${id}`,
+    title: `更新交付 · ${deliverables}`,
+    description: '更新交付物、客户接收人、状态、交付日期与关联标识；提交后由后台更新交付记录。',
+    submitLabel: '确认更新交付',
+    successText: '交付记录已更新，正在重新读取当前项目数据。',
+    note: '仅提交已填写的字段；交付物与客户接收人必填，状态选项来自后台字典。',
+    permission: PROJECT_WRITE_PERMISSIONS.deliveries,
+    path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/deliveries/${id}`,
+    method: 'PUT',
+    fields: deliveryFields(dictionaries, record),
+    initialValues: deliveryInitialValues(record),
+    buildBody: buildDeliveryBody,
+  } }
+}
+
 /**
  * 根据项目资源、当前项目编码与原始记录生成更新入口；缺少标识或必填字段时返回原因。
  * @param resource - 项目专题资源。
@@ -266,5 +437,47 @@ export function projectWriteAvailability(resource: ManagementResource, projectCo
   if (resource === 'tasks') return taskAvailability(projectCode, id, record, dictionaries)
   if (resource === 'risks') return riskAvailability(projectCode, id, record, dictionaries)
   if (resource === 'changes') return changeAvailability(projectCode, id, record, dictionaries)
-  return gateAvailability(projectCode, id, record, dictionaries)
+  if (resource === 'gates') return gateAvailability(projectCode, id, record, dictionaries)
+  if (resource === 'milestones') return milestoneAvailability(projectCode, id, record, dictionaries)
+  return deliveryAvailability(projectCode, id, record, dictionaries)
+}
+
+/**
+ * 根据项目编码与当前目录生成里程碑或交付的新建动作；项目编码不合法时返回原因。
+ * @param resource - 支持新建的项目资源。
+ * @param projectCode - 当前所选项目编码，用于拼接白名单路径。
+ * @param dictionaries - 当前专题已加载的正式字典。
+ * @returns 可执行新建动作或不可用原因。
+ */
+export function projectCreateAvailability(resource: ProjectCreateResource, projectCode: string,
+  dictionaries: ProjectDictionaries): ProjectWriteAvailability {
+  if (!PROJECT_CODE_PATTERN.test(projectCode)) return { reason: '项目编码不符合后台写接口要求，未提供新增入口。' }
+  if (resource === 'milestones') {
+    return { action: {
+      id: `project-milestone-create:${projectCode}`,
+      title: '新增里程碑',
+      description: '填写里程碑名称、计划日期、状态与负责人；提交后由后台创建里程碑记录。',
+      submitLabel: '确认创建里程碑',
+      successText: '里程碑已创建，正在重新读取当前项目数据。',
+      note: '仅提交已填写的字段；里程碑名称必填，状态选项来自后台字典。',
+      permission: PROJECT_CREATE_PERMISSIONS.milestones,
+      path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/milestones`,
+      method: 'POST',
+      fields: milestoneFields(dictionaries),
+      buildBody: buildMilestoneBody,
+    } }
+  }
+  return { action: {
+    id: `project-delivery-create:${projectCode}`,
+    title: '新增交付',
+    description: '填写交付物、客户接收人、计划日期与状态；提交后由后台创建交付记录。',
+    submitLabel: '确认创建交付',
+    successText: '交付记录已创建，正在重新读取当前项目数据。',
+    note: '仅提交已填写的字段；交付物与客户接收人必填，状态选项来自后台字典。',
+    permission: PROJECT_CREATE_PERMISSIONS.deliveries,
+    path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/deliveries`,
+    method: 'POST',
+    fields: deliveryFields(dictionaries),
+    buildBody: buildDeliveryBody,
+  } }
 }

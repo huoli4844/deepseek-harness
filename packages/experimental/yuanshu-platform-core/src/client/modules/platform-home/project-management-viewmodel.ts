@@ -25,10 +25,9 @@ export const managementColumns: Readonly<Record<Exclude<ManagementResource, 'ove
     { key: 'internal_signer', label: '内部签署人' }, { key: 'result', label: '验收结果', dictionary: 'ss_project_acceptance_result' },
     { key: 'status', label: '状态', dictionary: 'ss_project_acceptance_status' },
     { key: 'issues', label: '遗留问题', width: 220 }, { key: 'rectification_due', label: '整改期限' }],
-  // 里程碑状态字典尚未发布，保留后台原值；门禁状态使用正式字典解释。
   milestones: [{ key: 'name', label: '里程碑', width: 220 }, { key: 'plan_date', label: '计划完成' },
     { key: 'owner_name', label: '负责人' }, { key: 'deliverables', label: '交付物', width: 220 },
-    { key: 'status', label: '状态' }],
+    { key: 'status', label: '状态', dictionary: 'ss_project_milestone_status' }],
   gates: [{ key: 'name', keys: ['name', 'gate_name'], label: '门禁', width: 220 },
     { key: 'plan_date', label: '计划日期' }, { key: 'owner_name', label: '负责人' },
     { key: 'criteria', keys: ['criteria', 'description'], label: '通过标准', width: 240 },

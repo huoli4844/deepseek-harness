@@ -123,7 +123,8 @@ export function QualityCenter({ t, source = createQualitySource(), write = write
           onRequestWrite={setWriteAction} />
       </div>}
       {tab === 'closure' && <div className={`${css.scroll} ${css.fillScroll}`}>
-        <QualityClosureTab snapshot={snapshot} workspace={workspace} onAskAssistant={onAskAssistant} />
+        <QualityClosureTab snapshot={snapshot} workspace={workspace} onAskAssistant={onAskAssistant}
+          onRequestWrite={setWriteAction} />
       </div>}
     </div>
     {selected && <QualityDetails key={selected.id} metric={selected} t={t} onClose={closeDetails} />}

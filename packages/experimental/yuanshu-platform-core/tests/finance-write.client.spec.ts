@@ -2,14 +2,21 @@
 import { describe, expect, it } from 'vitest'
 import { financeQueue } from '../src/client/modules/finance-center/finance-queue-viewmodel.ts'
 import { financeLedger } from '../src/client/modules/finance-center/finance-ledger-viewmodel.ts'
-import { canRecordPaymentReceipt, FINANCE_WRITE_PERMISSIONS, financePaymentActionView,
-  recordPaymentReceiptAction } from '../src/client/modules/finance-center/finance-write.ts'
+import { canRecordPaymentReceipt, FINANCE_WRITE_PERMISSIONS, financeBudgetCreateView, financeBudgetEditView,
+  financeInvoiceActionView, financeInvoiceCreateView, financePaymentActionView, recordPaymentReceiptAction } from '../src/client/modules/finance-center/finance-write.ts'
 import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
 import { financeBoard } from '../src/client/modules/finance-center/viewmodel.ts'
 import type { PersonalAccess } from '../src/client/shared/personal-identity.ts'
 
 const FULL_ACCESS: PersonalAccess = {
   state: 'ready', userId: 7, permissions: [FINANCE_WRITE_PERMISSIONS.recordPaymentReceipt],
+}
+const ALL_WRITE_ACCESS: PersonalAccess = {
+  state: 'ready', userId: 7, permissions: [
+    FINANCE_WRITE_PERMISSIONS.recordPaymentReceipt, FINANCE_WRITE_PERMISSIONS.invoiceCreate,
+    FINANCE_WRITE_PERMISSIONS.invoiceUpdate, FINANCE_WRITE_PERMISSIONS.budgetCreate,
+    FINANCE_WRITE_PERMISSIONS.budgetUpdate,
+  ],
 }
 
 function snapshot(): FinanceSnapshot {
@@ -97,5 +104,64 @@ describe('财务写操作', () => {
       .toEqual({ hint: '当前账号未授予登记付款操作权限，或权限信息无法核实。' })
     expect(financePaymentActionView(approved, FULL_ACCESS).action?.path)
       .toBe('/api/v1/apps/shaoshi/payment-requests/31/receipts')
+  })
+
+  it('发票支持新建与更新，字段来自发票契约并校验必填与金额', () => {
+    const create = financeInvoiceCreateView(ALL_WRITE_ACCESS).action
+    expect(create).toMatchObject({
+      path: '/api/v1/apps/shaoshi/invoices', method: 'POST',
+      permission: 'shaoshi.business.finance.invoices:create',
+    })
+    expect(create?.fields.map(field => field.name)).toEqual([
+      'invoice_no', 'invoice_amount', 'total_amount', 'tax_amount', 'tax_rate', 'paid_amount',
+      'invoice_date', 'invoice_type', 'contract_id', 'payment_request_id', 'po_id', 'counterparty_id',
+      'attachment_url', 'legacy_number',
+    ])
+    expect(create?.buildBody({ invoice_no: 'INV-2', invoice_amount: '100.5', tax_amount: '10',
+      contract_id: '10', invoice_date: '2026-12-20', remark: '' })).toEqual({
+      invoice_no: 'INV-2', invoice_amount: 100.5, tax_amount: 10, contract_id: 10, invoice_date: '2026-12-20',
+    })
+    expect(() => create?.buildBody({ invoice_no: '', invoice_amount: '100' })).toThrow('请填写发票编号')
+    expect(() => create?.buildBody({ invoice_no: 'INV-2', invoice_amount: '-1' })).toThrow('发票金额必须是非负数值')
+    expect(() => create?.buildBody({ invoice_no: 'INV-2', invoice_amount: '' })).toThrow('请填写发票金额')
+
+    const record = { id: 20, invoice_no: 'INV-1', invoice_amount: '50000', contract_id: '10', invoice_date: '2026-12-20' }
+    const update = financeInvoiceActionView(record, ALL_WRITE_ACCESS).action
+    expect(update).toMatchObject({
+      path: '/api/v1/apps/shaoshi/invoices/20', method: 'PUT',
+      permission: 'shaoshi.business.finance.invoices:update',
+      initialValues: { invoice_no: 'INV-1', invoice_amount: '50000', contract_id: '10', invoice_date: '2026-12-20' },
+    })
+    expect(financeInvoiceActionView({ invoice_no: 'INV-1' }, ALL_WRITE_ACCESS))
+      .toEqual({ hint: '该发票记录缺少有效编号，暂不能更新发票。' })
+    expect(financeInvoiceActionView(record, FULL_ACCESS))
+      .toEqual({ hint: '当前账号未授予发票更新操作权限，或权限信息无法核实。' })
+    expect(financeInvoiceCreateView(FULL_ACCESS))
+      .toEqual({ hint: '当前账号未授予发票新建操作权限，或权限信息无法核实。' })
+  })
+
+  it('项目预算支持新增与逐项更新，按项目编码与预算行标识定位', () => {
+    const create = financeBudgetCreateView('P1', ALL_WRITE_ACCESS).action
+    expect(create).toMatchObject({
+      path: '/api/v1/apps/shaoshi/projects/P1/budgets', method: 'POST',
+      permission: 'shaoshi.business.finance.budgets:create',
+    })
+    expect(create?.buildBody({ category: '材料', budget_amount: '1000', committed_amount: '',
+      remark: '初版' })).toEqual({ category: '材料', budget_amount: 1000, remark: '初版' })
+    expect(() => create?.buildBody({ category: '材料', budget_amount: '-1' })).toThrow('预算金额必须是非负数值')
+
+    const row = { id: 9, category: '材料', budget_amount: '1000', budget_type: 'direct', remark: '初始' }
+    const edit = financeBudgetEditView('P1', row, ALL_WRITE_ACCESS).action
+    expect(edit).toMatchObject({
+      path: '/api/v1/apps/shaoshi/projects/P1/budgets/9', method: 'PUT',
+      permission: 'shaoshi.business.finance.budgets:update',
+      initialValues: { category: '材料', budget_amount: '1000', budget_type: 'direct', remark: '初始' },
+    })
+    expect(financeBudgetEditView('P1', { category: '材料' }, ALL_WRITE_ACCESS))
+      .toEqual({ hint: '该预算记录缺少有效编号，暂不能更新预算。' })
+    expect(financeBudgetCreateView('bad/code', ALL_WRITE_ACCESS))
+      .toEqual({ hint: '当前项目缺少有效编码，暂不能新增预算。' })
+    expect(financeBudgetEditView('P1', row, FULL_ACCESS))
+      .toEqual({ hint: '当前账号未授予预算更新操作权限，或权限信息无法核实。' })
   })
 })

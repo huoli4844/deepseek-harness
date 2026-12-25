@@ -15,6 +15,7 @@ const t = (key: string, params?: Readonly<Record<string, unknown>>) => Object.en
 const PERMS = [
   'shaoshi.business.procurement.requisitions:create', 'shaoshi.business.procurement.requisitions:update',
   'shaoshi.business.procurement.orders:update', 'shaoshi.business.procurement.deliveries:create',
+  'shaoshi.menu.suppliers:update',
 ]
 const access: PersonalAccess = { state: 'ready', userId: 7, permissions: PERMS }
 const ready = (data: readonly ProcurementRecord[]) => ({ state: 'ready' as const, data })
@@ -83,6 +84,27 @@ it('已批准且未转订单的请购单独列入公共队列，不占用个人�
   expect(screen.queryByText(/PR-LINKED/)).toBeNull()
 })
 
+it('我的采购待办支持关键词搜索与只看逾期和临期', async () => {
+  const rows: readonly ProcurementRecord[] = [
+    { id: 501, code: 'PO-OVER', supplier_name: '供应商甲', buyer_user_id: 7, status: 'confirmed', promised_date: '2000-01-01' },
+    { id: 502, code: 'PO-LATER', supplier_name: '供应商乙', buyer_user_id: 7, status: 'confirmed', promised_date: '2099-01-01' },
+  ]
+  const dated: ProcurementDashboardData = {
+    ...data, orders: ready(rows), details: ready(rows), requisitions: ready([]), suppliers: ready([]),
+    quotations: ready([]), arrivals: ready([]), comparisons: ready([]),
+  }
+  render(<ProcurementCenter t={t} source={source} dashboardSource={dashboardSource(dated)} access={async () => access} />)
+  expect(await screen.findByRole('heading', { name: '我的采购待办' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /PO-LATER/ })).toBeTruthy()
+  fireEvent.change(screen.getByLabelText('搜索我的采购待办'), { target: { value: 'PO-LATER' } })
+  expect(screen.getByRole('button', { name: /PO-LATER/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /PO-OVER/ })).toBeNull()
+  fireEvent.change(screen.getByLabelText('搜索我的采购待办'), { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: '只看逾期与临期' }))
+  expect(screen.getByRole('button', { name: /PO-OVER/ })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /PO-LATER/ })).toBeNull()
+})
+
 it('交付确认经二次确认后提交真实写接口并重新读取数据，失败时保留弹窗', async () => {
   const boardReader = vi.fn(dashboardSource())
   const write = vi.fn().mockRejectedValueOnce(new Error('交期格式无效')).mockResolvedValueOnce(undefined)
@@ -120,6 +142,35 @@ it('权限不足时订单不提供写按钮，请购新建按钮禁用并给出�
   const create = await screen.findByRole('button', { name: '新建请购' })
   expect(create.hasAttribute('disabled')).toBe(true)
   expect(create.getAttribute('title')).toContain('请购新建操作权限')
+})
+
+it('供应商档案支持编辑并提交真实写接口，权限不足时给出原因', async () => {
+  const write = vi.fn(async () => undefined)
+  const view = render(<ProcurementCenter t={t} source={source} dashboardSource={dashboardSource()}
+    access={async () => access} write={write} />)
+  fireEvent.click(await screen.findByRole('tab', { name: '供应商' }))
+  fireEvent.click(await screen.findByRole('button', { name: /待准入供应商甲/ }))
+  fireEvent.click(await screen.findByRole('button', { name: '编辑供应商' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /编辑供应商/ }))
+  expect(dialog.getByLabelText<HTMLInputElement>(/供应商编码/).value).toBe('SUP-1')
+  expect(dialog.getByLabelText<HTMLInputElement>(/供应商名称/).value).toBe('待准入供应商甲')
+  fireEvent.change(dialog.getByLabelText(/联系人/), { target: { value: '王经理' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认保存供应商' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/suppliers/301', 'PUT', expect.objectContaining({
+    code: 'SUP-1', name: '待准入供应商甲', admission_status: 'pending', contact_person: '王经理',
+    owner_user_id: 7, status: 1,
+  }))
+  fireEvent.click(dialog.getByRole('button', { name: '完成' }))
+  await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+  view.unmount()
+  const denied: PersonalAccess = { state: 'ready', userId: 7, permissions: [] }
+  render(<ProcurementCenter t={t} source={source} dashboardSource={dashboardSource()} access={async () => denied} />)
+  fireEvent.click(await screen.findByRole('tab', { name: '供应商' }))
+  fireEvent.click(await screen.findByRole('button', { name: /待准入供应商甲/ }))
+  expect(await screen.findByText('当前账号未授予供应商编辑操作权限。')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '编辑供应商' })).toBeNull()
 })
 
 it('请购新建、订单跟进与供应商档案分析页签可用，只读台账不虚构写入口', async () => {

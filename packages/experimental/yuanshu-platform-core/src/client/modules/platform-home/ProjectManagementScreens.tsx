@@ -43,7 +43,7 @@ export function ProjectOverviewScreen({ view, onTabChange }: {
 
 /** 专题记录表：局部排序、完整值提示、列宽调整和分页共用平台组件。 */
 export function ProjectManagementTable({ columns, rows, total, loaded, page, pageCount, canGoNext,
-  sortKey, descending, onSort, onPage, t, actionsLabel, renderActions, notice }: {
+  sortKey, descending, onSort, onPage, t, toolbar, actionsLabel, renderActions, notice }: {
   readonly columns: readonly ManagementColumn[]
   readonly rows: readonly ManagementRow[]
   readonly total: number | undefined
@@ -56,6 +56,8 @@ export function ProjectManagementTable({ columns, rows, total, loaded, page, pag
   readonly onSort: (key: string) => void
   readonly onPage: (page: number) => void
   readonly t: WorkbenchT
+  /** 表格上方的资源级操作，例如新增里程碑或交付。 */
+  readonly toolbar?: ReactNode | undefined
   /** 行级操作列标题；与 renderActions 同时传入时显示操作列。 */
   readonly actionsLabel?: string | undefined
   /** 为指定行渲染操作控件。 */
@@ -64,7 +66,10 @@ export function ProjectManagementTable({ columns, rows, total, loaded, page, pag
   readonly notice?: string | undefined
 }) {
   return <div className={css.records}>
-    <span className={css.hint}>表头排序仅作用于当前加载的数据。</span>
+    <div className={css.tableTools}>
+      <span className={css.hint}>表头排序仅作用于当前加载的数据。</span>
+      {toolbar}
+    </div>
     {notice !== undefined && <p className={css.noticeLine}>{notice}</p>}
     {rows.length === 0 ? <p className={css.empty}>暂无记录</p>
       : actionsLabel !== undefined && renderActions !== undefined

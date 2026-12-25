@@ -93,6 +93,7 @@ function invoiceItem(row: BusinessRecord, board: FinanceBoard): FinanceLedgerIte
     assistantContext: `当前对象：发票 ${code}（${status === undefined ? '状态待核实' : financeLabel(status)}）；发票金额 ${money(invoiceAmount, currency) ?? '待核实'}；`
       + `剩余未付 ${money(remaining, currency) ?? '待核实'}；关联合同 ${contract === undefined ? '未匹配' : text(contract.code ?? contract.contract_no ?? contract.id) ?? '已匹配'}；关联付款申请 ${request === undefined ? '未匹配' : requestCode(request)}。`,
     assistantPrompts: ['这张发票关联了哪些合同和付款申请？', '核对发票金额与未付余额'],
+    invoice: row,
   }
 }
 
