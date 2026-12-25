@@ -9,6 +9,8 @@ export interface WorkbenchPlugin {
   readonly icon: string
   readonly mandatory: boolean
   readonly published: boolean
+  readonly platformShared: boolean
+  readonly ownerTenantId: string | undefined
   readonly tenantEnabled: boolean | undefined
   readonly allowedVersionRange: string
 }
@@ -41,17 +43,18 @@ export interface PluginRoleInput {
 /** 插件基本信息的完整更新字段。 */
 export interface PluginFields {
   readonly name: string
+  readonly scope: 'global' | 'tenant'
   readonly category: string
   readonly description: string
   readonly icon: string
   readonly mandatory: boolean
   readonly published: boolean
+  readonly platformShared: boolean
 }
 
 /** 创建插件时提交的后台字段。 */
 export interface WorkbenchPluginInput extends PluginFields {
   readonly plugin_key: string
-  readonly scope: 'global' | 'tenant'
   readonly owner_tenant_id?: number
 }
 
@@ -114,6 +117,7 @@ export interface PluginDraft {
   readonly roleIds: readonly string[]
   readonly mandatory: boolean
   readonly published: boolean
+  readonly platformShared: boolean
   readonly version: string
   readonly workbenchVersionRange: string
   readonly releaseNotes: string

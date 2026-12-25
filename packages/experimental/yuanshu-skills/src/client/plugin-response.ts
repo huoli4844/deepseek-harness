@@ -41,10 +41,16 @@ function parsePlugin(value: unknown): WorkbenchPlugin {
   const scope = pluginField(value, 'scope')
   if (scope !== 'global' && scope !== 'tenant') throw new Error('后台插件发布范围无效')
   const tenantEnabled = pluginField(value, 'tenant_enabled')
+  const platformShared = pluginField(value, 'platform_shared')
+  const rawOwnerTenant = pluginField(value, 'owner_tenant_id')
+  const ownerTenantId = typeof rawOwnerTenant === 'number' && Number.isSafeInteger(rawOwnerTenant) && rawOwnerTenant > 0
+    ? String(rawOwnerTenant)
+    : typeof rawOwnerTenant === 'string' && /^[1-9]\d*$/u.test(rawOwnerTenant) ? rawOwnerTenant : undefined
   return {
     id: pluginId(value), pluginKey: stringField(value, 'plugin_key'), name: stringField(value, 'name'), scope,
     category: stringField(value, 'category'), description: stringField(value, 'description'), icon: stringField(value, 'icon'),
     mandatory: booleanField(value, 'mandatory'), published: booleanField(value, 'published'),
+    platformShared: typeof platformShared === 'boolean' ? platformShared : false, ownerTenantId,
     tenantEnabled: typeof tenantEnabled === 'boolean' ? tenantEnabled : undefined,
     allowedVersionRange: stringField(value, 'allowed_version_range'),
   }

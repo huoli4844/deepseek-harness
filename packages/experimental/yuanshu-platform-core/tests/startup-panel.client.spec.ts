@@ -15,3 +15,12 @@ it('航宇所选租户命中入口，切换租户后旧入口失效', () => {
   expect(isHangyuTenant(values({ 'yuanshu-active-tenant': '5', 'yuanshu-active-tenant-name': '航宇智造' }))).toBe(true)
   expect(isHangyuTenant(values({ 'yuanshu-active-tenant': '3', 'yuanshu-active-tenant-code': 'shaoshi' }))).toBe(false)
 })
+
+it('租户运行时确认挂载航宇插件后启用租户标记', () => {
+  const storage = {
+    getItem: (key: string) => key === 'yuanshu-active-tenant' ? '12'
+      : key === 'yuanshu-login-landing' ? '12:conversation'
+        : key === 'yuanshu-tenant-hangyu' ? '12' : null,
+  }
+  expect(isHangyuTenant(storage)).toBe(true)
+})

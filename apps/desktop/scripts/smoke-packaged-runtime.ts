@@ -10,7 +10,7 @@ import { resolveDesktopPackageTarget } from './package-target.ts'
 const paths = resolveDesktopTargetBuildPaths()
 const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default: false }, 'skip-notarization': { type: 'boolean', default: false } }, allowPositionals: false })
 const target = resolveDesktopBuildTarget()
-const windows = target === 'win-x64'
+const windows = target.startsWith('win-')
 const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
 const productName = process.env.DSH_DESKTOP_PRODUCT_NAME?.trim() || '元枢 · AI 智慧领域大脑'
 const unpacked = unpackedDesktopPaths(artifacts, target, productName)

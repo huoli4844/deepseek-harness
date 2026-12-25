@@ -217,10 +217,17 @@ export async function getWorkbenchPlugin(id: string, signal: AbortSignal): Promi
   return parsePluginDetail(dataOf(await request(`/${encodeURIComponent(id)}`, { method: 'GET' }, signal)))
 }
 
+function pluginFieldsBody(input: PluginFields): Record<string, unknown> {
+  return { name: input.name, scope: input.scope, category: input.category, description: input.description, icon: input.icon,
+    mandatory: input.mandatory, published: input.published, platform_shared: input.platformShared }
+}
+
 /** 创建后台插件记录。 */
 export async function createWorkbenchPlugin(input: WorkbenchPluginInput, signal: AbortSignal): Promise<string> {
+  const body: Record<string, unknown> = { ...pluginFieldsBody(input), plugin_key: input.plugin_key }
+  if (input.owner_tenant_id !== undefined) body.owner_tenant_id = input.owner_tenant_id
   const data = dataOf(await request('', {
-    method: 'POST', headers: new Headers({ 'content-type': 'application/json' }), body: JSON.stringify(input),
+    method: 'POST', headers: new Headers({ 'content-type': 'application/json' }), body: JSON.stringify(body),
   }, signal))
   return pluginId(data)
 }
@@ -228,7 +235,8 @@ export async function createWorkbenchPlugin(input: WorkbenchPluginInput, signal:
 /** 更新后台插件基本信息，必须发送全部可编辑字段。 */
 export async function updateWorkbenchPlugin(id: string, input: PluginFields, signal: AbortSignal): Promise<void> {
   await request(`/${encodeURIComponent(id)}`, {
-    method: 'PUT', headers: new Headers({ 'content-type': 'application/json' }), body: JSON.stringify(input),
+    method: 'PUT', headers: new Headers({ 'content-type': 'application/json' }),
+    body: JSON.stringify(pluginFieldsBody(input)),
   }, signal)
 }
 

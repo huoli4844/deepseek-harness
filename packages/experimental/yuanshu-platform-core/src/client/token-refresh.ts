@@ -18,6 +18,8 @@ const ACCESS_TOKEN_KEY = 'workbench-client-token'
 const LEGACY_TOKEN_KEY = 'yuanshu-token'
 /** 刷新接口的同源代理地址。 */
 const REFRESH_PATH = '/yuanshu-api/api/v1/refresh'
+/** 访问令牌轮换后通知宿主插件同步等凭证监听者。 */
+export const ACCESS_TOKEN_REFRESHED_EVENT = 'yuanshu:access-token-refreshed'
 
 /** 只有元枢业务面才需要刷新重试；DSH 会话自身的 401 不在此处理。 */
 function isYuanshuRequest(url: string): boolean {
@@ -32,6 +34,25 @@ function retryable(input: RequestInfo | URL, init: RequestInit | undefined): boo
   return body === undefined || body === null || typeof body === 'string'
     || body instanceof URLSearchParams || body instanceof Blob || body instanceof ArrayBuffer
     || body instanceof FormData
+}
+
+/**
+ * 只有真正的访问令牌失效才触发轮换；宿主业务路由自身返回的会话 401 也可能
+ * 使用 `{ data: null }` 或 `{ data: { error: 'access' } }`，轮换令牌无法修复且会打断并发请求。
+ */
+async function isAccessTokenFailure(response: Response): Promise<boolean> {
+  try {
+    const body: unknown = await response.clone().json()
+    if (body === null || typeof body !== 'object') return false
+    const record = body as Record<string, unknown>
+    const errorCode = record.error_code
+    if (typeof errorCode === 'string' && errorCode.startsWith('AUTH_')) return true
+    const message = typeof record.message === 'string' ? record.message.toLowerCase() : ''
+    return record.code === 401 && (message.includes('token') || message.includes('unauthorized')
+      || message.includes('未登录') || message.includes('过期') || message.includes('失效'))
+  } catch {
+    return false
+  }
 }
 
 /** 重放前把 Authorization 换成刷新后的新令牌；原 init 携带的旧令牌必然仍过期。 */
@@ -96,6 +117,9 @@ function startRefresh(): Promise<boolean> {
       localStorage.setItem(LEGACY_TOKEN_KEY, access)
       localStorage.setItem(REFRESH_TOKEN_KEY, rotated)
       recordRefreshedAccess(previousAccess, access)
+      if (previousAccess !== access && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(ACCESS_TOKEN_REFRESHED_EVENT))
+      }
       await rotateHostCredential(access)
       return true
     } catch {
@@ -138,6 +162,7 @@ export function installTokenRefreshFetch(target?: { fetch: typeof fetch }): () =
     original(input, init).then(async (response) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
       if (response.status !== 401 || !isYuanshuRequest(url) || !retryable(input, init)) return response
+      if (!await isAccessTokenFailure(response)) return response
       // 若该请求用的令牌已被其他请求轮换，直接用当前令牌重放，避免再次刷新吊销在途令牌形成循环。
       const sent = requestAccessToken(init), current = localStorage.getItem(ACCESS_TOKEN_KEY)
       if (sent !== undefined && current !== null && sent !== current) {

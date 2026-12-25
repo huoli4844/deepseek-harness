@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
-import type { WorkspaceId, WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
+import type { EnvironmentId, WorkspaceId, WorkspaceSnapshot } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { SessionSummary } from '@deepseek-ai/dsh-api-session-controller/client'
 import type { PropsRenderFactories } from '@deepseek-ai/dsh-client-ui-slots/client'
@@ -13,13 +13,15 @@ import { workspaceTreeGroups } from '../src/client/app/workspace-tree-viewmodel.
 import { zh } from '../src/client/core/locales/locales.ts'
 
 const workspaceId = brandString<WorkspaceId>('workspace-test')
+const environmentId = brandString<EnvironmentId>('environment-test')
 const sessionId = brandString<SessionId>('session-test')
 const session: SessionSummary = { id: sessionId, title: '工作记录', displayTitle: '工作记录',
   running: false, retainedBy: {}, blank: false, updatedAt: 0 }
 const strings: Readonly<Record<string, string>> = zh
 const t = (key: string) => strings[key] ?? key
 const snapshot: WorkspaceSnapshot = {
-  items: [{ workspaceId, path: '/workspace/test', title: '一个很长的工作区名称用于验证目录与会话不丢失', sessionIds: [sessionId],
+  items: [{ workspaceId, defaultEnvironmentId: environmentId, path: '/workspace/test',
+    title: '一个很长的工作区名称用于验证目录与会话不丢失', sessionIds: [sessionId],
     createdAt: '2026-11-27T00:00:00Z', updatedAt: '2026-11-27T00:00:00Z' }],
   archivedSessionIds: [], pinnedSessionIds: [], phase: 'ready', state: 'idle', error: null,
 }

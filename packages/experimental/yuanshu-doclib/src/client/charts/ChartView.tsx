@@ -14,7 +14,7 @@ interface ChartViewProps {
   readonly hintTitle?: string
 }
 
-function CanvasChartView({ spec, onDataClick, onZoomStep, exportRequest }: ChartViewProps) {
+function RuntimeChartView({ spec, onDataClick, onZoomStep, exportRequest }: ChartViewProps) {
   const root = useRef<HTMLDivElement>(null)
   const clickHandler = useRef(onDataClick)
   clickHandler.current = onDataClick
@@ -60,7 +60,7 @@ export const ChartView = memo(function ChartView(props: ChartViewProps) {
     return <OntologyGraph3DView spec={props.spec} onDataClick={props.onDataClick}
       onZoomStep={props.onZoomStep} hint={props.hint} hintTitle={props.hintTitle} />
   }
-  return <CanvasChartView {...props} />
+  return <RuntimeChartView {...props} />
 }, (previous, next) => previous.onDataClick === next.onDataClick
   && previous.onZoomStep === next.onZoomStep
   && previous.exportRequest === next.exportRequest

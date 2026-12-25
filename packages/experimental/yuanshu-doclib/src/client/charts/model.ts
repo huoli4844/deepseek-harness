@@ -76,7 +76,7 @@ const ontologyGraphSchema = z.object({ kind: z.literal('ontology-graph'), title:
     category: z.enum(['process', 'object', 'state']), x: value, y: value,
     active: z.boolean() })).min(1).max(3000),
   edges: z.array(z.object({ source: z.number().int().nonnegative(), target: z.number().int().nonnegative(),
-    label: z.string().min(1).max(512), active: z.boolean() })).max(10000) })
+    label: z.string().max(512), active: z.boolean() })).max(10000) })
 
 const internalChartSpecSchema = z.union([chartSpecSchema, ontologyGraphSchema])
 

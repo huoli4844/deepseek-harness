@@ -123,3 +123,5 @@ The plugin owns its locale and output-sync mount. The workbench links to this in
 ### 紧凑协作关系图
 
 共享 `agent-network` 图表支持 `layout: radial`，供原生右侧栏展示实际会话关系。此布局使用主题配色与节点标签，不绘制装饰球体和虚构节点；切换 Harness 深浅色主题时同步刷新图表颜色。
+
+共享图表同时支持 `ontology-graph` 规格：`mode: 3d` 使用可旋转、拖动节点、滚轮缩放的 Canvas 三维视图展示企业本体图谱，`flat` 模式由 ECharts 绘制二维关系图。节点按过程、对象、状态着色，筛选与高亮状态随规格同步更新。

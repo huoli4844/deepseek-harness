@@ -92,9 +92,11 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
     }
     const { name, value } = target
     setDraft((current) => {
-      if (name === 'ownerTenantId' || (name === 'scope' && value === 'global')) {
-        return { ...current, [name]: value, roleIds: [] }
+      if (name === 'scope') {
+        const scope = value === 'tenant' ? 'tenant' : 'global'
+        return { ...current, scope, roleIds: [], ...(scope === 'tenant' ? { platformShared: false } : {}) }
       }
+      if (name === 'ownerTenantId') return { ...current, ownerTenantId: value, roleIds: [] }
       return { ...current, [name]: value }
     })
   }, [])
@@ -169,6 +171,9 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
               <textarea name="description" value={draft.description}
                 placeholder={t('localPlugin.descriptionPlaceholder')} disabled={busy} onChange={onChange} /></label>
           </div>
+          <label className={css.check}><input name="platformShared" type="checkbox"
+            checked={draft.scope === 'global' && draft.platformShared} disabled={busy || draft.scope !== 'global'}
+            onChange={onChange} />{t('localPlugin.platformShared')}</label>
         </section>
         <section className={css.section}>
           <h3 className={css.sectionTitle}>{t('localPlugin.sectionRoles')}</h3>

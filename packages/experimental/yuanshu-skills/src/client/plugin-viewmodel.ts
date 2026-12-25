@@ -4,9 +4,9 @@ import type { PluginDraft, PluginEditor, PluginFields, PluginRoleInput, PluginVe
 /** 空白配置表单，发布状态默认为草稿。 */
 export const EMPTY_PLUGIN_DRAFT: PluginDraft = {
   pluginKey: '', name: '', scope: 'global', category: '', description: '', icon: '', ownerTenantId: '',
-  accessMode: 'none', roleIds: [], mandatory: false, published: false, version: '', workbenchVersionRange: '',
-  releaseNotes: '', file: undefined, versionPublished: false, recommended: false, tenantEnabled: false,
-  allowedVersionRange: '',
+  accessMode: 'none', roleIds: [], mandatory: false, published: false, platformShared: false, version: '',
+  workbenchVersionRange: '', releaseNotes: '', file: undefined, versionPublished: false, recommended: false,
+  tenantEnabled: false, allowedVersionRange: '',
 }
 
 const SEMVER_CORE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(.*)$/u
@@ -37,8 +37,8 @@ export function draftForEditor(editor: PluginEditor): PluginDraft {
   const plugin = editor.plugin
   const draft: PluginDraft = { ...EMPTY_PLUGIN_DRAFT, name: plugin.name, pluginKey: plugin.pluginKey,
     scope: plugin.scope, category: plugin.category, description: plugin.description, icon: plugin.icon,
-    mandatory: plugin.mandatory, published: plugin.published, tenantEnabled: plugin.tenantEnabled === true,
-    allowedVersionRange: plugin.allowedVersionRange }
+    mandatory: plugin.mandatory, published: plugin.published, platformShared: plugin.platformShared,
+    tenantEnabled: plugin.tenantEnabled === true, allowedVersionRange: plugin.allowedVersionRange }
   if (editor.kind !== 'version') return draft
   return { ...draft, version: editor.version.version, workbenchVersionRange: editor.version.workbenchVersionRange,
     releaseNotes: editor.version.releaseNotes, versionPublished: editor.version.published, recommended: editor.version.recommended }
@@ -127,8 +127,9 @@ export function pluginErrorMessage(error: unknown): string {
  * @returns 后台更新字段。
  */
 export function pluginFieldsFromDraft(draft: PluginDraft): PluginFields {
-  return { name: draft.name.trim(), category: draft.category.trim(), description: draft.description.trim(),
-    icon: draft.icon.trim(), mandatory: draft.mandatory, published: draft.published }
+  return { name: draft.name.trim(), scope: draft.scope, category: draft.category.trim(), description: draft.description.trim(),
+    icon: draft.icon.trim(), mandatory: draft.mandatory, published: draft.published,
+    platformShared: draft.scope === 'global' ? draft.platformShared : false }
 }
 
 /**
@@ -137,7 +138,7 @@ export function pluginFieldsFromDraft(draft: PluginDraft): PluginFields {
  * @returns 后台创建字段。
  */
 export function pluginInputFromDraft(draft: PluginDraft): WorkbenchPluginInput {
-  return { ...pluginFieldsFromDraft(draft), plugin_key: draft.pluginKey.trim(), scope: draft.scope,
+  return { ...pluginFieldsFromDraft(draft), plugin_key: draft.pluginKey.trim(),
     ...(draft.scope === 'tenant' ? { owner_tenant_id: Number(draft.ownerTenantId) } : {}) }
 }
 
