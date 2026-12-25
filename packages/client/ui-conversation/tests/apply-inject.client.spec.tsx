@@ -122,7 +122,7 @@ async function bench(renderQuote = false) {
     </SessionProvider>
   ) : null)
 
-  const feature = await runtime.mount({ inject: [...inject], apply }, syncedConfig({ busyEnter: 'queue', maxConcurrentFileUploads: 2 }))
+  const feature = await runtime.mount({ inject: [...inject], apply }, syncedConfig({ busyEnter: 'queue', maxConcurrentFileUploads: 2, hiddenViews: [] }))
   if (renderQuote) await runtime.mount(messageQuotes)
   runtime.renderRoot()
   const entryOf = (key: 'main.conversation' | 'conversation.session' | 'conversation.session.header' | 'conversation.composer.bar') =>
@@ -360,7 +360,7 @@ describe('Conversation inject API', () => {
     const b = await bench()
     const { injected } = b.conversationApi(ROOT)
     expect(b.sessionFake.loadOlder).not.toHaveBeenCalled()
-    expect(Object.keys(injected)).toEqual(['hooks', 'bindDraftPersistence', 'openView'])
+    expect(Object.keys(injected)).toEqual(['hooks', 'bindDraftPersistence', 'openView', 'clearViewOpenRequest'])
     expect(b.viewSource(ROOT).getSnapshot()).toEqual([])
     await b.runtime.dispose()
   })
@@ -498,6 +498,33 @@ describe('Conversation inject API', () => {
     expect(body.instance.store.getSnapshot().view).toBe('chat')
     removeDefinition()
     removeChat()
+    await b.runtime.dispose()
+  })
+
+  it('queues an external View focus request for an accepting View and clears it after acknowledgement', async () => {
+    const b = await bench()
+    const body = b.conversationApi(ROOT)
+    const source = body.injected.hooks.viewOpenRequest
+    expect(source.getSnapshot()).toBeNull()
+    const removeDefinition = b.runtime.ctx.uiConversation.views.register({
+      target: 'pipeline',
+      accepts: ['request'],
+      create: () => ({ empty: null, replace: () => null, apply: () => null }),
+    })
+    const removeView = b.slots.register(
+      { name: 'conversation.view', id: 'pipeline' }, (() => null) as never,
+    )
+    await b.runtime.flush()
+    const focus = { kind: 'request', turn: 4, step: 2 } as const
+    expect(b.runtime.ctx.uiConversation.requestViewOpen(ROOT, 'pipeline', focus)).toBe(true)
+    const request = source.getSnapshot()
+    expect(request).toEqual({ view: 'pipeline', focus })
+    if (request === null) throw new Error('缺少排队的聚焦请求')
+    body.injected.clearViewOpenRequest(request)
+    expect(source.getSnapshot()).toBeNull()
+    expect(b.runtime.ctx.uiConversation.requestViewOpen(ROOT, 'missing', focus)).toBe(false)
+    removeView()
+    removeDefinition()
     await b.runtime.dispose()
   })
 

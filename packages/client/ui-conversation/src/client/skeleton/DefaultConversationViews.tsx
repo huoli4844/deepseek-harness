@@ -13,7 +13,8 @@ import css from './ConversationRoot.module.css'
  */
 export function DefaultConversationViews({
   view, useSession, useConversation, useConversationViews, inputActions, useStore, actions,
-  renderSlot, bindDraftPersistence, openView, useInspectCall, useInspectRequest,
+  renderSlot, bindDraftPersistence, openView, clearViewOpenRequest, useInspectCall, useInspectRequest,
+  useViewOpenRequest,
 }: ConversationSessionSlotProps) {
   const tabs = useConversationViews(value => value)
   const inspectCall = useInspectCall(value => value)
@@ -23,6 +24,7 @@ export function DefaultConversationViews({
   const session = useSession(s => s)
   const conversation = useConversation(s => s)
   const viewRequest = useStore(s => restoredViewRequest(s.viewRequest))
+  const viewOpenRequest = useViewOpenRequest(value => value)
 
   useEffect(() => {
     const unbindDraftPersistence = bindDraftPersistence(actions.setDraft)
@@ -30,6 +32,11 @@ export function DefaultConversationViews({
     return () => { unbindDraftPersistence() }
     // The Session input owns content before this persistence writer is attached.
   }, [inputActions])
+  useEffect(() => {
+    if (viewOpenRequest === null) return
+    openView(viewOpenRequest.view, viewOpenRequest.focus)
+    clearViewOpenRequest(viewOpenRequest)
+  }, [viewOpenRequest, openView, clearViewOpenRequest])
 
   if (session.blank && conversationPhase(session, conversation) === 'blank') return null
   const viewId = view ?? active?.id

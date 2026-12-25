@@ -19,6 +19,7 @@ import type {
 } from '../contract/request-inspection.ts'
 import { inspectRequestPrompt } from '../contract/request-inspection.ts'
 import { inspectSystemPrompt, type SystemPromptState } from '../contract/system-prompt.ts'
+import type { ConversationFocus, ConversationViewRequest } from '../contract/views.ts'
 import { ConversationNodeAssembler, ConversationUpdateError } from './assembler.ts'
 import { ConversationEventRegistry } from './event-registry.ts'
 import { HistoricalImageCache } from './historical-images.ts'
@@ -304,7 +305,13 @@ class BoundConversation implements ConversationBinding {
 interface BindingRecord {
   readonly source: SessionBinding
   readonly binding: BoundConversation
+  readonly viewRequest: SnapshotStore<ConversationViewRequest | null>
   disposeScope: () => void
+}
+
+const EMPTY_VIEW_REQUEST: ObservableSnapshot<ConversationViewRequest | null> = {
+  getSnapshot: () => null,
+  subscribe: () => () => {},
 }
 
 /** Root service owning Conversation registries and per-Session bindings. */
@@ -379,7 +386,10 @@ export class UiConversation extends Service {
       new ConversationNodeAssembler(this.events, this.views, this.groups),
       this.retainedConversation(owner),
     )
-    const record: BindingRecord = { source: owner, binding, disposeScope: () => {} }
+    const record: BindingRecord = {
+      source: owner, binding, viewRequest: createSnapshotStore<ConversationViewRequest | null>(null),
+      disposeScope: () => {},
+    }
     this.bindings.set(owner, record)
     const disposeScope = owner.ctx.effect(
       () => () => { this.drop(record, false) },
@@ -407,6 +417,59 @@ export class UiConversation extends Service {
         && (info.getSnapshot().retainedFacets?.conversation ?? 0) > 0,
       subscribe: listener => info.subscribe(listener),
     }
+  }
+
+  /**
+   * Queue a one-shot View focus request for one Session's Conversation shell.
+   * @param sessionId - Session whose Conversation shell consumes the request.
+   * @param view - Target `conversation.view` entry id.
+   * @param focus - Focus kind and payload accepted by that View's definition.
+   * @returns whether the request was queued for an active Session and accepting View.
+   */
+  requestViewOpen(sessionId: SessionId, view: string, focus: ConversationFocus): boolean {
+    if (!this.views.entries().some(entry => entry.target === view && entry.accepts?.includes(focus.kind) === true)) {
+      return false
+    }
+    const owner = this.sessions.binding(sessionId)
+    if (owner === undefined) return false
+    try {
+      this.binding(owner)
+    } catch (_error: unknown) {
+      // 初始折叠失败时不排队，避免把视图切到当前无法渲染的会话。
+      return false
+    }
+    const record = this.bindings.get(owner)
+    if (record === undefined) return false
+    record.viewRequest.set({ view, focus })
+    return true
+  }
+
+  /**
+   * Observe the pending View focus request of one Session.
+   * @param source - Session binding or identity.
+   * @returns identity-stable observable snapshot of the pending request.
+   */
+  viewOpenRequest(source: SessionBinding | SessionId): ObservableSnapshot<ConversationViewRequest | null> {
+    const owner = typeof source === 'string' ? this.sessions.binding(source) : source
+    if (owner === undefined) return EMPTY_VIEW_REQUEST
+    try {
+      this.binding(owner)
+    } catch (_error: unknown) {
+      return EMPTY_VIEW_REQUEST
+    }
+    return this.bindings.get(owner)?.viewRequest ?? EMPTY_VIEW_REQUEST
+  }
+
+  /**
+   * Acknowledge one pending View focus request after the shell delivered it.
+   * @param source - Session binding or identity.
+   * @param request - Exact queued request object being acknowledged.
+   */
+  clearViewOpenRequest(source: SessionBinding | SessionId, request: ConversationViewRequest): void {
+    const owner = typeof source === 'string' ? this.sessions.binding(source) : source
+    if (owner === undefined) return
+    const record = this.bindings.get(owner)
+    if (record?.viewRequest.getSnapshot() === request) record.viewRequest.set(null)
   }
 
   /**

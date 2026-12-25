@@ -208,9 +208,11 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
 
   const viewTabs = (): ViewTab[] => {
     const tabs: ViewTab[] = []
+    const hiddenViews = new Set(config.hiddenViews.getSnapshot() ?? [])
     for (const entry of slots.entries('conversation.view')) {
       /* v8 ignore next -- list registration validates id at load. */
       if (entry.options.id === undefined) continue
+      if (hiddenViews.has(entry.options.id)) continue
       if (!ctx.configForms.developerTools.enabled.getSnapshot() && entry.options.id === TRAJECTORY_VIEW_ID) continue
       tabs.push({
         id: entry.options.id,
@@ -255,7 +257,9 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     const disposeViews = slots.subscribe('conversation.view', refreshViews)
     const disposeLocale = ctx.locale.subscribe(refreshViews)
     const disposeDeveloperTools = ctx.configForms.developerTools.enabled.subscribe(refreshViews)
+    const disposeHiddenViews = config.hiddenViews.subscribe(refreshViews)
     return () => {
+      disposeHiddenViews()
       disposeDeveloperTools()
       disposeLocale()
       disposeViews()
@@ -436,6 +440,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
         const disposeDefinitions = uiConversation.views.subscribe(listener)
         return () => { disposeViews(); disposeDefinitions() }
       }
+      const viewOpenRequest = uiConversation.viewOpenRequest(sessionId)
       return {
         hooks: {
           conversationViews,
@@ -447,9 +452,11 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
             getSnapshot: () => inspectionTarget('request') === undefined ? undefined : inspectRequest,
             subscribe: subscribeInspection,
           },
+          viewOpenRequest,
         },
         bindDraftPersistence: write => inputHub.shell(sessionId).bindDraftPersistence(write),
         openView,
+        clearViewOpenRequest: (request) => { uiConversation.clearViewOpenRequest(sessionId, request) },
       }
     },
   }, ConversationSession)

@@ -444,8 +444,10 @@ function mount(fixture: Awaited<ReturnType<typeof bench>>) {
         renderSlot={renderSlot}
         bindDraftPersistence={() => () => {}}
         openView={conversation.actions.openView}
+        clearViewOpenRequest={vi.fn()}
         useInspectCall={selector => selector(undefined)}
         useInspectRequest={selector => selector(undefined)}
+        useViewOpenRequest={selector => selector(null)}
       />
     </>,
   )

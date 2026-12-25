@@ -566,11 +566,15 @@ export interface ConversationSessionInjected {
     readonly conversationViews: ObservableSnapshot<readonly ViewTab[]>
     readonly inspectCall: ObservableSnapshot<ConvViewOwnerProps['inspectCall']>
     readonly inspectRequest: ObservableSnapshot<ConvViewOwnerProps['inspectRequest']>
+    /** Pending external View focus request queued for this Session. */
+    readonly viewOpenRequest: ObservableSnapshot<ConversationViewRequest | null>
   }
   /** Bind input draft persistence to the Session-owned store instance. */
   bindDraftPersistence: (write: (draft: DraftSnapshot) => void) => () => void
   /** Select and activate one View while addressing one Session entity focus to it; ignored unless that View accepts the focus kind. */
   openView: (view: string, focus: ConversationFocus) => void
+  /** Acknowledge one delivered external View focus request. */
+  clearViewOpenRequest: (request: ConversationViewRequest) => void
 }
 
 /** One customizable View tab listed in the More menu. */
