@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 /** 登录偏好必须与当前租户对应，过期偏好不改变当前租户入口。 */
-import { expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { isHangyuTenant, prefersHangyuPanel } from '../src/client/app/startup-panel.ts'
 
 it('航宇所选租户命中入口，切换租户后旧入口失效', () => {
@@ -23,4 +24,18 @@ it('租户运行时确认挂载航宇插件后启用租户标记', () => {
         : key === 'yuanshu-tenant-hangyu' ? '12' : null,
   }
   expect(isHangyuTenant(storage)).toBe(true)
+})
+
+afterEach(() => { vi.unstubAllGlobals() })
+
+it('启动图残留航宇插件不覆盖当前明确记录的少仕租户', () => {
+  vi.stubGlobal('__DSH_BOOT__', { entries: [{ id: '@deepseek-ai/dsh-yuanshu-hangyu' }] })
+  const entries = new Map<string, string>([
+    ['yuanshu-active-tenant', '3'],
+    ['yuanshu-login-landing', '3:conversation'],
+    ['yuanshu-active-tenant-code', 'shaoshi'],
+    ['yuanshu-active-tenant-name', '少仕科技'],
+  ])
+  vi.stubGlobal('localStorage', { getItem: (key: string) => entries.get(key) ?? null })
+  expect(isHangyuTenant()).toBe(false)
 })

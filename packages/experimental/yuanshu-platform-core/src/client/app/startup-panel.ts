@@ -22,9 +22,12 @@ export function isHangyuTenant(storage?: Pick<Storage, 'getItem'>): boolean {
   if (tenantId === null || !/^[1-9]\d*$/u.test(tenantId)) return false
   if (local.getItem('yuanshu-login-landing') === `${tenantId}:yuanshu-hangyu`
     || local.getItem(HANGYU_TENANT_MARKER_KEY) === tenantId) return true
-  if (storage === undefined && bootHasHangyuPlugin()) return true
-  return local.getItem('yuanshu-active-tenant-code') === 'hangyu'
-    || local.getItem('yuanshu-active-tenant-name')?.trim() === '航宇智造'
+  const tenantCode = local.getItem('yuanshu-active-tenant-code')
+  const tenantName = local.getItem('yuanshu-active-tenant-name')?.trim()
+  if (tenantCode === 'hangyu' || tenantName === '航宇智造') return true
+  // 明确记录为其他租户时，不能再用启动图里可能残留的航宇插件误判当前租户。
+  if ((tenantCode !== null && tenantCode !== '') || (tenantName !== undefined && tenantName !== '')) return false
+  return storage === undefined && bootHasHangyuPlugin()
 }
 
 /** 保留旧登录落点查询名；仅用于与当前租户匹配的航宇入口。 */
