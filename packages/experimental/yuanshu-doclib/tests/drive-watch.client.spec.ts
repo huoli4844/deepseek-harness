@@ -21,6 +21,8 @@ it('ready 帧先确认，change 帧触发同步，取消时释放流', async () 
   const remote = { $stream: vi.fn(() => stream), workspaceFiles: { changes: open } } as unknown as WorkspaceFilesRemote
   const controller = new AbortController()
   watchOutputDirectory(remote, 's1', '/work/outputs', controller.signal, changed, failed)
+  vi.mocked(remote.$stream).mock.calls[0]![0].open(controller.signal)
+  expect(open).toHaveBeenCalledWith('s1', { path: '/work/outputs' }, controller.signal)
   await vi.waitFor(() => { expect(changed).toHaveBeenCalledOnce() })
   expect(accepted).toHaveBeenCalledOnce()
   controller.abort()

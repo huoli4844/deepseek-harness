@@ -159,12 +159,16 @@ export interface SessionsService {
   }
 }
 
-/** 宿主 Remote 服务切片：资料库只调用 workspaceFiles.list。 */
+/** 资料库用于浏览、同步和监听本机工作区的远程服务。 */
 export type WorkspaceFilesRemote = Pick<ClientRemote, 'workspaceFiles' | '$stream'>
 
 /**
- * 列出工作区内一个目录的直接子项。
- * 路径使用绝对路径（工作区根或其子目录）；Remote 失败抛出携带业务码的错误。
+ * 列出工作区内一个目录的直接子项，远程调用失败时抛出携带业务码的错误。
+ * @param remote - 本机工作区文件服务。
+ * @param sessionId - 授权访问目录的会话。
+ * @param path - 工作区根或子目录的绝对路径。
+ * @param signal - 取消读取的信号。
+ * @returns 目录的直接子项。
  */
 export async function listWorkspaceDirectory(
   remote: WorkspaceFilesRemote,
@@ -172,7 +176,7 @@ export async function listWorkspaceDirectory(
   path: string,
   signal: AbortSignal,
 ): Promise<readonly WorkspaceDirEntry[]> {
-  const result = await remote.workspaceFiles.list(sessionId, path, signal)
+  const result = await remote.workspaceFiles.list(sessionId, { path }, signal)
   if (!result.ok) {
     throw Object.assign(new Error(`workspace list failed: ${result.error.code}`), {
       code: result.error.code,

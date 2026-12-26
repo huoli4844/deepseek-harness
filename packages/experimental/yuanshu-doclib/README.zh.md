@@ -41,7 +41,7 @@ NAS（网络存储）配置取自后台「外部存储」接口，入口在左�
 | GET / PUT | `/yuanshu-doclib/storage/config` | `/api/v1/files/storage/external/config` |
 | GET | `/yuanshu-doclib/storage/health` | `/api/v1/files/storage/external/health` |
 
-本地工作区由宿主直接操作磁盘（不经过元枢后台）。每个请求都带 `session` 与 `root`，宿主校验会话工作区根一致，并对真实路径做前缀检查，拒绝符号链接越界：
+宿主直接在本机磁盘上处理工作区请求。每个请求都带 `session` 与 `root`。宿主校验 `root` 的真实路径与会话授权的本机根目录一致，并拒绝符号链接越界。即使路径相同，远程根目录也不授予本机文件访问权限。
 
 | 方法 | 同源路径 | 作用 |
 | --- | --- | --- |

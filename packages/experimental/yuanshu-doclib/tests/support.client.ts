@@ -43,7 +43,7 @@ export function sessionsStub(): SessionsService {
 
 /** workspaceFiles.list 桩：根目录含一个子目录与一个文件，子目录含一个文件；并记录桌面打开调用。 */
 export function remoteStub() {
-  const list = vi.fn(async (_sessionId: string, path: string) => {
+  const list = vi.fn(async (_sessionId: string, { path }: { path: string }) => {
     if (path === WORKSPACE_ROOT) {
       return { ok: true as const, value: { path: '', entries: [
         { name: 'docs', type: 'directory' as const },

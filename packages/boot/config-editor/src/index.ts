@@ -105,9 +105,13 @@ export class ConfigEditor extends Service {
     })
   }
 
-  private load() {
+  private loadProfile() {
     const context = this.ownerContext.profileContext
-    const profile = loadProfileDirectory('dsh', context.dir, context.installAnchor)
+    return loadProfileDirectory('dsh', context.dir, context.installAnchor, { launchBundles: context.launchBundles })
+  }
+
+  private load() {
+    const profile = this.loadProfile()
     const home = loadOptionalPatches('dsh', this.homePatchPath) ?? []
     const prefix = [...profile.layers.flatMap(layer => layer.patches), ...profile.patches]
     const { index } = applyEntryPatches([], structuredClone([...prefix, ...home]))
@@ -324,7 +328,7 @@ export class ConfigEditor extends Service {
     const profile = this.ownerContext.profileContext
     let patches: PatchOptions[]
     if (home === undefined) {
-      const loaded = loadProfileDirectory('dsh', profile.dir, profile.installAnchor)
+      const loaded = this.loadProfile()
       patches = readProfilePatches('dsh', profile, { ...loaded, patches: edited })
     } else {
       // Home config edits leave insert nodes intact. Reuse their anchored names from the Loader's parsed layer.

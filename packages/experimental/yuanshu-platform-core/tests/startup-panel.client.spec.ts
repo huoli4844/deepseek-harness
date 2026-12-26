@@ -39,3 +39,21 @@ it('启动图残留航宇插件不覆盖当前明确记录的少仕租户', () =
   vi.stubGlobal('localStorage', { getItem: (key: string) => entries.get(key) ?? null })
   expect(isHangyuTenant()).toBe(false)
 })
+
+it('切换租户后启动图里残留的航宇插件不污染当前租户判断', () => {
+  const previousBoot: unknown = Reflect.get(globalThis, '__DSH_BOOT__')
+  Reflect.set(globalThis, '__DSH_BOOT__', {
+    entries: [{ id: '@deepseek-ai/dsh-yuanshu-hangyu' }, { id: '@deepseek-ai/dsh-yuanshu-hangyu-tasks' }],
+  })
+  try {
+    const storage = {
+      getItem: (key: string) => key === 'yuanshu-active-tenant' ? '3'
+        : key === 'yuanshu-login-landing' ? '3:conversation'
+          : key === 'yuanshu-tenant-hangyu' ? '5' : null,
+    }
+    expect(isHangyuTenant(storage)).toBe(false)
+  } finally {
+    if (previousBoot === undefined) Reflect.deleteProperty(globalThis, '__DSH_BOOT__')
+    else Reflect.set(globalThis, '__DSH_BOOT__', previousBoot)
+  }
+})

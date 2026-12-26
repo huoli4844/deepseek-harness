@@ -60,9 +60,9 @@ it('递归同步所有工作区文件，内容更新产生新版本且重复扫�
     }
     throw new Error(`Unexpected ${url.pathname}`)
   }))
-  const remote = { workspaceFiles: { stat: vi.fn(async (_session: unknown, path: string) => ({
-    ok: true, value: { version: path === 'src/index.ts' ? sourceVersion : 'v1' },
-  })), list: vi.fn(async (_session: unknown, path: string) => ({
+  const remote = { workspaceFiles: { stat: vi.fn(async (_session: unknown, { path }: { path: string }) => ({
+    ok: true, value: { version: path === '/work/src/index.ts' ? sourceVersion : 'v1' },
+  })), list: vi.fn(async (_session: unknown, { path }: { path: string }) => ({
     ok: true, value: { entries: path === '/work' ? [
       { name: 'outputs', type: 'directory' }, { name: '成果文件', type: 'directory' },
       { name: 'src', type: 'directory' }, { name: '.git', type: 'directory' },
@@ -85,7 +85,8 @@ it('递归同步所有工作区文件，内容更新产生新版本且重复扫�
   expect(reads).toBe(7)
   expect(uploads).toBe(6)
   expect(watched).toEqual(['/work', '/work/outputs', '/work/成果文件', '/work/src'])
-  expect(remote.workspaceFiles.list).not.toHaveBeenCalledWith('session-1', '/work/.git', expect.anything())
+  expect(remote.workspaceFiles.list).not.toHaveBeenCalledWith('session-1', { path: '/work/.git' }, expect.anything())
+  expect(remote.workspaceFiles.stat).toHaveBeenCalledWith('session-1', { path: '/work/src/index.ts' }, expect.anything())
   const sourceFolder = [...folders].find(([key]) => key.endsWith(':src'))?.[1]
   expect(sourceFolder).toBeDefined()
   expect(files.get(sourceFolder ?? -1)?.size).toBe(2)

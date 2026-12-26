@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Transform } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import { basename } from 'node:path'
+import type { WorkspaceFileScope } from '@deepseek-ai/dsh-api-workspace-files'
 import { WorkspacePathError, realWorkspaceRoot, resolveExisting, resolveNewEntry } from './workspace-paths.ts'
 import { runWorkspaceCommand, type WorkspaceCommand } from './workspace-ops.ts'
 import { workspaceRoute, type WorkspaceAction } from './workspace-route.ts'
@@ -18,7 +19,7 @@ const UPLOAD_MAX_BYTES = 2 * 1024 * 1024 * 1024
 /** 宿主提供给工作区处理的依赖：会话根解析与日志。 */
 export interface WorkspaceHostServices {
   /** 按会话 ID 解析其工作区根；会话不存在时返回 undefined。 */
-  readonly scopeOf: (sessionId: string) => Promise<{ readonly workspaceRoot: string } | undefined>
+  readonly scopeOf: (sessionId: string) => Promise<Pick<WorkspaceFileScope, 'roots'> | undefined>
   /** 记录失败原因，不向客户端泄露内部细节。 */
   readonly warn: (message: string, cause: unknown) => void
 }
@@ -234,8 +235,10 @@ export async function handleWorkspaceRequest(
     const fields = fieldsOf(source)
     const scope = await services.scopeOf(fields.session)
     if (scope === undefined) throw new WorkspacePathError('session workspace not found', 404)
+    const local = scope.roots.find(binding => binding.host.kind === 'local')
+    if (local === undefined) throw new WorkspacePathError('session has no local workspace', 403)
     const rootReal = await realWorkspaceRoot(fields.root)
-    const declared = await realWorkspaceRoot(scope.workspaceRoot)
+    const declared = await realWorkspaceRoot(local.rootDir)
     if (rootReal !== declared) throw new WorkspacePathError('root is not the session workspace', 403)
     switch (route.action) {
       case 'upload':

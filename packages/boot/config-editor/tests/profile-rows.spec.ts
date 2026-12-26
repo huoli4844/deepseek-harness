@@ -12,6 +12,18 @@ const ADDED = '    - id: added\n      name: cordis:probe\n      config: {}\n'
 /** A profile override that switches the bundle row `base` off. */
 const BASE_OFF = '- id: base\n  disabled: true\n'
 
+it('retains launch-selected rows and their inherited config when saving an edit', async () => {
+  const { ctx, row, starts } = await editorProfile({
+    launchOnly: true,
+    bundle: [{ id: 'temporary', name: PROBE, config: { label: 'initial' } }],
+  })
+  await ctx.configEditor.edit(row('temporary'), () => ({ label: 'updated' }))
+  expect(ctx.configEditor.configuration()).toMatchObject([{
+    inherited: { label: 'initial' }, override: { label: 'updated' }, inserted: false,
+  }])
+  expect(starts).toEqual([{ label: 'initial' }, { label: 'updated' }])
+})
+
 it('inserts a row at the end of the profile patch and starts it', async () => {
   const { ctx, starts, row, read } = await editorProfile({ bundle: [{ id: 'base', name: PROBE, config: {} }] })
   await ctx.configEditor.insert({ id: 'added', name: PROBE, config: { label: 'one' } })

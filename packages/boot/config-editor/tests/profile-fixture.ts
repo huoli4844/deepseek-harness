@@ -31,11 +31,11 @@ type ProbeConfig = Record<string, unknown>
 /**
  * Boot a profile whose bundle inserts the given rows.
  * @param options - Bundle rows, and the texts of the profile patch and of the home patch written before boot; an
- * omitted profile patch is {@link TEMPLATE}.
+ * omitted profile patch is {@link TEMPLATE}. Set launchOnly to select the bundle only for this invocation.
  * @returns The booted context, the profile, the configs the probe plugin started with in start order, and readers
  * for one row, for the warnings logged so far, and for the profile patch.
  */
-export async function editorProfile(options: { bundle?: EntryOptions[]; patch?: string; home?: string } = {}) {
+export async function editorProfile(options: { bundle?: EntryOptions[]; launchOnly?: boolean; patch?: string; home?: string } = {}) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), 'dsh-config-editor-')))
   const ctx = new Context()
   onTestFinished(async () => {
@@ -43,7 +43,7 @@ export async function editorProfile(options: { bundle?: EntryOptions[]; patch?: 
     await rm(home, { recursive: true, force: true })
   })
   const dir = join(home, 'profile')
-  initProfile(dir, ['test-bundle'])
+  initProfile(dir, options.launchOnly ? [] : ['test-bundle'])
   const bundle = join(dir, 'node_modules', 'test-bundle')
   mkdirSync(bundle, { recursive: true })
   writeFileSync(join(home, 'package.json'), '{"name":"test-installation"}\n')
@@ -52,6 +52,7 @@ export async function editorProfile(options: { bundle?: EntryOptions[]; patch?: 
   writeFileSync(join(dir, 'cordis.yml'), '[]\n')
   const profile: ProfileContext = {
     name: 'test', startedBundles: ['test-bundle'], dir, patchPath: join(dir, PROFILE_PATCH_FILENAME),
+    ...(options.launchOnly ? { launchBundles: ['test-bundle'] } : {}),
     installAnchor: join(home, 'package.json'), cwd: home, home, overlayPaths: [], telemetryDisabledEnv: undefined,
   }
   writeFileSync(profile.patchPath, options.patch ?? TEMPLATE)

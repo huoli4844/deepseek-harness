@@ -25,6 +25,8 @@ kind: "package-reference"
 
 在具有 Loader 和 `profileContext` 的 profile 应用中挂载此服务。它没有配置字段。
 
+读取和编辑配置时会包含本次启动选用的组合包。保存配置不会改变 profile 中已保存的组合包列表。
+
 ```yaml
 - id: config-editor
   name: '@deepseek-ai/dsh-config-editor'
