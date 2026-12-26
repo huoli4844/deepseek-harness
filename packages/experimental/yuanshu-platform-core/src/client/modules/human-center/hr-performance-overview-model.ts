@@ -38,6 +38,18 @@ export interface HrPerformancePendingItem {
   readonly note: string
 }
 
+/** 绩效与培养的具体待办条目，可进入对应单据台账核对。 */
+export interface HrPerformanceTodoItem {
+  readonly key: string
+  readonly type: string
+  readonly target: string
+  readonly detail: string
+  readonly resource: 'performance-results' | 'performance-appeals' | 'improvement-plans'
+  readonly keyword: string
+  readonly actionLabel: string
+  readonly tone: 'warn' | 'neutral'
+}
+
 /** 绩效运行总览完整模型。 */
 export interface HrPerformanceOverviewModel {
   readonly cycleTitle: string
@@ -49,6 +61,8 @@ export interface HrPerformanceOverviewModel {
   readonly kpis: readonly HrPerformanceKpi[]
   readonly risks: readonly HrPerformanceRisk[]
   readonly riskNote: string
+  readonly todos: readonly HrPerformanceTodoItem[]
+  readonly todoNote: string
   readonly rules: readonly string[]
   readonly pending: readonly HrPerformancePendingItem[]
 }

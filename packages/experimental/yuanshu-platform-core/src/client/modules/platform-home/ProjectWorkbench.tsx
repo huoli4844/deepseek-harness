@@ -1,4 +1,4 @@
-/** 项目工作台容器：统一加载工作台投影、切换六个一级页签并共享当前所选项目。 */
+/** 项目工作台容器：统一加载工作台投影、切换七个一级页签并共享当前所选项目。 */
 import { useCallback, useState } from 'react'
 import type { StageTemplateDraft } from '@deepseek-ai/dsh-yuanshu-doclib/client'
 import type { WorkbenchT } from '../../app/page-api.ts'
@@ -10,6 +10,7 @@ import { ProjectWorkbenchHome } from './ProjectWorkbenchHome.tsx'
 import { ProjectOverviewPanel } from './ProjectWorkbenchOverview.tsx'
 import { ProjectDeliveryPanel, ProjectRisksPanel, ProjectTasksPanel } from './ProjectWorkbenchPanels.tsx'
 import { ProjectDocsPanel } from './ProjectWorkbenchDocuments.tsx'
+import { ProjectEquipmentHoursPanel } from './ProjectEquipmentHoursPanel.tsx'
 import css from './project-workbench.module.css'
 
 const TABS = [
@@ -19,6 +20,7 @@ const TABS = [
   { id: 'risks', label: '风险与变更' },
   { id: 'delivery', label: '交付与验收' },
   { id: 'docs', label: '文档与流程' },
+  { id: 'equipment', label: '设备工时' },
 ] as const
 
 /**
@@ -64,6 +66,7 @@ export function ProjectWorkbench({ t, onAskAssistant, onTemplateDraft }: {
       {tab === 'delivery' && <ProjectDeliveryPanel {...scoped} />}
       {tab === 'docs' && <ProjectDocsPanel t={t} projects={projects} project={project}
         onSelectProject={selectProject} onTemplateDraft={onTemplateDraft} />}
+      {tab === 'equipment' && <ProjectEquipmentHoursPanel />}
     </div>}
   </div>
 }

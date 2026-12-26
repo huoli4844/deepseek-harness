@@ -50,6 +50,17 @@ it('项目分配和工时月份分开，已提交与已批准分开，员工编�
   expect(result.report).toContain('应填工时规则')
   expect(result.report).not.toContain('项目账号乙')
 })
+it('人员投入与负荷汇总覆盖项目账号、超配、未见工时与已核实成本，缺失快照不编造', () => {
+  const board = humanDecisionBoard(humanBoard(undefined), snapshot, '2026-12')
+  expect(board.peopleInvestment).toMatchObject({
+    accounts: 2, overloaded: 0, idle: 1, hours: 8, cost: undefined, costProjects: 0, totalProjects: 1,
+  })
+  const none = humanDecisionBoard(humanBoard(undefined), undefined, '2026-12')
+  expect(none.peopleInvestment).toMatchObject({
+    accounts: undefined, overloaded: undefined, idle: undefined, hours: undefined, cost: undefined,
+  })
+})
+
 it('项目不可读时不判定零工时或无投入', () => {
   const result = assignmentDecision({ state: 'ready', data: [{ code: 'P2', name: '项目乙',
     members: { state: 'ready', data: [{ user_id: 7, status: 1, load_percent: 50 }] }, labor: { state: 'denied' } }] }, '2026-12')

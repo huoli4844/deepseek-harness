@@ -68,14 +68,14 @@ function mockFetch(options?: { readonly personal?: boolean }) {
   return fetcher
 }
 
-it('渲染六个一级页签，工作台缺失个人字段时说明，项目分析展示真实指标与助手入口', async () => {
+it('渲染七个一级页签，工作台缺失个人字段时说明，项目分析展示真实指标与助手入口', async () => {
   seedSession()
   mockFetch()
   const ask = vi.fn()
   render(<ProjectWorkbench t={t} onAskAssistant={ask} />)
   const nav = await screen.findByRole('tablist', { name: '项目工作台导航' })
   expect(within(nav).getAllByRole('tab').map(item => item.textContent)).toEqual([
-    '工作台', '项目总览', '任务与执行', '风险与变更', '交付与验收', '文档与流程',
+    '工作台', '项目总览', '任务与执行', '风险与变更', '交付与验收', '文档与流程', '设备工时',
   ])
   expect(within(nav).queryByRole('tab', { name: '业务流程' })).toBeNull()
   expect(await screen.findByText('当前没有分配给你的任务。')).toBeDefined()
@@ -159,4 +159,10 @@ it('项目总览、任务门禁、工程变更边界、受控文档与 SOP 页�
   })
   fireEvent.click(screen.getByRole('tab', { name: 'SOP 与流程' }))
   expect(screen.getByRole('region', { name: '项目管理标准流程 SOP' })).toBeDefined()
+
+  fireEvent.click(within(nav).getByRole('tab', { name: '设备工时' }))
+  const equipment = screen.getByRole('region', { name: '设备工时' })
+  expect(within(equipment).getByText('B · 字段待确认')).toBeDefined()
+  expect(equipment.textContent).toContain('宿主代理尚未开放该路径的安全读取')
+  expect(equipment.textContent).toContain('— — —')
 })

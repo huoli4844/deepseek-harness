@@ -4,6 +4,7 @@ import type { DepartmentNode, OrganizationTree } from '../business-modules/organ
 import type {
   HrOrgDepartmentRow,
   HrOrgFocusItem,
+  HrOrgHealthItem,
   HrOrgJobGrade,
   HrOrgMemberRow,
   HrOrgMetricCard,
@@ -227,9 +228,27 @@ export function orgOverview(snapshot: HrOrgSnapshot): HrOrgOverviewModel {
   const departmentNotice = tree !== undefined
     ? (topDepartments.length === 0 ? '暂无可展示的部门数据。' : '')
     : (snapshot.organization.state === 'denied' ? '当前账号没有读取组织架构的权限。' : '组织架构读取失败，请刷新重试。')
+  const health: readonly HrOrgHealthItem[] = rows === undefined || rows.length === 0 || tree === undefined ? [] : (() => {
+    const depth = Math.max(...rows.map(row => row.depth)) + 1
+    const activeAssigned = tree.members.filter(member => member.status === 1 && member.departmentId > 0).length
+    const average = (activeAssigned / rows.length).toFixed(1)
+    const largest = topDepartments.reduce<HrOrgDepartmentRow | undefined>(
+      (best, row) => best === undefined || row.activeTotal > best.activeTotal ? row : best, undefined)
+    const unassignedRatio = tree.stats.active > 0
+      ? `${(tree.unassignedCount / tree.stats.active * 100).toFixed(1)}%` : '— — —'
+    return [
+      { id: 'depth', label: '组织层级', value: `${String(depth)} 层`, note: '按组织树最大层级计算 · 来源：组织架构' },
+      { id: 'average', label: '部门平均启用人数', value: `${average} 人`, note: '已分配部门的启用账号 / 部门总数' },
+      { id: 'largest', label: '最大一级部门', value: largest?.name ?? '— — —',
+        note: largest === undefined ? '暂无一级部门' : `含下级启用 ${String(largest.activeTotal)} 人 · 来源：组织架构` },
+      { id: 'unassigned-ratio', label: '未分配部门比例', value: unassignedRatio,
+        note: '未分配部门启用账号 / 全部启用账号' },
+    ]
+  })()
   return {
     kpis,
     topDepartments,
+    health,
     departmentNotice,
     focuses,
     partialUnavailable: snapshot.organization.state !== 'ready'

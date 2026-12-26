@@ -1,5 +1,6 @@
-/** 绩效与培养阶段总览：展示当前周期时间窗口、结果核对指标、待处理风险与口径占位。 */
-import { useMemo } from 'react'
+/** 绩效与培养阶段总览：指标带、待办主队列与配对周期进度、风险摘要分区展示。 */
+import { useMemo, useState } from 'react'
+import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import { localDateText } from './hr-derived-utils.ts'
 import { hrPerformanceOverview, HR_PERFORMANCE_PENDING } from './hr-performance-overview-viewmodel.ts'
 import type { HrOverviewPart, HrResourceSchema } from './hr-resource-model.ts'
@@ -8,8 +9,10 @@ import { overviewPartNotice, useHrOverviewRows } from './useHrOverviewRows.ts'
 import css from './human-center.module.css'
 import derivedCss from './hr-derived-views.module.css'
 import overviewCss from './hr-overview.module.css'
+import layout from './human-workbench-layout.module.css'
 
 const RESOURCES = ['performance-cycles', 'performance-results', 'performance-appeals', 'improvement-plans'] as const
+const PREVIEW_TODOS = 6
 
 const PART_LABELS: Readonly<Record<string, string>> = {
   'performance-cycles': '绩效周期',
@@ -35,6 +38,8 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
   readonly onOpenRisk?: ((riskKey: string) => void) | undefined
 }) {
   const { parts, loading, reload } = useHrOverviewRows(RESOURCES)
+  const openRecord = useHrOpenRecord()
+  const [expandedTodos, setExpandedTodos] = useState(false)
   const model = useMemo(() => hrPerformanceOverview({
     cycles: rowsOf(parts['performance-cycles']),
     results: rowsOf(parts['performance-results']),
@@ -46,24 +51,21 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
     cycleId,
   }), [parts, schemaMap, counts, today, cycleId])
   const notice = overviewPartNotice(parts, PART_LABELS, '部分绩效数据不可用')
+  const visibleTodos = expandedTodos ? model.todos : model.todos.slice(0, PREVIEW_TODOS)
   return <div className={derivedCss.view}>
-    <header className={derivedCss.header}>
-      <div>
-        <h2>绩效运行总览</h2>
-        <p>当前周期时间窗口、结果核对、申诉与改进计划提醒；全部按现有字段派生，不推算评分结果。</p>
-      </div>
-      <button type="button" className={derivedCss.actionButton} disabled={loading} onClick={reload}>刷新</button>
-    </header>
     {notice !== undefined && <p className={derivedCss.note} role="status">{notice}</p>}
     {loading && <p className={derivedCss.message} role="status">正在读取绩效运行数据…</p>}
     {!loading && <>
-      <section className={derivedCss.panel} aria-label="绩效运行关键指标">
-        <header className={derivedCss.header}>
-          <div>
-            <h2>{model.cycleTitle}</h2>
-            <p>周期状态：{model.cycleStatus}</p>
+      <section className={layout.kpiSection} aria-label="绩效运行关键指标">
+        <div className={layout.metaRow}>
+          <div className={layout.metaMain}>
+            <h2 className={layout.kpiTitle}>{model.cycleTitle}</h2>
+            <span className={layout.notice}>
+              周期状态：{model.cycleStatus}；当前周期时间窗口、结果核对、申诉与改进计划提醒，全部按现有字段派生，不推算评分结果。
+            </span>
           </div>
-        </header>
+          <button type="button" className={derivedCss.actionButton} disabled={loading} onClick={reload}>刷新</button>
+        </div>
         <div className={css.hrIntroGrid}>
           {model.kpis.map(kpi => <div key={kpi.id} className={css.hrIntroStat} data-tone={kpi.tone}>
             <span>{kpi.label}</span>
@@ -73,7 +75,37 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
         </div>
       </section>
 
-      <div className={overviewCss.twoColumn}>
+      <section className={derivedCss.panel} aria-label="绩效待办清单">
+        <header className={derivedCss.header}>
+          <div>
+            <h2>待办清单</h2>
+            <p>按当前周期结果、申诉与改进计划逐条列出，点击可直接进入对应单据台账核对。</p>
+          </div>
+          <div className={derivedCss.toolbar}>
+            <span className={layout.pill}>共 {model.todos.length} 项</span>
+            {model.todos.length > PREVIEW_TODOS && <button type="button" className={derivedCss.actionButton}
+              onClick={() => { setExpandedTodos(value => !value) }}>
+              {expandedTodos ? '收起' : `展开全部 ${model.todos.length} 项`}
+            </button>}
+          </div>
+        </header>
+        {model.todos.length === 0
+          ? <p className={derivedCss.message}>{model.todoNote}</p>
+          : <div className={derivedCss.tableWrap}>
+            <table className={`${derivedCss.table} ${layout.actionTable}`}>
+              <thead><tr><th>类型</th><th>对象</th><th>事项</th><th>操作</th></tr></thead>
+              <tbody>{visibleTodos.map(item => <tr key={item.key}>
+                <td><span className={derivedCss.tag} data-tone={item.tone === 'warn' ? 'warn' : undefined}>{item.type}</span></td>
+                <td>{item.target}</td>
+                <td>{item.detail}</td>
+                <td><button type="button" className={derivedCss.actionButton} disabled={openRecord === undefined}
+                  onClick={() => { openRecord?.(item.resource, item.keyword) }}>{item.actionLabel}</button></td>
+              </tr>)}</tbody>
+            </table>
+          </div>}
+      </section>
+
+      <div className={layout.bottomGrid}>
         <section className={derivedCss.panel} aria-label="考核周期进度">
           <header className={derivedCss.header}>
             <div>
@@ -99,12 +131,12 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
           <header className={derivedCss.header}>
             <div>
               <h2>待处理与风险</h2>
-              <p>按当前周期结果、申诉与改进计划字段统计，点击下方办理视图继续核对。</p>
+              <p>按当前周期结果、申诉与改进计划字段统计，点击可进入办理视图继续核对。</p>
             </div>
           </header>
           {model.risks.length === 0
             ? <p className={derivedCss.message}>{model.riskNote}</p>
-            : <div className={css.hrIntroGrid}>
+            : <div className={layout.cardGrid}>
               {model.risks.map(risk => onOpenRisk === undefined
                 ? <div key={risk.key} className={css.hrIntroStat} data-tone={risk.tone}>
                   <span>{risk.label}</span>
@@ -133,7 +165,7 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
           <ul className={overviewCss.ruleList}>
             {model.rules.map(rule => <li key={rule}>{rule}</li>)}
           </ul>
-          <div className={css.hrIntroGrid}>
+          <div className={layout.cardGrid}>
             {HR_PERFORMANCE_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
               <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
               <strong>— — —</strong>

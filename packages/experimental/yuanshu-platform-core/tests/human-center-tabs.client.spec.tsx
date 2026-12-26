@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 人力工作台页签结构测试：验证首页分段子视图、B/C 类占位、生命周期页签与项目投入子视图。 */
+/** 人力工作台页签结构测试：验证首页分段子视图、B/C 类占位、生命周期页签与人员投入与负荷视图。 */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
@@ -20,6 +20,10 @@ vi.mock('../src/client/modules/human-center/records-source.ts', () => ({
 }))
 vi.mock('../src/client/modules/human-center/decision-source.ts', () => ({ loadHumanDecisions: mocks.decisions }))
 vi.mock('../src/client/modules/human-center/role-stats-source.ts', () => ({ fetchHumanRoleStats: mocks.roleStats }))
+vi.mock('../src/client/shared/personal-identity.ts', () => ({
+  createAccessRead: () => async () => ({ state: 'ready', userId: 12, permissions: null }),
+  accessAllows: () => false,
+}))
 vi.mock('../src/client/modules/human-center/hr-org-source.ts', () => ({ fetchHrOrgSnapshot: mocks.org }))
 vi.mock('../src/client/modules/human-center/hr-resource-source.ts', () => ({
   fetchHrSchema: mocks.schema,
@@ -124,15 +128,15 @@ beforeEach(() => {
 
 afterEach(() => { cleanup(); vi.clearAllMocks() })
 
-it('顶部页签按原型顺序排列，工作台默认展示运营总览与人力分析分段', async () => {
+it('顶部页签按原型顺序排列，工作台默认展示我的工作台与人力分析分段', async () => {
   render(<HumanCenter />)
   const tabs = within(screen.getByRole('tablist', { name: '人力工作台信息范围' }))
   expect(tabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
-    '工作台', '组织与编制', '招聘与配置', '员工全生命周期', '绩效与培养', '薪酬核算', '离职与交接', '项目投入',
+    '工作台', '组织与编制', '招聘与配置', '员工全生命周期', '绩效与培养', '薪酬核算', '离职与交接', '人员投入与负荷',
   ])
   const homeTabs = within(screen.getByRole('tablist', { name: '工作台视图' }))
-  expect(homeTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['运营总览', '人力分析', '业务流程'])
-  expect(homeTabs.getByRole('tab', { name: '运营总览' }).getAttribute('aria-selected')).toBe('true')
+  expect(homeTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['我的工作台', '人力分析', '业务流程'])
+  expect(homeTabs.getByRole('tab', { name: '我的工作台' }).getAttribute('aria-selected')).toBe('true')
   await waitFor(() => { expect(mocks.overview).toHaveBeenCalled() })
 })
 
@@ -142,7 +146,7 @@ it('人力工作台提供业务流程视图并加载人力流程图谱', async (
   expect((await screen.findByTestId('role-business-flow')).textContent).toBe('hr')
 })
 
-it('运营总览展示真实指标、岗位公共关注与资源入口，个人待办收进 B 类提示', async () => {
+it('我的工作台展示真实指标、异常池、节点日历、快捷入口与资源入口', async () => {
   render(<HumanCenter />)
   const kpi = screen.getByRole('region', { name: '人力关键指标' })
   expect(within(kpi).getByText('全部在职')).toBeTruthy()
@@ -150,36 +154,40 @@ it('运营总览展示真实指标、岗位公共关注与资源入口，个人�
   expect(screen.queryByRole('img', { name: '在职人员结构' })).toBeNull()
   expect(screen.queryByRole('img', { name: '近期人员变更趋势' })).toBeNull()
   expect(screen.queryByRole('img', { name: '人力业务单据分布' })).toBeNull()
-  const publicFocus = screen.getByRole('region', { name: '岗位公共关注' })
-  expect(within(publicFocus).getByText(/非个人待办/u)).toBeTruthy()
-  expect(within(publicFocus).getByText('3 人')).toBeTruthy()
-  expect(within(publicFocus).getByText('2 份')).toBeTruthy()
-  expect(within(publicFocus).getByText('B · 字段待确认')).toBeTruthy()
+  const exceptionPool = screen.getByRole('region', { name: '异常池' })
+  expect(within(exceptionPool).getByText(/非个人待办/u)).toBeTruthy()
+  expect(within(exceptionPool).getByText('3 人')).toBeTruthy()
+  expect(within(exceptionPool).getByText('2 份')).toBeTruthy()
+  expect(within(exceptionPool).getAllByText('需跟进').length).toBeGreaterThan(0)
+  expect(screen.getByRole('region', { name: '节点日历' })).toBeTruthy()
+  const quickLinks = screen.getByRole('region', { name: '快捷入口' })
+  expect(within(quickLinks).getByRole('button', { name: /入职办理/u })).toBeTruthy()
   const resources = screen.getByRole('region', { name: '资源入口' })
   expect(within(resources).getByText('4 条')).toBeTruthy()
-  fireEvent.click(within(publicFocus).getByRole('button', { name: /试用期评估逾期/u }))
+  fireEvent.click(within(exceptionPool).getByRole('button', { name: '查看试用期评估逾期' }))
   expect(screen.getByRole('tab', { name: '员工全生命周期' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole('tab', { name: '明细' }).getAttribute('aria-selected')).toBe('true')
   await waitFor(() => { expect(mocks.page).toHaveBeenCalledWith('probation-reviews', expect.anything(), expect.anything()) })
 })
 
-it('业务域页面按概览与明细两层组织，常用页面从概览快捷进入', async () => {
+it('业务域页面把概览、办理视图与明细合并为一排页签', async () => {
   render(<HumanCenter />)
   await waitFor(() => { expect(screen.getByText('3 人')).toBeTruthy() })
   fireEvent.click(screen.getByRole('tab', { name: '员工全生命周期' }))
   const sections = within(screen.getByRole('tablist', { name: '员工全生命周期页面分区' }))
-  expect(sections.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['概览', '明细'])
+  expect(sections.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+    '概览', '员工档案', '入职办理清单', '合同到期跟踪', '员工变动对照', '试用期届满日历', '明细',
+  ])
   expect(sections.getByRole('tab', { name: '概览' }).getAttribute('aria-selected')).toBe('true')
+  expect(await screen.findByRole('region', { name: '员工待办清单' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '员工生命周期阶段' })).toBeTruthy()
-  const quickPages = screen.getByRole('navigation', { name: '员工全生命周期常用页面' })
-  fireEvent.click(within(quickPages).getByRole('button', { name: '员工档案' }))
-  const viewTabs = within(screen.getByRole('tablist', { name: '员工全生命周期办理视图' }))
-  expect(viewTabs.getAllByRole('tab').map(tab => tab.textContent))
-    .toEqual(['员工档案', '入职办理清单', '合同到期跟踪', '员工变动对照', '试用期届满日历'])
+  fireEvent.click(sections.getByRole('tab', { name: '员工档案' }))
+  expect(sections.getByRole('tab', { name: '员工档案' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole('region', { name: '员工档案' })).toBeTruthy()
-  fireEvent.click(viewTabs.getByRole('tab', { name: '入职办理清单' }))
+  fireEvent.click(sections.getByRole('tab', { name: '入职办理清单' }))
+  expect(sections.getByRole('tab', { name: '入职办理清单' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole('region', { name: '入职办理齐备度' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('tab', { name: '明细' }))
+  fireEvent.click(sections.getByRole('tab', { name: '明细' }))
   const resourceTabs = within(screen.getByRole('tablist', { name: '员工全生命周期单据台账' }))
   expect(resourceTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
     '员工主档', '劳动合同', '试用评估', '员工变动',
@@ -200,24 +208,26 @@ it('组织与编制业务域展示只读总览、组织树、岗位与职级，�
   expect(within(planning).getByText('核定编制')).toBeTruthy()
   expect(within(planning).getAllByText('— — —')).toHaveLength(3)
   expect(within(planning).getAllByText('C · 待接入')).toHaveLength(3)
+  const health = screen.getByRole('region', { name: '组织结构健康度' })
+  expect(within(health).getByText('组织层级')).toBeTruthy()
+  expect(within(health).getByText('2 层')).toBeTruthy()
+  expect(within(health).getByText('最大一级部门')).toBeTruthy()
   const focus = screen.getByRole('region', { name: '组织与编制关注' })
   expect(within(focus).getByText('未分配部门')).toBeTruthy()
   expect(within(focus).getByText('岗位职责说明待补充')).toBeTruthy()
   expect(within(focus).getByText('职级说明待补充')).toBeTruthy()
   const sections = within(screen.getByRole('tablist', { name: '组织与编制页面分区' }))
-  expect(sections.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['概览', '明细'])
+  expect(sections.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+    '概览', '组织树', '岗位与职级', '引用对账', '明细',
+  ])
   fireEvent.click(within(focus).getAllByRole('button', { name: '查看岗位与职级' })[0] as HTMLElement)
-  expect(sections.getByRole('tab', { name: '概览' }).getAttribute('aria-selected')).toBe('true')
+  expect(sections.getByRole('tab', { name: '岗位与职级' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole('region', { name: '标准岗位目录' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: '返回概览' }))
-  const quickPages = screen.getByRole('navigation', { name: '组织与编制常用页面' })
-  fireEvent.click(within(quickPages).getByRole('button', { name: '组织树' }))
-  const viewTabs = within(screen.getByRole('tablist', { name: '组织与编制办理视图' }))
-  expect(viewTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['组织树', '岗位与职级', '引用对账'])
+  fireEvent.click(sections.getByRole('tab', { name: '组织树' }))
   expect(screen.getByRole('region', { name: '部门层级' })).toBeTruthy()
   expect(screen.getAllByText('技术中心').length).toBeGreaterThan(0)
   expect(screen.getByRole('complementary', { name: '部门详情' })).toBeTruthy()
-  fireEvent.click(viewTabs.getByRole('tab', { name: '岗位与职级' }))
+  fireEvent.click(sections.getByRole('tab', { name: '岗位与职级' }))
   expect(screen.getByRole('region', { name: '标准岗位目录' })).toBeTruthy()
   expect(screen.getByText(/共 2 个 · 有职责说明 1 个/u)).toBeTruthy()
   expect(screen.getByRole('region', { name: '职级目录' })).toBeTruthy()
@@ -235,25 +245,24 @@ it('绩效与培养、薪酬核算阶段总览改为运行总览并支持刷新'
   expect(screen.getByRole('region', { name: '考核周期进度' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '绩效待处理与风险' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '绩效口径与待接入' })).toBeTruthy()
-  const perfViewsQuick = screen.getByRole('navigation', { name: '绩效与培养常用页面' })
-  fireEvent.click(within(perfViewsQuick).getByRole('button', { name: '双维评分与调用关系' }))
-  const perfViews = within(screen.getByRole('tablist', { name: '绩效与培养办理视图' }))
-  expect(perfViews.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
-    '双维评分与调用关系', '月度目标与评分维度', '绩效结果确认', '改进任务与补救补发', '关键岗位继任看板',
+  const perfSections = within(screen.getByRole('tablist', { name: '绩效与培养页面分区' }))
+  expect(perfSections.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+    '概览', '双维评分与调用关系', '月度目标与评分维度', '绩效结果确认', '改进任务与补救补发', '关键岗位继任看板', '明细',
   ])
+  fireEvent.click(perfSections.getByRole('tab', { name: '双维评分与调用关系' }))
+  expect(perfSections.getByRole('tab', { name: '双维评分与调用关系' }).getAttribute('aria-selected')).toBe('true')
   expect(await screen.findByRole('region', { name: '双维评分与调用关系' })).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: '薪酬核算' }))
   expect(await screen.findByRole('region', { name: '薪酬运行关键指标' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '发薪前核对清单' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '薪酬待处理与风险' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '薪酬口径与待接入' })).toBeTruthy()
-  const payrollQuick = screen.getByRole('navigation', { name: '薪酬核算常用页面' })
-  fireEvent.click(within(payrollQuick).getByRole('button', { name: '工资表明细' }))
-  const payrollViews = within(screen.getByRole('tablist', { name: '薪酬核算办理视图' }))
-  expect(payrollViews.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
-    '工资表明细', '发薪前校验', '薪酬科目明细',
+  const payrollSections = within(screen.getByRole('tablist', { name: '薪酬核算页面分区' }))
+  expect(payrollSections.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
+    '概览', '工资表明细', '发薪前校验', '薪酬科目明细', '明细',
   ])
-  fireEvent.click(payrollViews.getByRole('tab', { name: '薪酬科目明细' }))
+  fireEvent.click(payrollSections.getByRole('tab', { name: '薪酬科目明细' }))
+  expect(payrollSections.getByRole('tab', { name: '薪酬科目明细' }).getAttribute('aria-selected')).toBe('true')
   expect(await screen.findByRole('region', { name: '薪酬科目明细' })).toBeTruthy()
 })
 
@@ -264,20 +273,14 @@ it('绩效台账按分组导航，切换一级页签后保留办理视图、台�
   workspace.scrollTop = 180
   fireEvent.click(screen.getByRole('tab', { name: '绩效与培养' }))
   expect(await screen.findByRole('region', { name: '绩效运行关键指标' })).toBeTruthy()
-  fireEvent.click(within(screen.getByRole('navigation', { name: '绩效与培养常用页面' }))
-    .getByRole('button', { name: '月度目标与评分维度' }))
-  const views = within(screen.getByRole('tablist', { name: '绩效与培养办理视图' }))
+  const views = within(screen.getByRole('tablist', { name: '绩效与培养页面分区' }))
   fireEvent.click(views.getByRole('tab', { name: '月度目标与评分维度' }))
   expect(views.getByRole('tab', { name: '月度目标与评分维度' }).getAttribute('aria-selected')).toBe('true')
   fireEvent.click(screen.getByRole('tab', { name: '工作台' }))
   expect(screen.getByRole('tabpanel', { name: '工作台' }).scrollTop).toBe(180)
   fireEvent.click(screen.getByRole('tab', { name: '绩效与培养' }))
-  expect(await screen.findByRole('tablist', { name: '绩效与培养办理视图' })).toBeTruthy()
-  expect(within(screen.getByRole('tablist', { name: '绩效与培养页面分区' }))
-    .getByRole('tab', { name: '概览' }).getAttribute('aria-selected')).toBe('true')
-  expect(within(screen.getByRole('tablist', { name: '绩效与培养办理视图' }))
-    .getByRole('tab', { name: '月度目标与评分维度' }).getAttribute('aria-selected')).toBe('true')
-  const returnedSections = within(screen.getByRole('tablist', { name: '绩效与培养页面分区' }))
+  const returnedSections = within(await screen.findByRole('tablist', { name: '绩效与培养页面分区' }))
+  expect(returnedSections.getByRole('tab', { name: '月度目标与评分维度' }).getAttribute('aria-selected')).toBe('true')
   fireEvent.click(returnedSections.getByRole('tab', { name: '明细' }))
   const groups = within(screen.getByRole('tablist', { name: '绩效与培养单据分组' }))
   expect(groups.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['目标与评分', '结果与申诉', '改进与补救', '培养与继任'])
@@ -345,17 +348,23 @@ it('员工全生命周期阶段总览承载阶段工作台、业务图谱入口�
   expect(await screen.findByRole('dialog', { name: '人力业务图谱' })).toBeTruthy()
 })
 
-it('项目投入提供工时与人员分配及设备工时分段，设备工时只展示 B 类字段待确认', async () => {
+it('离职与交接概览按离职工作台组织，展示关键指标与待办队列', async () => {
   render(<HumanCenter />)
   await waitFor(() => { expect(mocks.overview).toHaveBeenCalled() })
-  fireEvent.click(screen.getByRole('tab', { name: '项目投入' }))
-  const projectTabs = within(screen.getByRole('tablist', { name: '项目投入视图' }))
-  expect(projectTabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['工时与人员分配', '设备工时'])
+  fireEvent.click(screen.getByRole('tab', { name: '离职与交接' }))
+  expect(await screen.findByRole('region', { name: '离职交接关键指标' })).toBeTruthy()
+  expect(await screen.findByRole('region', { name: '离职单待办' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '交接任务待办' })).toBeTruthy()
+})
+
+it('人员投入与负荷视图按人员负荷与项目分布组织，设备工时已移至项目工作台', async () => {
+  render(<HumanCenter />)
+  await waitFor(() => { expect(mocks.overview).toHaveBeenCalled() })
+  fireEvent.click(screen.getByRole('tab', { name: '人员投入与负荷' }))
+  expect(screen.getByRole('region', { name: '人员投入与负荷概览' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '人员投入与负荷明细' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '项目投入分布' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '项目人员投入核对' })).toBeTruthy()
-  fireEvent.click(projectTabs.getByRole('tab', { name: '设备工时' }))
-  const equipment = screen.getByRole('region', { name: '设备工时' })
-  expect(within(equipment).getByText('B · 字段待确认')).toBeTruthy()
-  expect(within(equipment).getByText(/宿主代理尚未开放该路径的安全读取/u)).toBeTruthy()
-  expect(within(equipment).getByText('— — —')).toBeTruthy()
-  expect(screen.queryByRole('region', { name: '项目人员投入核对' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '设备工时' })).toBeNull()
+  expect(screen.queryByRole('tablist', { name: '项目投入视图' })).toBeNull()
 })

@@ -11,7 +11,7 @@ export function FinanceDetailCards({ title, closeLabel, emptyLabel, cards, onClo
   readonly cards: readonly FinanceDetailCard[]
   readonly onClose: () => void
 }) {
-  return <WorkbenchModal open title={title} closeLabel={closeLabel} onClose={onClose}>
+  return <WorkbenchModal open title={title} closeLabel={closeLabel} onClose={onClose} maxWidth={1120}>
     <div className={css.detailBody}>
       <p className={css.detailCount}>当前结果总数<strong>{cards.length}</strong></p>
       {cards.length === 0 && <p className={css.detailEmpty}>{emptyLabel}</p>}

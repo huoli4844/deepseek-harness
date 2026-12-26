@@ -119,15 +119,15 @@ button.analysisMetric:focus-visible { outline: 2px solid var(--dsw-alias-border-
 .detailCount { display: flex; gap: var(--dsw-space-2, 8px); margin: 0; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .detailCount strong { color: var(--dsw-alias-label-primary); }
 .detailEmpty { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
-.detailGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--dsw-space-3, 12px); }
+.detailGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--dsw-space-3, 12px); align-items: start; }
 .detailCard { display: grid; align-content: start; gap: var(--dsw-space-2, 8px); min-width: 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
 .detailCard > header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--dsw-space-2, 8px); }
 .detailCard > header strong { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .detailStatus { flex: none; padding: 2px 6px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-brand-primary); font-size: 11px; white-space: nowrap; }
 .detailFields { display: grid; gap: 4px; margin: 0; }
-.detailFields > div { display: grid; grid-template-columns: minmax(72px, auto) minmax(0, 1fr); gap: var(--dsw-space-2, 8px); align-items: baseline; }
+.detailFields > div { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: var(--dsw-space-2, 8px); align-items: baseline; }
 .detailFields dt { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
-.detailFields dd { margin: 0; color: var(--dsw-alias-label-primary); font-size: 12px; overflow-wrap: anywhere; }
+.detailFields dd { min-width: 0; margin: 0; color: var(--dsw-alias-label-primary); font-size: 12px; overflow-wrap: break-word; }
 
 .workbench { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); min-width: 0; min-height: 0; }
 .queueKpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dsw-space-2, 8px); }
@@ -258,6 +258,10 @@ button.analysisMetric:focus-visible { outline: 2px solid var(--dsw-alias-border-
 .detailFields > div { gap: 3px; padding: 7px 9px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); }
 .detailFields dt { color: var(--dsw-alias-label-tertiary); }
 .detailFields dd { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* 明细弹窗卡片内字段单列展示，避免日期、金额和英文枚举被窄列强行拆断。 */
+.detailCard .detailFields { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.detailCard .detailFields > div { grid-template-columns: minmax(96px, auto) minmax(0, 1fr); align-items: center; }
+.detailCard .detailFields dd { min-width: 0; overflow-wrap: break-word; }
 .detailAmount { border-inline-start: 3px solid var(--fc-accent); }
 .detailAmount strong { color: var(--fc-accent); }
 @media (hover: hover) { .analysisMetric:hover { border-color: var(--fc-accent); background: var(--fc-accent-soft); } }

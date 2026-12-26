@@ -1,7 +1,7 @@
 /** 薪酬运行总览视图模型：基于工资批次、员工明细与差异任务字段生成发薪前核对与节点摘要；不访问网络或 React。 */
 import {
-  dateOnly, daysFromToday, fieldDisplay, formatCents, localDateText, numericValue, rowId, sameId, scalarText, statusRaw, statusText,
-  timestampText,
+  dateOnly, daysFromToday, fieldDisplay, formatCents, localDateText, numericValue, referenceLabel, rowId, sameId, scalarText, statusRaw,
+  statusText, timestampText,
 } from './hr-derived-utils.ts'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
 import type {
@@ -12,6 +12,7 @@ import type {
   HrPayrollOverviewModel,
   HrPayrollPendingItem,
   HrPayrollRisk,
+  HrPayrollTodoItem,
 } from './hr-payroll-overview-model.ts'
 
 const EMPTY = '— — —'
@@ -53,6 +54,21 @@ function runLabel(row: HrRecordRow, schema: HrResourceSchema | undefined): strin
   const no = fieldDisplay(schema, row, 'run_no')
     ?? (typeof row.id === 'number' || typeof row.id === 'string' ? `批次 #${String(row.id)}` : '工资批次')
   return period === undefined || period === no ? no : `${period} · ${no}`
+}
+
+function joinParts(parts: readonly (string | undefined)[]): string {
+  return parts.filter((part): part is string => part !== undefined && part !== '').join(' · ')
+}
+
+function employeeName(row: HrRecordRow, index: number): string {
+  const reference = referenceLabel(row, 'employee_id')
+  if (reference !== undefined) return reference
+  const raw = scalarText(row.employee_id)
+  return raw === undefined ? `员工 #${String(index + 1)}` : `员工 #${raw}`
+}
+
+const PAYROLL_TODO_ORDER: Readonly<Record<string, number>> = {
+  缺绩效系数: 0, 缺应发金额: 1, 非零差额: 2, 差异任务待处理: 3,
 }
 
 function checkState(count: number | undefined): HrPayrollCheckState {
@@ -224,6 +240,55 @@ export function hrPayrollOverview(input: HrPayrollOverviewInput): HrPayrollOverv
   const riskNote = run === undefined ? '暂无工资批次，无法判断发薪前风险。'
     : items === undefined ? '员工工资明细数据不可用，发薪前风险判断不完整。'
       : risks.length === 0 ? '当前批次未发现缺绩效系数、缺应发金额、非零差额或待处理差异任务。' : ''
+  const todoRunText = run === undefined ? undefined : runLabel(run, runSchema)
+  const todos: HrPayrollTodoItem[] = []
+  if (items !== undefined) for (const [index, item] of items.entries()) {
+    const id = rowId(item) ?? String(index)
+    const target = employeeName(item, index)
+    if (emptyValue(item.coefficient)) {
+      todos.push({ key: `coefficient-${id}`, type: '缺绩效系数', target,
+        detail: joinParts([todoRunText, '绩效系数为空，需核实员工工资明细']),
+        resource: 'payroll-items', keyword: '', actionLabel: '查看明细', tone: 'warn' })
+    }
+    if (emptyValue(item.gross_cents)) {
+      todos.push({ key: `gross-${id}`, type: '缺应发金额', target,
+        detail: joinParts([todoRunText, '应发金额为空，当前批次应发合计不汇总']),
+        resource: 'payroll-items', keyword: '', actionLabel: '查看明细', tone: 'warn' })
+    }
+    const variance = numericValue(item.variance_cents)
+    if (variance !== undefined && variance !== 0) {
+      todos.push({ key: `variance-${id}`, type: '非零差额', target,
+        detail: joinParts([todoRunText, `差额 ${formatCents(variance) ?? EMPTY} 元，需核对差异原因与处理结果`]),
+        resource: 'payroll-items', keyword: '', actionLabel: '查看明细', tone: 'warn' })
+    }
+  }
+  const itemById = new Map((items ?? []).flatMap((item) => {
+    const id = rowId(item)
+    return id === undefined ? [] : [[id, item] as const]
+  }))
+  if (openTasks !== undefined) for (const [index, task] of openTasks.entries()) {
+    const id = rowId(task) ?? String(index)
+    const itemId = scalarText(task.payroll_item_id)
+    const item = itemId === undefined ? undefined : itemById.get(itemId)
+    const taskNo = fieldDisplay(taskSchema, task, 'task_no')
+    const taskTitle = fieldDisplay(taskSchema, task, 'title')
+    const deadline = timestampText(task.deadline)
+    const deadlineDate = dateOnly(task.deadline)
+    const overdue = deadlineDate !== undefined && (daysFromToday(deadlineDate, today) ?? 0) < 0
+    const target = item === undefined ? `明细 #${itemId ?? '—'}`
+      : employeeName(item, index)
+    todos.push({ key: `task-${id}`, type: '差异任务待处理', target,
+      detail: joinParts([taskNo, taskTitle, deadline === undefined ? undefined : `截止 ${deadline}${overdue ? '（已超期）' : ''}`]),
+      resource: 'payroll-variance-tasks', keyword: scalarText(task.task_no) ?? '', actionLabel: '查看差异任务', tone: 'warn' })
+  }
+  todos.sort((left, right) => (PAYROLL_TODO_ORDER[left.type] ?? 9) - (PAYROLL_TODO_ORDER[right.type] ?? 9)
+    || left.target.localeCompare(right.target, 'zh-CN'))
+  const todosComplete = items !== undefined && relatedTasks !== undefined
+  const todoNote = todos.length > 0 ? ''
+    : run === undefined ? '暂无工资批次，无法生成待办清单。'
+      : items === undefined ? '员工工资明细数据不可用，待办清单可能不完整。'
+        : !todosComplete ? '工资差异处理数据不可用，待办清单可能不完整。'
+          : '当前批次未发现缺绩效系数、缺应发金额、非零差额或待处理差异任务。'
   const rules = [
     '发薪前核对项按当前工资批次、员工明细与差异任务字段派生，仅作为核对提示，不替代后台锁定、审批与发放校验。',
     '应发合计只在全部明细均有应发金额时汇总；存在缺金额明细或暂无明细时显示占位。',
@@ -240,6 +305,8 @@ export function hrPayrollOverview(input: HrPayrollOverviewInput): HrPayrollOverv
     milestones,
     risks,
     riskNote,
+    todos,
+    todoNote,
     rules,
     pending: HR_PAYROLL_PENDING,
   }

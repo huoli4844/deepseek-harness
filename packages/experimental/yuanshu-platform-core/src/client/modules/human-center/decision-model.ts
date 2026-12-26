@@ -20,6 +20,26 @@ export interface HumanDecisionSnapshot {
   readonly projects: HumanRead<readonly HumanProjectEvidence[]>
   readonly updated: string
 }
+/** 人员投入与负荷汇总：只统计可见项目账号，缺失数据保持 undefined，不推断全员无项目结论。 */
+export interface HumanPeopleInvestment {
+  /** 可见项目账号数（成员分配或工时记录中出现的项目账号）。 */
+  readonly accounts: number | undefined
+  /** 当前分配比例合计超过 100% 的账号数；成员归属不完整时为 undefined。 */
+  readonly overloaded: number | undefined
+  /** 已分配项目但所选期间未见已提交工时的账号数；数据不完整时为 undefined。 */
+  readonly idle: number | undefined
+  /** 所选期间已批准工时合计（小时）。 */
+  readonly hours: number | undefined
+  /** 已核实计价成本项目的工时成本合计（元）；没有可核实成本时为 undefined。 */
+  readonly cost: number | undefined
+  /** 已核实成本的项目数。 */
+  readonly costProjects: number
+  /** 可见项目总数。 */
+  readonly totalProjects: number
+  /** 项目工时与成员分配的读取覆盖说明。 */
+  readonly coverage: string
+}
+
 /** 分析结果交给展示层，汇报不包含个人工资。 */
 export interface HumanDecisionBoard {
   readonly month: string
@@ -30,5 +50,6 @@ export interface HumanDecisionBoard {
   readonly assignments: readonly ArchiveRow[]
   readonly projects: readonly ArchiveRow[]
   readonly payroll: readonly ArchiveRow[]
+  readonly peopleInvestment: HumanPeopleInvestment
   readonly report: string
 }

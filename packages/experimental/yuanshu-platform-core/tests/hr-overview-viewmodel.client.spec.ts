@@ -58,7 +58,44 @@ it('绩效总览按当前周期日期计算节点并统计结果、申诉与改�
     'unconfirmed', 'missing-coefficient', 'spread-warning', 'veto', 'appeals', 'plans',
   ])
   expect(model.risks.find(risk => risk.key === 'appeals')?.value).toBe('1 项')
+  expect(model.todos.map(item => item.type)).toEqual([
+    '一票否决', '评分差异预警', '缺绩效系数', '结果待确认', '绩效申诉待处理', '改进计划待处理',
+  ])
+  expect(model.todos.find(item => item.type === '绩效申诉待处理')?.resource).toBe('performance-appeals')
   expect(model.pending.every(item => item.note.includes('暂无正式接口'))).toBe(true)
+})
+
+it('绩效待办清单按员工与单据定位，排除已办结申诉与改进计划', () => {
+  const schemaMap = {
+    'performance-cycles': schemaOf('绩效周期', 'status', { OPEN: '进行中' }),
+    'performance-results': schemaOf('绩效结果', 'status', { DRAFT: '草稿', CONFIRMED: '已确认' }),
+    'performance-appeals': schemaOf('绩效申诉', 'status', { SUBMITTED: '已提交', ACCEPTED: '已受理' }),
+    'improvement-plans': schemaOf('改进计划', 'status', { ACTIVE: '进行中', CLOSED: '已关闭' }),
+  }
+  const model = hrPerformanceOverview({
+    cycles: [{ id: 2, period: '2026-12', cycle_no: 'PC-2', status: 'OPEN' }],
+    results: [{ id: 1, cycle_id: 2, employee_id: 7, status: 'CONFIRMED', coefficient: 1.0, veto_flag: true,
+      _reference_labels: { employee_id: '张三' } }],
+    appeals: [
+      { id: 11, employee_id: 7, appeal_no: 'AP-1', status: 'SUBMITTED', reason: '评分依据不充分',
+        _reference_labels: { employee_id: '张三' } },
+      { id: 12, employee_id: 8, appeal_no: 'AP-2', status: 'ACCEPTED' },
+    ],
+    plans: [
+      { id: 21, employee_id: 7, plan_no: 'IP-1', status: 'ACTIVE', start_date: '2026-12-01', end_date: '2027-01-31',
+        _reference_labels: { employee_id: '张三' } },
+      { id: 22, employee_id: 8, plan_no: 'IP-2', status: 'CLOSED' },
+    ],
+    schemaMap,
+    today: '2026-12-08',
+  })
+  expect(model.todos.map(item => item.type)).toEqual(['一票否决', '绩效申诉待处理', '改进计划待处理'])
+  expect(model.todos[0]?.target).toBe('张三')
+  expect(model.todos[1]).toMatchObject({ keyword: 'AP-1', resource: 'performance-appeals' })
+  expect(model.todos[1]?.detail).toContain('AP-1')
+  expect(model.todos[1]?.detail).toContain('评分依据不充分')
+  expect(model.todos[2]).toMatchObject({ keyword: 'IP-1', resource: 'improvement-plans' })
+  expect(model.todos[2]?.detail).toContain('2026-12-01 至 2027-01-31')
 })
 
 it('绩效周期缺少日期与数据块不可用时显示日期占位与占位数值', () => {
@@ -80,6 +117,8 @@ it('绩效周期缺少日期与数据块不可用时显示日期占位与占位�
   expect(unavailable.kpis.find(kpi => kpi.id === 'appeals')?.value).toBe('— — —')
   expect(unavailable.stages).toEqual([])
   expect(unavailable.riskNote).toContain('绩效结果数据不可用')
+  expect(unavailable.todos).toEqual([])
+  expect(unavailable.todoNote).toContain('不可用')
 })
 
 it('绩效总览按指定周期筛选结果并统计风险，未知周期回退最新周期', () => {
@@ -129,6 +168,8 @@ it('薪酬总览按指定周期选择最新批次并核对对应明细', () => {
   expect(older.kpis.find(kpi => kpi.id === 'run')?.value).toBe('2026-11')
   expect(older.kpis.find(kpi => kpi.id === 'items')?.value).toBe('1')
   expect(older.risks.map(risk => risk.key)).toEqual(['coefficient'])
+  expect(older.todos.map(item => item.type)).toEqual(['缺绩效系数'])
+  expect(older.todos[0]).toMatchObject({ resource: 'payroll-items', actionLabel: '查看明细' })
   const current = hrPayrollOverview({ runs, items, tasks: [], schemaMap, today: '2026-12-08', period: '2026-12' })
   expect(current.runTitle).toBe('2026-12 · PAY-2')
   expect(current.kpis.find(kpi => kpi.id === 'items')?.value).toBe('1')
@@ -174,6 +215,10 @@ it('薪酬总览按批次核对缺系数、缺应发、差额与超期差异任�
   ])
   expect(model.risks.map(risk => risk.key)).toEqual(['coefficient', 'gross', 'variance', 'tasks'])
   expect(model.risks.find(risk => risk.key === 'tasks')?.note).toBe('其中 1 条已超过任务截止日。')
+  expect(model.todos.map(item => item.type)).toEqual(['缺绩效系数', '缺应发金额', '非零差额', '差异任务待处理'])
+  expect(model.todos[2]?.detail).toContain('5.00 元')
+  expect(model.todos[3]).toMatchObject({ resource: 'payroll-variance-tasks', target: '员工 #9' })
+  expect(model.todos[3]?.detail).toContain('已超期')
   expect(model.rules[0]).toBe('差异复核状态：待复核（来源：工资批次字段）')
   expect(model.pending.map(item => item.id)).toEqual(['payday', 'approval-bank', 'social-tax-benefit'])
 })

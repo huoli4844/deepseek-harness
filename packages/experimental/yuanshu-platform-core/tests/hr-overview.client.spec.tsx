@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { BusinessReadError } from '../src/client/shared/business-read.ts'
+import { HrDomainNavigationProvider } from '../src/client/modules/human-center/hr-domain-navigation.tsx'
 import { HrPerformanceOverview } from '../src/client/modules/human-center/HrPerformanceOverview.tsx'
 import { HrPayrollOverview } from '../src/client/modules/human-center/HrPayrollOverview.tsx'
 import type { HrResourceSchema } from '../src/client/modules/human-center/hr-resource-model.ts'
@@ -65,6 +66,37 @@ it('绩效运行总览展示周期节点、指标、风险与口径待接入', a
   const rules = screen.getByRole('region', { name: '绩效口径与待接入' })
   expect(within(rules).getByText(/评分权重：调用人 60% · 直接上级 40%/u)).toBeTruthy()
   expect(within(rules).getAllByText('C · 待接入')).toHaveLength(3)
+  const todos = screen.getByRole('region', { name: '绩效待办清单' })
+  expect(within(todos).getByText('评分差异预警')).toBeTruthy()
+  expect(within(todos).getByText('绩效申诉待处理')).toBeTruthy()
+})
+
+it('绩效待办清单展示具体员工事项并可进入对应单据台账', async () => {
+  mockRows({
+    'performance-cycles': [{ id: 2, period: '2026-12', cycle_no: 'PC-2', status: 'OPEN' }],
+    'performance-results': [{ id: 1, cycle_id: 2, employee_id: 7, status: 'DRAFT', coefficient: 1.0,
+      _reference_labels: { employee_id: '张三' } }],
+    'performance-appeals': [{ id: 11, employee_id: 7, appeal_no: 'AP-1', status: 'SUBMITTED',
+      _reference_labels: { employee_id: '张三' } }],
+    'improvement-plans': [],
+  })
+  const schemaMap = {
+    'performance-cycles': schemaOf('绩效周期', 'status', { OPEN: '进行中' }),
+    'performance-results': schemaOf('绩效结果', 'status', { DRAFT: '草稿' }),
+    'performance-appeals': schemaOf('绩效申诉', 'status', { SUBMITTED: '已提交' }),
+    'improvement-plans': schemaOf('改进计划', 'status', { ACTIVE: '进行中' }),
+  }
+  const openRecord = vi.fn()
+  render(<HrDomainNavigationProvider value={openRecord}>
+    <HrPerformanceOverview schemaMap={schemaMap} today="2026-12-08" />
+  </HrDomainNavigationProvider>)
+  const todos = await screen.findByRole('region', { name: '绩效待办清单' })
+  expect(within(todos).getByText('结果待确认')).toBeTruthy()
+  expect(within(todos).getAllByText('张三').length).toBeGreaterThan(0)
+  fireEvent.click(within(todos).getByRole('button', { name: '查看申诉' }))
+  expect(openRecord).toHaveBeenCalledWith('performance-appeals', 'AP-1')
+  fireEvent.click(within(todos).getByRole('button', { name: '查看结果' }))
+  expect(openRecord).toHaveBeenCalledWith('performance-results', '')
 })
 
 it('绩效总览在周期权限受限时给出提示并保留其他目录数据', async () => {
@@ -108,9 +140,39 @@ it('薪酬运行总览展示发薪前核对、批次节点、风险与口径待�
   const risks = screen.getByRole('region', { name: '薪酬待处理与风险' })
   expect(within(risks).getByText('缺绩效系数')).toBeTruthy()
   expect(within(risks).getByText('差异任务待处理')).toBeTruthy()
+  const todos = screen.getByRole('region', { name: '薪酬待办清单' })
+  expect(within(todos).getByText('缺绩效系数')).toBeTruthy()
+  expect(within(todos).getByText('差异任务待处理')).toBeTruthy()
+  expect(within(todos).getByText(/已超期/u)).toBeTruthy()
   const rules = screen.getByRole('region', { name: '薪酬口径与待接入' })
   expect(within(rules).getByText(/差异复核状态：待复核/u)).toBeTruthy()
   expect(within(rules).getAllByText('C · 待接入')).toHaveLength(3)
+})
+
+it('薪酬待办清单展示员工与差异任务并可进入对应单据台账', async () => {
+  mockRows({
+    'payroll-runs': [{ id: 1, period: '2026-12', run_no: 'PAY-1', status: 'DRAFT' }],
+    'payroll-items': [{ id: 11, run_id: 1, employee_id: 8, coefficient: 1.0, gross_cents: 100000, variance_cents: 500,
+      _reference_labels: { employee_id: '赵六' } }],
+    'payroll-variance-tasks': [{ id: 3, task_no: 'VT-1', payroll_item_id: 11, status: 'pending',
+      deadline: '2026-12-05T10:00:00+08:00' }],
+  })
+  const schemaMap = {
+    'payroll-runs': schemaOf('工资批次', 'status', { DRAFT: '草稿' }),
+    'payroll-items': schemaOf('员工工资明细', 'status', { DRAFT: '草稿' }),
+    'payroll-variance-tasks': schemaOf('工资差异处理', 'status', { pending: '待处理' }, [
+      { name: 'task_no', title: '任务编号' },
+    ]),
+  }
+  const openRecord = vi.fn()
+  render(<HrDomainNavigationProvider value={openRecord}>
+    <HrPayrollOverview schemaMap={schemaMap} today="2026-12-08" />
+  </HrDomainNavigationProvider>)
+  const todos = await screen.findByRole('region', { name: '薪酬待办清单' })
+  expect(within(todos).getAllByText('赵六').length).toBeGreaterThan(0)
+  expect(within(todos).getByText(/5.00 元/u)).toBeTruthy()
+  fireEvent.click(within(todos).getByRole('button', { name: '查看差异任务' }))
+  expect(openRecord).toHaveBeenCalledWith('payroll-variance-tasks', 'VT-1')
 })
 
 it('刷新运行总览时保留已有内容而不整块替换为加载提示', async () => {

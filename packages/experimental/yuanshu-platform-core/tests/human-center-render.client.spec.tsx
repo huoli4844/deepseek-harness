@@ -13,7 +13,7 @@ vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: {
 
 afterEach(cleanup)
 
-it('运营总览展示 KPI、岗位公共关注与资源入口，不堆叠分析图表', () => {
+it('工作台首页展示 KPI、异常池与资源入口，不堆叠分析图表', () => {
   const board = humanBoard({
     stages: [{ status: 'PROBATION', count: 7 }, { status: 'REGULAR', count: 39 }],
     metrics: { 'departures-month': 2, 'contract-due-60': 1, 'probation-overdue': 3, 'probation-due-month': 1 },
@@ -41,16 +41,17 @@ it('运营总览展示 KPI、岗位公共关注与资源入口，不堆叠分析
   expect(screen.getByText('46')).toBeTruthy()
   expect(screen.queryByRole('img')).toBeNull()
   expect(screen.queryByRole('region', { name: '在职人员结构' })).toBeNull()
-  expect(screen.getByRole('region', { name: '岗位公共关注' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '异常池' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '快捷入口' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '资源入口' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '跨业务域关注' })).toBeTruthy()
   expect(screen.getByText('已分配人员的工时证据')).toBeTruthy()
   expect(screen.getByText('工资核算与支出预测')).toBeTruthy()
-  expect(screen.getByText('B · 字段待确认')).toBeTruthy()
   expect(screen.getByText('4 条')).toBeTruthy()
+  expect(screen.getAllByText('需跟进').length).toBeGreaterThan(0)
 })
 
-it('运营总览缺数时显示占位，不填入演示数字', () => {
+it('工作台首页缺数时显示占位，不填入演示数字', () => {
   render(<HomeMineView board={humanBoard(undefined)} records={[]} />)
   expect(screen.getAllByText('— — —').length).toBeGreaterThanOrEqual(8)
   expect(screen.queryByText('暂无可展示的员工状态数据')).toBeNull()

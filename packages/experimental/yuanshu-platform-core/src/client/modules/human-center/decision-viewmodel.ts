@@ -2,8 +2,9 @@
 import type { ManagementPeriod } from '../../shared/management/period-model.ts'
 import { periodLabel } from '../../shared/management/period-viewmodel.ts'
 import type { HumanBoard } from './model.ts'
-import type { HumanDecisionBoard, HumanDecisionSnapshot } from './decision-model.ts'
+import type { HumanDecisionBoard, HumanDecisionSnapshot, HumanPeopleInvestment } from './decision-model.ts'
 import type { DecisionIssue } from '../../shared/management/model.ts'
+import type { ArchiveRow } from '../../shared/ArchiveTable.tsx'
 import { businessObject } from '../../shared/business-read.ts'
 import { projectInvestment } from './project-investment-viewmodel.ts'
 import { payrollDecision } from './payroll-viewmodel.ts'
@@ -21,10 +22,41 @@ function issue(board: HumanBoard, label: string, action: string): DecisionIssue 
   return { key: label, title: label, tone: count !== undefined && count > 0 ? 'warn' : 'neutral',
     fact: count === undefined ? '尚未取得可核实数据' : `${value} 人`, action }
 }
+/** 从项目分配与项目投入行汇总 HRBP 关注的人员负荷指标；数据未就绪时保留 undefined。 */
+function peopleInvestmentSummary(
+  assignments: ReturnType<typeof assignmentDecision>,
+  projects: readonly ArchiveRow[],
+  projectRead: HumanDecisionSnapshot['projects'] | undefined,
+  totalProjects: number,
+): HumanPeopleInvestment {
+  const ready = projectRead?.state === 'ready'
+  const projectData = ready ? projectRead.data : []
+  const membersComplete = ready && projectData.every(project => project.members.state === 'ready')
+  const complete = ready && projectData.every(project => project.members.state === 'ready' && project.labor.state === 'ready')
+  const loads = assignments.rows.map(row => row.cells.load)
+  const overloaded = !membersComplete ? undefined : loads.length === 0 ? 0
+    : loads.every((value): value is number => typeof value === 'number')
+      ? loads.filter(value => value > 100).length : undefined
+  const knownCosts = projects.flatMap(row => typeof row.cells.cost === 'number' ? [row.cells.cost] : [])
+  return {
+    accounts: complete ? assignments.rows.length : undefined,
+    overloaded,
+    idle: assignments.absent,
+    hours: assignments.hours,
+    cost: knownCosts.length > 0 ? knownCosts.reduce((sum, value) => sum + value, 0) : undefined,
+    costProjects: knownCosts.length,
+    totalProjects: ready ? totalProjects : 0,
+    coverage: assignments.coverage,
+  }
+}
+
 /** 人员与账号不强行按编号关联；未知数据不生成低效或闲置结论。 */
 export function humanDecisionBoard(board: HumanBoard, snapshot: HumanDecisionSnapshot | undefined, month: string, mode: ManagementPeriod = 'month'): HumanDecisionBoard {
   const payroll = payrollDecision(snapshot, month, mode)
   const assignments = assignmentDecision(snapshot?.projects, month, mode)
+  const projectRows = projectInvestment(snapshot?.projects, month, mode)
+  const peopleInvestment = peopleInvestmentSummary(assignments, projectRows,
+    snapshot?.projects, snapshot?.projects.state === 'ready' ? snapshot.projects.data.length : 0)
   const people = snapshot?.people.state === 'ready' ? snapshot.people.data.filter(row => String(row.status) in states).map((row) => {
     const labels = businessObject(row._reference_labels) ? row._reference_labels : {}
     const name = typeof labels.employee_id === 'string' ? labels.employee_id : `员工 #${String(row.employee_id)}`
@@ -58,6 +90,6 @@ export function humanDecisionBoard(board: HumanBoard, snapshot: HumanDecisionSna
     '', '## 统计边界', '项目分配为当前快照，工时按所选期间。员工档案与项目账号尚缺正式关联，不跨编号推测。',
     '应填工时规则、职能工作归属、企业社保福利与月末预测待补齐，暂不能判断全员工时完整率、闲置率或公司总人力成本。',
     '', '## 需要决策与责任安排', '请补充需批准事项、负责人和完成时间。'].join('\n')
-  return { month: periodLabel(month, mode), coverage, metrics, issues, people, projects: projectInvestment(snapshot?.projects, month, mode),
-    assignments: assignments.rows, payroll: payroll.rows, report }
+  return { month: periodLabel(month, mode), coverage, metrics, issues, people, projects: projectRows,
+    assignments: assignments.rows, payroll: payroll.rows, peopleInvestment, report }
 }

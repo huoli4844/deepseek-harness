@@ -1,6 +1,7 @@
 /** 绩效运行总览视图模型：基于绩效周期、结果、申诉与改进计划字段生成运行摘要；不访问网络或 React。 */
 import {
-  dateOnly, daysFromToday, fieldDisplay, formatBps, localDateText, numericValue, rowId, sameId, scalarText, statusRaw, statusText,
+  dateOnly, daysFromToday, fieldDisplay, formatBps, localDateText, numericValue, referenceLabel, rowId, sameId, scalarText, statusRaw,
+  statusText,
 } from './hr-derived-utils.ts'
 import type { HumanRecordCount } from './records-source.ts'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
@@ -10,6 +11,7 @@ import type {
   HrPerformancePendingItem,
   HrPerformanceRisk,
   HrPerformanceStage,
+  HrPerformanceTodoItem,
 } from './hr-performance-overview-model.ts'
 
 const EMPTY = '— — —'
@@ -71,6 +73,43 @@ function cycleLabel(row: HrRecordRow, schema: HrResourceSchema | undefined): str
   const no = fieldDisplay(schema, row, 'cycle_no') ?? (id === '' ? '绩效周期' : `周期 #${id}`)
   const period = scalarText(row.period)?.slice(0, 7)
   return period === undefined || period === no ? no : `${no} · ${period}`
+}
+
+function joinParts(parts: readonly (string | undefined)[]): string {
+  return parts.filter((part): part is string => part !== undefined && part !== '').join(' · ')
+}
+
+function employeeName(_schema: HrResourceSchema | undefined, row: HrRecordRow, index: number): string {
+  const reference = referenceLabel(row, 'employee_id')
+  if (reference !== undefined) return reference
+  const raw = scalarText(row.employee_id)
+  return raw === undefined ? `员工 #${String(index + 1)}` : `员工 #${raw}`
+}
+
+function clipped(value: unknown, max = 40): string | undefined {
+  const text = scalarText(value)
+  if (text === undefined) return undefined
+  return text.length > max ? `${text.slice(0, max)}…` : text
+}
+
+function pendingAppealRow(schema: HrResourceSchema | undefined, row: HrRecordRow): boolean {
+  const raw = statusRaw(schema, row)
+  if (raw === 'ACCEPTED' || raw === 'REJECTED') return false
+  if (raw !== undefined) return true
+  if (!Object.hasOwn(row, 'decision') && !Object.hasOwn(row, 'decided_at')) return false
+  return emptyValue(row.decision) && emptyValue(row.decided_at)
+}
+
+function pendingPlanRow(schema: HrResourceSchema | undefined, row: HrRecordRow): boolean {
+  const raw = statusRaw(schema, row)
+  if (raw === 'PASSED' || raw === 'FAILED' || raw === 'CLOSED') return false
+  if (raw !== undefined) return true
+  if (!Object.hasOwn(row, 'acknowledged_at') && !Object.hasOwn(row, 'evaluated_at')) return false
+  return emptyValue(row.acknowledged_at) || emptyValue(row.evaluated_at)
+}
+
+const TODO_TYPE_ORDER: Readonly<Record<string, number>> = {
+  一票否决: 0, 评分差异预警: 1, 缺绩效系数: 2, 结果待确认: 3, 绩效申诉待处理: 4, 改进计划待处理: 5,
 }
 
 function stageOf(id: string, label: string, start: string | undefined, end: string | undefined,
@@ -232,6 +271,59 @@ export function hrPerformanceOverview(input: HrPerformanceOverviewInput): HrPerf
     stageOf('feedback', '反馈申诉', undefined, dateOnly(cycle.feedback_end_date), today),
   ]
   const rules: string[] = []
+  const todos: HrPerformanceTodoItem[] = []
+  const cycleText = cycle === undefined ? undefined : label
+  if (scoped !== undefined) for (const [index, row] of scoped.entries()) {
+    const id = rowId(row) ?? String(index)
+    const target = employeeName(resultSchema, row, index)
+    if (booleanFlag(row.veto_flag) === true) {
+      todos.push({ key: `veto-${id}`, type: '一票否决', target,
+        detail: joinParts([cycleText, '核实一票否决事实依据与处理记录']),
+        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'warn' })
+    }
+    if (booleanFlag(row.spread_warning) === true) {
+      todos.push({ key: `spread-${id}`, type: '评分差异预警', target,
+        detail: joinParts([cycleText, '结果标记为评分差异预警，需核对校准材料']),
+        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'warn' })
+    }
+    if (emptyValue(row.coefficient)) {
+      todos.push({ key: `coefficient-${id}`, type: '缺绩效系数', target,
+        detail: joinParts([cycleText, '绩效系数为空，需核实绩效结果字段']),
+        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'warn' })
+    }
+    if (statusRaw(resultSchema, row) !== 'CONFIRMED') {
+      todos.push({ key: `confirm-${id}`, type: '结果待确认', target,
+        detail: joinParts([cycleText, `状态：${statusText(resultSchema, row) ?? '状态未知'}`, '需按后台流程完成确认']),
+        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'neutral' })
+    }
+  }
+  const appealSchema = input.schemaMap['performance-appeals']
+  if (appeals !== undefined) for (const [index, row] of appeals.entries()) {
+    if (!pendingAppealRow(appealSchema, row)) continue
+    const id = rowId(row) ?? String(index)
+    const reason = clipped(row.reason)
+    todos.push({ key: `appeal-${id}`, type: '绩效申诉待处理', target: employeeName(appealSchema, row, index),
+      detail: joinParts([fieldDisplay(appealSchema, row, 'appeal_no'), statusText(appealSchema, row) ?? '状态未知',
+        reason === undefined ? undefined : `原因：${reason}`]),
+      resource: 'performance-appeals', keyword: scalarText(row.appeal_no) ?? '', actionLabel: '查看申诉', tone: 'warn' })
+  }
+  const planSchema = input.schemaMap['improvement-plans']
+  if (plans !== undefined) for (const [index, row] of plans.entries()) {
+    if (!pendingPlanRow(planSchema, row)) continue
+    const id = rowId(row) ?? String(index)
+    const start = dateOnly(row.start_date)
+    const end = dateOnly(row.end_date)
+    const range = start === undefined && end === undefined ? undefined : `${start ?? '未填写'} 至 ${end ?? '未填写'}`
+    todos.push({ key: `plan-${id}`, type: '改进计划待处理', target: employeeName(planSchema, row, index),
+      detail: joinParts([fieldDisplay(planSchema, row, 'plan_no'), statusText(planSchema, row) ?? '状态未知', range]),
+      resource: 'improvement-plans', keyword: scalarText(row.plan_no) ?? '', actionLabel: '查看计划', tone: 'warn' })
+  }
+  todos.sort((left, right) => (TODO_TYPE_ORDER[left.type] ?? 9) - (TODO_TYPE_ORDER[right.type] ?? 9)
+    || left.target.localeCompare(right.target, 'zh-CN'))
+  const todosComplete = results !== undefined && appeals !== undefined && plans !== undefined
+  const todoNote = todos.length > 0 ? ''
+    : !todosComplete ? '部分绩效数据不可用，待办清单可能不完整。'
+      : '当前可见绩效数据未发现待确认结果、待处理申诉或改进计划。'
   const callerBps = numericValue(cycle?.caller_score_weight_bps)
   const managerBps = numericValue(cycle?.manager_score_weight_bps)
   if (callerBps !== undefined && managerBps !== undefined && callerBps >= 0 && managerBps >= 0) {
@@ -258,6 +350,8 @@ export function hrPerformanceOverview(input: HrPerformanceOverviewInput): HrPerf
     kpis,
     risks,
     riskNote,
+    todos,
+    todoNote,
     rules,
     pending: HR_PERFORMANCE_PENDING,
   }

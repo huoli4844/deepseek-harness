@@ -15,14 +15,14 @@ import type { HumanDecisionSnapshot } from './decision-model.ts'
 import { humanDecisionBoard } from './decision-viewmodel.ts'
 import { HumanDecisionScreen } from './HumanDecisionScreen.tsx'
 import { HomeAnalysisView } from './HomeAnalysisView.tsx'
-import { HomeMineView } from './HomeMineView.tsx'
-import { EquipmentHoursPanel } from './EquipmentHoursPanel.tsx'
+import { HrWorkbenchHome } from './HrWorkbenchHome.tsx'
 import { ManagementPeriodControls } from '../../shared/management/ManagementPeriodControls.tsx'
 import type { ManagementPeriod } from '../../shared/management/period-model.ts'
 import styles from '../../shared/management/management.module.css'
 import { financeMonths } from '../finance-center/dates.ts'
 import { ManagementTabs } from '../../shared/management/ManagementTabs.tsx'
 import { HrStageWorkbench } from './HrStageWorkbench.tsx'
+import { HrEmployeeTodoList } from './HrEmployeeTodoList.tsx'
 import { HrDomainPage } from './HrDomainPage.tsx'
 import type { HrDomainSection, HrDomainView } from './HrDomainPage.tsx'
 import { HrOrganizationDomain } from './HrOrganizationDomain.tsx'
@@ -35,7 +35,8 @@ import { HrContractTracker } from './HrContractTracker.tsx'
 import { HrOnboardingChecklist } from './HrOnboardingChecklist.tsx'
 import { HrProbationCalendar } from './HrProbationCalendar.tsx'
 import { HrRecruitmentProgress } from './HrRecruitmentProgress.tsx'
-import { HrExitIntro, HrRecruitIntro } from './HrTabIntros.tsx'
+import { HrRecruitWorkbench } from './HrRecruitWorkbench.tsx'
+import { HrExitWorkbench } from './HrExitWorkbench.tsx'
 import { HrPayrollDomain } from './HrPayrollDomain.tsx'
 import { HrPerformanceDomain } from './HrPerformanceDomain.tsx'
 import { useHrTabScroll } from './useHrTabScroll.ts'
@@ -47,23 +48,17 @@ import { parseHrSchemaMap } from './hr-resource-viewmodel.ts'
 import css from './human-center.module.css'
 
 type HomeViewId = 'overview' | 'analysis' | 'flow'
-type ProjectViewId = 'labor' | 'equipment'
 
 const VIEWS: readonly { readonly id: HrTabId; readonly label: string }[] = [
   { id: 'home', label: '工作台' },
   ...HR_RESOURCE_GROUPS.map(group => ({ id: group.tab, label: group.label })),
-  { id: 'projects', label: '项目投入' },
+  { id: 'projects', label: '人员投入与负荷' },
 ]
 
 const HOME_VIEWS: readonly { readonly id: HomeViewId; readonly label: string }[] = [
-  { id: 'overview', label: '运营总览' },
+  { id: 'overview', label: '我的工作台' },
   { id: 'analysis', label: '人力分析' },
   { id: 'flow', label: '业务流程' },
-]
-
-const PROJECT_VIEWS: readonly { readonly id: ProjectViewId; readonly label: string }[] = [
-  { id: 'labor', label: '工时与人员分配' },
-  { id: 'equipment', label: '设备工时' },
 ]
 
 function exitStatusOf(value: string | undefined): HrExitEmployeeStatus | undefined {
@@ -76,10 +71,6 @@ function isHrTabId(value: string): value is HrTabId {
 
 function isHomeViewId(value: string): value is HomeViewId {
   return value === 'overview' || value === 'analysis' || value === 'flow'
-}
-
-function isProjectViewId(value: string): value is ProjectViewId {
-  return value === 'labor' || value === 'equipment'
 }
 
 type LedgerFocusMap = Readonly<Partial<Record<HrTabId, { readonly keyword: string; readonly nonce: number }>>>
@@ -97,13 +88,12 @@ export function HumanCenter({ onAskAssistant }: {
 } = {}) {
   const [view, setView] = useState<HrTabId>('home')
   const [homeView, setHomeView] = useState<HomeViewId>('overview')
-  const [projectView, setProjectView] = useState<ProjectViewId>('labor')
   const [flowOpen, setFlowOpen] = useState(false)
   const [domainViewByTab, setDomainViewByTab] = useState<Readonly<Partial<Record<HrTabId, string>>>>({})
   const [viewFilterByTab, setViewFilterByTab] = useState<Readonly<Partial<Record<HrTabId, string | undefined>>>>({})
   const [domainPeriods, setDomainPeriods] = useState<Readonly<Partial<Record<'performance' | 'payroll', string>>>>({})
   const [orgDepartmentId, setOrgDepartmentId] = useState<number>()
-  const [orgCollapsed, setOrgCollapsed] = useState<ReadonlySet<number>>(() => new Set())
+  const [orgCollapsed, setOrgCollapsed] = useState<ReadonlySet<number> | undefined>(undefined)
   const [resourceByTab, setResourceByTab] = useState<Readonly<Partial<Record<HrTabId, string>>>>({})
   const [sectionByTab, setSectionByTab] = useState<Readonly<Partial<Record<HrTabId, HrDomainSection>>>>({})
   const [ledgerFocusByTab, setLedgerFocusByTab] = useState<LedgerFocusMap>({})
@@ -213,7 +203,7 @@ export function HumanCenter({ onAskAssistant }: {
     setDomainPeriods(previous => ({ ...previous, payroll: value }))
   }, [])
   const changeHomeView = useCallback((value: string) => { if (isHomeViewId(value)) setHomeView(value) }, [])
-  const changeProjectView = useCallback((value: string) => { if (isProjectViewId(value)) setProjectView(value) }, [])
+  const openProjects = useCallback(() => { changeView('projects') }, [changeView])
   const changeSection = useCallback((value: string) => {
     setSectionByTab(previous => ({ ...previous, [view]: value as HrDomainSection }))
     if (value === 'ledger') setLedgerFocusByTab(previous => withoutLedgerFocus(previous, view))
@@ -225,13 +215,14 @@ export function HumanCenter({ onAskAssistant }: {
     setLedgerFocusByTab(previous => withoutLedgerFocus(previous, view))
   }, [view])
   const stageOverview = <HrStageWorkbench board={board} counts={recordCounts} loading={loading} error={error}
-    onOpen={openResource} onOpenFlow={openFlow} onAskAssistant={onAskAssistant} />
+    onOpen={openResource} onOpenFlow={openFlow} onAskAssistant={onAskAssistant}
+    queue={<HrEmployeeTodoList schemaMap={schemaMap} />} />
   const domainOverview: ReactNode = group?.tab === 'recruit'
-    ? <HrRecruitIntro counts={recordCounts} />
+    ? <HrRecruitWorkbench schemaMap={schemaMap} />
     : group?.tab === 'employee'
       ? stageOverview
       : group?.tab === 'exit'
-        ? <HrExitIntro board={board} counts={recordCounts} />
+        ? <HrExitWorkbench board={board} schemaMap={schemaMap} />
         : undefined
   const views: readonly HrDomainView[] = group?.tab === 'recruit'
     ? [{ id: 'view:recruitment-progress', label: '招聘进展', content: <HrRecruitmentProgress schemaMap={schemaMap} /> }]
@@ -263,9 +254,10 @@ export function HumanCenter({ onAskAssistant }: {
       role="tabpanel" aria-label={VIEWS.find(item => item.id === view)?.label ?? '人力工作台'} key={view} ref={scrollRef}>
       {view === 'home' && <>
         <ManagementTabs label="工作台视图" value={homeView} variant="segmented" onChange={changeHomeView} items={HOME_VIEWS} />
-        {homeView === 'overview' && <HomeMineView board={board} records={humanRecordItems(recordCounts)}
+        {homeView === 'overview' && <HrWorkbenchHome board={board} records={humanRecordItems(recordCounts)}
           decision={decision} schemaMap={schemaMap} loading={loading} error={error}
-          onOpen={openResource} onOpenView={openDomainView} onOpenRecord={openRecord} />}
+          onOpen={openResource} onOpenView={openDomainView} onOpenRecord={openRecord}
+          onOpenProjects={openProjects} />}
         {homeView === 'analysis' && <HomeAnalysisView board={board} records={humanRecordItems(recordCounts)}
           loading={loading} recordsLoading={recordCounts === undefined} decision={decision}
           roleStats={roleStats} roleLoading={roleLoading} roleError={roleError} />}
@@ -307,12 +299,8 @@ export function HumanCenter({ onAskAssistant }: {
         </HrDomainNavigationProvider>
       )}
       {view === 'projects' && <>
-        <ManagementTabs label="项目投入视图" value={projectView} variant="segmented" onChange={changeProjectView} items={PROJECT_VIEWS} />
-        {projectView === 'labor' && <>
-          <p className={css.explanation}>{`${decision.month} 工时与计价成本；人员分配为当前快照`}</p>
-          <HumanDecisionScreen board={decision} section="projects" />
-        </>}
-        {projectView === 'equipment' && <EquipmentHoursPanel />}
+        <p className={css.explanation}>{`${decision.month} 人员投入与负荷；分配比例为当前项目成员快照，工时为所选期间记录。`}</p>
+        <HumanDecisionScreen board={decision} section="projects" />
       </>}
     </div>
     {flowOpen && <HrBusinessFlowGraph onClose={closeFlow} />}

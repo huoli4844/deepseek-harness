@@ -1,10 +1,12 @@
-/** 组织与编制阶段总览：展示组织/岗位/职级指标、一级部门、公共关注与待接入编制占位。 */
+/** 组织与编制阶段总览：按内容高度均衡分区展示指标带、部门与健康度、关注与编制规划。 */
 import type { HrOrgOverviewModel, HrOrgTarget } from './hr-org-model.ts'
 import { HR_ORG_PENDING } from './hr-org-viewmodel.ts'
 import { HrOrgDepartmentTable } from './HrOrgTables.tsx'
 import css from './human-center.module.css'
 import derivedCss from './hr-derived-views.module.css'
 import orgCss from './hr-org.module.css'
+import layout from './human-workbench-layout.module.css'
+import tiles from './human-workbench-tiles.module.css'
 
 /**
  * 渲染组织与编制总览；指标缺失或读取失败时保留占位与状态说明。
@@ -25,14 +27,11 @@ export function HrOrgOverview({ model, loading, failed, onRetry, onOpenTarget, o
       <button type="button" className={derivedCss.actionButton} onClick={onRetry}>重试</button></p>
   }
   return <div className={derivedCss.view}>
-    <section className={derivedCss.panel} aria-label="组织与编制关键指标">
-      <header className={derivedCss.header}>
-        <div>
-          <h2>组织与编制概览</h2>
-          <p>组织、岗位与职级来自现有目录接口；核定编制等尚无正式接口的指标保留占位，不推算数值。</p>
-        </div>
+    <section className={layout.kpiSection} aria-label="组织与编制关键指标">
+      <div className={layout.metaRow}>
+        <span className={layout.notice}>组织、岗位与职级来自现有目录接口；核定编制等尚无正式接口的指标保留占位，不推算数值。</span>
         <button type="button" className={derivedCss.actionButton} onClick={onRetry}>刷新</button>
-      </header>
+      </div>
       <div className={css.hrIntroGrid}>
         {model.kpis.map(kpi => <div key={kpi.id} className={css.hrIntroStat} data-tone={kpi.tone}>
           <span>{kpi.label}</span>
@@ -52,6 +51,24 @@ export function HrOrgOverview({ model, loading, failed, onRetry, onOpenTarget, o
       {model.topDepartments.length === 0
         ? <p className={derivedCss.message}>{model.departmentNotice}</p>
         : <HrOrgDepartmentTable rows={model.topDepartments} onOpen={onOpenDepartment} />}
+    </section>
+
+    <section className={derivedCss.panel} aria-label="组织结构健康度">
+      <header className={derivedCss.header}>
+        <div>
+          <h2>组织结构健康度</h2>
+          <p>按组织树与启用账号派生层级、部门规模与未分配比例；核定编制、管理幅度与人均成本待后台字段确认。</p>
+        </div>
+      </header>
+      {model.health.length === 0
+        ? <p className={derivedCss.message}>{model.departmentNotice === '' ? '暂无组织结构健康度数据。' : model.departmentNotice}</p>
+        : <div className={layout.cardGrid}>
+          {model.health.map(item => <div key={item.id} className={tiles.miniStat}>
+            <span>{item.label}</span>
+            <strong>{item.value}</strong>
+            <small>{item.note}</small>
+          </div>)}
+        </div>}
     </section>
 
     <section className={derivedCss.panel} aria-label="组织与编制关注">
@@ -86,7 +103,7 @@ export function HrOrgOverview({ model, loading, failed, onRetry, onOpenTarget, o
           <p>当前接口尚未提供核定编制、编制申请、组织变更与人力规划，先保留 C 类占位。</p>
         </div>
       </header>
-      <div className={css.hrIntroGrid}>
+      <div className={layout.cardGrid}>
         {HR_ORG_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
           <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
           <strong>— — —</strong>

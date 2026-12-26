@@ -88,6 +88,9 @@ it('总览指标与关注项来自实际目录，失败目录使用占位与状�
     ['部门数', '3'], ['启用成员', '4'], ['标准岗位', '2'], ['职级数', '2'],
   ])
   expect(model.topDepartments.map(row => row.name)).toEqual(['技术中心', '产品部'])
+  expect(model.health.map(item => [item.id, item.value])).toEqual([
+    ['depth', '2 层'], ['average', '1.0 人'], ['largest', '技术中心'], ['unassigned-ratio', '25.0%'],
+  ])
   expect(model.focuses.map(item => [item.key, item.value])).toEqual([
     ['unassigned', '1 人'], ['inactive', '2 个'], ['position-description', '1 个'], ['grade-description', '1 个'],
   ])
@@ -103,6 +106,7 @@ it('总览指标与关注项来自实际目录，失败目录使用占位与状�
   expect(unavailable.kpis[0]?.note).toBe('权限受限 · 来源：组织架构')
   expect(unavailable.kpis[2]?.note).toBe('读取失败 · 来源：岗位目录')
   expect(unavailable.departmentNotice).toBe('当前账号没有读取组织架构的权限。')
+  expect(unavailable.health).toEqual([])
   expect(unavailable.focuses.map(item => item.key)).toEqual(['grade-description'])
   expect(unavailable.partialUnavailable).toBe(true)
   expect(orgPartStatus(true, false, undefined)).toBe('loading')

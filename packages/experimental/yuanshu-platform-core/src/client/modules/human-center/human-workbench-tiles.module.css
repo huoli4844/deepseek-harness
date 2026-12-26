@@ -1,0 +1,223 @@
+/** 人力工作台紧凑卡片与列表：快捷入口、摘要小卡、资源入口、阶段与页面链接；不依赖具体业务数据。 */
+.shortcutGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dsw-space-2, 8px);
+}
+
+.shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsw-space-2, 8px);
+  min-width: 0;
+  padding: 7px 10px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.shortcut:disabled {
+  cursor: default;
+}
+
+.shortcutLabel {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  text-align: left;
+}
+
+.shortcutLabel strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.shortcutLabel small {
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shortcutArrow {
+  flex: none;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+}
+
+.miniGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dsw-space-2, 8px);
+}
+
+.miniStat {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+}
+
+.miniStat span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+}
+
+.miniStat strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.miniStat[data-tone='warn'] strong {
+  color: var(--dsw-alias-state-warn-label);
+}
+
+.miniStat small {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.resourceGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--dsw-space-2, 8px);
+}
+
+.resourceTile {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.resourceTile:disabled {
+  cursor: default;
+}
+
+.resourceTile span {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.resourceTile strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.resourceTile small {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.issueList {
+  display: grid;
+  gap: var(--dsw-space-2, 8px);
+  min-width: 0;
+}
+
+.stageList {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stageRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsw-space-2, 8px);
+  padding: 4px 8px;
+  border-radius: var(--dsw-radius-sm);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+}
+
+.stageRow[data-active='true'] {
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, var(--dsw-alias-bg-primary));
+  color: var(--dsw-alias-label-primary);
+}
+
+.stageRow strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pageLinkList {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pageLinkRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dsw-space-2, 8px);
+  width: 100%;
+  padding: 5px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-secondary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pageLinkRow:disabled {
+  cursor: default;
+}
+
+.shortcut:focus-visible,
+.resourceTile:focus-visible,
+.pageLinkRow:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .shortcut:hover:not(:disabled),
+  .resourceTile:hover:not(:disabled),
+  .pageLinkRow:hover:not(:disabled) {
+    border-color: var(--dsw-alias-state-business-primary);
+  }
+}
+
+@media (max-width: 680px) {
+  .miniGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .resourceGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

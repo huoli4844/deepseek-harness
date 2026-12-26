@@ -84,10 +84,19 @@ export interface HrOrgFocusItem {
   readonly target: HrOrgTarget
 }
 
-/** 组织与编制总览模型：指标、一级部门、关注项与待接入占位。 */
+/** 组织结构健康度指标：层级、部门规模与未分配部门比例，均由组织树与启用账号派生。 */
+export interface HrOrgHealthItem {
+  readonly id: string
+  readonly label: string
+  readonly value: string
+  readonly note: string
+}
+
+/** 组织与编制总览模型：指标、一级部门、组织健康度、关注项与待接入占位。 */
 export interface HrOrgOverviewModel {
   readonly kpis: readonly HrOrgMetricCard[]
   readonly topDepartments: readonly HrOrgDepartmentRow[]
+  readonly health: readonly HrOrgHealthItem[]
   readonly departmentNotice: string
   readonly focuses: readonly HrOrgFocusItem[]
   readonly partialUnavailable: boolean

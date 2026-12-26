@@ -1,5 +1,5 @@
 /** 人力中心工作台容器：按生命周期阶段组织员工/候选人，维护焦点筛选与选中对象详情。 */
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { HrDetailPanel } from './HrDetailPanel.tsx'
 import type { HrObjectDetail, HrStageKey } from './hr-stage-model.ts'
 import { hrAssistantPrompt, hrStageBoard } from './hr-stage-viewmodel.ts'
@@ -9,7 +9,7 @@ import type { HrTabId } from './hr-resource-model.ts'
 import css from './human-center.module.css'
 
 /** 展示生命周期阶段视图、员工时间线与对象级人力助手。 */
-export function HrStageWorkbench({ board, counts, loading, error, onOpen, onOpenFlow, onAskAssistant }: {
+export function HrStageWorkbench({ board, counts, loading, error, onOpen, onOpenFlow, onAskAssistant, queue }: {
   readonly board: HumanBoard
   readonly counts?: readonly HumanRecordCount[] | undefined
   readonly loading: boolean
@@ -17,6 +17,8 @@ export function HrStageWorkbench({ board, counts, loading, error, onOpen, onOpen
   readonly onOpen?: ((tab: HrTabId, resource: string | undefined) => void) | undefined
   readonly onOpenFlow?: (() => void) | undefined
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
+  /** 位于阶段 KPI 带与阶段主列表之间的待办队列区块。 */
+  readonly queue?: ReactNode
 }) {
   const view = useMemo(() => hrStageBoard(board, counts), [board, counts])
   const [activeStage, setActiveStage] = useState<HrStageKey | 'all'>('all')
@@ -46,6 +48,7 @@ export function HrStageWorkbench({ board, counts, loading, error, onOpen, onOpen
         <span>{focus.label}</span><strong>{focus.value}</strong><small>{focus.note}</small>
       </button>)}
     </div>
+    {queue}
     <div className={css.hrWorkbenchLayout}>
       <section className={css.hrStagePanel} aria-label="员工生命周期阶段">
         <header className={css.hrQueueHeader}>
@@ -97,7 +100,7 @@ export function HrStageWorkbench({ board, counts, loading, error, onOpen, onOpen
         : <aside className={css.hrDetailPanel}><p className={css.hrEmpty}>选择左侧员工或阶段查看生命周期时间线与证据。</p></aside>}
     </div>
     <div className={css.hrAuxStrip}>
-      <span>当前页为员工全生命周期阶段总览与时间线；办理视图与单据台账可在页内切换。</span>
+      <span>阶段总览与时间线</span>
       <span className={css.hrAuxActions}>
         {onOpen !== undefined && <button type="button" className={css.hrAuxButton}
           onClick={() => { onOpen('employee', 'contracts') }}>查看合同台账</button>}

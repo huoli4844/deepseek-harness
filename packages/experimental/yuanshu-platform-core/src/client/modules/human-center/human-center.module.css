@@ -243,7 +243,7 @@
 
 .hrWorkbench { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); min-width: 0; min-height: 0; }
 .hrFocusRow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dsw-space-2, 8px); }
-.hrFocusCard { display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.hrFocusCard { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 10px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .hrFocusCard[data-tone='warn'] { border-inline-start: 3px solid var(--hc-warn-border); background: var(--hc-warn-soft); }
 .hrFocusCard span { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .hrFocusCard strong { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -283,7 +283,7 @@
 .hrDetailTitleGroup { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .hrDetailActions { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
 .hrDangerButton { color: var(--dsw-alias-state-error-primary); }
-.hrDetailTitleRow h2 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.hrDetailTitleRow h2 { margin: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .hrDetailMeta { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
 .hrDetailBody { display: grid; gap: var(--dsw-space-2, 8px); padding: 12px; }
 .hrDetailMore { display: grid; gap: 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
@@ -365,13 +365,13 @@
 .hrIntroSection > header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .hrIntroSection h2 { margin: 0; font-size: 13px; font-weight: 600; }
 .hrIntroSection header span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
-.hrIntroGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr)); gap: var(--dsw-space-2, 8px); }
-.hrIntroStat { display: grid; gap: 2px; padding: 9px 11px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); }
+.hrIntroGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: var(--dsw-space-2, 8px); }
+.hrIntroStat { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 10px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
 .hrIntroStat[data-tone='accent'] { border-inline-start: 3px solid var(--hc-accent); background: var(--hc-accent-soft); }
 .hrIntroStat[data-tone='warn'] { border-inline-start: 3px solid var(--hc-warn-border); background: var(--hc-warn-soft); }
-.hrIntroStat span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
-.hrIntroStat strong { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.hrIntroStat small { color: var(--dsw-alias-label-tertiary); font-size: 11px; }
+.hrIntroStat span { color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.45; }
+.hrIntroStat strong { color: var(--dsw-alias-label-primary); font-size: 18px; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.hrIntroStat small { color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; }
 .hrPayrollRows { display: grid; gap: 5px; }
 .hrPayrollRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 7px 9px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .hrPayrollRow strong { color: var(--dsw-alias-label-primary); font-size: 12px; }
@@ -391,12 +391,6 @@
 .hrDomainHeader p { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 11px; line-height: 1.45; }
 .hrDomainContent { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; min-height: 0; overflow: auto; }
 .hrDomainView { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; }
-.hrQuickViews { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 12px; border: 0.5px dashed var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
-.hrQuickViews > span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
-.hrQuickViewButton { padding: 4px 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer; }
-.hrQuickViewButton:hover { border-color: var(--hc-accent); background: var(--hc-accent-soft); color: var(--hc-accent); }
-.hrViewPanel { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; min-height: 0; }
-.hrViewQuickBar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .fillScroll > .hrDomainPage { flex: 1 1 0; }
 .fillScroll .hrDomainContent > .hrWorkbench,
 .fillScroll .hrDomainContent > .hrResourceWorkbench { flex: 1 1 0; min-height: 260px; }
@@ -420,6 +414,14 @@
   .fillScroll .hrStageList, .fillScroll .hrResourceRows, .fillScroll .hrDetailPanel > .hrDetailBody { overflow: visible; }
 }
 @media (max-width: 880px) { .fillScroll { overflow: visible; } }
+
+/* 业务域概览内嵌阶段工作台：随内容自然展开，由外层内容区滚动，避免顶部 KPI 区压缩阶段列表。 */
+.fillScroll .hrDomainContent > .hrWorkbench { flex: none; min-height: 0; }
+.fillScroll .hrDomainContent > .hrWorkbench .hrWorkbenchLayout { flex: none; grid-auto-rows: auto; }
+.fillScroll .hrDomainContent > .hrWorkbench .hrStagePanel,
+.fillScroll .hrDomainContent > .hrWorkbench .hrDetailPanel { overflow: visible; }
+.fillScroll .hrDomainContent > .hrWorkbench .hrStageList,
+.fillScroll .hrDomainContent > .hrWorkbench .hrDetailBody { overflow: visible; }
 
 /* 人力工作台配色与响应式增强：字段块、选中态与语义标签统一到平台色板。 */
 .page { --hc-info: var(--dsw-alias-state-info-primary); --hc-danger: var(--dsw-alias-state-error-primary); }
@@ -454,6 +456,6 @@
 .page { background: var(--dsw-alias-bg-module-platform); padding: var(--dsw-space-3, 12px); border-radius: var(--dsw-radius-md); box-sizing: border-box; }
 .panel { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
 .hrFocusCard, .hrIntroStat, .hrCard, .hrPersonRow, .shortcut { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 4%, transparent); }
-.panel h2 { font-size: 14px; }
-.hrFocusCard strong, .hrIntroStat strong { font-size: 16px; font-weight: 650; }
+.panel h2 { font-size: 13px; }
+.hrFocusCard strong { font-size: 18px; font-weight: 600; }
 .hrCard strong { font-size: 14px; }

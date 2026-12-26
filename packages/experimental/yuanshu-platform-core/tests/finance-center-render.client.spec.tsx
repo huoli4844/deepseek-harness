@@ -18,6 +18,7 @@ import { financeQueue } from '../src/client/modules/finance-center/finance-queue
 import { financePayrollView } from '../src/client/modules/finance-center/finance-payroll-viewmodel.ts'
 import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
 import { FinanceScreen } from '../src/client/modules/finance-center/FinanceScreen.tsx'
+import { FinanceDetailCards } from '../src/client/modules/finance-center/FinanceDetailCards.tsx'
 import { FinanceWorkbench } from '../src/client/modules/finance-center/FinanceWorkbench.tsx'
 
 afterEach(cleanup)
@@ -212,6 +213,17 @@ describe('财务中心页面', () => {
     expect(onDetails).toHaveBeenCalledWith('requests')
     fireEvent.click(screen.getByRole('button', { name: /工资 \(1\)/ }))
     expect(screen.getByRole('button', { name: /^工资批次 PAY-202612/ })).toBeTruthy()
+  })
+
+  it('明细弹窗使用自适应整窗宽度，并展示统计卡片', () => {
+    render(<FinanceDetailCards title="付款申请明细" closeLabel="关闭" emptyLabel="暂无记录" onClose={() => {}}
+      cards={[{ key: 'p1', heading: 'PAY-2026-0004', statusLabel: '已审批',
+        fields: [{ label: '申请金额（元）', value: '100.00' }, { label: '付款类型', value: 'progress' }] }]} />)
+    const dialog = screen.getByRole('dialog', { name: '付款申请明细' })
+    expect(dialog.style.width).toBe('1120px')
+    expect(dialog.style.maxWidth).toBe('100%')
+    expect(screen.getByText('PAY-2026-0004')).toBeTruthy()
+    expect(screen.getByText('progress')).toBeTruthy()
   })
 
   it('未加载快照时静态渲染仍展示工作台队列与待接入占位', () => {

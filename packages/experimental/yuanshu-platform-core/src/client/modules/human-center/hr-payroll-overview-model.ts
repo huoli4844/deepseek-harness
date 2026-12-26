@@ -45,6 +45,18 @@ export interface HrPayrollPendingItem {
   readonly note: string
 }
 
+/** 薪酬发薪前具体待办条目，可进入员工工资明细或差异任务台账核对。 */
+export interface HrPayrollTodoItem {
+  readonly key: string
+  readonly type: string
+  readonly target: string
+  readonly detail: string
+  readonly resource: 'payroll-items' | 'payroll-variance-tasks'
+  readonly keyword: string
+  readonly actionLabel: string
+  readonly tone: 'warn' | 'neutral'
+}
+
 /** 薪酬运行总览完整模型。 */
 export interface HrPayrollOverviewModel {
   readonly runTitle: string
@@ -55,6 +67,8 @@ export interface HrPayrollOverviewModel {
   readonly milestones: readonly HrPayrollMilestone[]
   readonly risks: readonly HrPayrollRisk[]
   readonly riskNote: string
+  readonly todos: readonly HrPayrollTodoItem[]
+  readonly todoNote: string
   readonly rules: readonly string[]
   readonly pending: readonly HrPayrollPendingItem[]
 }
