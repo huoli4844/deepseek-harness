@@ -17674,6 +17674,9 @@ importers:
       fflate:
         specifier: ^0.8.2
         version: 0.8.3
+      semver:
+        specifier: ^7.8.5
+        version: 7.8.5
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -17684,6 +17687,9 @@ importers:
       '@deepseek-ai/dsh-host-webserver':
         specifier: workspace:*
         version: link:../../host/webserver
+      '@types/semver':
+        specifier: ^7.8.0
+        version: 7.8.0
 
   packages/experimental/yuanshu-voice-runtime:
     devDependencies:

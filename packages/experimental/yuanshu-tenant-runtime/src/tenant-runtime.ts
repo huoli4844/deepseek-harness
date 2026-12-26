@@ -6,6 +6,7 @@ import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/cordis-plugin-loader'
 import type { EntryOptions } from '@deepseek-ai/cordis-plugin-loader'
 import { parseEntryYaml } from '@deepseek-ai/cordis-plugin-include'
+import semver from 'semver'
 import type {} from '@deepseek-ai/dsh-host-webserver'
 import { TenantIdentityUnavailable, TenantMismatch, TenantSessionExpired, verifyTenant } from './identity.ts'
 import { openPluginStore, type PluginStore } from './plugin-store.ts'
@@ -505,6 +506,58 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
   const pluginsDir = options.pluginsDir
   const workbenchVersion = options.workbenchVersion ?? ''
 
+  type InsertAction = Extract<TenantAction, { kind: 'insert' }>
+
+  function readLocalDevActions(tenant: string): readonly TenantAction[] {
+    if (options.tenantsDir === '') return []
+    try {
+      return readTenantPlan(options.tenantsDir, tenant).actions
+    } catch (error) {
+      if (error instanceof TenantRuntimeError && error.code === 'directory-missing') return []
+      throw error
+    }
+  }
+
+  function newerLocalInsert(
+    localActions: readonly TenantAction[], packageName: string, onlineVersion: string,
+  ): { readonly action: InsertAction; readonly meta?: TenantPluginMeta } | undefined {
+    if (semver.valid(onlineVersion) === null) return undefined
+    for (const action of localActions) {
+      if (action.kind !== 'insert' || typeof action.options.name !== 'string' || action.options.name !== packageName) continue
+      const meta = options.pluginMeta?.(action.options.id, action.options.name)
+      const localVersion = meta?.version?.trim() ?? ''
+      if (semver.valid(localVersion) !== null && semver.gt(localVersion, onlineVersion)) {
+        return { action, ...(meta === undefined ? {} : { meta }) }
+      }
+    }
+    return undefined
+  }
+
+  function planWithLocalPreference(
+    tenant: string, plugins: readonly CachedPlugin[],
+    localPreferred: readonly { readonly action: InsertAction; readonly meta?: TenantPluginMeta }[],
+  ): TenantPlan {
+    const base = pluginPlanFromCache(tenant, plugins)
+    if (localPreferred.length === 0) return base
+    const usedIds = new Set(plugins.map(plugin => plugin.entryId))
+    const actions: TenantAction[] = [...base.actions]
+    const metadata: TenantMountedPlugin[] = [...(base.plugins ?? [])]
+    for (const item of localPreferred) {
+      const id = item.action.options.id
+      if (usedIds.has(id)) continue
+      usedIds.add(id)
+      actions.push({ kind: 'insert', options: item.action.options })
+      metadata.push({
+        id,
+        name: item.action.options.name,
+        version: item.meta?.version ?? '',
+        description: item.meta?.description ?? '',
+        enabled: true,
+      })
+    }
+    return { tenant, actions, plugins: metadata }
+  }
+
   async function resolvePlan(
     tenant: string, authorization: string, userId: string, signal: AbortSignal,
   ): Promise<TenantPlan> {
@@ -518,6 +571,8 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
             error instanceof Error ? error.message : String(error))
         }
         const previous = store?.list(tenant, userId) ?? []
+        const localActions = readLocalDevActions(tenant)
+        const localPreferred: Array<{ readonly action: InsertAction; readonly meta?: TenantPluginMeta }> = []
         const result = await fetchEffectivePlugins(
           api, authorization, tenant, workbenchVersion, signal, options.fetchImpl,
         )
@@ -530,6 +585,13 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
             const version = plugin.versions[0]
             if (version === undefined) {
               ctx.logger.warn('元枢插件没有可用版本，已跳过：%s', plugin.pluginKey)
+              continue
+            }
+            const preferred = newerLocalInsert(localActions, plugin.name, version.version)
+            if (preferred !== undefined) {
+              if (usedEntryIds.has(preferred.action.options.id)) continue
+              usedEntryIds.add(preferred.action.options.id)
+              localPreferred.push(preferred)
               continue
             }
             const prior = previousById.get(plugin.id)
@@ -558,9 +620,17 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
               resolved.push(cached)
             } catch (error) {
               const fallback = previousById.get(plugin.id)
+              const preferredFallback = fallback === undefined
+                ? undefined
+                : newerLocalInsert(localActions, plugin.name, fallback.version)
               if (fallback !== undefined && cachedPluginAvailable(fallback) && !usedEntryIds.has(fallback.entryId)) {
-                usedEntryIds.add(fallback.entryId)
-                resolved.push(fallback)
+                if (preferredFallback !== undefined && !usedEntryIds.has(preferredFallback.action.options.id)) {
+                  usedEntryIds.add(preferredFallback.action.options.id)
+                  localPreferred.push(preferredFallback)
+                } else {
+                  usedEntryIds.add(fallback.entryId)
+                  resolved.push(fallback)
+                }
                 ctx.logger.warn('元枢插件下载失败，沿用上次缓存版本：%s %s', plugin.pluginKey,
                   error instanceof Error ? error.message : String(error))
               } else {
@@ -577,12 +647,22 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
               ctx.logger.warn('写入本地插件库失败：%s', error instanceof Error ? error.message : String(error))
             }
           }
-          return pluginPlanFromCache(tenant, resolved)
+          return planWithLocalPreference(tenant, resolved, localPreferred)
         }
         if (store?.hasSynced(tenant, userId) === true) {
-          const cached = previous.filter(cachedPluginAvailable)
+          const cachedPlugins: CachedPlugin[] = []
+          const usedLocalIds = new Set<string>()
+          for (const plugin of previous.filter(cachedPluginAvailable)) {
+            const preferred = newerLocalInsert(localActions, plugin.packageName, plugin.version)
+            if (preferred !== undefined && !usedLocalIds.has(preferred.action.options.id)) {
+              usedLocalIds.add(preferred.action.options.id)
+              localPreferred.push(preferred)
+            } else {
+              cachedPlugins.push(plugin)
+            }
+          }
           ctx.logger.warn('元枢生效插件清单读取失败，沿用本地插件清单：租户 %s', tenant)
-          return pluginPlanFromCache(tenant, cached)
+          return planWithLocalPreference(tenant, cachedPlugins, localPreferred)
         }
       } finally {
         store?.close()
