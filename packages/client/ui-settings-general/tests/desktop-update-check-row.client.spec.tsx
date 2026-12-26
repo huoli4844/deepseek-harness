@@ -117,3 +117,25 @@ it('shows a check failure when the shell bridge rejects', async () => {
     f.source.dispose()
   }
 })
+
+it('shows development build copy when the shell reports an unsupported development build', async () => {
+  const f = fixture({ phase: 'error', failure: 'development' })
+  try {
+    fireEvent.click(screen.getByRole('button', { name: '检查更新' }))
+    await act(async () => {})
+    expect(screen.getByRole('alert').textContent).toBe('当前为开发构建，不支持在线更新；请使用安装包版本。')
+  } finally {
+    f.source.dispose()
+  }
+})
+
+it('keeps the missing-source copy for a packaged build without an update source', async () => {
+  const f = fixture({ phase: 'error', failure: 'unavailable' })
+  try {
+    fireEvent.click(screen.getByRole('button', { name: '检查更新' }))
+    await act(async () => {})
+    expect(screen.getByRole('alert').textContent).toBe('暂时无法更新：当前构建未配置软件更新地址。')
+  } finally {
+    f.source.dispose()
+  }
+})

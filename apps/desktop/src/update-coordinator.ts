@@ -288,7 +288,7 @@ export class DesktopUpdateCoordinator {
     return state
   }
 
-  private failure(error: unknown, failedOperation: 'check' | 'download' | 'install' | 'unavailable'): DesktopUpdateState {
+  private failure(error: unknown, failedOperation: 'check' | 'download' | 'install' | 'unavailable' | 'development'): DesktopUpdateState {
     return { phase: 'error', ...this.target(), failedOperation,
       message: error instanceof Error ? error.message : String(error),
       ...(failedOperation === 'download' ? downloadFailureDetails(error) : {}),
@@ -318,9 +318,9 @@ export class DesktopUpdateCoordinator {
     const generation = this.generation
     try {
       this.assertLive()
-      // No packaged update source (dev builds, or app-update.yml stripped): surface a
-      // dedicated "unavailable" outcome instead of a generic check failure.
-      if (!this.enabled()) throw new DesktopUpdateUnavailableError()
+      // 未启用更新源时区分非打包开发构建（不支持在线更新）与打包后缺少更新源两种原因，
+      // 避免开发态误报“未配置软件更新地址”。
+      if (!this.enabled()) throw new DesktopUpdateUnavailableError(app.isPackaged ? 'unconfigured' : 'development')
       const result = await this.updater.checkForUpdates()
       if (generation !== this.generation || this.disposed) return this.current
       if (result === null) throw new Error('desktop update: no check result was returned')
@@ -345,13 +345,19 @@ export class DesktopUpdateCoordinator {
       })
     } catch (error) {
       if (generation !== this.generation || this.disposed) return this.current
-      return this.failure(error, error instanceof DesktopUpdateUnavailableError ? 'unavailable' : 'check')
+      return this.failure(error, error instanceof DesktopUpdateUnavailableError
+        ? error.kind === 'development' ? 'development' : 'unavailable'
+        : 'check')
     }
   }
 }
 
-/** The process has no packaged update source (dev build or stripped app-update.yml). */
+/** 当前进程无法检查更新：非打包开发构建，或打包产物缺少可用更新源。 */
 class DesktopUpdateUnavailableError extends Error {
   override name = 'DesktopUpdateUnavailableError'
-  constructor() { super('desktop update: this application has no packaged update source') }
+  constructor(readonly kind: 'development' | 'unconfigured') {
+    super(kind === 'development'
+      ? 'desktop update: development builds do not support online updates'
+      : 'desktop update: this application has no packaged update source')
+  }
 }

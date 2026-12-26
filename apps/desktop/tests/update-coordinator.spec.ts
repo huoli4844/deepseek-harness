@@ -7,7 +7,8 @@ import type { DesktopUpdateState } from '../src/ipc.ts'
 import { DesktopUpdatePreparationError } from '../src/update-error.ts'
 import { zh } from '../src/locale.ts'
 
-vi.mock('electron', () => ({ app: { isPackaged: false } }))
+const electronMock = vi.hoisted(() => ({ app: { isPackaged: false } }))
+vi.mock('electron', () => electronMock)
 vi.mock('electron-updater', () => ({
   default: { autoUpdater: { autoDownload: true, autoInstallOnAppQuit: true } },
 }))
@@ -56,7 +57,12 @@ type FixtureCheckResult = {
   }
 }
 
-function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version = '1.1.0-alpha.1', discard?: (updater: AppUpdater) => Promise<void>) {
+function fixture(
+  channel: 'nightly' | 'stable' | 'develop' = 'nightly',
+  version = '1.1.0-alpha.1',
+  discard?: (updater: AppUpdater) => Promise<void>,
+  enabled: () => boolean = () => true,
+) {
   const events = new EventEmitter()
   const checkForUpdates = vi.fn(async (): Promise<FixtureCheckResult> => ({
     isUpdateAvailable: true,
@@ -75,13 +81,26 @@ function fixture(channel: 'nightly' | 'stable' | 'develop' = 'nightly', version 
   const updater = Object.assign(events, { checkForUpdates, downloadUpdate, quitAndInstall }) as unknown as AppUpdater
   const coordinator = new DesktopUpdateCoordinator(
     (state) => { states.push(state); return state },
-    beforeRestart, updater, () => true, () => version, downloadResult, channel, discard,
+    beforeRestart, updater, enabled, () => version, downloadResult, channel, discard,
   )
   coordinators.push(coordinator)
   return { coordinator, updater, events, states, checkForUpdates, downloadUpdate, quitAndInstall, beforeRestart, downloadResult }
 }
 
 describe('desktop update coordinator', () => {
+  it('distinguishes development builds from packaged builds without an update source', async () => {
+    const f = fixture('nightly', '1.1.0-alpha.1', undefined, () => false)
+    electronMock.app.isPackaged = false
+    try {
+      expect(await f.coordinator.check(true)).toMatchObject({ phase: 'error', failedOperation: 'development' })
+      electronMock.app.isPackaged = true
+      expect(await f.coordinator.check(true)).toMatchObject({ phase: 'error', failedOperation: 'unavailable' })
+      expect(f.checkForUpdates).not.toHaveBeenCalled()
+    } finally {
+      electronMock.app.isPackaged = false
+    }
+  })
+
   it.each(['stop-failed', 'fullscreen-timeout'] as const)('keeps safe %s diagnostics separate and clears them on an explicit retry', async (kind) => {
     const f = fixture()
     await f.coordinator.check()

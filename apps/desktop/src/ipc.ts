@@ -93,7 +93,7 @@ export interface DesktopUpdateState {
   /** Main-owned diagnostics without subprocess output or credentials; hidden until expanded. */
   readonly technicalDetails?: string
   readonly percent?: number
-  readonly failedOperation?: 'check' | 'download' | 'install' | 'configuration' | 'unavailable'
+  readonly failedOperation?: 'check' | 'download' | 'install' | 'configuration' | 'unavailable' | 'development'
   /** Main-owned preparation cause; UI wording is selected by the active locale. */
   readonly preparationFailure?: DesktopUpdatePreparationFailureKind
   /** Current filesystem failure, independent of previous cache cleanup attempts. */
@@ -106,6 +106,7 @@ export type DesktopUpdateFailureKind =
   | 'check'
   | 'check-network'
   | 'unavailable'
+  | 'development'
   | 'download'
   | 'download-network'
   | 'download-space'

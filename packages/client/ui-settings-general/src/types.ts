@@ -6,6 +6,7 @@ export type DesktopUpdateFailureKind =
   | 'check'
   | 'check-network'
   | 'unavailable'
+  | 'development'
   | 'download'
   | 'download-network'
   | 'download-space'

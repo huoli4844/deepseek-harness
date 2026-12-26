@@ -38,6 +38,7 @@ export function updateCopy(state: DesktopUpdatePresentation, t: SettingsTranslat
       check: t('desktop.update.checkFailed'),
       'check-network': t('desktop.update.checkNetworkFailed'),
       unavailable: t('desktop.update.unavailable'),
+      development: t('desktop.update.developmentUnavailable'),
       download: t('desktop.update.downloadFailed'),
       'download-space': t('desktop.update.downloadSpaceFailed'),
       'download-permission': t('desktop.update.downloadPermissionFailed'),

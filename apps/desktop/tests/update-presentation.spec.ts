@@ -45,6 +45,25 @@ it('keeps raw diagnostics out of error tooltips in both locales', () => {
   }
 })
 
+it('separates development-build unavailability from a packaged build without an update source', () => {
+  for (const messages of [en, zh]) {
+    expect(desktopUpdateErrorSummary({ phase: 'error', failedOperation: 'development' }, messages))
+      .toBe(messages.updateDevelopmentUnavailable)
+    expect(desktopUpdateErrorSummary({ phase: 'error', failedOperation: 'unavailable' }, messages))
+      .toBe(messages.updateUnavailable)
+    expect(desktopUpdateErrorSummary({ phase: 'error', failedOperation: 'development', message: 'internal diagnostic' }, messages))
+      .not.toContain('internal diagnostic')
+  }
+  expect(presentDesktopUpdate({ phase: 'error', failedOperation: 'development' })).toEqual({
+    phase: 'error',
+    failure: 'development',
+  })
+  expect(presentDesktopUpdate({ phase: 'error', failedOperation: 'unavailable' })).toEqual({
+    phase: 'error',
+    failure: 'unavailable',
+  })
+})
+
 it('reports the installed application version alongside update status when provided', () => {
   expect(presentDesktopUpdate({ phase: 'idle', latestVersion: '0.3.0-rc.4' }, '0.3.0-rc.4')).toEqual({
     phase: 'idle',
