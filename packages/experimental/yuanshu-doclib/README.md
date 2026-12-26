@@ -41,7 +41,7 @@ Remote knowledge-base requests are forwarded to the YuanShu backend, passing thr
 | GET / PUT | `/yuanshu-doclib/storage/config` | `/api/v1/files/storage/external/config` |
 | GET | `/yuanshu-doclib/storage/health` | `/api/v1/files/storage/external/health` |
 
-The local workspace is operated on disk directly by the Host (not through the YuanShu backend). Every request carries `session` and `root`; the Host verifies that the session workspace root matches, prefix-checks the real path, and rejects symlink escapes:
+The Host handles local workspace requests directly on disk. Each request supplies `session` and `root`. The Host checks that the real path of `root` matches the session's authorized local root and rejects symlink escapes. A remote root grants no access to local files, even at the same path.
 
 | Method | Same-origin path | Purpose |
 | --- | --- | --- |

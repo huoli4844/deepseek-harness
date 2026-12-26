@@ -18,7 +18,7 @@ const MAX_BYTES = 512 * 1024 * 1024
 
 async function workspaceEntries(remote: WorkspaceFilesRemote, sessionId: string, path: string,
   signal: AbortSignal) {
-  const result = await remote.workspaceFiles.list(sessionId as SessionId, path, signal)
+  const result = await remote.workspaceFiles.list(sessionId as SessionId, { path }, signal)
   if (!result.ok) throw new Error(`工作区目录读取失败：${result.error.code}`)
   if (result.value.truncated) throw new Error(`工作区目录条目被截断：${path}`)
   return result.value.entries
@@ -26,7 +26,7 @@ async function workspaceEntries(remote: WorkspaceFilesRemote, sessionId: string,
 
 async function fileVersion(remote: WorkspaceFilesRemote, sessionId: string, path: string,
   signal: AbortSignal): Promise<string | undefined> {
-  const result = await remote.workspaceFiles.stat(sessionId as SessionId, path, signal)
+  const result = await remote.workspaceFiles.stat(sessionId as SessionId, { path }, signal)
   return result.ok ? result.value.version : undefined
 }
 
@@ -92,7 +92,15 @@ async function versionName(relative: string, blob: Blob): Promise<string> {
   return dot > 0 ? `${name.slice(0, dot)}__${hash}${name.slice(dot)}` : `${name}__${hash}`
 }
 
-/** 单次递归同步；同内容跳过，内容更新后保留独立云端版本。 */
+/**
+ * 递归同步工作区文件，跳过相同内容并保留不同版本。
+ * @param remote - 本机工作区文件服务。
+ * @param workspace - 工作区根目录及其授权会话。
+ * @param signal - 取消本次同步的信号。
+ * @param onDirectory - 将扫描到的绝对目录路径交给监听器。
+ * @param syncedVersions - 按工作区相对路径记录已同步的文件版本。
+ * @returns 本次新增的云端文件数。
+ */
 export async function syncWorkspaceOutputs(
   remote: WorkspaceFilesRemote,
   workspace: SyncWorkspace,
@@ -128,12 +136,13 @@ export async function syncWorkspaceOutputs(
       }
       if (item.type !== 'file') continue
       if (item.size === undefined || item.size > MAX_BYTES) throw new Error(`产物文件大小无法同步：${child}`)
+      const filePath = `${absolute}/${item.name}`
       const before = syncedVersions === undefined ? undefined
-        : await fileVersion(remote, workspace.sessionId, child, signal)
+        : await fileVersion(remote, workspace.sessionId, filePath, signal)
       if (before !== undefined && syncedVersions?.get(child) === before) continue
       const blob = await fetchWorkspaceBlob({ sessionId: workspace.sessionId, root }, child, signal)
       if (blob.size > MAX_BYTES) throw new Error(`工作区文件超过网盘上限：${child}`)
-      if (before !== undefined && await fileVersion(remote, workspace.sessionId, child, signal) !== before) continue
+      if (before !== undefined && await fileVersion(remote, workspace.sessionId, filePath, signal) !== before) continue
       const name = await versionName(item.name, blob)
       let names = uploaded.get(parent)
       if (names === undefined) {
@@ -146,7 +155,7 @@ export async function syncWorkspaceOutputs(
         count += 1
       }
       if (before !== undefined && syncedVersions !== undefined
-        && await fileVersion(remote, workspace.sessionId, child, signal) === before) {
+        && await fileVersion(remote, workspace.sessionId, filePath, signal) === before) {
         syncedVersions.set(child, before)
       }
     }

@@ -1,11 +1,14 @@
 /** 校验工作区路径防护、路由映射与本地文件操作，使用临时目录不触碰真实工作区。 */
 import { mkdtemp, mkdir, readdir, realpath, rm, writeFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { once } from 'node:events'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { WorkspacePathError, assertName, relativeSegments } from '../src/workspace-paths.ts'
 import { copyName, runWorkspaceCommand } from '../src/workspace-ops.ts'
 import { workspaceRoute } from '../src/workspace-route.ts'
+import { handleWorkspaceRequest } from '../src/workspace-handler.ts'
 
 let root = ''
 
@@ -59,6 +62,34 @@ it('同目录复制自动使用副本命名，重复复制递增序号', () => {
   expect(copyName('报告.docx', 1)).toBe('报告 副本.docx')
   expect(copyName('报告.docx', 2)).toBe('报告 副本 2.docx')
   expect(copyName('README', 1)).toBe('README 副本')
+})
+
+it('文件属性只允许会话授权的本机根目录，即使远程目录同名', async () => {
+  const server = createServer((req, res) => {
+    void handleWorkspaceRequest(req, res, {
+      scopeOf: async session => ({
+        roots: session === 'local'
+          ? [{ host: { kind: 'local' }, rootDir: root }]
+          : [{ host: { kind: 'exec-host', id: 'remote' }, rootDir: root }],
+      }),
+      warn: () => {},
+    })
+  })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  try {
+    const address = server.address()
+    if (!address || typeof address === 'string') throw new Error('无法获取测试端口')
+    const stat = async (session: string, directory: string) => {
+      const query = new URLSearchParams({ session, root: directory, path: 'a.txt' })
+      return fetch(`http://127.0.0.1:${address.port}/yuanshu-doclib/workspace/stat?${query}`)
+    }
+    expect(await (await stat('local', root)).json()).toMatchObject({ name: 'a.txt', size: 1 })
+    expect((await stat('local', join(root, 'docs'))).status).toBe(403)
+    expect((await stat('remote', root)).status).toBe(403)
+  } finally {
+    await server[Symbol.asyncDispose]()
+  }
 })
 
 it('工作区路由限定动作与 HTTP 方法', () => {

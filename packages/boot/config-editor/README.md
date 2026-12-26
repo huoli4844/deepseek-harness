@@ -25,6 +25,8 @@ Save plugin configuration in the active profile patch. If the Harness home patch
 
 Mount this service in a profile application with Loader and `profileContext`. It has no configuration fields.
 
+Configuration reads and edits include bundles selected for the current launch. Saving an edit leaves the profile’s stored bundle list unchanged.
+
 ```yaml
 - id: config-editor
   name: '@deepseek-ai/dsh-config-editor'
