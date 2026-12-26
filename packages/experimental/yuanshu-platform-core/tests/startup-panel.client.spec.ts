@@ -20,3 +20,21 @@ it('租户运行时确认挂载航宇插件后启用租户标记', () => {
   }
   expect(isHangyuTenant(storage)).toBe(true)
 })
+
+it('切换租户后启动图里残留的航宇插件不污染当前租户判断', () => {
+  const previousBoot: unknown = Reflect.get(globalThis, '__DSH_BOOT__')
+  Reflect.set(globalThis, '__DSH_BOOT__', {
+    entries: [{ id: '@deepseek-ai/dsh-yuanshu-hangyu' }, { id: '@deepseek-ai/dsh-yuanshu-hangyu-tasks' }],
+  })
+  try {
+    const storage = {
+      getItem: (key: string) => key === 'yuanshu-active-tenant' ? '3'
+        : key === 'yuanshu-login-landing' ? '3:conversation'
+          : key === 'yuanshu-tenant-hangyu' ? '5' : null,
+    }
+    expect(isHangyuTenant(storage)).toBe(false)
+  } finally {
+    if (previousBoot === undefined) Reflect.deleteProperty(globalThis, '__DSH_BOOT__')
+    else Reflect.set(globalThis, '__DSH_BOOT__', previousBoot)
+  }
+})
