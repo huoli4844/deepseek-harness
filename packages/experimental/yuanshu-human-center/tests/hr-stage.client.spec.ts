@@ -68,3 +68,19 @@ it('阶段没有最近事件时提供阶段汇总详情而不是编造员工', (
   expect(regular?.detail.evidence[0]?.title).toBe('阶段关注')
   expect(regular?.detail.timeline[2]?.state).toBe('current')
 })
+
+it('同一员工跨多条变更只保留最新状态并优先展示成员姓名', () => {
+  const board = humanBoard({
+    lifecycle: {
+      events: [
+        { id: 1, employee_id: 65, status: 'REGULAR', event_date: '2026-12-24 11:14' },
+        { id: 1, employee_id: 65, status: 'CHANGING', event_date: '2026-12-24 11:13' },
+        { id: 2, employee_id: 1024, status: 'PROBATION', event_date: '2026-12-15 10:00' },
+      ],
+    },
+  }, new Map([[65, '韦凌飞'], [1024, '张三']]))
+  const stages = hrStageBoard(board).stages
+  expect(stages.find(stage => stage.key === 'regular')?.people.map(person => person.title)).toEqual(['韦凌飞'])
+  expect(stages.find(stage => stage.key === 'changing')?.people).toEqual([])
+  expect(stages.find(stage => stage.key === 'probation')?.people.map(person => person.title)).toEqual(['张三'])
+})

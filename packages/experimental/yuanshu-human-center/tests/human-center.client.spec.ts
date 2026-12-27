@@ -9,8 +9,8 @@ it('从同一概览生成统计、结构、司龄及最近事件', () => {
     lifecycle: {
       recent_hires: 7, probation_losses: 0,
       tenure: [{ status: 'under-1', count: 9 }, { status: '1-3', count: 31 }],
-      events: [{ id: 1, employee_id: 8, status: 'PROBATION', event_date: '2026-12-01' },
-        { id: 2, employee_id: 8, status: 'REGULAR', event_date: '2026-12-01' }],
+      events: [{ id: 2, employee_id: 8, status: 'REGULAR', event_date: '2026-12-01' },
+        { id: 1, employee_id: 8, status: 'PROBATION', event_date: '2026-12-01' }],
     },
   })
   expect(board.cards.find(card => card.label === '全部在职')?.value).toBe('40')

@@ -49,18 +49,16 @@ function distribution(value: unknown, labels: Readonly<Record<string, string>>):
   return Object.entries(labels).map(([status, label]) => ({ label, count: counts.get(status) ?? 0 }))
 }
 
-function events(value: unknown): readonly HumanEvent[] | undefined {
-  const parsed = parseEvents(value)
+function events(value: unknown, memberNames?: ReadonlyMap<number, string>): readonly HumanEvent[] | undefined {
+  const parsed = parseEvents(value, memberNames)
   if (parsed === undefined) return undefined
   return parsed.slice(0, 6)
 }
 
-function parseEvents(value: unknown): readonly HumanEvent[] | undefined {
+function parseEvents(value: unknown, memberNames?: ReadonlyMap<number, string>): readonly HumanEvent[] | undefined {
   const items = array(value)
   if (items === undefined) return undefined
-  const parsed = new Map<string, HumanEvent & { readonly rank: number }>()
-  const statusOrder = ['CANDIDATE', 'OFFERED', 'PENDING_ONBOARD', 'PROBATION',
-    'REGULAR', 'CHANGING', 'RESIGNING', 'TERMINATED', 'CLOSED']
+  const parsed = new Map<number, HumanEvent>()
   for (const entry of items) {
     const row = object(entry)
     if (row === undefined) continue
@@ -69,19 +67,18 @@ function parseEvents(value: unknown): readonly HumanEvent[] | undefined {
     const status = field(row, 'status')
     const date = field(row, 'event_date')
     if (id === undefined || employeeId === undefined || typeof status !== 'string' || typeof date !== 'string') continue
-    const key = `${employeeId}/${date}`
-    const rank = statusOrder.indexOf(status)
-    const previous = parsed.get(key)
-    if (previous === undefined || rank > previous.rank) {
-      parsed.set(key, { id, employee: `员工 #${employeeId}`, status: statusLabels[status] ?? status,
-        date: date.slice(0, 16), rank })
-    }
+    // 概览按时间倒序返回生命周期变更，同一员工首条即当前状态，其余为历史流转。
+    if (parsed.has(employeeId)) continue
+    const name = memberNames?.get(employeeId)
+    parsed.set(employeeId, { id, employee: name === undefined || name === '' ? `员工 #${employeeId}` : name,
+      status: statusLabels[status] ?? status, date: date.slice(0, 16) })
   }
   return [...parsed.values()].sort((left, right) => right.date.localeCompare(left.date))
 }
 
-function eventTrend(value: unknown): readonly { readonly date: string; readonly count: number }[] | undefined {
-  const parsed = parseEvents(value)
+function eventTrend(value: unknown, memberNames?: ReadonlyMap<number, string>):
+readonly { readonly date: string; readonly count: number }[] | undefined {
+  const parsed = parseEvents(value, memberNames)
   if (parsed === undefined) return undefined
   const counts = new Map<string, number>()
   for (const event of parsed) {
@@ -92,8 +89,8 @@ function eventTrend(value: unknown): readonly { readonly date: string; readonly 
     .map(([date, count]) => ({ date, count }))
 }
 
-/** 采用后台看板的阶段和司龄口径，不能从账号创建时间推断司龄。 */
-export function humanBoard(raw: HrLifecycleOverview): HumanBoard {
+/** 采用后台看板的阶段和司龄口径，不能从账号创建时间推断司龄；成员目录仅用于补充员工姓名。 */
+export function humanBoard(raw: HrLifecycleOverview, memberNames?: ReadonlyMap<number, string>): HumanBoard {
   const overview = object(raw)
   const lifecycle = overview === undefined ? undefined : object(field(overview, 'lifecycle'))
   const rawEvents = lifecycle === undefined ? undefined : field(lifecycle, 'events')
@@ -101,7 +98,7 @@ export function humanBoard(raw: HrLifecycleOverview): HumanBoard {
     cards: buildHrMetricCards(raw),
     workforce: overview === undefined ? undefined : distribution(field(overview, 'stages'), workforceLabels),
     tenure: lifecycle === undefined ? undefined : distribution(field(lifecycle, 'tenure'), tenureLabels),
-    events: lifecycle === undefined ? undefined : events(rawEvents),
-    eventTrend: lifecycle === undefined ? undefined : eventTrend(rawEvents),
+    events: lifecycle === undefined ? undefined : events(rawEvents, memberNames),
+    eventTrend: lifecycle === undefined ? undefined : eventTrend(rawEvents, memberNames),
   }
 }

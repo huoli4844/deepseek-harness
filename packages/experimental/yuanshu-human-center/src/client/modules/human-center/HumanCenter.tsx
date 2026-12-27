@@ -7,6 +7,7 @@ import type { HrLifecycleOverview } from './lifecycle-source.ts'
 import { fetchHumanRoleStats } from './role-stats-source.ts'
 import type { HumanRoleStats } from './role-stats-source.ts'
 import { humanBoard } from './viewmodel.ts'
+import { fetchAllHrRecords } from './hr-derived-source.ts'
 import { fetchHumanRecordCounts, humanRecordFailureCounts } from './records-source.ts'
 import type { HumanRecordCount } from './records-source.ts'
 import { humanRecordItems } from './records-viewmodel.ts'
@@ -112,9 +113,26 @@ export function HumanCenter({ onAskAssistant }: {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [recordCounts, setRecordCounts] = useState<readonly HumanRecordCount[]>()
+  const [memberNames, setMemberNames] = useState<ReadonlyMap<number, string>>(() => new Map())
   const [roleStats, setRoleStats] = useState<HumanRoleStats>()
   const [roleLoading, setRoleLoading] = useState(true)
   const [roleError, setRoleError] = useState(false)
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetchAllHrRecords('members', controller.signal).then((rows) => {
+      if (controller.signal.aborted) return
+      const names = new Map<number, string>()
+      for (const row of rows) {
+        const id = Number(row.id)
+        const nickname = typeof row.nickname === 'string' ? row.nickname.trim() : ''
+        if (Number.isSafeInteger(id) && id > 0 && nickname !== '') names.set(id, nickname)
+      }
+      setMemberNames(names)
+    }).catch((memberError: unknown) => {
+      if (!controller.signal.aborted) console.warn('[yuanshu] human member directory failed', memberError)
+    })
+    return () => { controller.abort() }
+  }, [])
   useEffect(() => {
     const controller = new AbortController()
     setRoleLoading(true)
@@ -167,7 +185,7 @@ export function HumanCenter({ onAskAssistant }: {
     })
     return () => { controller.abort() }
   }, [])
-  const board = useMemo(() => humanBoard(overview), [overview])
+  const board = useMemo(() => humanBoard(overview, memberNames), [overview, memberNames])
   const decision = useMemo(() => humanDecisionBoard(board, decisionSnapshot, month, mode), [board, decisionSnapshot, month, mode])
   const updated = decisionSnapshot?.updated ? new Date(decisionSnapshot.updated).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai' }) : undefined
   const group = HR_RESOURCE_GROUPS.find(item => item.tab === view)
