@@ -44,6 +44,25 @@ function augmentation(members: string, heritage = ''): string {
 const ENTRY = "    /** Retains a bridge entry. */\n    'plugin:bridge/entry': SavedEntry"
 
 describe('plugin record declarations', () => {
+  it('reserves only the three stored workbench record names for the renamed platform package', () => {
+    const directory = 'packages/experimental/yuanshu-platform-core'
+    const source = `${directory}/src/records.ts`
+    const owner = '@deepseek-ai/dsh-yuanshu-platform-core'
+    const names = ['account-owner', 'flow-success', 'flow-target'].map(key => 'plugin:yuanshu-workbench/' + key)
+    const declarations = augmentation(names.map(name => `/** Stored before the package rename. */\n'${name}': SavedEntry`).join('\n'))
+    const root = fixture({
+      [`${directory}/package.json`]: JSON.stringify({ name: owner }),
+      [source]: declarations,
+    })
+    expect(collectPluginRecords(root).map(entry => entry.name)).toEqual(names)
+    put(root, source, augmentation("/** New record. */\n'plugin:yuanshu-workbench/new': SavedEntry"))
+    expect(() => collectPluginRecords(root)).toThrow("must use 'plugin:yuanshu-platform-core/<name>'")
+    put(root, source, augmentation("/** New record. */\n'plugin:yuanshu-platform-core/new': SavedEntry"))
+    expect(collectPluginRecords(root)).toHaveLength(1)
+    put(root, RECORDS, declarations)
+    expect(() => collectPluginRecords(root)).toThrow("must use 'plugin:bridge/<name>'")
+  })
+
   it.each(Object.entries(EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS))('retains the persisted namespace for %s', (directory, owner) => {
     const namespace = directory.split('/').at(-1)!
     const source = `${directory}/src/records.ts`

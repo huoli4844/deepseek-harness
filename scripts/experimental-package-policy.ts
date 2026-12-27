@@ -139,6 +139,13 @@ export function experimentalPackageRecordNamespace(name: string): string | undef
   return name.slice(name.startsWith(EXPERIMENTAL_PACKAGE_NAME_PREFIX) ? EXPERIMENTAL_PACKAGE_NAME_PREFIX.length : '@deepseek-ai/dsh-'.length)
 }
 
+/** 插件更名后，历史会话仍按原记录名读取归属、流程目标和成功回执。 */
+export const PERSISTED_RECORD_OWNERS: ReadonlyMap<string, string> = new Map([
+  ['plugin:yuanshu-workbench/account-owner', '@deepseek-ai/dsh-yuanshu-platform-core'],
+  ['plugin:yuanshu-workbench/flow-success', '@deepseek-ai/dsh-yuanshu-platform-core'],
+  ['plugin:yuanshu-workbench/flow-target', '@deepseek-ai/dsh-yuanshu-platform-core'],
+])
+
 /** Experimental packages excluded from public releases and npm baselines. */
 export const PRIVATE_EXPERIMENTAL_PACKAGE_DIRECTORIES: readonly string[] = []
 

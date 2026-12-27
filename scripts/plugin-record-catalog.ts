@@ -3,7 +3,7 @@
 import { globSync, readFileSync } from 'node:fs'
 import { resolve, sep } from 'node:path'
 import ts from 'typescript'
-import { experimentalPackageRecordNamespace } from './experimental-package-policy.ts'
+import { experimentalPackageRecordNamespace, PERSISTED_RECORD_OWNERS } from './experimental-package-policy.ts'
 import { parseJsDoc, pointer, rawJsDoc, reportViolations } from './jsdoc.ts'
 
 const SESSION_PACKAGE = '@deepseek-ai/dsh-session'
@@ -108,7 +108,9 @@ export function collectPluginRecords(scanRoot: string): PluginRecordEntry[] {
           continue
         }
         const name = member.name.text
-        if (!RECORD_NAME.test(name) || !name.startsWith(prefix)) {
+        const storedOwner = PERSISTED_RECORD_OWNERS.get(name)
+        const owned = storedOwner === undefined ? name.startsWith(prefix) : storedOwner === owner
+        if (!RECORD_NAME.test(name) || !owned) {
           violations.push(`plugin record '${name}' (${location}) must use '${prefix}<name>' with lowercase slash-separated segments.`)
           continue
         }
