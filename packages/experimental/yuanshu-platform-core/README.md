@@ -35,14 +35,14 @@ English | [中文](README.zh.md)
 
 - 基础分支默认提供资料库、技能与通用交互插件。项目管理、工作记录、工程日历以及采购、物资、质量、财务、人力中心由对应业务分支维护。
 - 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供；预制插件更新检查由[插件更新器](../yuanshu-plugin-updater/README.md)提供。
-- 工作模式、个人配置和数据同步显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.md)提供，设置页不再重复这些列表。
+- 工作模式、个人配置、数据同步和日志信息显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.md)提供，设置页不再重复这些列表。
 - 登录后进入原生对话。基础服务不选择或替换租户页面。
 
 ## 行为边界
 
 <a id="behavior"></a>
 
-登录后异步刷新后台目录、MCP 能力、账号权限和本年度节假日。对话记录写入本地 SQLite 单库 `$DSH_HOME/sessions/.segments/sessions.sqlite`（未设置时为 `~/.dsh/sessions/.segments/sessions.sqlite`），绑定员工账号后在 `sessions.tenant_id` 与 `sessions.user_id` 记录会话所属租户和员工；派生会话继承父会话归属，未绑定会话保留 NULL。节假日优先读取宿主用户目录 `$DSH_HOME/yuanshu-workbench/holidays.sqlite`（未设置时为 `~/.dsh/yuanshu-workbench/holidays.sqlite`）；本地没有年度记录时才请求 Timor 公开接口，并将成功结果写入本地 SQLite。业务接口元数据和字段定义由云端发布，技能描述操作流程。写入先通过 A2UI 展示并等待用户确认，收到正式成功回执后才结束；失败保留表单和用户输入。接口不可用或权限不足时显示实际状态，不伪造数据。宿主日志默认每天写入 `$DSH_HOME/logs/host-YYYY-MM-DD.jsonl`（未设置时为 `~/.yuanshu/logs/host-YYYY-MM-DD.jsonl`），默认保留最近 30 天；所有插件（宿主与浏览器侧）通过 `ctx.logger` 输出的日志以及页面未处理异常都会进入对应日期的文件，插件配置的 `logging` 可覆盖目录、文件名、保留天数与级别，设为 `false` 关闭。访问令牌仅在后台明确返回 `AUTH_` 类失效错误时轮换并通知租户运行时重新同步，宿主业务路由的普通 401 不触发令牌轮换。
+登录后异步刷新后台目录、MCP 能力、账号权限和本年度节假日。对话记录写入本地 SQLite 单库 `$DSH_HOME/sessions/.segments/sessions.sqlite`（未设置时为 `~/.dsh/sessions/.segments/sessions.sqlite`），绑定员工账号后在 `sessions.tenant_id` 与 `sessions.user_id` 记录会话所属租户和员工；派生会话继承父会话归属，未绑定会话保留 NULL。节假日优先读取宿主用户目录 `$DSH_HOME/yuanshu-workbench/holidays.sqlite`（未设置时为 `~/.dsh/yuanshu-workbench/holidays.sqlite`）；本地没有年度记录时才请求 Timor 公开接口，并将成功结果写入本地 SQLite。业务接口元数据和字段定义由云端发布，技能描述操作流程。写入先通过 A2UI 展示并等待用户确认，收到正式成功回执后才结束；失败保留表单和用户输入。接口不可用或权限不足时显示实际状态，不伪造数据。宿主日志默认每天写入 `$DSH_HOME/logs/host-YYYY-MM-DD.jsonl`（未设置时为 `~/.yuanshu/logs/host-YYYY-MM-DD.jsonl`），默认保留最近 30 天；所有插件（宿主与浏览器侧）通过 `ctx.logger` 输出的日志以及页面未处理异常都会进入对应日期的文件，插件配置的 `logging` 可覆盖目录、文件名、保留天数与级别，设为 `false` 关闭。访问令牌仅在后台明确返回 `AUTH_` 类失效错误时轮换并通知租户运行时重新同步，宿主业务路由的普通 401 不触发令牌轮换。设置页的“日志信息”通过同源 `/yuanshu-workbench/logs/files` 与 `/yuanshu-workbench/logs/file` 查看当日及历史每日日志，只允许读取本插件命名的日志文件（单个不超过 20 MB），并可将选中日志作为附件上传至问题反馈；反馈上传复用 `/yuanshu-feedback/upload` 与 `/yuanshu-feedback`，成功后显示回执，失败保留日志内容和描述。
 
 客户端公共能力见 [plugin-support.ts](src/client/plugin-support.ts)，宿主路由和后台能力见 [src/index.ts](src/index.ts)，随包技能见 [skills](skills/AGENTS.md)。停用基础服务会影响仍使用这些公共能力的业务插件。
 

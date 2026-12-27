@@ -2,7 +2,7 @@
  * 宿主日志文件导出器：将所有插件经 ctx.logger 输出的日志追加写入本地 JSONL 文件，
  * 默认位于 $DSH_HOME/logs/host-YYYY-MM-DD.jsonl，每天一个文件。
  */
-import { appendFile, mkdir, readdir, unlink } from 'node:fs/promises'
+import { appendFile, lstat, mkdir, readdir, readFile, unlink } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { inspect } from 'node:util'
 import { Logger, type Context, type Exporter, type Formatter, type Message } from '@deepseek-ai/cordis'
@@ -36,11 +36,33 @@ export interface ClientLogEntry {
   readonly message: string
 }
 
+/** 可查看的每日日志文件摘要。 */
+export interface LocalLogFileInfo {
+  readonly name: string
+  readonly size: number
+  readonly updatedAt: string
+}
+
+/** 每日日志文件的完整只读内容。 */
+export interface LocalLogFileContent extends LocalLogFileInfo {
+  readonly content: string
+}
+
+/** 每日日志文件超过设置页读取上限。 */
+export class LocalLogFileTooLargeError extends Error {
+  constructor(readonly maxBytes: number) {
+    super(`日志文件超过 ${Math.round(maxBytes / 1024 / 1024)} MB`)
+    this.name = 'LocalLogFileTooLargeError'
+  }
+}
+
 /** 宿主写入句柄，供客户端日志路由追加同源页面日志并读取日志目录。 */
 export interface LocalLogHandle {
   readonly directory: string
   readonly path: string
   appendClientLog(entries: readonly ClientLogEntry[]): void
+  listFiles(): Promise<readonly LocalLogFileInfo[]>
+  readFile(name: string): Promise<LocalLogFileContent | undefined>
 }
 
 const DEFAULT_LOG_DIR = 'logs'
@@ -48,6 +70,8 @@ const DEFAULT_FILE_NAME = 'host.jsonl'
 const DEFAULT_MAX_DAYS = 30
 /** 单条格式化文本上限，避免超大对象把一行日志写成数 MB。 */
 const MAX_MESSAGE_LENGTH = 10_240
+/** 设置页查看与上传日志的单个文件大小上限。 */
+const MAX_LOG_FILE_BYTES = 20 * 1024 * 1024
 const MAX_INSPECT_DEPTH = 4
 const DAY_MS = 86_400_000
 
@@ -70,6 +94,53 @@ function dailyPath(dir: string, fileName: string, day: string): string {
 /** 转义正则元字符，避免自定义文件名影响旧日志匹配。 */
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** 匹配本插件按天生成的日志文件名。 */
+function dailyFilePattern(fileName: string): RegExp {
+  const extension = extname(fileName)
+  const base = extension === '' ? fileName : fileName.slice(0, -extension.length)
+  return new RegExp(`^${escapeRegExp(base)}-(\\d{4}-\\d{2}-\\d{2})${escapeRegExp(extension)}$`, 'u')
+}
+
+/** 读取单个允许的每日日志文件元数据；缺失、目录或符号链接均不视为可读日志。 */
+async function dailyFileStats(dir: string, name: string): Promise<{ readonly size: number; readonly updatedAt: string } | undefined> {
+  const stats = await lstat(join(dir, name)).catch(() => undefined)
+  if (stats?.isFile() !== true) return undefined
+  return { size: stats.size, updatedAt: stats.mtime.toISOString() }
+}
+
+/**
+ * 列出日志目录中本插件生成的每日日志文件，按日期倒序排列。
+ * @param dir - 日志目录。
+ * @param fileName - 每日日志文件的配置名。
+ * @returns 可查看的日志文件摘要。
+ */
+export async function listLocalLogFiles(dir: string, fileName: string): Promise<readonly LocalLogFileInfo[]> {
+  const pattern = dailyFilePattern(fileName)
+  const names = await readdir(dir).catch(() => [])
+  const files = await Promise.all(names.filter(name => pattern.test(name)).map(async (name) => {
+    const stats = await dailyFileStats(dir, name)
+    return stats === undefined ? undefined : { name, ...stats }
+  }))
+  return files
+    .filter((file): file is LocalLogFileInfo => file !== undefined)
+    .sort((left, right) => right.name.localeCompare(left.name))
+}
+
+/**
+ * 读取一个允许的每日日志文件内容；拒绝其他文件名和超过上限的文件。
+ * @param dir - 日志目录。
+ * @param fileName - 每日日志文件的配置名。
+ * @param name - 待读取的文件名，只能匹配本插件的每日日志命名。
+ * @returns 日志内容；文件不存在或文件名不允许时返回 undefined。
+ */
+export async function readLocalLogFile(dir: string, fileName: string, name: string): Promise<LocalLogFileContent | undefined> {
+  if (!dailyFilePattern(fileName).test(name)) return undefined
+  const stats = await dailyFileStats(dir, name)
+  if (stats === undefined) return undefined
+  if (stats.size > MAX_LOG_FILE_BYTES) throw new LocalLogFileTooLargeError(MAX_LOG_FILE_BYTES)
+  return { name, ...stats, content: await readFile(join(dir, name), 'utf8') }
 }
 
 /**
@@ -208,9 +279,7 @@ class FileLogWriter {
   private async prune(): Promise<void> {
     if (this.maxDays <= 0) return
     const cutoff = localDay(new Date(Date.now() - this.maxDays * DAY_MS))
-    const extension = extname(this.fileName)
-    const base = extension === '' ? this.fileName : this.fileName.slice(0, -extension.length)
-    const pattern = new RegExp(`^${escapeRegExp(base)}-(\\d{4}-\\d{2}-\\d{2})${escapeRegExp(extension)}$`, 'u')
+    const pattern = dailyFilePattern(this.fileName)
     for (const name of await readdir(this.dir)) {
       const match = pattern.exec(name)
       const day = match?.[1]
@@ -262,5 +331,7 @@ export function installLocalLogFile(ctx: Context, config: LocalLogFileConfig | u
     directory: spec.dir,
     path: pattern,
     appendClientLog: (entries) => { writer.appendRecords(entries.map(clientRecord)) },
+    listFiles: () => listLocalLogFiles(spec.dir, spec.fileName),
+    readFile: name => readLocalLogFile(spec.dir, spec.fileName, name),
   }
 }

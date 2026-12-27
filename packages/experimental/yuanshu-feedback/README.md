@@ -1,5 +1,5 @@
 ---
-description: "Send a report with screenshots or videos to YuanShu using the current employee and tenant."
+description: "Send a report with screenshots, videos or log files to YuanShu using the current employee and tenant."
 kind: "package-bundle"
 ---
 
@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-Employees can open the floating feedback button on content or conversation pages and attach or paste screenshots and videos. The draggable dialog records the page where it opened. The desktop distribution enables feedback by default. Disabling the workbench leaves feedback available.
+Employees can open the floating feedback button on content or conversation pages and attach or paste screenshots, videos or log files. The Logs section in Settings can also attach a selected log file to a report. The draggable dialog records the page where it opened. The desktop distribution enables feedback by default. Disabling the workbench leaves feedback available.
 
 ## Table of Contents
 
@@ -24,7 +24,7 @@ Employees can open the floating feedback button on content or conversation pages
 
 The Host uses the YuanShu cloud service unless `apiUrl` is configured. It forwards same-origin `POST /yuanshu-feedback` and `POST /yuanshu-feedback/upload` requests to `POST /api/v1/ai/feedback` and `POST /api/v1/ai/feedback/upload` respectively. The backend `issue_type` value `dsh_workbench` does not require a workbench plugin.
 
-The Harness session and the backend check the current employee and tenant. The plugin does not connect to a database or extend permissions. It uploads up to ten attachments of at most 50 MB each before submitting the report. Success clears the form. Failure preserves the draft and attachments for retry. Disabling feedback removes the button, dialog and Host routes.
+The Harness session and the backend check the current employee and tenant. The plugin does not connect to a database or extend permissions. It uploads up to ten image, video or log file attachments of at most 50 MB each before submitting the report. Success clears the form. Failure preserves the draft and attachments for retry. Disabling feedback removes the button, dialog and Host routes.
 
 ## Verification
 

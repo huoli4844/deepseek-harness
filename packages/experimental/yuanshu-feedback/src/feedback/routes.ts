@@ -1,6 +1,7 @@
 /** 问题反馈同源路由：校验员工身份与附件大小；不依赖浏览器界面。 */
 import type { Context } from '@deepseek-ai/cordis'
 import { createFeedback, FeedbackError, uploadFeedbackFile } from './source.ts'
+import { isFeedbackFileType } from './file-policy.ts'
 
 const BASE = '/yuanshu-feedback'
 const MAX_FILE_BYTES = 50 * 1024 * 1024
@@ -26,7 +27,7 @@ export function registerFeedbackRoutes(scope: Context, api: string): void {
         if (path === `${BASE}/upload`) {
           const contentType = req.headers['content-type'] ?? ''
           if (typeof contentType !== 'string' || !contentType.startsWith('multipart/form-data;')) {
-            send(415, { error: '请上传截图或视频文件' }); return
+            send(415, { error: '请上传截图、视频或日志文件' }); return
           }
           const chunks: Buffer[] = []
           let size = 0
@@ -41,8 +42,8 @@ export function registerFeedbackRoutes(scope: Context, api: string): void {
           })
           const form = await request.formData()
           const file = form.get('file')
-          if (!(file instanceof File) || (!file.type.startsWith('image/') && !file.type.startsWith('video/'))
-            || file.size > MAX_FILE_BYTES) { send(400, { error: '请选择有效的截图或视频文件' }); return }
+          if (!(file instanceof File) || !isFeedbackFileType(file.name, file.type)
+            || file.size > MAX_FILE_BYTES) { send(400, { error: '请选择有效的截图、视频或日志文件' }); return }
           send(200, { data: await uploadFeedbackFile(auth, file, file.name) })
           return
         }

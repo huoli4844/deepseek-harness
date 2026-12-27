@@ -27,7 +27,7 @@ it('先上传截图，再以附件标识提交反馈，并由宿主固定工作�
   render(<FeedbackContainer t={t} pageTitle="我的任务" pagePath="/yuanshu-workbench/tasks" />)
   expect(screen.getByText(/我的任务/u)).toBeDefined()
   fireEvent.change(screen.getByLabelText('问题描述'), { target: { value: '页面异常' } })
-  fireEvent.change(screen.getByLabelText('截图或视频'), { target: { files: [new File(['abc'], 'screen.png', { type: 'image/png' })] } })
+  fireEvent.change(screen.getByLabelText('截图、视频或日志'), { target: { files: [new File(['abc'], 'screen.png', { type: 'image/png' })] } })
   fireEvent.click(screen.getByRole('button', { name: '提交反馈' }))
   await waitFor(() => { expect(screen.getByRole('status').textContent).toBe('反馈已提交') })
   expect(requests).toEqual(['/yuanshu-feedback/upload', '/yuanshu-feedback'])
@@ -38,7 +38,7 @@ it('提交失败后保留描述和附件', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: '失败' }), { status: 502 })))
   render(<FeedbackContainer t={t} pageTitle="我的任务" pagePath="/yuanshu-workbench/tasks" />)
   fireEvent.change(screen.getByLabelText('问题描述'), { target: { value: '遇到问题' } })
-  fireEvent.change(screen.getByLabelText('截图或视频'), { target: { files: [new File(['abc'], 'screen.png', { type: 'image/png' })] } })
+  fireEvent.change(screen.getByLabelText('截图、视频或日志'), { target: { files: [new File(['abc'], 'screen.png', { type: 'image/png' })] } })
   fireEvent.click(screen.getByRole('button', { name: '提交反馈' }))
   await waitFor(() => { expect(screen.getByRole('status').textContent).toContain('提交失败') })
   expect(screen.getByLabelText<HTMLTextAreaElement>('问题描述').value).toBe('遇到问题')
@@ -67,7 +67,7 @@ it('图片附件显示缩略图，点击后放大预览并可关闭', async () =
     static override revokeObjectURL = revoke
   })
   render(<FeedbackContainer t={t} pageTitle="我的任务" pagePath="/yuanshu-workbench/tasks" />)
-  fireEvent.change(screen.getByLabelText('截图或视频'), {
+  fireEvent.change(screen.getByLabelText('截图、视频或日志'), {
     target: { files: [new File(['image'], 'screen.png', { type: 'image/png' })] },
   })
   const thumbnail = await screen.findByRole('button', { name: 'screen.png' })

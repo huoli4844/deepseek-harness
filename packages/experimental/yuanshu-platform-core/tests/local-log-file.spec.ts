@@ -1,5 +1,5 @@
 /** 宿主日志文件导出：启动缓冲落盘、JSONL 格式、对象安全序列化与每天一个文件。 */
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, truncateSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Context } from '@deepseek-ai/cordis'
@@ -90,6 +90,29 @@ it('清理超过保留天数的旧日志且不影响其他文件', async () => {
   expect(existsSync(join(dir, 'host-2000-01-01.jsonl'))).toBe(false)
   expect(existsSync(join(dir, 'other-2000-01-01.jsonl'))).toBe(true)
   expect(existsSync(dailyFile(dir, today))).toBe(true)
+})
+
+it('列出每日日志并读取单个日志内容，拒绝非日志文件名与过大文件', async () => {
+  const dir = tempDir()
+  writeFileSync(join(dir, 'host-2026-12-25.jsonl'), '{"message":"older"}\n')
+  writeFileSync(join(dir, 'host-2026-12-26.jsonl'), '{"message":"newer"}\n')
+  writeFileSync(join(dir, 'other-2026-12-26.jsonl'), '{"message":"ignore"}\n')
+  const root = new Context()
+  onTestFinished(async () => { await root.fiber.dispose() })
+  const handle = installLocalLogFile(root, { dir, fileName: 'host.jsonl', maxDays: 0 })
+  if (handle === undefined) throw new Error('旧日志句柄不存在')
+  const files = await handle.listFiles()
+  expect(files.map(file => file.name)).toEqual(['host-2026-12-26.jsonl', 'host-2026-12-25.jsonl'])
+  expect(files[0]).toMatchObject({ size: 20 })
+  expect(await handle.readFile('host-2026-12-25.jsonl')).toMatchObject({ content: '{"message":"older"}\n' })
+  expect(await handle.readFile('other-2026-12-26.jsonl')).toBeUndefined()
+  expect(await handle.readFile('../host-2026-12-26.jsonl')).toBeUndefined()
+  expect(await handle.readFile('host-2199-01-01.jsonl')).toBeUndefined()
+
+  const large = join(dir, 'host-2026-12-27.jsonl')
+  writeFileSync(large, '')
+  truncateSync(large, 20 * 1024 * 1024 + 1)
+  await expect(handle.readFile('host-2026-12-27.jsonl')).rejects.toThrow('20 MB')
 })
 
 it('显式关闭时不创建日志文件', async () => {

@@ -48,7 +48,7 @@ import { registerConsoleSsoRoutes } from './console-sso/routes.ts'
 import { registerConversationSyncRoutes } from './conversation-sync/routes.ts'
 import { registerDsBotBridgeRoutes } from './ds-bot-bridge/routes.ts'
 import { installLocalLogFile, type LocalLogFileConfig } from './local-log-file.ts'
-import { registerClientLogRoute, registerLogInfoRoute } from './client-log-route.ts'
+import { registerClientLogRoute, registerLogFileRoutes, registerLogInfoRoute } from './client-log-route.ts'
 import z from '@deepseek-ai/schemastery'
 
 /** Stable plugin name shown by the Loader. */
@@ -452,6 +452,7 @@ export function apply(ctx: Context, config: Config): void {
     if (localLog !== undefined) {
       registerClientLogRoute(scope, localLog)
       registerLogInfoRoute(scope, localLog)
+      registerLogFileRoutes(scope, localLog)
     }
   })
   ctx.inject(['webServer', 'agentPresets'], (scope) => {

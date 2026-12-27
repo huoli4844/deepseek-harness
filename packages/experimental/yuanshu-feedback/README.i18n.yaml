@@ -3,20 +3,20 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-feedback/README.md
 /:
-  en: eb8574222dd6d2a9
-  zh: 230b05309e307852
+  en: 2885f3b01d87f2ba
+  zh: 68a1008915fb81f4
 /yuanshu-issue-reports:
   en: 17d3f57763cbdb55
   zh: a4279002e474f70d
 /yuanshu-issue-reports/summary:
-  en: 9f56501c8fe5223a
-  zh: e1ce45680efa74da
+  en: 4a7ac540396b8aee
+  zh: e6457f557349b750
 /yuanshu-issue-reports/table-of-contents:
   en: 3b988811711a9493
   zh: 28b98078cfb0c65b
 /yuanshu-issue-reports/service-and-authorization:
-  en: 4b2dc90eca04416a
-  zh: fd4de93b45dc9c8a
+  en: 43f3839c0c719e7c
+  zh: 1115a779fd622b72
 /yuanshu-issue-reports/verification:
   en: ff28d9cd1155b21e
   zh: d2fb1dee3440688b

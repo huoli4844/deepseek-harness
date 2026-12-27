@@ -44,7 +44,7 @@ async function setup() {
 it('三类设置保留平级导航，正文配色跟随宿主，卸载后清空', async () => {
   const { runtime, channel, handle } = await setup()
   expect(runtime.slots.entriesOfSlot('settings.section').map(entry => entry.options.id)).toEqual([
-    'yuanshu-mode', 'yuanshu-personalConfig', 'yuanshu-data-sync',
+    'yuanshu-mode', 'yuanshu-personalConfig', 'yuanshu-data-sync', 'yuanshu-logs',
   ])
   runtime.renderSlot('settings.section', { close() {} }, { only: 'yuanshu-mode' })
   await screen.findByRole('group', { name: '工作台模式' })
