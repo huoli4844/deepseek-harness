@@ -161,7 +161,10 @@ it('本地与后台插件版本不一致时卡片提醒并可下载后台新版�
   render(<PluginManagementContainer loadPlugins={async () => [
     { name: '@deepseek-ai/dsh-local-report', version: '1.0.0', description: '本地报表插件', enabled: true },
   ]} />)
-  expect(await screen.findByText('版本不一致：本地 1.0.0 / 后台 2.0.0，是否下载新版本？')).toBeTruthy()
+  const note = await screen.findByRole('note')
+  expect(note.textContent).toContain('版本不一致')
+  expect(note.textContent).toContain('本地 1.0.0')
+  expect(note.textContent).toContain('后台 2.0.0')
   fireEvent.click(screen.getByRole('button', { name: '下载新版本' }))
   await waitFor(() => {
     expect(fetchMock.mock.calls.some(call => call[0] === '/yuanshu-skills/workbench-plugins/21/versions/31/download')).toBe(true)

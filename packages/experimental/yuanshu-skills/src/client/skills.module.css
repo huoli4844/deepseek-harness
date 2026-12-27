@@ -440,22 +440,62 @@
 
 .versionMismatch {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 9px;
+  border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-warn-primary) 40%, transparent);
+  border-radius: 8px;
+  background: var(--dsw-alias-state-warn-tertiary, color-mix(in srgb, var(--dsw-alias-state-warn-primary) 9%, transparent));
+}
+
+.versionMismatchHead {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--dsw-alias-state-warn-primary, var(--work-line));
-  border-radius: 8px;
-  background: var(--work-soft, var(--dsw-alias-fill-hover));
-  color: var(--work-text, var(--dsw-alias-label-primary));
-  font-size: 12px;
-  line-height: 1.5;
+  min-width: 0;
 }
 
-.versionMismatch span {
-  flex: 1 1 140px;
-  min-width: 0;
+.versionMismatchTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--dsw-alias-state-warn-primary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.versionMismatchDot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.versionMismatch button.versionMismatchAction {
+  flex: none;
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.versionMismatchVersions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--work-muted, var(--dsw-alias-label-secondary));
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.versionMismatchVersions strong {
+  color: var(--work-text, var(--dsw-alias-label-primary));
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .field {

@@ -3,6 +3,7 @@ import type { ChangeEvent, MouseEventHandler } from 'react'
 import { Button, IconCordisPluginOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { PLUGIN_PAGE_SIZE } from './plugin-model.ts'
 import type { PluginDetail, PluginDraft, PluginEditor, PluginList, PluginVersionMismatch } from './plugin-model.ts'
+import { VersionMismatchNotice } from './VersionMismatchNotice.tsx'
 import type { TenantOptionsState } from './use-tenant-options.ts'
 import type { RoleOptionsState } from './use-role-options.ts'
 import { PluginForm } from './PluginForm.tsx'
@@ -105,10 +106,17 @@ export function PluginManagement(props: PluginManagementProps) {
             {plugin.allowedVersionRange !== '' &&
               <span className={skillsCss.chip}>版本范围 {plugin.allowedVersionRange}</span>}
           </span>
-          {mismatch !== undefined && <div className={skillsCss.versionMismatch} role="note">
-            <span>版本不一致：本地 {mismatch.localVersion} / 后台 {mismatch.remoteVersion}，是否下载新版本？</span>
-            <Button size="sm" variant="outline" data-action="download" data-id={plugin.id} onClick={onAction} disabled={busy}>下载新版本</Button>
-          </div>}
+          {mismatch !== undefined && <VersionMismatchNotice
+            title="版本不一致"
+            localLabel="本地"
+            localVersion={mismatch.localVersion}
+            remoteLabel="后台"
+            remoteVersion={mismatch.remoteVersion}
+            actionLabel="下载新版本"
+            actionData={{ action: 'download', id: plugin.id }}
+            onAction={onAction}
+            disabled={busy}
+          />}
           <div className={css.cardActions}>
             <Button size="sm" variant="outline" data-action="details" data-id={plugin.id} onClick={onAction} disabled={busy}>版本管理</Button>
             {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
