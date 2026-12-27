@@ -98,9 +98,10 @@ export function preparedElectronExecutable(directory, platform) {
  * Locate the executable and resources installed by electron-builder's directory target.
  * @param {string} artifacts Target artifact output directory.
  * @param {import('./desktop-build-paths.mjs').DesktopBuildTarget} target Desktop build target.
+ * @param {string} [productName] macOS 应用产品名；与 electron-builder 配置中的 productName 保持一致。
  * @returns {{ executable: string, resources: string }} Paths used to smoke the assembled application.
  */
-export function unpackedDesktopPaths(artifacts, target) {
+export function unpackedDesktopPaths(artifacts, target, productName = '元枢 · AI 智慧领域大脑') {
   assertSupportedTarget(target)
   const directories = {
     'win-x64': 'win-unpacked', 'win-arm64': 'win-arm64-unpacked', 'linux-x64': 'linux-unpacked',
@@ -111,8 +112,8 @@ export function unpackedDesktopPaths(artifacts, target) {
     const windows = target.startsWith('win-')
     return { executable: join(directory, windows ? 'DeepSeek Harness.exe' : 'deepseek-harness'), resources: join(directory, 'resources') }
   }
-  const root = join(directory, 'DeepSeek Harness.app', 'Contents')
-  return { executable: join(root, 'MacOS', 'DeepSeek Harness'), resources: join(root, 'Resources') }
+  const root = join(directory, `${productName}.app`, 'Contents')
+  return { executable: join(root, 'MacOS', productName), resources: join(root, 'Resources') }
 }
 
 /**

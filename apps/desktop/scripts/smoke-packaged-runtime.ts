@@ -12,11 +12,9 @@ const { values } = parseArgs({ options: { unsigned: { type: 'boolean', default: 
 const target = resolveDesktopBuildTarget()
 const windows = target.startsWith('win-')
 const artifacts = desktopArtifactOutput(paths, { unsigned: values.unsigned, skipNotarization: values['skip-notarization'] }).directory
-const unpacked = unpackedDesktopPaths(artifacts, target)
+const unpacked = unpackedDesktopPaths(artifacts, target, process.env.DSH_DESKTOP_PRODUCT_NAME?.trim() || undefined)
 const resources = unpacked.resources
-const executable = target === 'mac-arm64' || target === 'mac-x64'
-  ? join(dirname(unpacked.executable), process.env.DSH_DESKTOP_PRODUCT_NAME ?? '元枢 · AI 智慧领域大脑')
-  : unpacked.executable
+const executable = unpacked.executable
 const descriptor = await verifyDesktopRuntime(paths.dsh, readDesktopRuntime(paths.dsh).release.version,
   resolveDesktopPackageTarget(target))
 if (windows && !values.unsigned) await verifyWindowsCode(dirname(executable))

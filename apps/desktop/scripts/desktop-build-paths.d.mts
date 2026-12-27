@@ -64,9 +64,10 @@ export function preparedElectronExecutable(directory: string, platform: 'darwin'
  * Locate the executable and resources installed by electron-builder's directory target.
  * @param artifacts Target artifact output directory.
  * @param target Desktop build target.
+ * @param productName macOS 应用产品名；与 electron-builder 配置中的 productName 保持一致。
  * @returns Paths used to smoke the assembled application.
  */
-export function unpackedDesktopPaths(artifacts: string, target: DesktopBuildTarget): { executable: string, resources: string }
+export function unpackedDesktopPaths(artifacts: string, target: DesktopBuildTarget, productName?: string): { executable: string, resources: string }
 
 /**
  * Resolve the paths owned by the target selected in a packaging environment.
