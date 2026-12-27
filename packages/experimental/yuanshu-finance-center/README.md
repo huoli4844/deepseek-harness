@@ -13,4 +13,4 @@
 
 旧的指标概览、流程总览、优先处理、运营洞察看板与合同/发票图表页不再占用页面主体，已由上述对象列表、详情与辅助数据替代。队列、台账与项目对象及助手上下文由 `finance-queue-*.ts`、`finance-ledger-*.ts`、`finance-projects-*.ts` 等纯视图模型从现有授权快照生成；助手对话通过 `yuanshuAssistant.request` 打开全局问答浮窗，不直接执行写入。工作台待办队列与付款申请台账对状态为 `approved` 且记录编号有效的付款申请提供「登记付款」：账号需具备 `shaoshi.business.finance.payments:update` 权限，表单经 `POST /api/v1/apps/shaoshi/payment-requests/{id}/receipts` 同源白名单代理提交，字段限已确认契约的付款金额 `amount`（按申请记录金额预填，必填且须为大于 0 的真实数值）、付款日期 `paid_at`、银行回单号 `bank_reference` 与依据备注 `evidence_note`；弹窗展示编辑、二次确认、提交回执，提交中防重复，失败保留输入并显示可读错误，成功后重新读取财务数据。缺少有效编号、状态不是已审批或权限不可核实的记录不显示写按钮并说明边界；费用报销、发票转让、成本过账与其他审批写入仍待后台契约确认，不提供入口。
 
-插件入口位于 `src/client/index.ts`，页面容器位于 `src/client/panel.tsx`。保存、审批或其他写入动作继续遵循后台权限和人工确认规则。
+插件入口位于 `src/client/index.ts`，页面容器位于 `src/client/panel.tsx`，页面实现位于本插件 `src/client/modules/finance-center/`；共享组件与数据访问经 `@deepseek-ai/dsh-yuanshu-platform-core/client` 导入。保存、审批或其他写入动作继续遵循后台权限和人工确认规则。

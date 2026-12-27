@@ -11,13 +11,21 @@ interface WorkbenchProps {
 }
 
 const captured = vi.hoisted(() => ({ props: undefined as WorkbenchProps | undefined }))
-vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
-  isHangyuTenant: () => false,
-  workbenchChinese: {},
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@deepseek-ai/dsh-yuanshu-platform-core/client')>()
+  const partial = await Promise.all([
+    (async () => ({
+      isHangyuTenant: () => false,
+      workbenchChinese: {},
+    }))(),
+  ])
+  return Object.assign({}, actual, ...partial)
+})
+import { apply, inject } from '../src/client/index.ts'
+
+vi.mock('../src/client/modules/platform-home/ProjectWorkbench.tsx', () => ({
   ProjectWorkbench: (props: WorkbenchProps) => { captured.props = props; return null },
 }))
-
-import { apply, inject } from '../src/client/index.ts'
 
 afterEach(() => { cleanup(); captured.props = undefined; localStorage.clear() })
 

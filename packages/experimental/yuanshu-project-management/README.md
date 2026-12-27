@@ -4,7 +4,7 @@
 
 ## 页面与数据来源
 
-- 页面容器位于 `src/client/panel.tsx`，渲染平台核心导出的 `ProjectWorkbench` 并传入 `t` 与 `onAskAssistant`。
+- 页面容器位于 `src/client/panel.tsx`，渲染本插件 `src/client/modules/platform-home/ProjectWorkbench.tsx` 并传入 `t` 与 `onAskAssistant`；共享组件与数据访问经 `@deepseek-ai/dsh-yuanshu-platform-core/client` 导入。
 - 数据来源为 `/yuanshu-workbench/home?section=project-operations` 岗位投影与项目卡聚合 `metrics`，以及既有项目只读资源（任务、风险、变更、交付、验收、里程碑、门禁、预算成本、采购、干系人、文档与报告）。
 - 「我的工作台」只展示岗位投影实际返回的个人任务、统计、风险、门禁与里程碑字段；缺失字段显示状态与来源说明，不把项目聚合指标当作个人待办。
 - 「业务流程」位于「工作台」二级页签，复用资料中心的 `RoleBusinessFlow`，按 `engineering` 流程标识只读加载后台已发布研发业务流程图谱。

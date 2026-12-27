@@ -1,6 +1,6 @@
 /** 导航同源通道和项目定位数据入口；无模型调用或业务写入。 */
 import { navigationRequestSchema, type NavigationCommand, type NavigationReceipt, type NavigationSnapshot } from '../../navigation/model.ts'
-import type { ProjectCardData } from '../modules/platform-home/ProjectCardList.tsx'
+import type { ProjectCardData } from '../shared/project-model.ts'
 
 /** 以当前账号调用宿主桥接；JSON 不包含凭据。 */
 export async function navigationRequest(session: string, action: string, signal: AbortSignal, body?: unknown): Promise<unknown> {

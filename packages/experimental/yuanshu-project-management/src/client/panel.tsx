@@ -1,5 +1,6 @@
 /** 项目管理页面容器；渲染独立项目工作台并复用工作台已验证的数据源与详情组件。 */
-import { ProjectWorkbench, workbenchChinese, type WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { workbenchChinese, type WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { ProjectWorkbench } from './modules/platform-home/ProjectWorkbench.tsx'
 const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>((value, [name, item]) => value.replaceAll('{' + name + '}', String(item)), String(workbenchChinese[key]))
 
 /**

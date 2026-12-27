@@ -1,4 +1,4 @@
-import { projectDetailTabs, projectDetailTabLabel } from '../modules/platform-home/project-selection-viewmodel.ts'
+import { projectDetailTabs, projectDetailTabLabel } from '../shared/project-navigation.ts'
 /** 把当前导航投影为模型可发现目录，保留真实入口标识，不依赖网络和组件。 */
 import type { NavigationTarget } from '../../navigation/model.ts'
 import type { MenuSection } from '../core/menu-model.ts'

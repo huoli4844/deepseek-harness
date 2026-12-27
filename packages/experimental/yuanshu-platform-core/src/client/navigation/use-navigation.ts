@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { NavigationCommand, NavigationTarget } from '../../navigation/model.ts'
 import { createCredentialGuard } from '../modules/business-forms/source.ts'
 import { navigationProject, navigationRequest, parseNavigationCommand } from './source.ts'
-import type { ProjectCardData } from '../modules/platform-home/ProjectCardList.tsx'
+import type { ProjectCardData } from '../shared/project-model.ts'
 
 /** 项目页只有应用定位后才返回成功。 */
 export interface ProjectNavigation {
