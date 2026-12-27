@@ -46,7 +46,10 @@ it('已安装插件卡片提示版本不一致并可打开上传新版本弹窗'
     { name: '@deepseek-ai/dsh-local-report', version: '1.0.0', description: '本地报表插件', enabled: true },
   ]} loadAgentPresets={async () => []} />)
   fireEvent.click(await screen.findByRole('button', { name: /已安装插件/u }))
-  expect(await screen.findByText('版本不一致：本地 1.0.0 / 后台 2.0.0')).toBeTruthy()
+  const note = await screen.findByRole('note')
+  expect(note.textContent).toContain('版本不一致')
+  expect(note.textContent).toContain('本地 1.0.0')
+  expect(note.textContent).toContain('后台 2.0.0')
   fireEvent.click(screen.getByRole('button', { name: '上传新版本' }))
   await waitFor(() => {
     expect(screen.getByText('检测到后台已有对应插件，提交后将向该插件上传本地新版本。')).toBeTruthy()

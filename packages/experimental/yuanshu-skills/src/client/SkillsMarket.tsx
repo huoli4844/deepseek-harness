@@ -11,6 +11,7 @@ import {
 } from './skills-store.ts'
 import { listWorkbenchPlugins } from './plugin-source.ts'
 import { versionComparison } from './version-mismatch.ts'
+import { VersionMismatchNotice } from './VersionMismatchNotice.tsx'
 import css from './skills.module.css'
 import { LocalPluginUploadDialog } from './LocalPluginUploadDialog.tsx'
 import { PluginManagementContainer } from './PluginManagementContainer.tsx'
@@ -80,12 +81,15 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
     <span className={css.foot}>
       {card.version !== '' ? card.version : card.updatedAt !== '' ? card.updatedAt : null}
     </span>
-    {mismatch && <div className={css.versionMismatch} role="note">
-      <span>{t('skills.versionMismatch', { local: card.localVersion, remote: card.remoteVersion })}</span>
-      <Button size="sm" variant="outline" onClick={card.local ? upload : download}>
-        {card.local ? t('skills.uploadNewVersion') : t('skills.downloadNewVersion')}
-      </Button>
-    </div>}
+    {mismatch && <VersionMismatchNotice
+      title={t('skills.versionMismatchTitle')}
+      localLabel={t('skills.versionLocalLabel')}
+      localVersion={card.localVersion}
+      remoteLabel={t('skills.versionRemoteLabel')}
+      remoteVersion={card.remoteVersion}
+      actionLabel={card.local ? t('skills.uploadNewVersion') : t('skills.downloadNewVersion')}
+      onAction={card.local ? upload : download}
+    />}
   </article>
 }
 
