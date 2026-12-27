@@ -10,6 +10,7 @@ import {
   type MarketItemKind, type MarketSection, type MarketTab, type PluginsLoader, type SkillsErrorKind,
 } from './skills-store.ts'
 import { listWorkbenchPlugins } from './plugin-source.ts'
+import { versionComparison } from './version-mismatch.ts'
 import css from './skills.module.css'
 import { LocalPluginUploadDialog } from './LocalPluginUploadDialog.tsx'
 import { PluginManagementContainer } from './PluginManagementContainer.tsx'
@@ -57,6 +58,7 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
   const open = useCallback(() => { onOpen(card) }, [onOpen, card])
   const upload = useCallback(() => { void onUpload(card) }, [onUpload, card])
   const download = useCallback(() => { void onDownload(card) }, [onDownload, card])
+  const mismatch = versionComparison(card.localVersion, card.remoteVersion).mismatch
   return <article className={css.card}>
     <span className={css.cardTop}>
       <button type="button" className={css.cardMain} onClick={open}>
@@ -88,6 +90,12 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
     <span className={css.foot}>
       {card.version !== '' ? card.version : card.updatedAt !== '' ? card.updatedAt : null}
     </span>
+    {mismatch && <div className={css.versionMismatch} role="note">
+      <span>{t('skills.versionMismatch', { local: card.localVersion, remote: card.remoteVersion })}</span>
+      <Button size="sm" variant="outline" onClick={card.local ? upload : download}>
+        {card.local ? t('skills.uploadNewVersion') : t('skills.downloadNewVersion')}
+      </Button>
+    </div>}
   </article>
 }
 
@@ -318,7 +326,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
       {section === 'plugins'
         ? <PluginManagementContainer keyword={trimmedQuery} onCountChange={setPluginCount}
           onAdminChange={setPluginAdmin} refreshSignal={pluginRefreshSignal} createSignal={pluginCreateSignal}
-          emptyText={t('skills.empty')} searchEmptyText={t('skills.searchEmpty')} />
+          loadPlugins={loadPlugins} emptyText={t('skills.empty')} searchEmptyText={t('skills.searchEmpty')} />
         : <>
           {loading && <p className={css.state}>{t('skills.loading')}</p>}
           {!loading && error !== undefined && <p className={css.state}>

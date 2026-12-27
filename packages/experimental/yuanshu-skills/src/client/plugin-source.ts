@@ -1,8 +1,10 @@
 /** 元枢工作台插件管理的数据层：通过宿主同源代理调用后台 REST API。 */
-import type { PluginDetail, PluginFields, PluginList, PluginQuery, PluginRoleInput, PluginVersionInput, RoleOption,
-  TenantOption, VersionFields, WorkbenchPluginInput } from './plugin-model.ts'
+import type { PluginDetail, PluginFields, PluginList, PluginQuery, PluginRoleInput, PluginVersionInput, PluginVersionMismatch,
+  RoleOption, TenantOption, VersionFields, WorkbenchPlugin, WorkbenchPluginInput } from './plugin-model.ts'
 import { PLUGIN_PAGE_SIZE } from './plugin-model.ts'
 import { parsePluginDetail, parsePluginList, pluginField, pluginId } from './plugin-response.ts'
+import { backendPluginVersion, pluginMatchesLocal } from './plugin-viewmodel.ts'
+import { versionsMismatch } from './version-mismatch.ts'
 
 const BASE = '/yuanshu-skills/workbench-plugins'
 
@@ -169,6 +171,108 @@ export async function listWorkbenchPlugins(query: PluginQuery, signal: AbortSign
   const params = new URLSearchParams({ page: String(query.page), page_size: String(PLUGIN_PAGE_SIZE) })
   if (query.keyword.trim() !== '') params.set('keyword', query.keyword.trim())
   return parsePluginList(dataOf(await request(`?${params}`, { method: 'GET' }, signal)))
+}
+
+/**
+ * 逐页读取完整后台插件清单，供本机插件页签比对版本。
+ * @param signal - 取消信号。
+ * @returns 合并后的插件清单。
+ */
+export async function listAllWorkbenchPlugins(signal: AbortSignal): Promise<PluginList> {
+  const list: WorkbenchPlugin[] = []
+  let total = 0
+  let platformAdmin = false
+  for (let page = 1; page <= 100; page += 1) {
+    const result = await listWorkbenchPlugins({ keyword: '', page }, signal)
+    total = result.total
+    platformAdmin = result.platformAdmin
+    list.push(...result.list)
+    if (result.list.length === 0 || list.length >= total) break
+  }
+  return { list, total: Math.max(total, list.length), platformAdmin }
+}
+
+export interface LocalPluginVersionEntry {
+  readonly name: string
+  readonly version: string
+}
+
+/**
+ * 计算后台插件列表中与本机版本不一致的条目，用于插件市场卡片提醒。
+ * @param plugins - 后台插件清单。
+ * @param loadLocal - 读取本机已安装插件版本。
+ * @param signal - 取消信号。
+ * @returns 以后台插件标识索引的版本不一致信息。
+ */
+export async function findPluginVersionMismatches(
+  plugins: readonly WorkbenchPlugin[],
+  loadLocal: () => Promise<readonly LocalPluginVersionEntry[]>,
+  signal: AbortSignal,
+): Promise<Readonly<Record<string, PluginVersionMismatch>>> {
+  const local = await loadLocal().catch(() => [])
+  const withVersion = local.filter(entry => entry.version.trim() !== '')
+  if (withVersion.length === 0) return {}
+  const mismatches: Record<string, PluginVersionMismatch> = {}
+  await Promise.all(plugins.map(async (plugin) => {
+    const matched = withVersion.find(entry => pluginMatchesLocal(plugin, entry.name))
+    if (matched === undefined) return
+    const detail = await getWorkbenchPlugin(plugin.id, signal).catch(() => undefined)
+    const version = detail === undefined ? undefined : backendPluginVersion(detail.versions)
+    if (version === undefined || !versionsMismatch(matched.version, version.version)) return
+    mismatches[plugin.id] = {
+      localVersion: matched.version.trim(),
+      remoteVersion: version.version,
+      remoteVersionId: version.id,
+    }
+  }))
+  return mismatches
+}
+
+async function downloadResponse(url: string, signal: AbortSignal): Promise<Response> {
+  const token = localStorage.getItem('workbench-client-token')
+  if (!token) throw Object.assign(new Error('元枢登录已失效'), { status: 401, kind: 'login' })
+  return await fetch(url, {
+    method: 'GET',
+    headers: new Headers({
+      authorization: 'Bearer ' + token,
+      'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
+      accept: 'application/zip',
+    }),
+    signal,
+  })
+}
+
+/**
+ * 下载后台插件版本 ZIP；优先使用管理下载接口，无权限时回退到当前员工生效插件下载接口。
+ * @param pluginId - 后台插件标识。
+ * @param versionId - 后台版本标识。
+ * @param fallbackName - 响应未给出文件名时使用的默认文件名。
+ * @param signal - 取消信号。
+ * @returns ZIP 字节与文件名。
+ */
+export async function downloadWorkbenchPluginVersion(
+  pluginId: string, versionId: string, fallbackName: string, signal: AbortSignal,
+): Promise<{ readonly blob: Blob; readonly name: string }> {
+  const encodedId = encodeURIComponent(pluginId)
+  const encodedVersion = encodeURIComponent(versionId)
+  const paths = [
+    `/yuanshu-skills/workbench-plugins/${encodedId}/versions/${encodedVersion}/download`,
+    `/yuanshu-skills/me/workbench-plugins/${encodedId}/versions/${encodedVersion}/download`,
+  ]
+  let response = await downloadResponse(paths[0] ?? '', signal)
+  if ((response.status === 403 || response.status === 404) && paths[1] !== undefined) {
+    response = await downloadResponse(paths[1], signal)
+  }
+  if (!response.ok) {
+    const detail = await responseDetail(response)
+    throw Object.assign(new Error(detail || '插件版本下载失败'), {
+      status: response.status, kind: response.status === 401 ? 'login' : 'failed',
+    })
+  }
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/iu.exec(disposition)
+  const name = match?.[1] ?? fallbackName
+  return { blob: await response.blob(), name }
 }
 
 /**

@@ -7,7 +7,7 @@ import type { MarketCard } from './skills-store.ts'
 import type { PluginDraft } from './plugin-model.ts'
 import { EMPTY_PLUGIN_DRAFT, pluginErrorMessage, validateLocalPluginDraft } from './plugin-viewmodel.ts'
 import { executePluginOperation } from './plugin-operation.ts'
-import { packageLocalPlugin } from './plugin-source.ts'
+import { packageLocalPlugin, uploadWorkbenchPluginVersion } from './plugin-source.ts'
 import { TenantSelect } from './TenantSelect.tsx'
 import { RoleAccessFields } from './RoleAccessFields.tsx'
 import { useRoleOptions } from './use-role-options.ts'
@@ -114,10 +114,17 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
       const file = await packageLocalPlugin(card.id, AbortSignal.any([
         controller.signal, AbortSignal.timeout(10 * 60_000),
       ]))
-      const editor = createdId.current === undefined
-        ? { kind: 'create' as const }
-        : { kind: 'create' as const, createdId: createdId.current }
-      await executePluginOperation(editor, { ...draft, file }, (id) => { createdId.current = id }, controller.signal)
+      if (card.remotePluginId !== undefined) {
+        await uploadWorkbenchPluginVersion(card.remotePluginId, {
+          file, version: draft.version.trim(),
+          workbenchVersionRange: draft.workbenchVersionRange.trim(), releaseNotes: draft.releaseNotes.trim(),
+        }, controller.signal)
+      } else {
+        const editor = createdId.current === undefined
+          ? { kind: 'create' as const }
+          : { kind: 'create' as const, createdId: createdId.current }
+        await executePluginOperation(editor, { ...draft, file }, (id) => { createdId.current = id }, controller.signal)
+      }
       if (controller.signal.aborted) return
       setSuccess(t('localPlugin.success'))
     } catch (cause) {
@@ -125,7 +132,7 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
     } finally {
       if (!controller.signal.aborted) setBusy(false)
     }
-  }, [busy, card.id, draft, t])
+  }, [busy, card.id, card.remotePluginId, draft, t])
 
   const onSubmit = useCallback(() => { void submit() }, [submit])
 
@@ -138,6 +145,7 @@ export function LocalPluginUploadDialog({ card, t, onClose }: LocalPluginUploadD
       ? <p className={css.success} role="status">{success}</p>
       : <div className={css.form}>
         <p className={css.formHint}>{t('localPlugin.hint')} {t('localPlugin.requiredHint')}</p>
+        {card.remotePluginId !== undefined && <p className={css.formHint}>{t('localPlugin.existingHint')}</p>}
         {error !== undefined && <p className={css.error} role="alert">{error}</p>}
         <section className={css.section}>
           <h3 className={css.sectionTitle}>{t('localPlugin.sectionBasic')}</h3>

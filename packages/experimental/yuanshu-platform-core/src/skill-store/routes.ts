@@ -124,11 +124,11 @@ function uploadFileName(value: string | string[] | undefined): string {
 }
 
 /**
- * 读取技能目录中 SKILL.md 头部的 name 与 description。
+ * 读取技能目录中 SKILL.md 头部的 name、description 与可选 version。
  * @param dir - 技能目录绝对路径。
  * @returns 元信息；缺少 SKILL.md 或缺少 name 时返回 undefined。
  */
-async function readSkillMeta(dir: string): Promise<{ name: string; description: string } | undefined> {
+async function readSkillMeta(dir: string): Promise<{ name: string; description: string; version?: string } | undefined> {
   const raw = await readFile(join(dir, 'SKILL.md'), 'utf8').catch(() => undefined)
   if (raw === undefined) return undefined
   const closing = raw.indexOf('---', 3)
@@ -136,7 +136,10 @@ async function readSkillMeta(dir: string): Promise<{ name: string; description: 
   const name = /^name:\s*(\S+)\s*$/mu.exec(head)?.[1]
   if (name === undefined) return undefined
   const description = /^description:\s*(.+)\s*$/mu.exec(head)?.[1] ?? ''
-  return { name, description }
+  const rawVersion = /^\s*version:\s*(.+)\s*$/mu.exec(head)?.[1]?.trim().replace(/^['"]|['"]$/gu, '')
+  return rawVersion === undefined || rawVersion === ''
+    ? { name, description }
+    : { name, description, version: rawVersion }
 }
 
 /**
@@ -179,8 +182,19 @@ export function registerSkillStoreRoutes(scope: Context, options: SkillStoreOpti
         }
         if (req.method === 'GET' && rest === 'local') {
           const entries = await readdir(skillsRoot, { withFileTypes: true }).catch(() => [])
-          send(200, { data: entries.filter(entry => entry.isDirectory() && isSkillName(entry.name)
-            && existsSync(join(skillsRoot, entry.name, 'SKILL.md'))).map(entry => entry.name).sort() })
+          const skills = await Promise.all(entries
+            .filter(entry => entry.isDirectory() && isSkillName(entry.name)
+              && existsSync(join(skillsRoot, entry.name, 'SKILL.md')))
+            .map(async (entry) => {
+              const meta = await readSkillMeta(join(skillsRoot, entry.name))
+              return {
+                name: entry.name,
+                description: meta?.description ?? '',
+                ...(meta?.version === undefined ? {} : { version: meta.version }),
+              }
+            }))
+          skills.sort((left, right) => left.name.localeCompare(right.name))
+          send(200, { data: skills })
           return
         }
         if (req.method === 'GET' && rest === 'bundled') {
@@ -188,7 +202,7 @@ export function registerSkillStoreRoutes(scope: Context, options: SkillStoreOpti
           const entries = root === undefined
             ? []
             : await readdir(root, { withFileTypes: true }).catch(() => [])
-          const skills: { name: string; description: string }[] = []
+          const skills: { name: string; description: string; version?: string }[] = []
           for (const entry of entries) {
             if (!entry.isDirectory() || !isSkillName(entry.name) || root === undefined) continue
             const meta = await readSkillMeta(join(root, entry.name))

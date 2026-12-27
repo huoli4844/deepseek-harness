@@ -2,7 +2,7 @@
 import type { ChangeEvent, MouseEventHandler } from 'react'
 import { Button, IconCordisPluginOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { PLUGIN_PAGE_SIZE } from './plugin-model.ts'
-import type { PluginDetail, PluginDraft, PluginEditor, PluginList } from './plugin-model.ts'
+import type { PluginDetail, PluginDraft, PluginEditor, PluginList, PluginVersionMismatch } from './plugin-model.ts'
 import type { TenantOptionsState } from './use-tenant-options.ts'
 import type { RoleOptionsState } from './use-role-options.ts'
 import { PluginForm } from './PluginForm.tsx'
@@ -22,6 +22,7 @@ export interface PluginManagementProps {
   readonly activeTenantId: string
   readonly busy: boolean
   readonly detail: PluginDetail | undefined
+  readonly versionMismatches?: Readonly<Record<string, PluginVersionMismatch>> | undefined
   readonly page: number
   readonly showBack?: boolean | undefined
   readonly emptyMessage?: string | undefined
@@ -49,8 +50,8 @@ function editorTitle(editor: PluginEditor): string {
  * @returns 插件管理视图。
  */
 export function PluginManagement(props: PluginManagementProps) {
-  const { result, loading, notice, error, editor, draft, tenantOptions, roleOptions, activeTenantId, busy, detail, page,
-    showBack, emptyMessage, onAction, onChange, onClose, onCloseDetail } = props
+  const { result, loading, notice, error, editor, draft, tenantOptions, roleOptions, activeTenantId, busy, detail,
+    versionMismatches = {}, page, showBack, emptyMessage, onAction, onChange, onClose, onCloseDetail } = props
   const admin = result?.platformAdmin === true
   const deleting = editor?.kind === 'delete' || editor?.kind === 'deleteVersion'
   const deleteName = editor?.kind === 'delete' ? editor.plugin.name : editor?.kind === 'deleteVersion' ? editor.version.version : ''
@@ -80,6 +81,7 @@ export function PluginManagement(props: PluginManagementProps) {
             : `${owner.name}${owner.code === '' ? '' : `（${owner.code}）`}`
         const canEdit = admin || (plugin.scope === 'tenant' && activeTenantId !== ''
           && plugin.ownerTenantId === activeTenantId)
+        const mismatch = versionMismatches[plugin.id]
         return <article className={skillsCss.card} key={plugin.id}>
           <span className={skillsCss.cardTop}>
             <span className={`${skillsCss.tile} ${skillsCss.plugin}`} aria-hidden="true">
@@ -103,6 +105,10 @@ export function PluginManagement(props: PluginManagementProps) {
             {plugin.allowedVersionRange !== '' &&
               <span className={skillsCss.chip}>版本范围 {plugin.allowedVersionRange}</span>}
           </span>
+          {mismatch !== undefined && <div className={skillsCss.versionMismatch} role="note">
+            <span>版本不一致：本地 {mismatch.localVersion} / 后台 {mismatch.remoteVersion}，是否下载新版本？</span>
+            <Button size="sm" variant="outline" data-action="download" data-id={plugin.id} onClick={onAction} disabled={busy}>下载新版本</Button>
+          </div>}
           <div className={css.cardActions}>
             <Button size="sm" variant="outline" data-action="details" data-id={plugin.id} onClick={onAction} disabled={busy}>版本管理</Button>
             {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&

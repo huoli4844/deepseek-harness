@@ -204,7 +204,7 @@ it('本机技能目录一键打包上传，非法名称与本机缺失分别拒�
   const skillsRoot = await mkdtemp(join(tmpdir(), 'dsh-skill-'))
   try {
     await mkdir(join(skillsRoot, 'yuanshu-demo'), { recursive: true })
-    await writeFile(join(skillsRoot, 'yuanshu-demo', 'SKILL.md'), '---\nname: yuanshu-demo\n---')
+    await writeFile(join(skillsRoot, 'yuanshu-demo', 'SKILL.md'), '---\nname: yuanshu-demo\nversion: 1.2.3\n---')
     const fetchMock = vi.fn(async (input: URL, init: RequestInit) => {
       expect(String(input)).toContain('/api/v1/skills/import-package')
       expect(Buffer.from(init.body as Buffer).includes(Buffer.from('filename="'))).toBe(true)
@@ -231,7 +231,10 @@ it('本机技能目录一键打包上传，非法名称与本机缺失分别拒�
     expect(general.status).toBe(200)
 
     const installed = await ask('GET', '/yuanshu-workbench/skill-store/local')
-    expect(installed.body).toEqual({ data: ['general-demo', 'yuanshu-demo'] })
+    expect(installed.body).toEqual({ data: [
+      { name: 'general-demo', description: '' },
+      { name: 'yuanshu-demo', description: '', version: '1.2.3' },
+    ] })
     const removed = await ask('DELETE', '/yuanshu-workbench/skill-store/local/general-demo')
     expect(removed.status).toBe(200)
 

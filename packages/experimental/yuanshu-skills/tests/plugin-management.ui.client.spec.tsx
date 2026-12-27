@@ -131,6 +131,44 @@ it('使用市场页顶部搜索词查询后台插件且不再展示重复搜索�
   expect(screen.queryByRole('textbox', { name: '搜索后台插件' })).toBeNull()
 })
 
+it('本地与后台插件版本不一致时卡片提醒并可下载后台新版本', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  const versioned = { ...plugin, id: 21, plugin_key: 'dsh-local-report', name: '@deepseek-ai/dsh-local-report',
+    published: true, tenant_enabled: true }
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/workbench-plugins?')) {
+      return Response.json({ data: { list: [versioned], total: 1, platform_admin: false } })
+    }
+    if (url === '/yuanshu-skills/workbench-plugins/21') {
+      return Response.json({ data: { plugin: versioned, versions: [
+        { id: 31, plugin_id: 21, version: '2.0.0', filename: 'report-2.0.0.zip',
+          workbench_version_range: '', release_notes: '', published: true, is_recommended: true },
+      ] } })
+    }
+    if (url === '/yuanshu-skills/workbench-plugins/21/versions/31/download') {
+      return new Response('zip-bytes', { status: 200, headers: { 'content-type': 'application/zip' } })
+    }
+    return Response.json({ data: {} })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const createObjectURL = vi.fn(() => 'blob:plugin-download')
+  vi.stubGlobal('URL', class DownloadURL extends URL {
+    static override createObjectURL = createObjectURL
+    static override revokeObjectURL = vi.fn()
+  })
+  render(<PluginManagementContainer loadPlugins={async () => [
+    { name: '@deepseek-ai/dsh-local-report', version: '1.0.0', description: '本地报表插件', enabled: true },
+  ]} />)
+  expect(await screen.findByText('版本不一致：本地 1.0.0 / 后台 2.0.0，是否下载新版本？')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '下载新版本' }))
+  await waitFor(() => {
+    expect(fetchMock.mock.calls.some(call => call[0] === '/yuanshu-skills/workbench-plugins/21/versions/31/download')).toBe(true)
+  })
+  expect(createObjectURL).toHaveBeenCalled()
+})
+
 it('租户管理员可见租户配置，写入失败时保留弹窗和错误原因', async () => {
   localStorage.setItem('workbench-client-token', 'token')
   localStorage.setItem('yuanshu-active-tenant', '18')

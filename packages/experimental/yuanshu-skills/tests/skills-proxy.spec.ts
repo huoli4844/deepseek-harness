@@ -69,6 +69,19 @@ it('工作台插件管理路由映射到后台管理接口并限制方法', () =
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/versions/4', 'DELETE')).toEqual({
     type: 'delete', remote: '/api/v1/workbench-plugins/12/versions/4',
   })
+  expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/versions/4/download', 'GET')).toEqual({
+    type: 'binary', remote: '/api/v1/workbench-plugins/12/versions/4/download',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/versions/4/download', 'POST')).toEqual({
+    type: 'method', allow: 'GET',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/me/workbench-plugins/12/versions/4/download', 'GET')).toEqual({
+    type: 'binary', remote: '/api/v1/me/workbench-plugins/12/versions/4/download',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/me/workbench-plugins/12/versions/4/download', 'POST')).toEqual({
+    type: 'method', allow: 'GET',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/me/workbench-plugins/12/roles', 'GET')).toBeUndefined()
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/12/versions', 'GET')).toEqual({ type: 'method', allow: 'POST' })
   expect(skillsProxyRoute('/workbench-plugins', 'GET')).toBeUndefined()
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/x/versions', 'POST')).toBeUndefined()

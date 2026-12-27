@@ -1,5 +1,7 @@
 /** 元枢市场数据层：同源代理请求与响应归一化，不依赖 React。 */
 import { TextSearchIndex, type SearchKeys } from '@deepseek-ai/dsh-util-text-search'
+import { getWorkbenchPlugin, listAllWorkbenchPlugins } from './plugin-source.ts'
+import { backendPluginVersion, pluginMatchesLocal } from './plugin-viewmodel.ts'
 
 /** 市场卡片页签：技能与智能体走后台目录，已安装条目不区分来源，统一来自本机注入或本机目录。 */
 export type MarketSection = 'skills' | 'agents' | 'localSkills' | 'localAgents' | 'localPlugins'
@@ -27,6 +29,13 @@ export interface MarketCard {
   readonly local: boolean
   /** 仅插件携带：本机启用状态。 */
   readonly enabled: boolean | undefined
+  /** 本机已安装版本；未知时为空字符串。 */
+  readonly localVersion: string
+  /** 元枢后台版本；未知时为空字符串。 */
+  readonly remoteVersion: string
+  /** 仅插件：后台插件标识与版本标识，用于版本不一致时上传或下载。 */
+  readonly remotePluginId?: string | undefined
+  readonly remoteVersionId?: string | undefined
   readonly raw: unknown
 }
 
@@ -210,17 +219,35 @@ export async function fetchSkills(signal: AbortSignal): Promise<readonly SkillRo
   return rowsFromPayload(await getJson('/yuanshu-skills', '/skills', signal))
 }
 
-/** 读取本机用户技能目录中已安装的技能名称。 */
-export async function fetchInstalledSkillNames(signal: AbortSignal): Promise<readonly string[]> {
+/** 本机技能目录条目：名称、说明与可选的 SKILL.md 版本。 */
+export interface LocalSkillRow {
+  readonly name: string
+  readonly description: string
+  readonly version: string
+}
+
+/** 读取本机用户技能目录条目；兼容旧版字符串数组与对象元数据。 */
+export async function fetchLocalSkills(signal: AbortSignal): Promise<readonly LocalSkillRow[]> {
   const body = await getJson(WORKBENCH, '/skill-store/local', signal)
   const data = payloadOf(body)
-  return Array.isArray(data) ? data.filter((item): item is string => typeof item === 'string') : []
+  if (!Array.isArray(data)) return []
+  return data.flatMap((item) => {
+    if (typeof item === 'string') return item === '' ? [] : [{ name: item, description: '', version: '' }]
+    const name = text(field(item, 'name'))
+    return name === '' ? [] : [{ name, description: text(field(item, 'description')), version: text(field(item, 'version')) }]
+  })
+}
+
+/** 读取本机用户技能目录中已安装的技能名称。 */
+export async function fetchInstalledSkillNames(signal: AbortSignal): Promise<readonly string[]> {
+  return (await fetchLocalSkills(signal)).map(row => row.name)
 }
 
 /** 工作台随包分发的内置技能条目，来自宿主 bundled 端点。 */
 export interface BundledSkillRow {
   readonly name: string
   readonly description: string
+  readonly version: string
 }
 
 /** 读取工作台随包分发的内置技能清单。 */
@@ -228,7 +255,9 @@ export async function fetchBundledSkills(signal: AbortSignal): Promise<readonly 
   const body = await getJson(WORKBENCH, '/skill-store/bundled', signal)
   return listOf(body).flatMap((item) => {
     const name = text(field(item, 'name'))
-    return name === '' ? [] : [{ name, description: text(field(item, 'description')) }]
+    return name === '' ? [] : [{
+      name, description: text(field(item, 'description')), version: text(field(item, 'version')),
+    }]
   })
 }
 
@@ -297,53 +326,93 @@ export async function fetchMarketCards(section: MarketSection, deps: MarketDepen
   signal: AbortSignal): Promise<readonly MarketCard[]> {
   if (section === 'localPlugins') {
     const entries = await deps.loadPlugins()
-    return entries.map(entry => ({
-      kind: 'plugin' as const, id: entry.name, name: entry.name, version: entry.version,
-      status: '', description: entry.description, updatedAt: '', tags: [],
-      installed: true, local: true, enabled: entry.enabled, raw: entry,
-    }))
+    const backend = await listAllWorkbenchPlugins(signal).catch(() => undefined)
+    const remoteByEntry = new Map<string, { readonly pluginId: string; readonly version: string; readonly versionId: string }>()
+    if (backend !== undefined) {
+      await Promise.all(entries.map(async (entry) => {
+        if (entry.version.trim() === '') return
+        const plugin = backend.list.find(candidate => pluginMatchesLocal(candidate, entry.name))
+        if (plugin === undefined) return
+        const detail = await getWorkbenchPlugin(plugin.id, signal).catch(() => undefined)
+        const version = detail === undefined ? undefined : backendPluginVersion(detail.versions)
+        if (version !== undefined) {
+          remoteByEntry.set(entry.name, { pluginId: plugin.id, version: version.version, versionId: version.id })
+        }
+      }))
+    }
+    return entries.map((entry) => {
+      const remote = remoteByEntry.get(entry.name)
+      return {
+        kind: 'plugin' as const, id: entry.name, name: entry.name, version: entry.version,
+        status: '', description: entry.description, updatedAt: '', tags: [],
+        installed: true, local: true, enabled: entry.enabled,
+        localVersion: entry.version, remoteVersion: remote?.version ?? '',
+        ...(remote === undefined ? {} : { remotePluginId: remote.pluginId, remoteVersionId: remote.versionId }),
+        raw: entry,
+      }
+    })
   }
   if (section === 'localSkills') {
-    const [bundled, userSkills] = await Promise.all([
-      fetchBundledSkills(signal).catch(() => []), fetchInstalledSkillNames(signal).catch(() => []),
+    const [bundled, userSkills, remoteSkills] = await Promise.all([
+      fetchBundledSkills(signal).catch(() => []), fetchLocalSkills(signal).catch(() => []),
+      fetchSkills(signal).catch(() => []),
     ])
+    const remoteVersions = new Map<string, string>()
+    for (const skill of remoteSkills) {
+      if (skill.version === '') continue
+      remoteVersions.set(skill.name, skill.version)
+      remoteVersions.set(skill.id, skill.version)
+    }
     const seen = new Set<string>()
     return [...bundled.map(entry => ({ kind: 'skill' as const, id: entry.name, name: entry.name,
-      version: '', status: '', description: entry.description, updatedAt: '', tags: [], installed: true,
-      local: true, enabled: undefined, raw: entry })), ...userSkills.map(name => ({ kind: 'skill' as const,
-      id: name, name, version: '', status: '', description: '', updatedAt: '', tags: [], installed: true,
-      local: true, enabled: undefined, raw: name }))]
+      version: entry.version, status: '', description: entry.description, updatedAt: '', tags: [], installed: true,
+      local: true, enabled: undefined, localVersion: entry.version,
+      remoteVersion: remoteVersions.get(entry.name) ?? '', raw: entry })),
+    ...userSkills.map(skill => ({ kind: 'skill' as const,
+      id: skill.name, name: skill.name, version: skill.version, status: '', description: skill.description,
+      updatedAt: '', tags: [], installed: true, local: true, enabled: undefined,
+      localVersion: skill.version, remoteVersion: remoteVersions.get(skill.name) ?? '', raw: skill }))]
       .filter(card => !seen.has(card.name) && seen.add(card.name))
   }
   if (section === 'localAgents') {
-    const [localAgents, presets] = await Promise.all([
-      fetchLocalAgents(signal).catch(() => []), deps.loadAgentPresets().catch(() => []),
+    const [localAgents, presets, remoteAgents] = await Promise.all([
+      fetchLocalAgents(signal).catch(() => []), deps.loadAgentPresets().catch(() => []), fetchAgents(signal).catch(() => []),
     ])
+    const remoteByCode = new Map(remoteAgents.map(agent => [agent.code, agent.version]))
     const seen = new Set<string>()
     return [...presets.map(preset => ({ kind: 'agent' as const, id: preset.id, name: preset.name,
       version: '', status: '', description: preset.description, updatedAt: '', tags: [], installed: true,
-      local: true, enabled: undefined, raw: preset })), ...localAgents.map(agent => ({ kind: 'agent' as const,
+      local: true, enabled: undefined, localVersion: '', remoteVersion: remoteByCode.get(preset.id) ?? '', raw: preset })),
+    ...localAgents.map(agent => ({ kind: 'agent' as const,
       id: agent.code, name: agent.name, version: agent.version, status: '', description: '', updatedAt: '',
-      tags: [], installed: true, local: true, enabled: undefined, raw: agent }))]
+      tags: [], installed: true, local: true, enabled: undefined,
+      localVersion: agent.version, remoteVersion: remoteByCode.get(agent.code) ?? '', raw: agent }))]
       .filter(card => !seen.has(card.name) && seen.add(card.name))
   }
   if (section === 'agents') {
     const [agents, local] = await Promise.all([fetchAgents(signal), fetchLocalAgents(signal).catch(() => [])])
-    const codes = new Set(local.map(entry => entry.code))
+    const localVersions = new Map(local.map(entry => [entry.code, entry.version]))
     return agents.map(agent => ({
       kind: 'agent' as const, id: agent.code, name: agent.name, version: agent.version, status: agent.status,
       description: agent.description, updatedAt: '', tags: agent.tags,
-      installed: codes.has(agent.code), local: false, enabled: undefined, raw: agent.raw,
+      installed: localVersions.has(agent.code), local: false, enabled: undefined,
+      localVersion: localVersions.get(agent.code) ?? '', remoteVersion: agent.version, raw: agent.raw,
     }))
   }
-  const [skills, installed, bundled] = await Promise.all([
-    fetchSkills(signal), fetchInstalledSkillNames(signal).catch(() => []), fetchBundledSkills(signal).catch(() => []),
+  const [skills, localSkills, bundled] = await Promise.all([
+    fetchSkills(signal), fetchLocalSkills(signal).catch(() => []), fetchBundledSkills(signal).catch(() => []),
   ])
-  const names = new Set([...installed, ...bundled.map(entry => entry.name)])
+  const localVersions = new Map<string, string>()
+  for (const row of [...localSkills, ...bundled]) {
+    if (row.version !== '') localVersions.set(row.name, row.version)
+  }
+  const names = new Set([...localSkills.map(row => row.name), ...bundled.map(entry => entry.name)])
   return skills.map(skill => ({
     kind: 'skill' as const, id: skill.id, name: skill.name, version: skill.version, status: skill.status,
     description: skill.description, updatedAt: skill.updatedAt, tags: skill.tags,
-    installed: names.has(skill.name) || names.has(skill.id), local: false, enabled: undefined, raw: skill.raw,
+    installed: names.has(skill.name) || names.has(skill.id), local: false, enabled: undefined,
+    localVersion: localVersions.get(skill.name) ?? localVersions.get(skill.id) ?? '',
+    remoteVersion: skill.version, raw: skill.raw,
   }))
 }
 
