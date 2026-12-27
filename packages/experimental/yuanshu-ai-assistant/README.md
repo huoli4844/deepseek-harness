@@ -1,28 +1,54 @@
-# 元枢智能问答插件
+---
+description: "Open and position a floating chat window using the signed-in employee’s existing assistant session."
+kind: "package-bundle"
+---
 
-员工可从数字人的「文字问答」打开智能问答浮窗。拖动标题栏可移动浮窗，拖动四边和四角可缩放。位置与尺寸保存在本机，收起不会删除对话。
+# YuanShu text assistant
 
-插件通过 `shell.overlay` 注册浮窗，仅在数字人或业务插件调用 `service.request()` 时打开问答。对话、工作区切换与 A2UI 复用 Harness 原生能力。
+English | [中文](README.zh.md)
 
-## 授权和数据范围
+## Summary
 
-依赖 `yuanshu-platform-core` 提供的 `yuanshuAssistant` 会话服务和已授权业务代理。插件本身不增加后台 API，不直连数据库，不保存凭据，不扩大当前员工权限。原有 MCP、动态接口发现、A2UI 用户确认和数据写入规则保持生效。
+Choose text chat on the avatar to open a floating conversation. Drag the title bar to move it or drag an edge or corner to resize it. The window remembers its position and size locally. Minimizing it keeps the conversation.
 
-## 验收
+## Table of Contents
 
-- 默认和收起后均无独立 AI 按钮。打开文字问答后显示原生对话输入与工作区入口。
-- 首次会话连接失败时保留浮窗，显示重试；不影响当前业务页面。
-- 切换面板时浮窗保持打开，重开后保留位置与尺寸。
-- 停用插件时移除浮窗并释放窗口监听，会话仍由授权服务统一维护。
+- [Access and behavior](#access-and-behavior)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
 
+## Access and behavior
+
+<a id="access-and-behavior"></a>
+
+The `shell.overlay` contribution opens when the avatar or a business plugin calls `service.request()`. It has no separate launcher. The window uses the native composer, workspace picker and A2UI confirmations. The `yuanshuAssistant` service from `yuanshu-platform-core` supplies the authorized session and business access. The window adds no backend routes, database connections or credential storage.
+
+- Switching panels keeps the chat open. If the initial connection fails, retry in the window without leaving the current page.
+- Disabling the plugin removes the window and its listeners. The session stays with the assistant service.
+
+<a id="model-experience"></a>
 ## Model Experience
 
-沿用当前元枢助手会话，不新增模型工具或提示词；业务接口权限和确认流程由元枢基础服务提供。
+### Text chat
+
+#### What the model sees
+
+The session supplied by `ctx.yuanshuAssistant` receives the message with its authorized tools. The window adds no instructions or tools.
+
+#### Token effect
+
+Moving or opening the window adds no tokens.
 
 #### KV Cache effect
 
-不注入完整后台接口目录。打开浮窗后沿用原会话上下文和缓存。
+Window state does not change the request prefix.
 
 ## Known Limitations and Deferred Work
 
-授权会话、工作区选择及几何交互仍复用工作台公开能力，停用元枢基础服务时本插件无法建立新会话。
+<a id="known-limitations-and-deferred-work"></a>
+
+- Opening a new session requires YuanShu platform services and an authorized employee account.
+
+### Dev Note
+
+None.

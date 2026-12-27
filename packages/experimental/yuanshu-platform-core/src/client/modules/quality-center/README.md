@@ -1,38 +1,40 @@
-# 质量中心
+# Quality center
 
-面向质量负责人，在业务应用中平铺展示当前租户内本人有权读取的质量数据，不重复显示页面名称。页面为只读综合面板，不执行检验判定、处置审批或放行。质量与质量保证岗位优先显示该菜单，菜单可见不代替后台权限。
+English | [中文](README.zh.md)
 
-## 信息组织
+Quality managers see authorized records for the active tenant in a flat, read-only dashboard without a repeated page title. The menu is prioritized for quality and assurance roles. Backend permissions still apply. The dashboard cannot issue inspection decisions, approve dispositions or release goods.
 
-- 顶部四个居中统计：检验记录数、检验数量、不合格数量、质量异常单数，取当前授权集合的完整记录。
-- 趋势支持近六个北京自然月与本年度切换，只影响两个趋势图及其下钻记录；其余分布和关注项为全局口径。
-- 分布展示检验结论、不合格处置数量、异常分类和不合格品严重程度。图表沿用受控引擎，鼠标移动显示日期或类别及数值。
-- 到货检验关联概览按 `arrival_id`、`inspection_id` 关联；不把不同表独立总数计算成漏斗转化率。
-- 检验记录完成率独立命名，不冒充检验任务完成率；空集合没有比例样本，未知状态不计作未完成。
-- 需要关注区：未关闭异常、七日内到期异常、逾期异常、逾期不合格品单，以及尚不具备查询基础的 CAPA、让步批次和超期任务。
-- 各图及可用关注项打开本次完整集合的只读明细；表头单行居中，先排序再分页，可拖列宽、横向滚动、悬停查看完整值。结果总数位于分页前。没有行级写操作，不设置虚假的编辑删除按钮。
+## Layout
 
-顶部统计和期间选择固定，图表区域内部滚动。窄屏按工作台规则堆叠。普通菜单页面不生成 A2UI 消息；复用既有受控图表展示组件。
+- Four centered statistics show inspection records, inspected quantity, defective quantity and quality exceptions across complete authorized collections.
+- Choose six Beijing calendar months or the current year for the two trends and their details. Distributions and attention items retain their full scope.
+- Charts show inspection conclusions, disposition quantities, exception categories and defect severity. Hover for dates or categories and values.
+- Arrival and inspection links use `arrival_id` and `inspection_id`. Independent totals cannot establish funnel conversion.
+- Completion measures inspection records only. An empty set has no rate. Unknown states do not count as unfinished.
+- Attention items cover open exceptions, exceptions due within seven days, overdue exceptions and overdue nonconformance orders. CAPA, concession batches and overdue tasks lack query support.
+- Charts and available attention items open read-only details from the complete result. Sort before pagination, resize columns, scroll horizontally and hover for full values. Single-line centered headers and totals precede pagination. Rows contain no write controls.
 
-## 数据与完整性
+Statistics and period controls stay fixed while charts scroll. Narrow layouts stack existing components. The menu reuses controlled chart views without producing A2UI messages.
 
-客户端经既有 `/yuanshu-workbench/data-query` 同源代理，按实时目录和当前员工/租户授权读取以下云端 GET 集合：
+## Data and completeness
 
-| 路径（前缀 `/api/v1/apps/shaoshi/`） | 字段及用途 |
+The same-origin `/yuanshu-workbench/data-query` proxy reads cloud GET collections using the live catalog and current employee and tenant authorization.
+
+| Path under `/api/v1/apps/shaoshi/` | Fields and use |
 | --- | --- |
-| `inspections` | `id/code/created_at/status/conclusion/arrival_id/inspected_qty/defective_qty`：记录数、数量、趋势、结论、完成率及关联 |
-| `ncm-orders` | `id/status/severity/deadline/disposition/disposition_qty/defective_qty/items`：处置、严重程度和逾期 |
-| `quality-exceptions` | `id/title/category/status/deadline/inspection_id`：异常分布、跟进和关联 |
-| `arrivals` | `id`：核对关联到货记录 |
+| `inspections` | `id/code/created_at/status/conclusion/arrival_id/inspected_qty/defective_qty` for counts, quantities, trends, conclusions, completion and links |
+| `ncm-orders` | `id/status/severity/deadline/disposition/disposition_qty/defective_qty/items` for dispositions, severity and deadlines |
+| `quality-exceptions` | `id/title/category/status/deadline/inspection_id` for distribution, follow-up and links |
+| `arrivals` | `id` to verify arrival references |
 
-每页五十条，最多二百页；总数变化、重复无进展、缺总数或越界均判定读取不完整，不公布部分集合汇总。来源独立降级，权限拒绝不冒充空数据，读取绑定同一员工和租户。共享读取与集合校验模块同时供采购使用，保留既有身份与授权链路。
+Read 50 records per page up to 200 pages. Missing or changing totals, duplicate pages without progress and exceeded limits suppress incomplete summaries. Sources fail independently. Denied access is distinct from an empty result. Reads stay bound to one employee and tenant. Procurement shares collection loading and validation with the same authorization checks.
 
-日期字段保留业务日期，带时区时间戳显式转为北京时间；无时区时间不猜测。缺数量不补零。处置明细优先于单头，同一单多种处置时下钻按表及主键去重；处置量超过不合格量时不发布比例。未声明物料单位时只称“数量”，不称“件”或自动进行单位换算。
+Business dates retain their values. Zoned timestamps convert to Beijing time. Unzoned times remain unresolved. Missing quantities stay blank. Disposition details take precedence over headers. Deduplicate multiple dispositions by table and primary key for drill-down. Suppress ratios when disposition quantity exceeds defective quantity. Undeclared units remain unspecified without conversion.
 
-状态统计只识别当前展示实现支持的结束/处理中词义，未知状态暂停相应比例或风险统计。只读标签不构成表单允许值列表。需后台补齐正式枚举和完整响应 Schema；本页不生成新的存储字段、状态或默认值。
+Only recognized complete and in-progress states contribute to status statistics. Unknown states suspend affected ratios and risks. Display labels do not define valid form values. The backend must provide official enumerations and complete response schemas. The dashboard adds no stored fields, states or defaults.
 
-## 未接入与验证范围
+## Missing integrations and verification
 
-云端最新 Swagger 中未找到报检单、独立检验任务、CAPA、质量批次的查询接口，不用数据库存在同名表推断可访问。缺口和建议见工作区 `swagger/质量中心统计接入与接口缺口.md`。
+Cloud Swagger has no identified query endpoints for inspection requests, separate inspection tasks, CAPA or quality batches. Database table names alone cannot establish access. See `swagger/质量中心统计接入与接口缺口.md` in the workspace.
 
-纯函数测试覆盖数量、零值、缺失、跨年、北京日期、处置与关联；数据层覆盖全量分页、截断、拒绝、取消与身份变化；渲染测试覆盖菜单、降级、期间、排序和分页。临时浏览器演示数据仅用于布局与交互验收，不进入产品数据源。云端 Swagger 已读取成功，但此次联调文件租户未唯一匹配，尚未完成当前登录身份的真实质量记录抓样。
+Unit coverage includes quantities, zeros, missing values, year boundaries, Beijing dates, dispositions and links. Data tests exercise pagination, truncation, denial, cancellation and identity changes. Rendering covers menus, degraded sources, periods, sorting and pagination. Temporary browser data stays outside production. Swagger was available, but the integration file did not identify a unique tenant for live employee record sampling.

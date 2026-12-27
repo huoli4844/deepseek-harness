@@ -49,18 +49,18 @@ pnpm run dev:web | dev:desktop  # build:artifacts then launch (start:* skips bui
 pnpm dsh --profile headless "task"  # run from source (needs DEEPSEEK_API_KEY)
 ```
 
-Full script and test-tier inventories live in [`package.json`](package.json), [development.md](docs/development.md), and [testing.md](docs/testing.md). Run `pnpm run check:windows-wine` only when diagnosing a known Windows failure (needs wine; CI owns this signal).
+See all scripts and test tiers in [`package.json`](package.json), [development.md](docs/development.md), and [testing.md](docs/testing.md). Use `pnpm run check:windows-wine` only for known Windows failures (requires Wine, normally runs in CI).
 
 ### Host sandbox failures
 
-If a required `gh`, `pnpm`, build, test, or generator command fails because the sandbox blocks credentials, network, IPC, watching, or nested `sandbox-exec`, retry unchanged with the narrowest host escalation. Require sandbox evidence; never bypass test failures or the product sandbox.
+For required `gh`, `pnpm`, build, test or generator failures caused by confirmed sandbox restrictions (credentials, network, IPC, watching, nested `sandbox-exec`), retry unchanged with minimal host escalation. Never bypass test failures or the product sandbox.
 
 ### Run relevant checks locally
 
 Before pushing, follow [dsh-pre-push-checks](.agents/skills/dsh-pre-push-checks/SKILL.md); report only commands run. After `gh stack sync`, validate immediately; do not merge before checks pass.
 
 - Match evidence to the surface: focused behavior tests, model/user-output snapshots, `doc-sync` for docs, built smokes for published paths, and real-API e2e for providers.
-- Never default to the full suite or repeat a passing check for commit or push. CI owns exhaustive coverage and the platform matrix; rehearse all locally only by explicit request, for CI diagnosis, or for an irreducibly repository-wide change.
+- Never repeat passing checks for commit or push. CI owns exhaustive and cross-platform coverage. Run the full suite locally only on explicit request, for CI diagnosis or for an irreducibly repository-wide change.
 - `test:coverage`, not `test`, is the CI coverage gate ([why](docs/testing.md)).
 - Develop with `build:artifacts`; before claiming completion, run `build:check` after the latest `build:artifacts`, or `build` ([layout](docs/development.md#typescript-project-layout)).
 - **Web browser automation and GIF recording:** launch with `pnpm dsh web --patch apps/web/tests/pin-browse-picker.overlay.yml` to use the [in-page directory picker](apps/web/tests/pin-browse-picker.overlay.yml); omit this override only when testing native picker behavior explicitly.

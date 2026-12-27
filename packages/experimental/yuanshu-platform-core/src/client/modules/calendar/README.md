@@ -1,19 +1,21 @@
-# 个人日程日历
+# Personal calendar
 
-固定菜单日历与岗位日程概览共用个人后台接口，通过宿主 `/yuanshu-workbench/personal` 代理访问 `/api/v1/personal/calendars` 与 `/api/v1/personal/calendar-events`。2026-12-07 再次拉取云端 Swagger，个人日历的四条路径、八个操作与本地快照一致。
+English | [中文](README.zh.md)
 
-界面支持真实日历选择、标题、全天/定时、起止日期时间、地点和说明。定时时间输入使用显式 +08:00，北京时间展示；全天业务日期保留原日期。后台日程可以编辑和删除，删除需额外确认。移除旧版演示项目任务及自造状态下拉；状态及重复规则保留后台原值，不展开未经契约定义的实例。
+The calendar menu and role overview share the Host `/yuanshu-workbench/personal` proxy for `/api/v1/personal/calendars` and `/api/v1/personal/calendar-events`. The cloud Swagger checked on December 7, 2026 matched the local snapshot for four paths and eight operations.
 
-写入等待 HTTP 与业务成功回执才关闭，失败保留输入；网络或服务端故障导致回执不确定时暂停重提，提示先核对后台记录。成功后重新读取列表，读取失败明确区别于保存失败。账号/租户切换与页面卸载后丢弃旧响应。
+Choose a calendar, title, all-day or timed event, start, end, location and description. Timed events use explicit +08:00 input and display Beijing time. All-day events retain their business dates. Employees can edit events and delete them after additional confirmation. The client preserves backend status and recurrence values without offering invented states, demo tasks or inferred occurrences.
 
-旧版本地 `workbench-calendar-items` 可能没有账号租户归属，保留缓存但不自动显示、上传或删除；检测到时给出提示，避免跨用户混合和重复记录。
+The editor closes only after HTTP and business confirmation. Failures preserve input. An uncertain network or server outcome pauses retries pending verification. A failed refresh after success is distinct from a failed save. Responses from an earlier account, tenant or unmounted page are discarded.
 
-## 仍需后台明确
+Earlier `workbench-calendar-items` entries may lack account and tenant ownership. The client warns about the cache and leaves it untouched without automatic display, upload or deletion.
 
-- `calendarEventRequest.status` 的允许值、中文含义、默认值；目前只有 string，没有 enum 或明确注释。
-- `recurrence_rule` 的格式、展开规则，以及 start/end 查询的边界语义。
-- 全天 `end_date` 是否包含当天，以及 date-time 声明与日期输入的正式解析要求。
-- 新建/更新日程成功响应的具体记录或标识，目前 data 无 Schema；幂等键或按请求恢复写入结果的约定。
-- 日程列表及新建操作是否应补正式权限码或明确其个人归属授权，当前 Swagger 未声明这两个操作的权限扩展；原接口后台鉴权仍是最终依据。
+## Backend details still needed
 
-上述缺项不推测取值。当前全天按请求 Schema 的 date-time 发送带 +08:00 的午夜值，未自动展开跨日/重复实例。尚未完成真实账号读写及桌面截图验证，不代表云端具体解析行为已联调确认。
+- Allowed values, Chinese labels and the default for `calendarEventRequest.status`. Swagger declares only a string.
+- The format and expansion of `recurrence_rule` and the bounds of start and end queries.
+- Whether all-day `end_date` is inclusive and how date input maps to the declared date-time type.
+- The create and update result record or identifier, currently missing from the data schema, and how to recover a result or use an idempotency key.
+- Permission codes or explicit personal ownership rules for listing and creating events. Swagger omits those extensions. The backend authorizes each operation.
+
+The client sends all-day dates as midnight at +08:00 under the date-time schema and does not expand multi-day or recurring instances. Real-account reads and writes, cloud parsing and desktop screenshots remain unverified.

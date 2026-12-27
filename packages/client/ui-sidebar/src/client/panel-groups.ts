@@ -6,7 +6,11 @@ export type PanelNavigationEntry =
   | { readonly kind: 'panel'; readonly panel: SidebarPanelMetadata }
   | { readonly kind: 'group'; readonly id: string; readonly label: string; readonly panels: readonly SidebarPanelMetadata[] }
 
-/** 将已排序、已过滤的面板转换成两级导航，空分组自然移除。 */
+/**
+ * 同一分组按首次出现的位置展示，组内保留原顺序。
+ * @param panels - 已排序且对当前用户可见的面板。
+ * @returns 独立面板和非空分组组成的两级导航。
+ */
 export function panelNavigation(panels: readonly SidebarPanelMetadata[]): readonly PanelNavigationEntry[] {
   const result: PanelNavigationEntry[] = []
   const groups = new Map<string, SidebarPanelMetadata[]>()

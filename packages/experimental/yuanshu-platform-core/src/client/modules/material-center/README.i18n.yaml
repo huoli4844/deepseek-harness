@@ -1,0 +1,16 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-platform-core/src/client/modules/material-center/README.md
+/materials-center:
+  en: 5e95f9d6ae874f49
+  zh: 4e981d9b3735d09e
+/materials-center/layout:
+  en: f2a3bb03292d7501
+  zh: 200aac0f1994f2d0
+/materials-center/data-sources-and-calculations:
+  en: 63a726291d42971c
+  zh: bd26d37d98e78285
+/materials-center/missing-definitions-and-verification:
+  en: d57a943982e7f7d0
+  zh: 0b9c7d33b5e4923e

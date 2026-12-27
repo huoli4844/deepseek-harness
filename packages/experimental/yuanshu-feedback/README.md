@@ -1,33 +1,60 @@
-# 元枢问题反馈插件
+---
+description: "Send a report with screenshots or videos to YuanShu using the current employee and tenant."
+kind: "package-bundle"
+---
 
-企业员工可在 Harness 各内容页和对话页使用“问题反馈”悬浮按钮，填写问题描述、上传或粘贴截图和视频。按钮与弹窗均可拖动，弹窗记录打开时所在页面。插件拥有界面、中文文案与上传／提交路由，不依赖 `yuanshu-workbench`；停用岗位工作台不影响反馈功能。插件随桌面安装版默认分发并启用。
+# YuanShu issue reports
 
-## 服务与授权
+English | [中文](README.zh.md)
 
-宿主配置 `apiUrl` 默认使用元枢云服务；注册同源 `POST /yuanshu-feedback` 和 `POST /yuanshu-feedback/upload`，转发到 `POST /api/v1/ai/feedback` 和 `POST /api/v1/ai/feedback/upload`。后台 `issue_type` 保留正式枚举 `dsh_workbench`，不是插件依赖标记。
+## Summary
 
-沿用元枢登录提供的员工凭据和当前租户，Harness 会话和后台分别校验身份。插件不直连数据库、不扩大数据权限。截图或视频最多十份，每份不超过 50 MB。先上传附件，再提交反馈；收到成功回执才清空输入，失败保留描述和附件以便修正重试。关闭插件会移除全局按钮、弹窗和宿主路由。
+Employees can open the floating feedback button on content or conversation pages and attach or paste screenshots and videos. The draggable dialog records the page where it opened. The desktop distribution enables feedback by default. Disabling the workbench leaves feedback available.
 
-## 验收
+## Table of Contents
 
-关闭元枢工作台，仍可从项目管理、人力中心或对话页打开反馈、粘贴截图和提交。上传失败、会话失效或后台拒绝时显示错误并保留内容。停用反馈插件后，全局入口和路由均消失。
+- [Service and authorization](#service-and-authorization)
+- [Verification](#verification)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
 
+## Service and authorization
+
+<a id="service-and-authorization"></a>
+
+The Host uses the YuanShu cloud service unless `apiUrl` is configured. It forwards same-origin `POST /yuanshu-feedback` and `POST /yuanshu-feedback/upload` requests to `POST /api/v1/ai/feedback` and `POST /api/v1/ai/feedback/upload` respectively. The backend `issue_type` value `dsh_workbench` does not require a workbench plugin.
+
+The Harness session and the backend check the current employee and tenant. The plugin does not connect to a database or extend permissions. It uploads up to ten attachments of at most 50 MB each before submitting the report. Success clears the form. Failure preserves the draft and attachments for retry. Disabling feedback removes the button, dialog and Host routes.
+
+## Verification
+
+<a id="verification"></a>
+
+With the workbench disabled, open feedback from a content page or conversation and paste a screenshot. Verify that an expired session, upload failure or backend rejection leaves the form intact with an error. Disable the plugin and check that the button and routes disappear.
+
+<a id="model-experience"></a>
 ## Model Experience
 
-### User feedback
+### Reports
 
 #### What the model sees
 
-本插件只注册 `shell.overlay` 人工反馈入口，不注册模型工具、提示词或模型消息。
+The `shell.overlay` entry adds no model tools, prompts or messages.
 
 #### Token effect
 
-用户提交的反馈和附件直接交给后台，不添加模型上下文。
+The backend receives reports and attachments directly. They add no model tokens.
 
 #### KV Cache effect
 
-反馈与附件不进入模型上下文，不改变已有会话的提示词或缓存前缀。
+Submitting a report leaves the conversation prefix unchanged.
 
 ## Known Limitations and Deferred Work
 
-- 需要完成元枢账号登录；单独使用原生模型账号不具备企业反馈权限。反馈历史和处理进度目前在后台管理，插件只负责提交问题。关闭反馈弹窗会结束本次编辑；提交期间请等待回执。附件成功上传但反馈失败时，重试可能产生新的附件上传记录。
+<a id="known-limitations-and-deferred-work"></a>
+
+- A YuanShu login is required. A model account alone cannot submit enterprise reports. The backend owns report history and progress. Closing the dialog ends editing. Wait for the receipt before closing it. Retrying after a successful upload but failed report can create another attachment record.
+
+### Dev Note
+
+None.

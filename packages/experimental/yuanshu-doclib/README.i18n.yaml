@@ -3,26 +3,29 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-doclib/README.md
 /:
-  en: 9f6a1e8c501643c9
-  zh: 7a4dcd4d73937090
+  en: 236ee9f53373ddfb
+  zh: 13f9b27b8265be35
 /document-library-yuanshu-doclib:
   en: 3b7cf57288c5f80a
   zh: fb79c78daaf2e9ec
 /document-library-yuanshu-doclib/summary:
   en: 81daec3838a1d9d0
   zh: db6da50ec14d5c44
+/document-library-yuanshu-doclib/table-of-contents:
+  en: 0883e0c703764ab3
+  zh: a74922688b31c848
 /document-library-yuanshu-doclib/target-roles:
-  en: e19c10a4e59e4f38
-  zh: 9f08c5bd766c8d9c
+  en: 768ce6ff8850a331
+  zh: d8e7463c264c29da
 /document-library-yuanshu-doclib/material-categories-and-data-scope:
-  en: 3709e9fd9d00d77f
-  zh: 2718bd60990ec5ac
+  en: 19b51326687abee2
+  zh: b929fd2a1f82db58
 /document-library-yuanshu-doclib/http-methods-and-paths-host-proxy:
-  en: cc9ab4c7fa7c31ae
-  zh: 8c06ff0bf0e2043f
+  en: 2a9849cf363e1e53
+  zh: 2bd25d3be59c8741
 /document-library-yuanshu-doclib/file-actions:
-  en: fd0d3de4df9aa412
-  zh: 434b38386c1413f1
+  en: 22d85413d15a7353
+  zh: 80e3d0c8b0264274
 /document-library-yuanshu-doclib/file-actions/project-folders-company-policy-documents-remote-documents:
   en: 75bc3e9fa15d014d
   zh: d67b0073f4bca17a
@@ -30,23 +33,29 @@
   en: 361cb20ba2dc7c0e
   zh: 3294e9bac431a30e
 /document-library-yuanshu-doclib/boundaries:
-  en: 90abf936ce307fd2
-  zh: c62f2f9e7fd40daf
+  en: d85d5f08c553d4f8
+  zh: 4d36b8980cd7cc9e
+/document-library-yuanshu-doclib/boundaries/section:
+  en: fdad579142aed1d8
+  zh: fdad579142aed1d8
+/document-library-yuanshu-doclib/section:
+  en: 25bc66778e9c79e5
+  zh: 25bc66778e9c79e5
+/document-library-yuanshu-doclib/independent-plugin-operation:
+  en: 502ee1d5dda85fcd
+  zh: 685c7491074dfedb
+/document-library-yuanshu-doclib/independent-plugin-operation/section:
+  en: 76f4d36b28d3e72a
+  zh: 76f4d36b28d3e72a
 /document-library-yuanshu-doclib/model-experience:
   en: 08d25ab9cbdd7567
   zh: b02da4a08d747afa
 /document-library-yuanshu-doclib/model-experience/kv-cache-effect:
   en: 4f0eadf94828e66e
   zh: 173d6d7020e6aae1
-/document-library-yuanshu-doclib/model-experience/section:
-  en: fdad579142aed1d8
-  zh: fdad579142aed1d8
-/document-library-yuanshu-doclib/section:
-  en: 2b9502a20db391f4
-  zh: 2b9502a20db391f4
-/document-library-yuanshu-doclib/independent-plugin-operation:
-  en: 441b2b0f20ab6a4b
-  zh: 7e7426d1e32a341a
-/document-library-yuanshu-doclib/independent-plugin-operation/section:
-  en: d3a1743160df8108
-  zh: d3a1743160df8108
+/document-library-yuanshu-doclib/known-limitations-and-deferred-work:
+  en: 1388d8f87e236b4e
+  zh: a771f9a9767700f8
+/document-library-yuanshu-doclib/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

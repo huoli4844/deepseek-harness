@@ -1,6 +1,13 @@
 /** 将本机单声道采样按音频时钟连续排播，不采集输入或访问会话。 */
 import { SpeechFailure } from './failure.ts'
 
+/**
+ * 按播放顺序交付本地语音合成的音频块。
+ * @param text - 待合成的文本。
+ * @param voice - 本地合成器的音色标识。
+ * @param receive - 接收 24 kHz 单声道 16 位 PCM 数据的回调。
+ * @returns 合成是否成功，播放完成时间由播放器决定。
+ */
 export type SpeechStream = (text: string, voice: string, receive: (bytes: Uint8Array) => void) => Promise<boolean>
 
 /** 第一块抵达即排播，等待末块播完才结束本次播报。已开口的句子禁止回退重读。 */

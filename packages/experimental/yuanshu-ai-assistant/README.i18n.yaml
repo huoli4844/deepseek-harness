@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-ai-assistant/README.md
+/:
+  en: 8ea47117062730b2
+  zh: bd271469c5b0faff
+/yuanshu-text-assistant:
+  en: ef3bb1f9d57cf856
+  zh: 95978d91e43a8eac
+/yuanshu-text-assistant/summary:
+  en: 1d6600bf604cc622
+  zh: 8d3e7df11a0088b4
+/yuanshu-text-assistant/table-of-contents:
+  en: d413cae6f681ee39
+  zh: fe6ce0d15014c30d
+/yuanshu-text-assistant/access-and-behavior:
+  en: 0553e31c534b562c
+  zh: 9073026c84c80ade
+/yuanshu-text-assistant/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/yuanshu-text-assistant/model-experience/text-chat:
+  en: 39c15e6c07947d81
+  zh: 4d6f5c3457826af4
+/yuanshu-text-assistant/model-experience/text-chat/what-the-model-sees:
+  en: bab74d1a619a9444
+  zh: 6feb2639e03f7a50
+/yuanshu-text-assistant/model-experience/text-chat/token-effect:
+  en: b47624b13b2ed5f5
+  zh: 90732f3b5d2eb37a
+/yuanshu-text-assistant/model-experience/text-chat/kv-cache-effect:
+  en: 85329f516354cb0a
+  zh: 5b42df9cedccad68
+/yuanshu-text-assistant/known-limitations-and-deferred-work:
+  en: b1b8d089703c8c11
+  zh: 7506a9b8571f1eef
+/yuanshu-text-assistant/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

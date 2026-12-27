@@ -1,17 +1,19 @@
-# 工作台顶栏财务指标口径
+# Financial metrics in the workbench header
 
-顶栏先显示当前账号获准查看的项目财务汇总，再显示其可访问岗位的简报指标。两类数据分别读取、分别更新；顶栏仍只显示名称和数值，可横向滑动。
+English | [中文](README.zh.md)
 
-| 指标 | 口径 | 来源 |
+The horizontally scrollable header shows authorized project totals followed by briefing metrics for accessible roles. Each group refreshes independently and shows only names and values.
+
+| Metric | Calculation | Source |
 |---|---|---|
-| 进行中项目 | 可访问项目中 `status=active` 的项目数 | 项目列表 |
-| 已结项项目 | 可访问项目中 `status=completed` 的项目数；`stage=closure` 是收尾阶段，不计入 | 项目列表 |
-| 项目预算总额 | 所有可访问项目的 `budget_total` 之和 | 各项目财务汇总 |
-| 项目合同额 | 所有可访问项目的 `contract_amount` 之和 | 各项目财务汇总 |
-| 项目实际成本 | 所有可访问项目的 `actual_cost` 之和 | 各项目财务汇总 |
-| 项目毛利额 | 所有可访问项目的 `gross_margin` 之和 | 各项目财务汇总 |
-| 项目毛利率 | 毛利额合计 ÷ 合同额合计；合同额为零时留空 | 各项目财务汇总 |
-| 项目已付款 | 所有可访问项目的 `paid_total` 之和 | 各项目财务汇总 |
-| 净现金流 | 暂无可核对的收款与付款完整口径，显示空值 | 待接入 |
+| Active projects | Count accessible projects with `status=active` | Project list |
+| Completed projects | Count `status=completed`. The closing stage `stage=closure` alone does not qualify. | Project list |
+| Total budget | Sum `budget_total` across accessible projects | Project financial summaries |
+| Contract amount | Sum `contract_amount` | Project financial summaries |
+| Actual cost | Sum `actual_cost` | Project financial summaries |
+| Gross profit | Sum `gross_margin` | Project financial summaries |
+| Gross margin ratio | Total gross profit divided by total contract amount, blank when the denominator is zero | Project financial summaries |
+| Payments | Sum `paid_total` | Project financial summaries |
+| Net cash flow | Blank until both incoming and outgoing amounts can be verified | Pending integration |
 
-项目集合从项目列表完整分页读取。任一项目状态缺失时，进行中与已结项数量留空；任一项目的财务字段缺失或接口失败，对应合计留空，不把缺失金额当作零。这里的数值是**可访问项目组合**，不等同于公司财务报表；公司级现金流和净利润率需要正式的财务数据接口与口径。
+The client reads every project page. Missing status leaves both counts blank. Missing financial fields or failed requests leave the affected totals blank instead of treating missing amounts as zero. Figures describe **accessible projects**. Company-wide cash flow and net profit margin require official financial APIs and definitions.

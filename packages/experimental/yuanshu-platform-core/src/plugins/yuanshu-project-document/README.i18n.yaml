@@ -1,0 +1,19 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-platform-core/src/plugins/yuanshu-project-document/README.md
+/project-document-generation:
+  en: 626af002cb805f98
+  zh: 282aad4f27799a7b
+/project-document-generation/scope:
+  en: 34e84d43ed7405b0
+  zh: 8fd67937d7b61c5e
+/project-document-generation/execution-and-permissions:
+  en: 7237e9de2f5efcd0
+  zh: c5e3a5d15467ec9b
+/project-document-generation/local-cache-and-recovery:
+  en: 24109fc6e38e4999
+  zh: a15273bd34feec4e
+/project-document-generation/verification:
+  en: 080574c410aa0ac1
+  zh: 9d238958506cddc5

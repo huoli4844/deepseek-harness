@@ -1,0 +1,52 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-voice-runtime/README.md
+/:
+  en: 1f40890b52e858d6
+  zh: fa63932c83e9a3bd
+/yuanshu-voice-runtime:
+  en: 0ef5b14c7871bde9
+  zh: 8956c394d16f1cc8
+/yuanshu-voice-runtime/summary:
+  en: 213fb7ba34722e72
+  zh: db208712777d3003
+/yuanshu-voice-runtime/table-of-contents:
+  en: cc5d6b4d9856d800
+  zh: 058061eb4d34643f
+/yuanshu-voice-runtime/responsibilities:
+  en: 174a00c78c54679e
+  zh: 47dfe6866717a2ff
+/yuanshu-voice-runtime/client-api:
+  en: 765ecc6f9cff76bc
+  zh: d18a94fea0743413
+/yuanshu-voice-runtime/integration:
+  en: 3e74e80a5d769f00
+  zh: 5da060adca1655a3
+/yuanshu-voice-runtime/consumer:
+  en: a4f54f1babb5c790
+  zh: 1418083415d16cf7
+/yuanshu-voice-runtime/verification:
+  en: 029c5500712b424a
+  zh: 4cd241e0a4124b78
+/yuanshu-voice-runtime/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/yuanshu-voice-runtime/model-experience/audio-delivery:
+  en: 88ebad1ed6460922
+  zh: 6419714791366045
+/yuanshu-voice-runtime/model-experience/audio-delivery/what-the-model-sees:
+  en: 8cb1b091272a1ce4
+  zh: 1e975c05e2f22721
+/yuanshu-voice-runtime/model-experience/audio-delivery/token-effect:
+  en: 921b75c05dd96a2f
+  zh: cc2f33d4907af7e9
+/yuanshu-voice-runtime/model-experience/audio-delivery/kv-cache-effect:
+  en: ccd9db30918b8bf6
+  zh: 4017b7a19bb4c778
+/yuanshu-voice-runtime/known-limitations-and-deferred-work:
+  en: 60bde5b7717188e7
+  zh: 7bb8aeadb3c4c0a1
+/yuanshu-voice-runtime/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

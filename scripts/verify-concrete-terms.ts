@@ -8,6 +8,14 @@ import { historicalSchemaRegion } from './historical-schema-region.ts'
 
 const root = resolve(import.meta.dirname, '..')
 const blockedTerm = 'prove' + 'nance'
+// 两个生成目录中的操作标识、路径和标题必须与已发布的上游接口一致。
+const traceTitle = 'P' + blockedTerm.slice(1)
+const publishedOperation = new Map([
+  ['packages/experimental/yuanshu-doclib/src/client/ontology/editor/read-operations.json',
+    `["getApiV1OntologyPlatform${traceTitle}Trace","查询本体平台溯源调用链"]`],
+  ['packages/experimental/yuanshu-platform-core/src/api-catalog/catalog.generated.ts',
+    `path: '/api/v1/ontology-platform/${blockedTerm}/trace', summary: '查询本体平台溯源调用链 / List Ontology Platform ${traceTitle} Trace'`],
+])
 const excludedPrefixes = ['vendor/', '.agents/notes/archived/'] as const
 
 /** One blocked term occurrence in a tracked path or text line. */
@@ -40,7 +48,8 @@ export function findConcreteTermViolations(file: string, source: string): Concre
   if (isExcluded(file)) return []
   const violations: ConcreteTermViolation[] = []
   if (containsBlockedTerm(file)) violations.push({ file, line: null })
-  const lines = source.split(/\r?\n/u)
+  const operation = publishedOperation.get(file)
+  const lines = (operation === undefined ? source : source.replace(operation, '')).split(/\r?\n/u)
   const schemaRegion = historicalSchemaRegion(file, source)
   for (const [index, line] of lines.entries()) {
     if (schemaRegion !== undefined && index >= schemaRegion[0] && index < schemaRegion[1]) continue

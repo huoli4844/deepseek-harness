@@ -1,0 +1,25 @@
+# Bilingual-pair consistency record for 个人网盘条目与RustFS对象不一致排查说明.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write docs/个人网盘条目与RustFS对象不一致排查说明.md
+/investigating-discrepancies-between-personal-drive-entries-and-rustfs-objects:
+  en: b63b6976acfa01e3
+  zh: a4f47e3318655e72
+/investigating-discrepancies-between-personal-drive-entries-and-rustfs-objects/1-symptoms-and-impact:
+  en: ca2653ce4376abba
+  zh: 0a8371b21d97d8b8
+/investigating-discrepancies-between-personal-drive-entries-and-rustfs-objects/2-workbench-requests:
+  en: 7a04e690298fa0a0
+  zh: 57cdfdfc570c295a
+/investigating-discrepancies-between-personal-drive-entries-and-rustfs-objects/3-what-sync-status-means:
+  en: 9ccb85b3f4d6177e
+  zh: 69868907e9532d2a
+/investigating-discrepancies-between-personal-drive-entries-and-rustfs-objects/4-trace-one-entry-through-storage:
+  en: 3215bba620861dab
+  zh: 8b26258b2cda9a40
+/investigating-discrepancies-between-personal-drive-entries-and-rustfs-objects/5-expected-findings:
+  en: 902b12a5b2e43ec8
+  zh: 695132bf6273cf96
+/investigating-discrepancies-between-personal-drive-entries-and-rustfs-objects/6-evidence:
+  en: 9072d9f9ef331cc4
+  zh: a728c41873b75881

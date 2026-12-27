@@ -1,46 +1,48 @@
-# 物资中心
+# Materials center
 
-面向物资与仓储负责人，在业务应用中新增独立综合看板，与物料档案管理并存。页面只读，按当前员工在当前租户的权限显示，不执行入库、出库、领用、调拨或盘点提交。
+English | [中文](README.zh.md)
 
-## 页面结构
+This read-only dashboard for materials and warehouse managers sits alongside material records. The current tenant and employee permissions determine the data. It cannot submit receipts, issues, withdrawals, transfers or counts.
 
-顶部将期间选择紧凑排列在统计卡片右侧，不再单独占一整行；页面切换进入时自动加载，不提供手动刷新按钮；窄窗口自动换行，保持内容可用。固定六项居中统计：物料档案数、有正库存记录的去重物料、台账条目数、台账涉及仓库数、到货记录数、盘点单数。
+## Layout
 
-图表区内部滚动，图表画布为紧凑高度；顶部期间选择只影响到货趋势，可选近六个月或本年度。分布与数量总览保持全局口径：
+The period selector sits beside six centered statistics and wraps as needed. Entering the page loads data automatically. There is no manual refresh button. The cards count material records, distinct materials with positive stock entries, ledger entries, warehouses in the ledger, arrivals and stock checks.
 
-- 到货业务趋势按业务到货月份统计记录数，不称为已入库数量。
-- 到货和库存数量按单位分别列卡；不同单位不相加、不作大小排名，不自动换算。
-- 物料类型、关键等级、主分类按档案数统计；分类名称由授权分类列表解析，未知或无法读取时保留原编码。
-- 仓库分布统计台账条目数，不冒充仓库数量、库存件数或仓容。
-- 盘点状态按实际返回值展示，未知状态保留原值。
-- 分类与仓库分布采用横向条形，完整分类在图内滚动，不截断尾部分组；环图采用唯一纵向图例，显示名称、数量与占比，取消外侧引线标签和重复按钮。颜色使用平台主题 token，悬停与键盘聚焦显示完整值，点击分组查看明细。
+The chart area scrolls independently. The last six months or current year selection affects only arrival trends. Other distributions and quantities cover all accessible records.
 
-关注事项单独双列排列，窄屏改为单列：已建台账物料低于安全库存、负库存台账、未分类、未填单位、未设置正数安全阈值及逾期盘点。库存估值、周转／库龄和出库跟踪缺少完整口径，使用未知状态，不填零或演示数。
+- Arrivals count records by business arrival month. They do not measure quantities received into stock.
+- Arrival and inventory quantities have separate cards by unit. Different units are never combined, ranked or converted automatically.
+- Type, criticality and category counts use material records. Authorized category names replace codes where available.
+- Warehouse distribution counts ledger entries, independent of warehouse count, units and capacity.
+- Stock check status retains unrecognized values.
+- Horizontal category and warehouse charts scroll through every group. Donut charts have one vertical legend with names, counts and shares. Theme colors, hover and keyboard focus expose values. Selecting a group opens details.
 
-每项可用统计能打开只读明细，图表图例可打开分组明细。明细按来源和主键去重，同物料跨仓库的台账不会合并丢失；完整集合先排序后分页，表头单行居中、支持拖列宽、横向滚动与完整值提示，结果总数位于分页前。共享 `SummaryDetails` 同时用于质量中心，避免重复维护明细交互。
+A two-column attention area collapses to one column when needed. It highlights recorded materials below safety stock, negative entries, missing categories or units, absent positive thresholds and overdue counts. Valuation, turnover, age and outbound tracking remain unknown where definitions are missing.
 
-## 数据来源与统计边界
+Available statistics and legends open read-only details. Deduplication by source and primary key preserves separate warehouse entries. Sorting precedes pagination. Centered single-line headers, adjustable widths, horizontal scrolling and tooltips expose full values. Totals precede pagination. The quality center shares `SummaryDetails`.
 
-客户端仅访问既有同源 `/yuanshu-workbench/data-query` 授权代理。列表及字段取自云端 Swagger，实际返回的字段仍须通过类型校验。
+## Data sources and calculations
 
-| 云端 GET（前缀 `/api/v1/apps/shaoshi/`） | 用途 |
+The client uses only the authorized same-origin `/yuanshu-workbench/data-query` proxy. Cloud Swagger defines lists and fields. Returned values undergo type checks.
+
+| Cloud GET under `/api/v1/apps/shaoshi/` | Use |
 | --- | --- |
-| `materials` | 档案、类型、等级、分类、单位和安全库存配置 |
-| `material-categories` | 分类编码到中文名称；无分页参数，单次结果必须与总数一致 |
-| `inventory` | 台账条目、物料、仓库、数量、单位关联与风险 |
-| `arrivals` | 到货记录、业务日期和按单位数量 |
-| `stock-checks` | 盘点单及计划日期、状态 |
+| `materials` | Records, types, grades, categories, units and safety thresholds |
+| `material-categories` | Chinese category names. The unpaginated result must match its total. |
+| `inventory` | Ledger rows, materials, warehouses, quantities, units and risks |
+| `arrivals` | Arrival records, dates and quantities per unit |
+| `stock-checks` | Count orders, planned dates and status |
 
-四个分页列表每页五十条，最多二百页；首页核对总数后，后续每集合最多两页并行。每个来源完整读取后立即展示对应分区，不等待其他慢来源。集合总数变化、重复页无进展、超额、缺总数或达到读取上限都判定未获得完整集合，不展示部分集合汇总。分类接口不发送 Swagger 未声明的分页参数；返回被代理截断时拒绝不完整目录，分布可继续按物料档案编码显示。来源独立降级、读取绑定同一员工与租户，取消或身份变化时丢弃响应。
+Four lists read 50 rows per page up to 200 pages. After verifying the first total, each list reads at most two pages concurrently. Complete sources appear independently. Changing or missing totals, repeated pages without progress, excess rows or an incomplete read at the limit suppress partial totals. Categories accept no undeclared pagination parameters. Truncated results fall back to material category codes. Cancellation and identity changes discard pending responses.
 
-库存数量只读取实际 `quantity` 字段，不把未知的可用量、预留量或建议价格当作库存量和成本。库存单位优先使用记录与唯一物料档案的相同定义；冲突或两者都缺失时暂停单位汇总。
+Inventory uses `quantity` only. Availability, reservations and suggested prices cannot establish stock or cost. Units must agree between a record and its uniquely matching material when both are present. Conflicts or two absent units suspend totals by unit.
 
-安全库存提醒只针对已在授权库存集合中出现的物料：按物料标识跨可见仓库合计数量，与同一物料正数阈值比较。缺单位、单位冲突、物料档案不能匹配或数量缺失时不公布局部告警数。没有库存台账的物料不自动补零。此指标仅表示可见台账与阈值的对照，不等同于公司全库缺货判断或采购建议。零阈值是配置提醒，不是缺货。
+Safety warnings compare visible stock summed across warehouses per material against its positive threshold. Missing units, conflicting units, unmatched materials or missing quantities suppress partial warnings. Materials without ledger entries do not acquire zero stock. Warnings describe visible records and cannot establish company shortages or recommend purchases. Zero thresholds indicate a configuration issue.
 
-逾期盘点要求计划日期与状态均可解释；仅日期保留原值，带时区时间戳转北京时间，无时区时间不猜测，未知状态不归入已完成或未完成。界面不披露接口地址及原始诊断，错误保留在日志。
+Overdue counts require interpretable dates and states. Business dates stay unchanged, zoned timestamps convert to Beijing time and unzoned timestamps remain unresolved. Unknown statuses remain unclassified. Logs retain diagnostics without exposing raw errors or addresses in the interface.
 
-## 契约缺口与验证
+## Missing definitions and verification
 
-当前库存、到货、盘点列表的 `items` 缺少完整逐行响应 Schema。需要后台确认读取字段、单位、状态、计量与时间定义，并补齐库存成本、出入库流水、期初期末快照和库龄依据。已有 `operational-flows/{flow}/schema` 及资源读取入口，`warehouse` 是已声明流程，但资源标识和响应结构未明确，不能据此猜出可调用的出库资源。采购 `requisitions` 请求体是采购申请，不用于模拟领料。
+Inventory, arrivals and stock checks lack complete `items` response schemas. The backend must define fields, units, states, measurements, dates, costs, movements, opening and closing balances and stock age. `operational-flows/{flow}/schema` declares `warehouse` without enough resource identifiers or response details to infer outbound calls. Purchase `requisitions` cannot represent material withdrawals.
 
-云端最新 Swagger 已读取成功。验证覆盖完整分页、分类截断、拒绝、取消与身份变化，以及单位隔离、多仓汇总、负库存、零值、缺字段、日期、明细和菜单。临时浏览器演示数据只用于布局与交互验收，不进入正式数据源；本次未完成已登录身份下的真实库存记录抓样。后端需求见工作区 `swagger/物资中心统计接入与接口缺口.md`。
+Cloud Swagger was available. Coverage includes pagination, truncated categories, denied access, cancellation, identity changes, separate units, multiple warehouses, negative and zero quantities, missing data, dates, details and menus. Temporary browser fixtures verify layout and interaction only. Live inventory sampling under an authenticated employee remains pending. See `swagger/物资中心统计接入与接口缺口.md` in the workspace.

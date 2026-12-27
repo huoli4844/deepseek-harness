@@ -3,14 +3,17 @@
 # After editing either side, bring the other along and re-record with:
 #   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-tenant-runtime/README.md
 /:
-  en: 0395b15722ce2a04
-  zh: 7e70401622441dae
+  en: ae9c376e95941409
+  zh: 4678f36fe168d0f3
 /deepseek-ai-dsh-yuanshu-tenant-runtime:
   en: 6a0827005d2e29aa
   zh: cc38106102af3a26
 /deepseek-ai-dsh-yuanshu-tenant-runtime/summary:
   en: ef20c13a7df41950
-  zh: 4e8eace0bef1c717
+  zh: 112cd78aca9f65eb
+/deepseek-ai-dsh-yuanshu-tenant-runtime/table-of-contents:
+  en: 69d72e9eb6afab65
+  zh: 7b94bb106e22afe1
 /deepseek-ai-dsh-yuanshu-tenant-runtime/model-experience:
   en: 215e7ba838619b7b
   zh: 215e7ba838619b7b
@@ -27,5 +30,8 @@
   en: 0ddfe1ff03381987
   zh: e0a4b0fcb3496458
 /deepseek-ai-dsh-yuanshu-tenant-runtime/known-limitations-and-deferred-work:
-  en: cd0f4567cf93429d
-  zh: 8f1eef57ce69ebc6
+  en: 8aadff9e4e72355c
+  zh: 06b92c35a77cc42c
+/deepseek-ai-dsh-yuanshu-tenant-runtime/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

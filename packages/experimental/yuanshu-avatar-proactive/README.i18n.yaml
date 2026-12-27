@@ -1,0 +1,40 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-avatar-proactive/README.md
+/:
+  en: 7933a036e17fe5be
+  zh: c67e18a65704f1bc
+/yuanshu-avatar-reminders:
+  en: 640d164be92a3ab0
+  zh: 4bb3f9c95bf1c763
+/yuanshu-avatar-reminders/summary:
+  en: 842db310189178bc
+  zh: 84e9b312119c59d3
+/yuanshu-avatar-reminders/table-of-contents:
+  en: 869051188b8f2072
+  zh: 59932a42e7c11799
+/yuanshu-avatar-reminders/timing-and-access:
+  en: d8111df2fc100a60
+  zh: fcff3c5b49999bcd
+/yuanshu-avatar-reminders/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/yuanshu-avatar-reminders/model-experience/task-announcements:
+  en: 54a40cd683dfcbca
+  zh: 095f65508ebf9a79
+/yuanshu-avatar-reminders/model-experience/task-announcements/what-the-model-sees:
+  en: 6dcf160829fb8616
+  zh: b38b1d7d56911ad5
+/yuanshu-avatar-reminders/model-experience/task-announcements/token-effect:
+  en: dcefe6c7b376abdf
+  zh: a6e1b3c65d4d9d2f
+/yuanshu-avatar-reminders/model-experience/task-announcements/kv-cache-effect:
+  en: df011005214f1d3f
+  zh: 385564bf6a5e92f1
+/yuanshu-avatar-reminders/known-limitations-and-deferred-work:
+  en: bf0e1da6dbd91fba
+  zh: 6b6908870ae6fa21
+/yuanshu-avatar-reminders/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

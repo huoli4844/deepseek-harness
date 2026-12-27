@@ -38,7 +38,18 @@ kind: "package-group"
 
 | 包 | 职责 | ctx 键 |
 |---|---|---|
-| [`yuanshu-workbench`](yuanshu-platform-core/README.zh.md) | 少仕岗位图表与任务、版本、日历、团队和消息演示工作台 | — |
+| [`client-ui-voice-conversation`](client-ui-voice-conversation/README.zh.md) | 连续语音识别、发送与回复朗读 | — |
+| [`yuanshu-platform-core`](yuanshu-platform-core/README.zh.md) | 员工身份、服务发现、业务表单与助手会话 | — |
+| [`yuanshu-ai-assistant`](yuanshu-ai-assistant/README.zh.md) | 当前员工的文字问答浮窗 | — |
+| [`yuanshu-avatar-3d`](yuanshu-avatar-3d/README.zh.md) | 可交互的数字人和本机 VRM 模型 | — |
+| [`yuanshu-avatar-proactive`](yuanshu-avatar-proactive/README.zh.md) | 支持免打扰时段的待办提醒 | — |
+| [`yuanshu-avatar-voice`](yuanshu-avatar-voice/README.zh.md) | 数字人唤醒词、语音提问与字幕 | — |
+| [`yuanshu-doclib`](yuanshu-doclib/README.zh.md) | 按权限浏览资料和网盘 | — |
+| [`yuanshu-feedback`](yuanshu-feedback/README.zh.md) | 问题反馈与附件上传 | — |
+| [`yuanshu-plugin-updater`](yuanshu-plugin-updater/README.zh.md) | 预制插件更新检查 | — |
+| [`yuanshu-skills`](yuanshu-skills/README.zh.md) | 技能、智能体与插件市场 | — |
+| [`yuanshu-tenant-runtime`](yuanshu-tenant-runtime/README.zh.md) | 按员工角色加载租户插件 | — |
+| [`yuanshu-voice-runtime`](yuanshu-voice-runtime/README.zh.md) | 麦克风采集与语音播报 | `ctx.voice` |
 | [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.zh.md) | 可选 Desktop 原生 Office 只读预览 | — |
 | [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.zh.md) | 授权的原生 Office 只读查看 | `ctx.officePreview` |
 | [`tool-session-query`](tool-session-query/README.zh.md) | 按工作区授权的模型会话搜索、追踪与事件读取 | — |

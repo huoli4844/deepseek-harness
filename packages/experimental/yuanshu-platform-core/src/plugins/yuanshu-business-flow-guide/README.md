@@ -1,16 +1,17 @@
-# 业务流程引导
+# Business flow guidance
 
-宿主以授权 REST 读取后台流程目录、发布图谱、节点详情及单据上下文。技能只提供业务方法，接口和身份处理保留在宿主。模型通过 yuanshu_flow_guide 按需读取，不一次加载全部图谱；上下文候选始终需要原业务条件校验。
+English | [中文](README.zh.md)
 
-当前自动触发覆盖对话通用新增及编辑表单的明确成功回执。模拟、失败、结果不确定及删除不触发流程推进。业务成功先保存，随后独立执行只读引导；引导故障不会改变保存结果。事项目标记录到当前账号已绑定的会话，resume 重新查询后台事实；不持久化令牌或直接复用旧状态。
+The Host uses authorized REST calls to read the process catalog, published graphs, node details and document context. Skills describe the procedure. The Host handles identity and API access. The model calls `yuanshu_flow_guide` on demand. Every candidate still requires the original business checks.
 
-自动匹配以正式节点能力的方法与路径精确匹配为准。名称仅缩小只读查询范围；多流程、多表、非 id 回执或无法匹配时提示核对。授权目录读取预算和响应大小有上限，超限明确返回未知，不把未查到当作不存在。
+Only confirmed create and edit receipts from general conversation forms trigger guidance. Simulations, failures, uncertain outcomes and deletions do not advance the flow. The Host saves success before requesting read-only guidance, so a guidance failure cannot change the outcome. The account-bound session stores the selected flow. Resuming rechecks backend facts without storing tokens or reusing stale state.
 
-成功后的建议通过同一会话的宿主消息交给模型解释。默认只能建议查询或复核，后续业务操作仍须用户明确请求、重新验权和 A2UI 人工确认。固定业务页面、批量导入和专用审批尚未接入统一事件；可在其真实成功位置复用 success-events，不允许由模型制造成功事件。
+Automatic matching requires the exact method and path declared by a node. Names can narrow a read-only search. Multiple flows or tables, receipts without an `id` and missing matches require review. Exceeding a catalog request or response size limit yields an unknown result. A partial lookup cannot establish absence.
 
+A Host message in the same session asks the model to explain the result. Suggestions cover queries or review. A subsequent operation requires an explicit employee request, renewed authorization and human confirmation in A2UI. Dedicated pages, batch imports and approvals can publish `success-events` only after real success. They do not yet publish these events. The model cannot produce a success receipt.
 
-条件核对优先复用现有图谱、Swagger 和已授权 MCP。node 返回节点相关 GET 的参数与实际读取权限；evidence 只接受该节点正式关联且当前目录存在的 GET，按正式参数查询原业务数据并返回依据时点，不接收任意 URL、令牌或请求头。MCP 检索/描述和实际只读调用复用现有授权工具，不另建连接。上下文未知不阻断原业务查询；仅规则缺失或证据无法取得时报告缺口，不以试提交探测条件。
+Checks use the graph, Swagger and authorized MCP connections. `node` reports GET parameters and read access. `evidence` accepts only a published GET linked to that node, uses declared parameters and returns the observation time. It accepts no arbitrary URLs, tokens or headers. MCP discovery and reads reuse authorized connections. Unknown context does not block regular queries. Report missing rules and unavailable evidence without testing a write.
 
-AI 逐项说明有证据支持、被事实阻断或无法确认；该分析不是后台资格授权，最终写入仍由现有接口重新校验。响应页和裁剪范围未核实不能证明无重复或进行全量统计。所有业务从动态目录和图谱节点发现，不登记具体业务映射。
+The model distinguishes supporting evidence, blocking facts and unresolved conditions. The backend checks eligibility on each write. Incomplete pages or uncertain truncation cannot establish uniqueness or totals. Business mappings come from the live catalog and graph.
 
-1207迁移：图谱读取统一使用deepseek-harness分析协议，模型优先yuanshu_business_data读取表/实时结构/聚合/字典，不按旧菜单权限拦截这八项分析。原evidence GET仅用于明确选择的原业务能力，权限仍按原规则；节点附带analysis表引用，不因capabilities为空停止分析。
+The analysis protocol uses `yuanshu_business_data` for tables, current schemas, aggregates and dictionaries. The eight analysis operations do not require legacy menu permissions. Existing `evidence` GET requests retain their original permissions. Node analysis table references remain usable when `capabilities` is empty.

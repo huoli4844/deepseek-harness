@@ -1,0 +1,43 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-feedback/README.md
+/:
+  en: eb8574222dd6d2a9
+  zh: 230b05309e307852
+/yuanshu-issue-reports:
+  en: 17d3f57763cbdb55
+  zh: a4279002e474f70d
+/yuanshu-issue-reports/summary:
+  en: 9f56501c8fe5223a
+  zh: e1ce45680efa74da
+/yuanshu-issue-reports/table-of-contents:
+  en: 3b988811711a9493
+  zh: 28b98078cfb0c65b
+/yuanshu-issue-reports/service-and-authorization:
+  en: 4b2dc90eca04416a
+  zh: fd4de93b45dc9c8a
+/yuanshu-issue-reports/verification:
+  en: ff28d9cd1155b21e
+  zh: d2fb1dee3440688b
+/yuanshu-issue-reports/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/yuanshu-issue-reports/model-experience/reports:
+  en: 4415526cff3b8978
+  zh: fb93fbefdea104ad
+/yuanshu-issue-reports/model-experience/reports/what-the-model-sees:
+  en: 6eb7f49d8a17825a
+  zh: 6a7a1e5502caee10
+/yuanshu-issue-reports/model-experience/reports/token-effect:
+  en: e5c7de9564de6061
+  zh: 4a8a58e852d62235
+/yuanshu-issue-reports/model-experience/reports/kv-cache-effect:
+  en: c4b3dbdd1c4d2466
+  zh: 7651ac2c749af725
+/yuanshu-issue-reports/known-limitations-and-deferred-work:
+  en: daefb0f8c68cadf7
+  zh: c06924be3178d016
+/yuanshu-issue-reports/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

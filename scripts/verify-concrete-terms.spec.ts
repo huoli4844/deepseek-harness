@@ -19,6 +19,22 @@ describe('concrete terminology policy', () => {
     ])
   })
 
+  it('recognizes the published ontology trace operation only in its generated catalogs', () => {
+    const title = 'P' + blockedTerm.slice(1)
+    const entries = [
+      ['packages/experimental/yuanshu-doclib/src/client/ontology/editor/read-operations.json',
+        `["getApiV1OntologyPlatform${title}Trace","查询本体平台溯源调用链"]`],
+      ['packages/experimental/yuanshu-platform-core/src/api-catalog/catalog.generated.ts',
+        `path: '/api/v1/ontology-platform/${blockedTerm}/trace', summary: '查询本体平台溯源调用链 / List Ontology Platform ${title} Trace'`],
+    ] as const
+    for (const [file, entry] of entries) {
+      expect(findConcreteTermViolations(file, entry)).toEqual([])
+      expect(findConcreteTermViolations(file, entry + blockedTerm)).toEqual([{ file, line: 1 }])
+      expect(findConcreteTermViolations(file, entry.replace('Trace', 'Record'))).toEqual([{ file, line: 1 }])
+      expect(findConcreteTermViolations('docs/example.md', entry)).toHaveLength(1)
+    }
+  })
+
   it('scans text that contains an embedded NUL', () => {
     expect(findConcreteTermViolations('packages/example/src/source.ts', `scope\0${blockedTerm}`))
       .toEqual([{ file: 'packages/example/src/source.ts', line: 1 }])

@@ -77,7 +77,10 @@ export class VoiceConversationController implements ObservableSnapshot<VoiceConv
     return () => { this.listeners.delete(listener) }
   }
 
-  /** 每次渲染同步最新的输入框能力；停止或卸载时传 undefined。 */
+  /**
+   * 每次渲染同步当前输入框能力。
+   * @param sink - 接收转写结果的输入框，停止或卸载时传 undefined。
+   */
   setComposer(sink: ComposerSink | undefined): void {
     this.composer = sink
   }

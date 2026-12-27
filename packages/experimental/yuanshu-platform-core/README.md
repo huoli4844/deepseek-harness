@@ -7,15 +7,31 @@ kind: "package-bundle"
 
 English | [中文](README.zh.md)
 
+## Summary
+
 `@deepseek-ai/dsh-yuanshu-platform-core` 为独立业务插件提供身份权限、服务目录、A2UI 确认表单、原生设置、智能问答会话和技能加载。岗位工作台页面、侧栏入口与旧插件注册已经删除；本包不提供主内容页。
 
+## Table of Contents
+
+- [配置与兼容](#configuration)
+- [使用入口](#usage)
+- [行为边界](#behavior)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+
 ## 配置与兼容
+
+<a id="configuration"></a>
 
 元枢服务地址由固定配置 `config/yuanshu.json` 的 `endpoints.platformApi`、`endpoints.mcpUrl` 和 `endpoints.dataApi` 统一提供；插件配置仍可显式覆盖。后台请求沿用当前员工身份和租户，由后台判定操作权限；插件不直连业务数据库。MCP 授权仍通过既有员工账号和 OAuth 客户端完成。
 
 保留 `/yuanshu-workbench/*` 同源路由、MCP 服务标识、文案命名空间和本地存储键，避免已有登录、授权、个人设置及待提交记录失效。这些兼容标识不再对应岗位工作台页面。桌面启动时自动将旧 profile 中的包名、菜单补丁迁至本基础服务，并保留云端连接配置。
 
+`ctx.yuanshuTodoIdentity` resolves the task owner from a verified request or active session and checks the tenant. Sessions retain `plugin:yuanshu-workbench/account-owner`, `plugin:yuanshu-workbench/flow-target` and `plugin:yuanshu-workbench/flow-success` for ownership, the selected flow and its receipt. Daily reports exclude `yuanshu-flow-guide` and `yuanshu-delete-review` messages from employee input.
+
 ## 使用入口
+
+<a id="usage"></a>
 
 - 基础分支默认提供资料库、技能与通用交互插件。项目管理、工作记录、工程日历以及采购、物资、质量、财务、人力中心由对应业务分支维护。
 - 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供；预制插件更新检查由[插件更新器](../yuanshu-plugin-updater/README.md)提供。
@@ -24,10 +40,13 @@ English | [中文](README.zh.md)
 
 ## 行为边界
 
+<a id="behavior"></a>
+
 登录后异步刷新后台目录、MCP 能力、账号权限和本年度节假日。对话记录写入本地 SQLite 单库 `$DSH_HOME/sessions/.segments/sessions.sqlite`（未设置时为 `~/.dsh/sessions/.segments/sessions.sqlite`），绑定员工账号后在 `sessions.tenant_id` 与 `sessions.user_id` 记录会话所属租户和员工；派生会话继承父会话归属，未绑定会话保留 NULL。节假日优先读取宿主用户目录 `$DSH_HOME/yuanshu-workbench/holidays.sqlite`（未设置时为 `~/.dsh/yuanshu-workbench/holidays.sqlite`）；本地没有年度记录时才请求 Timor 公开接口，并将成功结果写入本地 SQLite。业务接口元数据和字段定义由云端发布，技能描述操作流程。写入先通过 A2UI 展示并等待用户确认，收到正式成功回执后才结束；失败保留表单和用户输入。接口不可用或权限不足时显示实际状态，不伪造数据。宿主日志默认每天写入 `$DSH_HOME/logs/host-YYYY-MM-DD.jsonl`（未设置时为 `~/.yuanshu/logs/host-YYYY-MM-DD.jsonl`），默认保留最近 30 天；所有插件（宿主与浏览器侧）通过 `ctx.logger` 输出的日志以及页面未处理异常都会进入对应日期的文件，插件配置的 `logging` 可覆盖目录、文件名、保留天数与级别，设为 `false` 关闭。访问令牌仅在后台明确返回 `AUTH_` 类失效错误时轮换并通知租户运行时重新同步，宿主业务路由的普通 401 不触发令牌轮换。
 
 客户端公共能力见 [plugin-support.ts](src/client/plugin-support.ts)，宿主路由和后台能力见 [src/index.ts](src/index.ts)，随包技能见 [skills](skills/AGENTS.md)。停用基础服务会影响仍使用这些公共能力的业务插件。
 
+<a id="model-experience"></a>
 ## Model Experience
 
 ### Enterprise tools and skills
@@ -46,4 +65,10 @@ English | [中文](README.zh.md)
 
 ## Known Limitations and Deferred Work
 
+<a id="known-limitations-and-deferred-work"></a>
+
 - 部分独立插件仍复用本包公开的业务组件、身份和设置能力，不应单独卸载基础服务。历史同源路由和 MCP 标识为兼容旧客户端暂予保留，尚未统一更名。未连接服务或未取得员工授权的数据继续显示不可用状态。
+
+### Dev Note
+
+None.

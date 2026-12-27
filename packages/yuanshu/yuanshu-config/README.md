@@ -10,7 +10,15 @@ English | [中文](README.zh.md)
 
 Shared Host-side library that reads and validates the fixed `config/yuanshu.json` file. YuanShu Host plugins use it for backend endpoints and runtime options; the Desktop shell uses it for software update feed settings and the default plugin market indexes. The packaged Desktop build carries the same file under `resources/config/yuanshu.json`; deployments do not edit it at runtime.
 
+## Table of Contents
+
+- [Configuration fields](#configuration-fields)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+
 ## Configuration fields
+
+<a id="configuration-fields"></a>
 
 | Field | Meaning |
 |---|---|
@@ -29,6 +37,7 @@ Shared Host-side library that reads and validates the fixed `config/yuanshu.json
 
 A business branch enables online software updates by filling `appUpdate.url` with its update root or Gitee public repository URL, and can set `appUpdate.urls.mac` and `appUpdate.urls.win` when macOS and Windows releases live in different public repositories; the base branch Desktop shell provides the updater, split-part assembly, release-note display, and version comparison.
 
+<a id="model-experience"></a>
 ## Model Experience
 
 None, as fixed configuration validation contributes no tools, prompts, or Session events.
@@ -39,6 +48,12 @@ No effect.
 
 ## Known Limitations and Deferred Work
 
+<a id="known-limitations-and-deferred-work"></a>
+
 - The file is read from a fixed location; set `YUANSHU_CONFIG_FILE` only for tests or local diagnostics.
 - Invalid JSON, missing required endpoints, or malformed update settings fail immediately with the file path and field name.
 - Preset plugin updates are performed by the separate updater plugin through the configured plugin market indexes; offline-only deployments keep the installation copies.
+
+### Dev Note
+
+None.
