@@ -226,6 +226,13 @@ const SERVICE_ROLES: ServiceRole[] = [
     note: 'Shares profile package operations with the CLI and reports persisted and running state to Web and agent callers.',
   },
   {
+    key: 'yuanshuPluginUpdater',
+    pkg: 'yuanshu-plugin-updater',
+    title: 'YuanShu preset plugin updates',
+    mode: 'service',
+    note: 'Checks configured indexes for compatible preset plugin versions and applies updates according to the profile policy.',
+  },
+  {
     key: 'connectorAccounts',
     pkg: 'client-ui-connector-account',
     title: 'Connector accounts on the Plugins page',
@@ -677,12 +684,19 @@ const SERVICE_ROLES: ServiceRole[] = [
     pkg: 'session-persistence',
     title: 'Durable session persistence seam',
     mode: 'seam',
-    implementations: ['session-persistence-jsonl'],
+    implementations: ['session-persistence-jsonl', 'session-persistence-sqlite'],
     consumers: [
       'agent-loop', 'session-data-persisted', 'tool-bash', 'hooks-claude-code', 'hooks-codex', 'session-query', 'session-query-sqlite',
       'message-feedback',
     ],
-    note: 'The JSONL backend persists the SessionEvent vocabulary as one artifact per Session.',
+    note: 'The JSONL backend stores one log per Session. The SQLite backend also exposes Session ownership to the Host.',
+  },
+  {
+    key: 'sessionPersistenceSqlite',
+    pkg: 'session-persistence-sqlite',
+    title: 'SQLite Session ownership',
+    mode: 'service',
+    note: 'Records the tenant and user of a Session for account-scoped access.',
   },
   {
     key: 'sessionData',

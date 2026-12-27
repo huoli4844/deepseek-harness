@@ -221,6 +221,20 @@ register(name: string, entry: McpServerRegistration): () => void
 projectionReader(server: string): (tool: string, signal: AbortSignal) => Promise<unknown>
 
 /**
+ * 供宿主刷新已连接服务的工具目录，保留当前授权连接。
+ * @param server - 需要刷新目录的服务标识。
+ * @returns 刷新后的工具名称列表。
+ */
+async refreshCatalog(server: string): Promise<readonly string[]>
+
+/**
+ * 读取指定 MCP 服务当前连接的工具定义，供只读目录展示。
+ * @param server - MCP 服务的注册标识。
+ * @returns 当前连接提供的工具定义，未连接时返回空列表。
+ */
+catalogTools(server: string): readonly import('@deepseek-ai/dsh-mcp-client').McpCatalogTool[]
+
+/**
  * Stream server views for a management surface: the current list on
  * subscription, then the complete list again after each status or entry change.
  * @param signal - subscription lifetime; aborting ends only this stream.

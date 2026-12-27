@@ -95,6 +95,7 @@
     // Compaction type vocabulary: Client packages type-import ./types; the
     // Host service and checkpoint runtime stay in the Host leaf.
     { "path": "./packages/compaction/compaction/tsconfig.client.json" },
+    { "path": "./packages/client/audio-runtime" },
     { "path": "./packages/client/store" },
     { "path": "./packages/client/ui-react" },
     { "path": "./packages/client/ui-slots" },

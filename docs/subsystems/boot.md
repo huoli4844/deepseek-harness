@@ -481,7 +481,9 @@ Manage profile files and apply their declared reload lifecycle.
  * `version`. With HMR the installed version is removed, so its plugins stop, and the target is installed with the same
  * selection; when that installation fails or is cancelled, the removed version is installed again: a registry copy
  * from the registry it came from, a Git copy from its saved spec. Without HMR the target is installed over the running
- * version and the result reports the restart.
+ * version and the result reports the restart. A bundle declaring `dsh.bundle.overridable` installs its update over
+ * the installation or profile copy in place through the profile dependency, keeping the installation copy as the
+ * offline fallback; the replacement version must declare the same flag.
  * @param name Installed profile dependency name.
  * @param version Exact version newer than the installed one.
  * @param options The registry asked first, as for `listVersions`; the Git spec of `version`, required for and accepted
@@ -686,6 +688,29 @@ subscribe(listener: (snapshot: RemoteConfigSnapshot) => void | Promise<void>): (
 ```
 
 Source: [`packages/boot/remote-config/src/index.ts`](../../packages/boot/remote-config/src/index.ts)
+
+<a id="ctxyuanshupluginupdater--yuanshupluginupdater"></a>
+
+### `ctx.yuanshuPluginUpdater` — `YuanshuPluginUpdater`
+
+按固定配置检查和更新预制插件。
+
+```ts cordis-catalog
+/**
+ * 检查全部启用的预制插件；默认仅在 `auto` 模式下应用更新。
+ * @param apply - 是否应用找到的新版本；省略时由 `pluginUpdates.mode` 决定。
+ * @returns 检查完成后的状态。
+ */
+check(apply: boolean = this.config.pluginUpdates.mode === 'auto'): Promise<YuanshuPluginUpdaterState>
+
+/**
+ * 显式应用可用更新；供手动更新入口调用。
+ * @returns 检查并应用完成后的状态。
+ */
+apply(): Promise<YuanshuPluginUpdaterState>
+```
+
+Source: [`packages/experimental/yuanshu-plugin-updater/src/updater.ts`](../../packages/experimental/yuanshu-plugin-updater/src/updater.ts)
 
 <a id="app-boot-events"></a>
 

@@ -3541,6 +3541,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'A reader that rejects once its connection is replaced.',
       },
       {
+        signature: 'async refreshCatalog(server: string): Promise<readonly string[]>',
+        description: '供宿主刷新已连接服务的工具目录，保留当前授权连接。',
+        parameters: [{ name: 'server', description: '需要刷新目录的服务标识。' }],
+        returns: '刷新后的工具名称列表。',
+      },
+      {
+        signature: 'catalogTools(server: string): readonly import(\'@deepseek-ai/dsh-mcp-client\').McpCatalogTool[]',
+        description: '读取指定 MCP 服务当前连接的工具定义，供只读目录展示。',
+        parameters: [{ name: 'server', description: 'MCP 服务的注册标识。' }],
+        returns: '当前连接提供的工具定义，未连接时返回空列表。',
+      },
+      {
         signature: '@Remote({ mode: \'stream\' }) async* watch(signal: AbortSignal): AsyncIterable<McpManagedServerView[]>',
         description: 'Stream server views for a management surface: the current list on subscription, then the complete list again after each status or entry change.',
         parameters: [{ name: 'signal', description: 'subscription lifetime; aborting ends only this stream.' }],
@@ -3889,7 +3901,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
       {
         signature: '@Remote async updateBundle(name: string, version: string, options?: UpdateBundleOptions): Promise<PluginUpdateResult>',
-        description: 'Replace an installed bundle with a newer version. A registry copy updates to `name@version`, checked on the registry first: it must exist, declare a bundle, and accept the running DSH version, or nothing changes. A Git copy updates to the Git spec `options.spec` names, which must pin a full commit of the repository directory the copy came from; with HMR, a network failure or timeout reaching its repository stops the update before anything changes. pnpm reads a Git package only while installing it, so its bundle and compatibility are checked then. Either target installation is undone, profile files and modules included, before its bundle loads unless it installs `name` at `version`. With HMR the installed version is removed, so its plugins stop, and the target is installed with the same selection; when that installation fails or is cancelled, the removed version is installed again: a registry copy from the registry it came from, a Git copy from its saved spec. Without HMR the target is installed over the running version and the result reports the restart.',
+        description: 'Replace an installed bundle with a newer version. A registry copy updates to `name@version`, checked on the registry first: it must exist, declare a bundle, and accept the running DSH version, or nothing changes. A Git copy updates to the Git spec `options.spec` names, which must pin a full commit of the repository directory the copy came from; with HMR, a network failure or timeout reaching its repository stops the update before anything changes. pnpm reads a Git package only while installing it, so its bundle and compatibility are checked then. Either target installation is undone, profile files and modules included, before its bundle loads unless it installs `name` at `version`. With HMR the installed version is removed, so its plugins stop, and the target is installed with the same selection; when that installation fails or is cancelled, the removed version is installed again: a registry copy from the registry it came from, a Git copy from its saved spec. Without HMR the target is installed over the running version and the result reports the restart. A bundle declaring `dsh.bundle.overridable` installs its update over the installation or profile copy in place through the profile dependency, keeping the installation copy as the offline fallback; the replacement version must declare the same flag.',
         parameters: [{ name: 'name', description: 'Installed profile dependency name.' }, { name: 'version', description: 'Exact version newer than the installed one.' }, { name: 'options', description: 'The registry asked first, as for `listVersions`; the Git spec of `version`, required for and accepted only by a bundle `listBundles` lists with `update: \'git\'`; the request id naming the progress and the target installation\'s logs and cancellation; and the pending build scripts to allow, saved before anything is removed.' }],
         returns: 'The versions, the last step that ran with its result, and the reinstallation when one ran.',
       },
@@ -4730,6 +4742,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         parameters: [{ name: 'id', description: 'the session to reserve.' }, { name: 'options', description: 'optional cancellation.' }],
         returns: 'the held reservation; the caller must delete or release it.',
         throws: ['{SessionAlreadyOwnedError} when this process has an active writer for the session or another process holds its write lock.', '{HarnessError} with `SESSION_DELETE_UNSUPPORTED` when {@link capabilities} reports `delete: false`.'],
+      },
+    ],
+  },
+  {
+    key: 'sessionPersistenceSqlite',
+    summary: 'Session owner writes available while the SQLite persistence provider is mounted.',
+    description: 'Session owner writes available while the SQLite persistence provider is mounted.',
+    methods: [
+      {
+        signature: 'setSessionOwner(id: SessionId, owner: SessionOwner): Promise<void>',
+        description: 'Record the owning tenant and user of one Session in the SQLite database.',
+        parameters: [{ name: 'id', description: 'Session identity.' }, { name: 'owner', description: 'verified tenant and user numbers.' }],
+        returns: 'resolves once the stored row carries the owner values.',
       },
     ],
   },
@@ -6921,6 +6946,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
       },
     ],
   },
+  {
+    key: 'yuanshuPluginUpdater',
+    summary: '按固定配置检查和更新预制插件。',
+    description: '按固定配置检查和更新预制插件。',
+    methods: [
+      {
+        signature: 'check(apply: boolean = this.config.pluginUpdates.mode === \'auto\'): Promise<YuanshuPluginUpdaterState>',
+        description: '检查全部启用的预制插件；默认仅在 `auto` 模式下应用更新。',
+        parameters: [{ name: 'apply', description: '是否应用找到的新版本；省略时由 `pluginUpdates.mode` 决定。' }],
+        returns: '检查完成后的状态。',
+      },
+      {
+        signature: 'apply(): Promise<YuanshuPluginUpdaterState>',
+        description: '显式应用可用更新；供手动更新入口调用。',
+        parameters: [],
+        returns: '检查并应用完成后的状态。',
+      },
+    ],
+  },
 ]
 
 /** Every harness event, sorted by name. */
@@ -8339,7 +8383,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'BundleInfo',
-    declaration: 'export interface BundleInfo {\n    name: string;\n    official: boolean;\n    availability: \'installation\' | \'profile\' | \'missing\';\n    installTarget?: {\n        spec: string;\n        version: string;\n    };\n    version?: string;\n    meta?: PluginLocalizedMeta;\n    description?: string;\n    listedByDefault?: boolean;\n    enabled: boolean;\n    installed: boolean;\n    source?: string;\n    optional: boolean;\n    removable: boolean;\n    update?: \'registry\' | \'git\';\n    readOnlyReason?: ReadOnlyReason;\n    error?: ManagementError;\n    rows: BundleRowInfo[];\n    overrides: string[];\n}',
+    declaration: 'export interface BundleInfo {\n    name: string;\n    official: boolean;\n    availability: \'installation\' | \'profile\' | \'missing\';\n    installTarget?: {\n        spec: string;\n        version: string;\n    };\n    version?: string;\n    meta?: PluginLocalizedMeta;\n    description?: string;\n    listedByDefault?: boolean;\n    overridable?: boolean;\n    enabled: boolean;\n    installed: boolean;\n    source?: string;\n    optional: boolean;\n    removable: boolean;\n    update?: \'registry\' | \'git\';\n    readOnlyReason?: ReadOnlyReason;\n    error?: ManagementError;\n    rows: BundleRowInfo[];\n    overrides: string[];\n}',
   },
   {
     name: 'BundleRowInfo',
@@ -11090,6 +11134,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type McpAuthorizationReason = \'missing\' | \'expired\' | \'binding\' | \'rejected\' | \'scope\';',
   },
   {
+    name: 'McpCatalogTool',
+    declaration: 'export interface McpCatalogTool {\n    readonly name: string;\n    readonly description?: string;\n    readonly inputSchema: unknown;\n    readonly outputSchema?: unknown;\n}',
+  },
+  {
     name: 'McpCloseResult',
     declaration: 'export interface McpCloseResult {\n    closeConfirmed: boolean;\n    cleanupError?: string;\n}',
   },
@@ -11155,7 +11203,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'McpServerInstance',
-    declaration: 'export interface McpServerInstance {\n    readonly ready: Promise<McpConnectionStatusHandle>;\n    dispose(): Promise<McpCloseResult | undefined>;\n    projectionReader(): (name: string, signal: AbortSignal) => Promise<unknown>;\n}',
+    declaration: 'export interface McpServerInstance {\n    readonly ready: Promise<McpConnectionStatusHandle>;\n    dispose(): Promise<McpCloseResult | undefined>;\n    projectionReader(): (name: string, signal: AbortSignal) => Promise<unknown>;\n    refreshCatalog(): Promise<readonly string[]>;\n    catalogTools(): readonly McpCatalogTool[];\n}',
   },
   {
     name: 'McpServerRegistration',
@@ -12866,6 +12914,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SessionOrigin = \'subagent\' | \'side\' | \'rewind\';',
   },
   {
+    name: 'SessionOwner',
+    declaration: 'export interface SessionOwner {\n    readonly tenant: number;\n    readonly user: number;\n}',
+  },
+  {
     name: 'SessionPage',
     declaration: 'export interface SessionPage {\n    readonly records: readonly SessionHistoryRecord[];\n    readonly hasMore: boolean;\n}',
   },
@@ -13583,7 +13635,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SpeechCatalog',
-    declaration: 'export interface SpeechCatalog extends SpeechSnapshot {\n    readonly maxAudioBytes: number;\n    readonly maxDurationSeconds: number;\n}',
+    declaration: 'export interface SpeechCatalog extends SpeechSnapshot {\n    readonly supportsLocalOnly?: boolean;\n    readonly maxAudioBytes: number;\n    readonly maxDurationSeconds: number;\n}',
   },
   {
     name: 'SpeechDownloadFailure',
@@ -14379,7 +14431,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'TranscriptionRequest',
-    declaration: 'export interface TranscriptionRequest {\n    readonly audioBase64: string;\n    readonly providerId?: SpeechProviderId;\n    readonly language?: string;\n}',
+    declaration: 'export interface TranscriptionRequest {\n    readonly localOnly?: boolean;\n    readonly audioBase64: string;\n    readonly providerId?: SpeechProviderId;\n    readonly language?: string;\n}',
   },
   {
     name: 'TranslationProvider',
@@ -15028,6 +15080,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'WorktreeUiWorktree',
     declaration: 'export interface WorktreeUiWorktree extends SessionWorktreeState {\n    readonly blocker: WorktreeUiBlocker | null;\n}',
+  },
+  {
+    name: 'YuanshuPluginAppliedUpdate',
+    declaration: 'export interface YuanshuPluginAppliedUpdate {\n    readonly pluginId: string;\n    readonly package: string;\n    readonly from: string;\n    readonly to: string;\n    readonly application: ChangeResult[\'application\'];\n    readonly restartReason?: RestartReason;\n}',
+  },
+  {
+    name: 'YuanshuPluginAvailableUpdate',
+    declaration: 'export interface YuanshuPluginAvailableUpdate {\n    readonly pluginId: string;\n    readonly package: string;\n    readonly installedVersion: string;\n    readonly availableVersion: string;\n    readonly spec: string;\n}',
+  },
+  {
+    name: 'YuanshuPluginUpdateFailure',
+    declaration: 'export interface YuanshuPluginUpdateFailure {\n    readonly pluginId: string;\n    readonly package: string;\n    readonly message: string;\n}',
+  },
+  {
+    name: 'YuanshuPluginUpdateMode',
+    declaration: 'export type YuanshuPluginUpdateMode = \'manual\' | \'notify\' | \'auto\';',
+  },
+  {
+    name: 'YuanshuPluginUpdaterState',
+    declaration: 'export interface YuanshuPluginUpdaterState {\n    readonly mode: YuanshuPluginUpdateMode;\n    readonly checking: boolean;\n    readonly lastCheckedAt?: string;\n    readonly available: readonly YuanshuPluginAvailableUpdate[];\n    readonly applied: readonly YuanshuPluginAppliedUpdate[];\n    readonly errors: readonly YuanshuPluginUpdateFailure[];\n}',
   },
 ]
 

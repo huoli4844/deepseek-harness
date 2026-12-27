@@ -573,6 +573,8 @@
       "@deepseek-ai/dsh-cua-animations/client": ["./packages/computer-use/cua-animations/src/client/index.ts"],
       "@deepseek-ai/dsh-app-cast/client": ["./packages/computer-use/app-cast/src/client/index.ts"],
       "@deepseek-ai/dsh-app-cast/types": ["./packages/computer-use/app-cast/src/types.ts"],
+      "@deepseek-ai/dsh-yuanshu-doclib/client": ["./packages/experimental/yuanshu-doclib/src/client/index.ts"],
+      "@deepseek-ai/dsh-yuanshu-platform-core/client": ["./packages/experimental/yuanshu-platform-core/src/client/index.ts"],
       // BEGIN generated package aliases — pnpm run gen-tsconfig-paths
       "@deepseek-ai/dsh-acp": ["./packages/acp/acp/src"],
       "@deepseek-ai/dsh-acp-app": ["./packages/bundle/acp-app/src"],
