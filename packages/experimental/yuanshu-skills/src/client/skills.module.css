@@ -296,6 +296,26 @@
   font-size: 12px;
 }
 
+.versionMismatch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--dsw-alias-state-warn-primary, var(--work-line));
+  border-radius: 8px;
+  background: var(--work-soft, var(--dsw-alias-fill-hover));
+  color: var(--work-text, var(--dsw-alias-label-primary));
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.versionMismatch span {
+  flex: 1 1 140px;
+  min-width: 0;
+}
+
 .field {
   display: grid;
   gap: 6px;

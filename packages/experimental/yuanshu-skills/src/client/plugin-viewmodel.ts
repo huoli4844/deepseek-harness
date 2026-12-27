@@ -1,5 +1,33 @@
 /** 元枢工作台插件管理表单的纯函数转换与校验。 */
-import type { PluginDraft, PluginEditor, PluginFields, PluginRoleInput, PluginVersionInput, WorkbenchPluginInput } from './plugin-model.ts'
+
+/**
+ * 判断后台插件是否对应当前本机插件：支持包名、插件标识或去掉作用域的插件标识匹配。
+ * @param plugin - 后台插件。
+ * @param localName - 本机插件包名。
+ * @returns 匹配时为 true。
+ */
+export function pluginMatchesLocal(plugin: Pick<WorkbenchPlugin, 'name' | 'pluginKey'>, localName: string): boolean {
+  const name = localName.trim()
+  if (name === '') return false
+  const unscoped = name.replace(/^@[^/]+\//u, '')
+  return plugin.name.trim() === name || plugin.pluginKey.trim() === name || plugin.pluginKey.trim() === unscoped
+}
+
+/**
+ * 选择后台插件用于提醒和下载的版本：优先推荐且已上架版本，其次最新已上架版本，最后最新已上传版本。
+ * @param versions - 后台插件版本列表。
+ * @returns 选中的版本；没有版本时返回 undefined。
+ */
+export function backendPluginVersion(versions: readonly PluginVersion[]): PluginVersion | undefined {
+  const byNewest = (items: readonly PluginVersion[]): PluginVersion | undefined =>
+    [...items].sort((left, right) => compareVersions(right.version, left.version))[0]
+  return byNewest(versions.filter(version => version.published && version.recommended))
+    ?? byNewest(versions.filter(version => version.published))
+    ?? byNewest(versions)
+}
+import type { PluginDraft, PluginEditor, PluginFields, PluginRoleInput, PluginVersion, PluginVersionInput, WorkbenchPlugin,
+  WorkbenchPluginInput } from './plugin-model.ts'
+import { compareVersions } from './version-mismatch.ts'
 
 /** 空白配置表单，发布状态默认为草稿。 */
 export const EMPTY_PLUGIN_DRAFT: PluginDraft = {

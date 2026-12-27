@@ -79,7 +79,8 @@ describe('fetchMarketCards', () => {
     })
     const cards = await fetchMarketCards('agents', DEPS, new AbortController().signal)
     expect(cards).toHaveLength(1)
-    expect(cards[0]).toMatchObject({ kind: 'agent', id: 'report-agent', installed: true })
+    expect(cards[0]).toMatchObject({ kind: 'agent', id: 'report-agent', installed: true,
+      localVersion: '1.0.0', remoteVersion: '2.0.0' })
   })
 
   it('本机智能体目录读取失败时不阻断卡片加载，全部标注未安装', async () => {
@@ -118,6 +119,9 @@ describe('fetchMarketCards', () => {
     localStorage.setItem('workbench-client-token', 'token')
     stubFetch({
       '/yuanshu-workbench/agent-store/local': { data: [{ code: 'report-agent', name: '报表智能体', version: '1.0.0' }] },
+      '/yuanshu-workbench/agent-store': { data: { items: [
+        { code: 'report-agent', name: '报表智能体', latest_version: '2.0.0' },
+      ] } },
     })
     const cards = await fetchMarketCards('localAgents', {
       ...DEPS,
@@ -132,7 +136,22 @@ describe('fetchMarketCards', () => {
     ])
   })
 
-  it('已安装插件页签卡片直接来自注入清单并保留启用状态', async () => {
+  it('已安装插件页签卡片来自注入清单，并比对后台版本标记不一致', async () => {
+    localStorage.setItem('workbench-client-token', 'token')
+    stubFetch({
+      '/yuanshu-skills/workbench-plugins?page=1&page_size=100': { data: { list: [
+        { id: 21, plugin_key: 'terminal-panel', name: 'terminal-panel', scope: 'tenant', category: '',
+          description: '终端面板', icon: '', mandatory: false, published: true, platform_shared: false,
+          allowed_version_range: '' },
+      ], total: 1, platform_admin: true } },
+      '/yuanshu-skills/workbench-plugins/21': { data: {
+        plugin: { id: 21, plugin_key: 'terminal-panel', name: 'terminal-panel', scope: 'tenant', category: '',
+          description: '终端面板', icon: '', mandatory: false, published: true, platform_shared: false,
+          allowed_version_range: '' },
+        versions: [{ id: 31, plugin_id: 21, version: '2.0.0', filename: 'terminal.zip', workbench_version_range: '',
+          release_notes: '', published: true, is_recommended: true }],
+      } },
+    })
     const cards = await fetchMarketCards('localPlugins', {
       ...DEPS,
       loadPlugins: async () => [
@@ -141,16 +160,18 @@ describe('fetchMarketCards', () => {
       ],
     }, new AbortController().signal)
     expect(cards).toEqual([
-      expect.objectContaining({ kind: 'plugin', id: 'terminal-panel', installed: true, local: true, enabled: true }),
-      expect.objectContaining({ kind: 'plugin', id: 'inspector', installed: true, local: true, enabled: false }),
+      expect.objectContaining({ kind: 'plugin', id: 'terminal-panel', installed: true, local: true, enabled: true,
+        localVersion: '1.0.0', remoteVersion: '2.0.0', remotePluginId: '21', remoteVersionId: '31' }),
+      expect.objectContaining({ kind: 'plugin', id: 'inspector', installed: true, local: true, enabled: false,
+        localVersion: '', remoteVersion: '' }),
     ])
   })
 })
 
 it('市场卡片搜索覆盖名称、描述与标签，空查询保持原列表', () => {
   const cards: readonly MarketCard[] = [
-    { kind: 'plugin', id: 'dsh-context', name: '上下文 (dsh-context)', version: '0.95.3', status: '', description: '上下文洞察插件', updatedAt: '', tags: [], installed: true, local: false, enabled: true, raw: null },
-    { kind: 'skill', id: 'weekly', name: '周报助手', version: '1.0.0', status: '', description: '生成周报', updatedAt: '', tags: ['办公'], installed: false, local: false, enabled: undefined, raw: null },
+    { kind: 'plugin', id: 'dsh-context', name: '上下文 (dsh-context)', version: '0.95.3', status: '', description: '上下文洞察插件', updatedAt: '', tags: [], installed: true, local: false, enabled: true, localVersion: '', remoteVersion: '0.95.3', raw: null },
+    { kind: 'skill', id: 'weekly', name: '周报助手', version: '1.0.0', status: '', description: '生成周报', updatedAt: '', tags: ['办公'], installed: false, local: false, enabled: undefined, localVersion: '', remoteVersion: '1.0.0', raw: null },
   ]
   expect(searchMarketCards(cards, '')).toBe(cards)
   expect(searchMarketCards(cards, '   ')).toBe(cards)

@@ -10,7 +10,7 @@ import type { MarketCard } from '../src/client/skills-store.ts'
 const card: MarketCard = {
   kind: 'plugin', id: '@deepseek-ai/dsh-local-report', name: 'dsh-local-report', version: '1.2.0',
   status: '', description: '本地报表插件', updatedAt: '', tags: [], installed: true, local: true,
-  enabled: true, raw: null,
+  enabled: true, localVersion: '1.2.0', remoteVersion: '', raw: null,
 }
 
 const t: LocalPluginUploadDialogProps['t'] = key => zh[key as keyof typeof zh] ?? key
@@ -197,6 +197,33 @@ it('打包或上传失败时展示失败信息且保留表单', async () => {
   expect(screen.queryByText('提交成功')).toBeNull()
   expect(screen.getByRole('button', { name: '提交' })).toBeTruthy()
   expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+it('后台已有同名插件时提交打包后的新版本到现有插件', async () => {
+  prepareLogin()
+  const remoteCard: MarketCard = { ...card, remotePluginId: '21', remoteVersion: '1.3.0', remoteVersionId: '31' }
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, _init?: RequestInit) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url.startsWith('/yuanshu-skills/tenants')) {
+      return Response.json({ code: 200, data: { list: [{ id: 18, name: '航宇智造', code: 'hangyu' }], total: 1 } })
+    }
+    if (url.endsWith('/local-package')) {
+      return new Response('zip-bytes', {
+        status: 200,
+        headers: { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="dsh-local-report-1.2.0.zip"' },
+      })
+    }
+    if (url === '/yuanshu-skills/workbench-plugins/21/versions') return Response.json({ code: 200, data: { id: 32 } })
+    return Response.json({ code: 200, data: {} })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  render(<LocalPluginUploadDialog card={remoteCard} t={t} onClose={vi.fn()} />)
+  expect(screen.getByText('检测到后台已有对应插件，提交后将向该插件上传本地新版本。')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '提交' }))
+  expect(await screen.findByText('提交成功')).toBeTruthy()
+  const versionCall = fetchMock.mock.calls.find(call => call[0] === '/yuanshu-skills/workbench-plugins/21/versions')
+  expect(versionCall?.[1]?.method).toBe('POST')
+  expect(fetchMock.mock.calls.some(call => call[0] === '/yuanshu-skills/workbench-plugins' && call[1]?.method === 'POST')).toBe(false)
 })
 
 it('必填字段不合法时在弹窗内提示且不发起提交请求', async () => {

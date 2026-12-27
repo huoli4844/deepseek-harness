@@ -96,6 +96,13 @@ export interface PluginList {
   readonly platformAdmin: boolean
 }
 
+/** 后台插件版本与本机已安装版本不一致时的提醒信息。 */
+export interface PluginVersionMismatch {
+  readonly localVersion: string
+  readonly remoteVersion: string
+  readonly remoteVersionId: string
+}
+
 /** 新插件或已有插件的版本上传字段。 */
 export interface PluginVersionInput {
   readonly version: string

@@ -1,11 +1,13 @@
 // @vitest-environment jsdom
 /** 插件管理的认证、分页、完整更新和上传请求。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { createWorkbenchPlugin, listRoleOptions, listTenantOptions, listWorkbenchPlugins, packageLocalPlugin,
+import { createWorkbenchPlugin, downloadWorkbenchPluginVersion, findPluginVersionMismatches,
+  listRoleOptions, listTenantOptions, listWorkbenchPlugins, packageLocalPlugin,
   saveWorkbenchPluginRoles, updateWorkbenchPlugin, updateWorkbenchPluginVersion, uploadWorkbenchPluginVersion }
   from '../src/client/plugin-source.ts'
 import { parsePluginDetail } from '../src/client/plugin-response.ts'
-import { pluginInputFromDraft, EMPTY_PLUGIN_DRAFT, validatePluginDraft } from '../src/client/plugin-viewmodel.ts'
+import { backendPluginVersion, pluginInputFromDraft, pluginMatchesLocal, EMPTY_PLUGIN_DRAFT, validatePluginDraft } from '../src/client/plugin-viewmodel.ts'
+import { compareVersions, versionsMismatch } from '../src/client/version-mismatch.ts'
 import { executePluginOperation } from '../src/client/plugin-operation.ts'
 import type { PluginDraft } from '../src/client/plugin-model.ts'
 
@@ -193,6 +195,55 @@ it('上传失败后记录已创建插件且重试复用记录', async () => {
     '/yuanshu-skills/workbench-plugins/21/roles', '/yuanshu-skills/workbench-plugins/21/versions',
     '/yuanshu-skills/workbench-plugins/21', '/yuanshu-skills/workbench-plugins/21/roles',
     '/yuanshu-skills/workbench-plugins/21/versions'])
+})
+
+it('版本比对按语义版本排序并选择后台推荐或最新上架版本', () => {
+  expect(compareVersions('0.3.0-rc.4', '0.3.0-rc.5')).toBeLessThan(0)
+  expect(compareVersions('1.0.0', '1.0.0-rc.1')).toBeGreaterThan(0)
+  expect(versionsMismatch('1.0.0', '1.0.0')).toBe(false)
+  expect(versionsMismatch('v1.0.0', '1.0.0')).toBe(false)
+  expect(versionsMismatch('1.0.0', '2.0.0')).toBe(true)
+  expect(versionsMismatch('', '2.0.0')).toBe(false)
+  expect(pluginMatchesLocal({ name: '@deepseek-ai/dsh-report', pluginKey: 'dsh-report' }, 'dsh-report')).toBe(true)
+  const detail = parsePluginDetail({ plugin: PLUGIN, versions: [
+    { id: 31, version: '1.0.0', filename: 'a.zip', workbench_version_range: '', release_notes: '',
+      published: true, is_recommended: false },
+    { id: 32, version: '2.0.0', filename: 'b.zip', workbench_version_range: '', release_notes: '',
+      published: true, is_recommended: true },
+    { id: 33, version: '3.0.0', filename: 'c.zip', workbench_version_range: '', release_notes: '',
+      published: false, is_recommended: false },
+  ] })
+  expect(backendPluginVersion(detail.versions)?.id).toBe('32')
+})
+
+it('插件市场计算本地与后台版本不一致并下载后台版本，失败时回退员工下载接口', async () => {
+  localStorage.setItem('workbench-client-token', 'employee-token')
+  localStorage.setItem('yuanshu-active-tenant', '18')
+  const plugin = parsePluginDetail({ plugin: PLUGIN, versions: [
+    { id: 31, version: '2.0.0', filename: 'report.zip', workbench_version_range: '', release_notes: '',
+      published: true, is_recommended: true },
+  ] }).plugin
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url === '/yuanshu-skills/workbench-plugins/21') {
+      return Response.json({ data: { plugin: PLUGIN, versions: [
+        { id: 31, plugin_id: 21, version: '2.0.0', filename: 'report.zip', workbench_version_range: '',
+          release_notes: '', published: true, is_recommended: true },
+      ] } })
+    }
+    if (url === '/yuanshu-skills/workbench-plugins/21/versions/31/download') return Response.json({ error: '无权限' }, { status: 403 })
+    if (url === '/yuanshu-skills/me/workbench-plugins/21/versions/31/download') {
+      return new Response('zip-bytes', { status: 200, headers: { 'content-disposition': 'attachment; filename="report-2.0.0.zip"' } })
+    }
+    return Response.json({ error: 'not found' }, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const mismatches = await findPluginVersionMismatches([plugin],
+    async () => [{ name: '报表插件', version: '1.0.0' }], new AbortController().signal)
+  expect(mismatches).toEqual({ '21': { localVersion: '1.0.0', remoteVersion: '2.0.0', remoteVersionId: '31' } })
+  const download = await downloadWorkbenchPluginVersion('21', '31', 'report.zip', new AbortController().signal)
+  expect(download.name).toBe('report-2.0.0.zip')
+  expect(await download.blob.text()).toBe('zip-bytes')
 })
 
 it('表单拒绝无效插件标识、无效租户、空包和未上架推荐版本', () => {

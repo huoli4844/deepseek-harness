@@ -1,8 +1,9 @@
 /** 元枢后台插件管理容器：加载分页、版本详情并编排人工确认的写操作。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent } from 'react'
-import { getWorkbenchPlugin, listWorkbenchPlugins } from './plugin-source.ts'
-import type { PluginDetail, PluginDraft, PluginEditor, PluginList } from './plugin-model.ts'
+import { downloadWorkbenchPluginVersion, findPluginVersionMismatches, getWorkbenchPlugin, listWorkbenchPlugins } from './plugin-source.ts'
+import type { PluginDetail, PluginDraft, PluginEditor, PluginList, PluginVersionMismatch, WorkbenchPlugin } from './plugin-model.ts'
+import { saveBlob, type PluginsLoader } from './skills-store.ts'
 import { PluginManagement } from './PluginManagement.tsx'
 import { draftForEditor, EMPTY_PLUGIN_DRAFT, pluginErrorMessage, validatePluginDraft } from './plugin-viewmodel.ts'
 import { executePluginOperation } from './plugin-operation.ts'
@@ -15,13 +16,14 @@ import { useRoleOptions } from './use-role-options.ts'
  * @returns 插件管理面板。
  */
 export function PluginManagementContainer({ onBack, keyword, onCountChange, onAdminChange, refreshSignal,
-  createSignal, emptyText, searchEmptyText }: {
+  createSignal, loadPlugins, emptyText, searchEmptyText }: {
   readonly onBack?: (() => void) | undefined
   readonly keyword?: string | undefined
   readonly onCountChange?: ((total: number) => void) | undefined
   readonly onAdminChange?: ((platformAdmin: boolean) => void) | undefined
   readonly refreshSignal?: number | undefined
   readonly createSignal?: number | undefined
+  readonly loadPlugins?: PluginsLoader | undefined
   readonly emptyText?: string | undefined
   readonly searchEmptyText?: string | undefined
 }) {
@@ -32,6 +34,7 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
   const [editor, setEditor] = useState<PluginEditor>()
   const [draft, setDraft] = useState<PluginDraft>(EMPTY_PLUGIN_DRAFT)
   const [detail, setDetail] = useState<PluginDetail>()
+  const [mismatches, setMismatches] = useState<Readonly<Record<string, PluginVersionMismatch>>>({})
   const [busy, setBusy] = useState(false)
   const activeKeyword = keyword?.trim() ?? ''
   const [query, setQuery] = useState({ keyword: activeKeyword, page: 1 })
@@ -59,18 +62,25 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
     const current = ++generation.current
     setLoading(true)
     setError(undefined)
+    setMismatches({})
     try {
       const next = await listWorkbenchPlugins(query, signal())
-      if (active() && generation.current === current) {
-        setResult(next)
-        onCountChange?.(next.total)
-      }
+      if (!active() || generation.current !== current) return
+      setResult(next)
+      onCountChange?.(next.total)
+      setLoading(false)
+      if (loadPlugins === undefined) return
+      const found = await findPluginVersionMismatches(next.list, loadPlugins, signal()).catch(() => ({}))
+      if (active() && generation.current === current) setMismatches(found)
     } catch (cause) {
-      if (active() && generation.current === current) setError(pluginErrorMessage(cause))
+      if (active() && generation.current === current) {
+        setMismatches({})
+        setError(pluginErrorMessage(cause))
+      }
     } finally {
       if (active() && generation.current === current) setLoading(false)
     }
-  }, [active, onCountChange, query, signal])
+  }, [active, loadPlugins, onCountChange, query, signal])
 
   useEffect(() => {
     lifetime.current = new AbortController()
@@ -136,6 +146,27 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
     }
   }, [active, created, draft, editor, refresh, signal])
 
+  const downloadVersion = useCallback(async (plugin: WorkbenchPlugin, mismatch: PluginVersionMismatch) => {
+    if (operation.current) return
+    operation.current = true
+    setBusy(true)
+    setError(undefined)
+    setNotice(undefined)
+    try {
+      const safeName = plugin.name.replace(/^@[^/]+\//u, '').replace(/[^a-zA-Z0-9._-]+/gu, '-') || plugin.id
+      const { blob, name } = await downloadWorkbenchPluginVersion(plugin.id, mismatch.remoteVersionId,
+        `${safeName}-${mismatch.remoteVersion}.zip`, signal())
+      if (!active()) return
+      saveBlob(blob, name)
+      setNotice(`已下载 ${name}`)
+    } catch (cause) {
+      if (active()) setError(pluginErrorMessage(cause))
+    } finally {
+      operation.current = false
+      if (active()) setBusy(false)
+    }
+  }, [active, signal])
+
   const openPlugin = useCallback(async (action: string, id: string) => {
     operation.current = true
     setBusy(true)
@@ -159,7 +190,7 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
     if (operation.current) return
     if (tenant.current !== localStorage.getItem('yuanshu-active-tenant')) {
       lifetime.current?.abort()
-      setResult(undefined); setDetail(undefined); setEditor(undefined)
+      setResult(undefined); setDetail(undefined); setEditor(undefined); setMismatches({})
       setError('租户已切换，请重新进入插件市场后重试')
       return
     }
@@ -167,6 +198,12 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
     if (action === 'back') { onBack?.(); return }
     if (action === 'submit') { void submit(); return }
     if (action === 'refresh') { void refresh(); return }
+    if (action === 'download') {
+      const target = result?.list.find(item => item.id === id)
+      const mismatch = id === undefined ? undefined : mismatches[id]
+      if (target !== undefined && mismatch !== undefined) void downloadVersion(target, mismatch)
+      return
+    }
     if (action === 'previous' || action === 'next') {
       setQuery(current => ({ ...current, page: current.page + (action === 'next' ? 1 : -1) })); return
     }
@@ -183,7 +220,7 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
       && (action === 'details' || action === 'tenant' || result?.platformAdmin === true || canEditTenant)) {
       void openPlugin(action, id)
     }
-  }, [detail, onBack, openEditor, openPlugin, refresh, result, submit])
+  }, [detail, downloadVersion, mismatches, onBack, openEditor, openPlugin, refresh, result, submit])
 
   const onChange = useCallback((event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const target = event.currentTarget
@@ -218,7 +255,7 @@ export function PluginManagementContainer({ onBack, keyword, onCountChange, onAd
 
   return <PluginManagement result={result} loading={loading} error={error} notice={notice} editor={editor}
     draft={draft} tenantOptions={tenantOptions} roleOptions={roleOptions} activeTenantId={tenant.current ?? ''}
-    busy={busy} detail={detail} page={query.page} showBack={onBack !== undefined}
+    busy={busy} detail={detail} versionMismatches={mismatches} page={query.page} showBack={onBack !== undefined}
     emptyMessage={query.keyword === '' ? emptyText : searchEmptyText}
     onAction={onAction} onChange={onChange} onClose={close} onCloseDetail={closeDetail} />
 }
