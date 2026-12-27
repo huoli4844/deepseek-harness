@@ -21,7 +21,7 @@ declare module '@deepseek-ai/dsh-session/types' {
     'plugin:yuanshu-workbench/flow-target': { readonly flowKey: string }
   }
 }
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'yuanshu-flow-guide': { kind: 'yuanshu-flow-guide' }
   }

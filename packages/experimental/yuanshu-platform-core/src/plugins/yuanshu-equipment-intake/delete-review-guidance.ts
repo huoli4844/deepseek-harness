@@ -2,7 +2,7 @@
 import type { Context } from '@deepseek-ai/cordis'
 import { createUserMessage } from '@deepseek-ai/dsh-llm'
 
-declare module '@deepseek-ai/dsh-llm' {
+declare module '@deepseek-ai/dsh-llm/types' {
   interface MessageSourceMap {
     'yuanshu-delete-review': { kind: 'yuanshu-delete-review'; form: 'instructions' }
   }
