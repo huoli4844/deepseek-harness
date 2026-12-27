@@ -102,7 +102,7 @@ function probationLossFocus(board: HumanBoard): HumanPublicFocus {
     label: '试用期流失率',
     value: raw ?? '— — —',
     pending: raw === undefined,
-    note: '试用期内离职人数占近期入职人数的比例',
+    note: '核对离职原因与试用期带教，必要时安排保留沟通。',
     tone: numeric !== undefined && numeric > 0 ? 'warn' : 'neutral',
     tab: 'employee',
     resource: 'probation-reviews',
@@ -142,55 +142,17 @@ function tenureSpec(board: HumanBoard): ChartSpec | undefined {
   }
 }
 
-function changeTrendSpec(board: HumanBoard): ChartSpec | undefined {
-  const points = board.eventTrend
-  if (points === undefined || points.length === 0) return undefined
-  return {
-    kind: 'line',
-    title: '近期人员变更趋势',
-    unit: '人',
-    data: {
-      labels: points.map(point => point.date.slice(5)),
-      series: [{ name: '变更人数', values: points.map(point => point.count) }],
-    },
-  }
-}
-
-function recordSpec(records: readonly HumanRecordItem[] | undefined): ChartSpec | undefined {
-  if (records === undefined || records.length === 0) return undefined
-  const totals: number[] = []
-  for (const item of records) {
-    if (item.state !== 'ready' || item.total === undefined) return undefined
-    totals.push(item.total)
-  }
-  return {
-    kind: 'bar',
-    title: '人力业务单据分布',
-    unit: '条',
-    stacked: false,
-    data: {
-      labels: records.map(item => item.label),
-      series: [{ name: '记录数', values: totals }],
-    },
-  }
-}
-
 /**
- * 构造人力运营总览的四张真实数据图表。
+ * 构造人力运营总览的两张真实数据图表。
  * @param board - 由生命周期概览生成的看板模型。
- * @param records - 人力单据分页总数；缺失或未全部就绪时不绘制单据图表。
- * @returns 在职结构、司龄分布、变更趋势与单据分布图表。
+ * @returns 在职结构、司龄分布图表。
  */
-export function humanOpsCharts(board: HumanBoard, records?: readonly HumanRecordItem[]): readonly HumanOpsChart[] {
+export function humanOpsCharts(board: HumanBoard): readonly HumanOpsChart[] {
   return [
     { id: 'workforce', title: '在职人员结构', note: '按员工生命周期状态', spec: workforceSpec(board),
       empty: '暂无可展示的员工状态数据' },
     { id: 'tenure', title: '司龄分布', note: '按入职日期口径', spec: tenureSpec(board),
       empty: '暂无可展示的司龄分布' },
-    { id: 'change-trend', title: '近期人员变更趋势', note: '按生命周期最近变更日期统计人数', spec: changeTrendSpec(board),
-      empty: '暂无可展示的人员变更趋势' },
-    { id: 'records', title: '人力业务单据分布', note: '各资源分页记录总数，全部就绪时展示', spec: recordSpec(records),
-      empty: '人力资源单据暂未全部就绪，暂不绘图' },
   ]
 }
 

@@ -53,6 +53,8 @@ export interface HrPayrollTodoItem {
   readonly detail: string
   readonly resource: 'payroll-items' | 'payroll-variance-tasks'
   readonly keyword: string
+  /** 原始记录标识，供详情弹窗在缺少检索关键字时定位单据。 */
+  readonly recordId?: string | undefined
   readonly actionLabel: string
   readonly tone: 'warn' | 'neutral'
 }

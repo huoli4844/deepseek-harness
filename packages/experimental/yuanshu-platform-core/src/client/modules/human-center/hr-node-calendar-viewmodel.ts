@@ -5,7 +5,14 @@ import {
 import type { HrRecordRow, HrResourceSchema, HrTabId } from './hr-resource-model.ts'
 
 /** 节点日历事件类型。 */
+
 export type HrNodeCalendarKind = 'contract' | 'probation' | 'offboarding' | 'onboarding' | 'interview' | 'offer'
+
+/** 节点日历可选未来范围（天）。 */
+export const NODE_CALENDAR_HORIZONS = [30, 60, 90] as const
+
+/** 节点日历未来范围类型。 */
+export type HrNodeCalendarHorizon = (typeof NODE_CALENDAR_HORIZONS)[number]
 
 /** 一个未来 30 天内的关键节点。 */
 export interface HrNodeCalendarEvent {
@@ -56,6 +63,16 @@ const KIND_LABELS: Readonly<Record<HrNodeCalendarKind, string>> = {
 const KIND_ORDER: Readonly<Record<HrNodeCalendarKind, number>> = {
   contract: 0, probation: 1, offboarding: 2, onboarding: 3, interview: 4, offer: 5,
 }
+
+/** 节点类型筛选项展示顺序与标签。 */
+export const NODE_CALENDAR_KIND_OPTIONS: readonly { readonly kind: HrNodeCalendarKind; readonly label: string }[] = [
+  { kind: 'contract', label: KIND_LABELS.contract },
+  { kind: 'probation', label: KIND_LABELS.probation },
+  { kind: 'onboarding', label: KIND_LABELS.onboarding },
+  { kind: 'interview', label: KIND_LABELS.interview },
+  { kind: 'offer', label: KIND_LABELS.offer },
+  { kind: 'offboarding', label: KIND_LABELS.offboarding },
+]
 
 const CLOSED_CONTRACT_STATUSES: ReadonlySet<string> = new Set(['TERMINATED', 'EXPIRED'])
 const DONE_PROBATION_STATUSES: ReadonlySet<string> = new Set(['PASSED', 'FAILED', 'EXTENDED'])
@@ -185,6 +202,8 @@ export interface HrNodeCalendarInput {
   readonly schemaMap: Readonly<Record<string, HrResourceSchema>>
   readonly today: string
   readonly horizonDays?: number
+  /** 仅展示这些节点类型；缺省或空数组展示全部类型。 */
+  readonly kinds?: readonly HrNodeCalendarKind[]
 }
 
 /**
@@ -193,11 +212,14 @@ export interface HrNodeCalendarInput {
  * @returns 位于 [today, today + horizonDays] 内的节点事件。
  */
 export function hrNodeCalendarEvents(input: HrNodeCalendarInput): readonly HrNodeCalendarEvent[] {
+  if (Object.keys(input.schemaMap).length === 0) return []
   const horizon = input.horizonDays ?? DEFAULT_HORIZON_DAYS
   const endDate = addDays(input.today, horizon)
   if (endDate === undefined) return []
+  const kinds = input.kinds
   return collectEvents(input.rows, input.schemaMap)
     .filter(event => event.date >= input.today && event.date <= endDate)
+    .filter(event => kinds === undefined || kinds.length === 0 || kinds.includes(event.kind))
     .sort((left, right) => left.date.localeCompare(right.date) || KIND_ORDER[left.kind] - KIND_ORDER[right.kind])
 }
 

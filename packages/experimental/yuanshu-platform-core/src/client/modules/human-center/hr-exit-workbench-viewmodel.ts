@@ -3,6 +3,7 @@ import {
   dateOnly, daysFromToday, fieldDisplay, rowId, scalarText, statusRaw, statusText,
 } from './hr-derived-utils.ts'
 import { hrOwnership, type HrTodoOwnership } from './hr-ownership.ts'
+import { hrTodoStale } from './home-todos-urgency.ts'
 import type { HumanBoard } from './model.ts'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
 
@@ -25,6 +26,10 @@ export interface HrExitOffboardingItem {
   readonly timing: string
   readonly overdue: boolean
   readonly keyword: string
+  /** 关联员工主档标识；存在时可在员工 360 中查看。 */
+  readonly employeeKey?: string | undefined
+  /** 超期超过 90 天，归入历史积压而非有效待办。 */
+  readonly stale: boolean
 }
 
 /** 未完成交接任务的一条待办。 */
@@ -42,6 +47,8 @@ export interface HrExitTaskItem {
   readonly ownership: HrTodoOwnership
   readonly ownerField: string | undefined
   readonly ownerLabel: string | undefined
+  /** 超期超过 90 天，归入历史积压而非有效待办。 */
+  readonly stale: boolean
 }
 
 /** 离职工作台展示模型。 */
@@ -86,15 +93,18 @@ function offboardingItems(rows: readonly HrRecordRow[] | undefined,
     if (statusRaw(schema, row) === CLOSED_OFFBOARDING_STATUS) continue
     const lastWorkDate = dateOnly(row.last_work_date)
     const timing = timingOf(lastWorkDate, today, '最后工作日未填写')
+    const employeeKey = scalarText(row.employee_id)
     entries.push({
       key: rowId(row) ?? `offboarding-${String(index)}`,
-      title: fieldDisplay(schema, row, 'employee_id') ?? `员工 #${scalarText(row.employee_id) ?? '—'}`,
+      title: fieldDisplay(schema, row, 'employee_id') ?? `员工 #${employeeKey ?? '—'}`,
       offboardingNo: fieldDisplay(schema, row, 'offboarding_no') ?? `#${rowId(row) ?? '—'}`,
       statusLabel: statusText(schema, row) ?? '状态未知',
       lastWorkDate,
       timing: timing.timing,
       overdue: timing.overdue,
       keyword: scalarText(row.offboarding_no) ?? '',
+      stale: hrTodoStale(lastWorkDate, today),
+      ...(employeeKey === undefined ? {} : { employeeKey }),
       due: lastWorkDate ?? '9999-12-31',
     })
   }
@@ -123,6 +133,7 @@ function taskItems(rows: readonly HrRecordRow[] | undefined,
       statusLabel: statusText(schema, row) ?? '状态未知',
       keyword: scalarText(row.task_no) ?? '',
       ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+      stale: hrTodoStale(dueDate, today),
       due: dueDate ?? '9999-12-31',
     })
   }

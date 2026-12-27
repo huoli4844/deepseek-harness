@@ -101,7 +101,7 @@ export function HrPayrollOverview({ schemaMap, today, period, onOpenRisk }: {
                 <td>{item.target}</td>
                 <td>{item.detail}</td>
                 <td><button type="button" className={derivedCss.actionButton} disabled={openRecord === undefined}
-                  onClick={() => { openRecord?.(item.resource, item.keyword) }}>{item.actionLabel}</button></td>
+                  onClick={() => { openRecord?.(item.resource, item.keyword, item.recordId) }}>{item.actionLabel}</button></td>
               </tr>)}</tbody>
             </table>
           </div>}

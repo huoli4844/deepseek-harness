@@ -276,7 +276,7 @@ export const HR_RESOURCE_GROUPS: readonly HrResourceGroup[] = [
 /** 首页待办风险的指标映射；数值来自生命周期概览，不自行推算。 */
 export const HR_RISK_DEFINITIONS: readonly HrRiskDefinition[] = [
   { key: 'probation-overdue', metricLabel: '试用期评估逾期', title: '试用期评估逾期', unit: '人', hint: '安排评估责任人补齐结论，核实转正计划。', tab: 'employee', resource: 'probation-reviews' },
-  { key: 'contract-due', metricLabel: '合同 60 天内到期', title: '合同 60 天内到期', unit: '份', hint: '核对续签意向与关键岗位替补，提前安排处理。', tab: 'employee', resource: 'contracts' },
+  { key: 'contract-due', metricLabel: '合同 60 天内到期', title: '合同 60 天内到期', unit: '份', hint: '核对续签意向与关键岗位替补，提前安排处理；已过期未续签合同也计入本项。', tab: 'employee', resource: 'contracts' },
   { key: 'probation-due', metricLabel: '本月待转正', title: '本月待转正', unit: '人', hint: '核对试用目标完成情况并安排评估。', tab: 'employee', resource: 'probation-reviews' },
   { key: 'changes-month', metricLabel: '本月异动', title: '本月异动', unit: '人', hint: '核对异动审批与生效日期。', tab: 'employee', resource: 'employee-changes' },
   { key: 'departures-month', metricLabel: '本月离职', title: '本月离职', unit: '人', hint: '跟进离职交接与离职后事项。', tab: 'exit', resource: 'offboardings' },

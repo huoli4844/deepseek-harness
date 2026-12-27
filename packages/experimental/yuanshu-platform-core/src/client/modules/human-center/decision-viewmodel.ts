@@ -43,6 +43,7 @@ function peopleInvestmentSummary(
     overloaded,
     idle: assignments.absent,
     hours: assignments.hours,
+    recordedHours: assignments.recordedHours,
     cost: knownCosts.length > 0 ? knownCosts.reduce((sum, value) => sum + value, 0) : undefined,
     costProjects: knownCosts.length,
     totalProjects: ready ? totalProjects : 0,
@@ -65,11 +66,13 @@ export function humanDecisionBoard(board: HumanBoard, snapshot: HumanDecisionSna
       onboard: typeof row.onboard_date === 'string' ? row.onboard_date.slice(0, 10) : undefined,
       due: typeof row.next_lifecycle_due === 'string' ? row.next_lifecycle_due.slice(0, 10) : undefined } }
   }) : []
+  const noHoursData = assignments.recordedHours === 0
   const issues: DecisionIssue[] = [
-    { key: 'labor', title: '已分配人员的工时证据', tone: assignments.absent ? 'warn' : 'neutral',
+    { key: 'labor', title: '已分配人员的工时证据', tone: noHoursData ? 'neutral' : assignments.absent ? 'warn' : 'neutral',
       fact: assignments.absent === undefined ? '项目数据未完整取得，暂不判断无投入人员'
-        : `${assignments.absent} 名当前项目成员在所选期间未见已提交工时`,
-      action: '请项目负责人核对实际投入与填报；未见记录不等于闲置。' },
+        : noHoursData ? `所选期间尚无已提交或已批准工时记录（${assignments.absent} 名已分配成员暂不判定未见工时）`
+          : `${assignments.absent} 名当前项目成员在所选期间未见已提交工时`,
+      action: noHoursData ? '请确认项目成员是否已填报工时，或工时数据是否已同步。' : '请项目负责人核对实际投入与填报；未见记录不等于闲置。' },
     issue(board, '试用期评估逾期', '安排评估责任人补齐结论，核实转正计划。'),
     issue(board, '合同 60 天内到期', '核对续签意向与关键岗位替补，提前安排处理。'),
     { key: 'payroll', title: '工资核算与支出预测', tone: payroll.rows.some(row => Number(row.cells.pending) > 0) ? 'warn' : 'neutral',

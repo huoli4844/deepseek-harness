@@ -45,20 +45,24 @@ const offerSchema: HrResourceSchema = {
   ],
 }
 
-it('受保护状态只允许按 transitions 推进状态，且不展示不可写字段', async () => {
+it('受保护状态只允许按 transitions 推进状态，其他字段仍可编辑且不展示不可写字段', async () => {
   source.updateHrRecord.mockResolvedValue({ id: 8 })
   source.fetchHrFieldOptions.mockResolvedValue([{ value: '9', label: '张三' }])
+  const onSaved = vi.fn()
   render(<HrRecordForm resource="offers" schema={offerSchema} mode="edit"
-    record={{ id: 8, candidate_id: 9, status: 'PENDING_APPROVAL', _reference_labels: { candidate_id: '张三' } }}
-    onClose={() => {}} onSaved={() => {}} />)
+    record={{ id: 8, candidate_id: 7, status: 'PENDING_APPROVAL', _reference_labels: { candidate_id: '旧候选人' } }}
+    onClose={() => {}} onSaved={onSaved} />)
   expect(screen.queryByText('审批级别')).toBeNull()
   await waitFor(() => { expect(screen.getByRole('combobox', { name: '候选人' })).toBeTruthy() })
-  expect(inputOf(screen.getByRole('combobox', { name: '候选人' })).disabled).toBe(true)
+  expect(inputOf(screen.getByRole('combobox', { name: '候选人' })).disabled).toBe(false)
   expect(screen.queryByRole('combobox', { name: '状态' })).toBeNull()
-  expect(screen.getByText(/请在详情中使用「下一步」推进状态/u)).toBeTruthy()
+  expect(screen.getByText(/状态字段只能通过「下一步」推进/u)).toBeTruthy()
+  await chooseOption('候选人', '张三')
   fireEvent.click(screen.getByRole('button', { name: '保存' }))
-  expect(await screen.findByRole('alert')).toBeTruthy()
-  expect(source.updateHrRecord).not.toHaveBeenCalled()
+  await waitFor(() => {
+    expect(source.updateHrRecord).toHaveBeenCalledWith('offers', 8, { candidate_id: 9 }, expect.anything())
+  })
+  expect(onSaved).toHaveBeenCalledWith({ id: 8 })
 })
 
 it('存在上级字段的关联项在上级未填写时禁用，填写后带 parent 查询', async () => {

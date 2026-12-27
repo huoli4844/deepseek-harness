@@ -13,7 +13,7 @@ export interface HrStatusFlow {
   readonly currentStatus: string
   readonly initialStatus: string | undefined
   readonly restricted: boolean
-  /** 当前单据已进入流转后的受保护状态，只允许提交状态字段。 */
+  /** 当前单据已进入流转后的受保护状态：状态字段只能通过「下一步」流转，其他字段仍可编辑。 */
   readonly protectedState: boolean
   readonly options: readonly HrStatusSelectOption[]
 }

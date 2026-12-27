@@ -3,6 +3,11 @@ import {
   dateOnly, daysFromToday, fieldDisplay, rowId, scalarText, statusRaw, statusText, timestampText,
 } from './hr-derived-utils.ts'
 import { hrOwnership, type HrTodoOwnership } from './hr-ownership.ts'
+import { hrStatusActions } from './hr-record-form-viewmodel.ts'
+import type { HrTodoArchiveTarget } from './home-todos-archive.ts'
+import { hrTodoArchiveTarget } from './home-todos-archive.ts'
+import type { HrHomeTodoUrgency } from './home-todos-urgency.ts'
+import { compareTodoUrgency, hrTodoStale, hrTodoUrgency } from './home-todos-urgency.ts'
 import type { HrRecordRow, HrResourceSchema, HrTabId } from './hr-resource-model.ts'
 
 export type { HrTodoOwnership } from './hr-ownership.ts'
@@ -21,6 +26,22 @@ export interface HrHomeTodoItem {
   readonly ownerField: string | undefined
   /** 归属字段展示值（人员姓名或账号）；未填写时为 undefined。 */
   readonly ownerLabel: string | undefined
+  /** 截止日期 YYYY-MM-DD；单据未填写时限时为 undefined。 */
+  readonly dueDate?: string | undefined
+  /** 按截止日期归入的时限分桶。 */
+  readonly urgency: HrHomeTodoUrgency
+  /** 后台记录标识；存在状态流转规则时用于直接流转。 */
+  readonly recordId?: string | undefined
+  /** 后台状态字段名。 */
+  readonly statusField?: string | undefined
+  /** 当前状态下可执行的下一步状态流转。 */
+  readonly statusActions?: readonly { readonly value: string; readonly label: string }[] | undefined
+  /** 超期超过 90 天，归入历史积压而非有效待办。 */
+  readonly stale: boolean
+  /** 关联员工主档标识；存在时可在员工 360 中查看。 */
+  readonly employeeKey?: string | undefined
+  /** 历史积压可写入的归档终态；资源无安全终态时为 undefined。 */
+  readonly archiveTarget?: HrTodoArchiveTarget | undefined
 }
 
 /** 待办分组跳转目标：对应业务域与单据台账资源。 */
@@ -65,58 +86,29 @@ export interface HrHomeTodoInput {
   readonly currentUserId?: number | undefined
 }
 
-/** 今日待办按当前员工归属拆分后的结果。 */
-export interface HrHomeTodoOwnershipSplit {
-  readonly mine: readonly HrHomeTodoGroup[]
-  readonly public: readonly HrHomeTodoGroup[]
-}
+export { HR_HOME_TODO_PREVIEW_ROWS, hrHomeTodoOwnershipGroups, hrHomeTodoVisibleRows } from './home-todos-filter.ts'
+export type { HrHomeTodoOwnershipSplit, HrHomeTodoVisibleRow } from './home-todos-filter.ts'
 
-/** 待办表格中的一行及其所属分组。 */
-export interface HrHomeTodoVisibleRow {
-  readonly group: HrHomeTodoGroup
-  readonly item: HrHomeTodoItem
-}
-
-/** 折叠时当前分类展示的代表性待办行数上限。 */
-export const HR_HOME_TODO_PREVIEW_ROWS = 4
-
-function groupSubset(
-  groups: readonly HrHomeTodoGroup[],
-  keep: (ownership: HrHomeTodoItem['ownership']) => boolean,
-): readonly HrHomeTodoGroup[] {
-  return groups.flatMap((group) => {
-    const items = group.items.filter(item => keep(item.ownership))
-    if (items.length === 0) return []
-    return [{
-      ...group, items, count: items.length, overdueCount: items.filter(item => item.overdue).length,
-    }]
-  })
-}
-
-/**
- * 按当前员工归属把待办分组拆成“我的待办”与“岗位公共待办”。
- * @param groups - 待办分组，条目标记为 mine、other 或 public。
- * @returns 个人待办分组与非个人待办分组。
- */
-export function hrHomeTodoOwnershipGroups(groups: readonly HrHomeTodoGroup[]): HrHomeTodoOwnershipSplit {
+function todoMeta(
+  resource: string, schema: HrResourceSchema | undefined, row: HrRecordRow, dueDate: string | undefined,
+  overdue: boolean, today: string,
+): Pick<HrHomeTodoItem, 'dueDate' | 'urgency' | 'recordId' | 'statusField' | 'statusActions' | 'stale'
+  | 'employeeKey' | 'archiveTarget'> {
+  const recordId = rowId(row)
+  const actions = hrStatusActions(schema, row)
+  const archiveTarget = hrTodoArchiveTarget(resource, schema)
+  const employeeKey = scalarText(row.employee_id)
   return {
-    mine: groupSubset(groups, ownership => ownership === 'mine'),
-    public: groupSubset(groups, ownership => ownership !== 'mine'),
+    ...(dueDate === undefined ? {} : { dueDate }),
+    urgency: hrTodoUrgency(overdue, dueDate, today),
+    stale: hrTodoStale(dueDate, today),
+    ...(employeeKey === undefined ? {} : { employeeKey }),
+    ...(archiveTarget === undefined ? {} : { archiveTarget }),
+    ...(recordId === undefined ? {} : { recordId }),
+    ...(schema?.statusField === undefined || actions.length === 0 ? {} : {
+      statusField: schema.statusField, statusActions: actions,
+    }),
   }
-}
-
-/**
- * 展开或折叠时列出可展示的待办行。
- * @param groups - 单个分类下的待办分组。
- * @param expanded - 是否展示全量条目。
- * @returns 按分组顺序排列的待办行。
- */
-export function hrHomeTodoVisibleRows(
-  groups: readonly HrHomeTodoGroup[],
-  expanded: boolean,
-): readonly HrHomeTodoVisibleRow[] {
-  const rows = groups.flatMap(group => group.items.map(item => ({ group, item })))
-  return expanded ? rows : rows.slice(0, HR_HOME_TODO_PREVIEW_ROWS)
 }
 
 const CONTRACT_DUE_DAYS = 60
@@ -140,7 +132,7 @@ function joinParts(parts: readonly (string | undefined)[]): string {
 }
 
 function groupOrder(groups: readonly HrHomeTodoGroup[]): readonly HrHomeTodoGroup[] {
-  return groups
+  return groups.map(group => ({ ...group, items: [...group.items].sort(compareTodoUrgency) }))
 }
 
 /**
@@ -150,6 +142,8 @@ function groupOrder(groups: readonly HrHomeTodoGroup[]): readonly HrHomeTodoGrou
  */
 export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHomeTodoInput): readonly HrHomeTodoGroup[] {
   const groups: HrHomeTodoGroup[] = []
+  // 字段契约尚未返回时无法判断关闭态字段，先不生成待办，避免把已办结单据短暂列为未办结。
+  if (Object.keys(schemaMap).length === 0) return groups
   if (rows.offboardings !== undefined) {
     const schema = schemaMap.offboardings
     const entries = rows.offboardings.flatMap((row, index): readonly (HrHomeTodoItem & { due: string })[] => {
@@ -168,6 +162,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.offboarding_no) ?? '',
         overdue: remaining !== undefined && remaining < 0,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('offboardings', schema, row, last, remaining !== undefined && remaining < 0, today),
         due: last ?? '9999-12-31',
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -196,6 +191,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.task_no) ?? '',
         overdue: remaining !== undefined && remaining < 0,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('offboarding-tasks', schema, row, due, remaining !== undefined && remaining < 0, today),
         due: due ?? '9999-12-31',
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -228,6 +224,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.contract_no) ?? '',
         overdue: overdue,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('contracts', schema, row, end, overdue, today),
         due: end ?? '9999-12-31',
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -255,6 +252,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.review_no) ?? '',
         overdue: remaining < 0,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('probation-reviews', schema, row, due, remaining < 0, today),
         due,
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -286,6 +284,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.task_no) ?? '',
         overdue: remaining < 0,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('onboarding-tasks', schema, row, due, remaining < 0, today),
         due,
       }]
     }).sort((left, right) => left.due.localeCompare(right.due))
@@ -312,6 +311,8 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.interview_no) ?? '',
         overdue: dateOnly(row.scheduled_at) !== undefined && (dateOnly(row.scheduled_at) ?? '') < today,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('interviews', schema, row, dateOnly(row.scheduled_at),
+          dateOnly(row.scheduled_at) !== undefined && (dateOnly(row.scheduled_at) ?? '') < today, today),
         at,
       }]
     }).sort((left, right) => left.at.localeCompare(right.at))
@@ -338,6 +339,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.offer_no) ?? '',
         overdue: planned !== undefined && planned < today,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('offers', schema, row, planned, planned !== undefined && planned < today, today),
       }]
     })
     if (items.length > 0) groups.push({
@@ -363,6 +365,7 @@ export function hrHomeTodoGroups({ rows, schemaMap, today, currentUserId }: HrHo
         keyword: scalarText(row.task_no) ?? '',
         overdue: deadlineDate !== undefined && deadlineDate < today,
         ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+        ...todoMeta('payroll-variance-tasks', schema, row, deadlineDate, deadlineDate !== undefined && deadlineDate < today, today),
       }]
     })
     if (items.length > 0) groups.push({

@@ -94,9 +94,9 @@ it('绩效待办清单展示具体员工事项并可进入对应单据台账', a
   expect(within(todos).getByText('结果待确认')).toBeTruthy()
   expect(within(todos).getAllByText('张三').length).toBeGreaterThan(0)
   fireEvent.click(within(todos).getByRole('button', { name: '查看申诉' }))
-  expect(openRecord).toHaveBeenCalledWith('performance-appeals', 'AP-1')
+  expect(openRecord).toHaveBeenCalledWith('performance-appeals', 'AP-1', '11')
   fireEvent.click(within(todos).getByRole('button', { name: '查看结果' }))
-  expect(openRecord).toHaveBeenCalledWith('performance-results', '')
+  expect(openRecord).toHaveBeenCalledWith('performance-results', '', '1')
 })
 
 it('绩效总览在周期权限受限时给出提示并保留其他目录数据', async () => {
@@ -172,7 +172,7 @@ it('薪酬待办清单展示员工与差异任务并可进入对应单据台账'
   expect(within(todos).getAllByText('赵六').length).toBeGreaterThan(0)
   expect(within(todos).getByText(/5.00 元/u)).toBeTruthy()
   fireEvent.click(within(todos).getByRole('button', { name: '查看差异任务' }))
-  expect(openRecord).toHaveBeenCalledWith('payroll-variance-tasks', 'VT-1')
+  expect(openRecord).toHaveBeenCalledWith('payroll-variance-tasks', 'VT-1', '3')
 })
 
 it('刷新运行总览时保留已有内容而不整块替换为加载提示', async () => {

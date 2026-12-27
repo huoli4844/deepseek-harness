@@ -39,7 +39,8 @@ const schemaMap: Readonly<Record<string, HrResourceSchema>> = {
 
 const rows: Readonly<Record<string, readonly HrRecordRow[]>> = {
   contracts: [
-    { id: 1, contract_no: 'HT-1', status: 'SIGNED', end_date: '2026-12-25', _reference_labels: { employee_id: '张三' } },
+    { id: 1, employee_id: 1, contract_no: 'HT-1', status: 'SIGNED', end_date: '2026-12-25',
+      _reference_labels: { employee_id: '张三' } },
     { id: 2, contract_no: 'HT-2', status: 'PENDING_SIGN', end_date: null, _reference_labels: { employee_id: '王五' } },
     { id: 3, contract_no: 'HT-3', status: 'TERMINATED', end_date: '2026-12-26', _reference_labels: { employee_id: '已终止' } },
     { id: 4, contract_no: 'HT-4', status: 'SIGNED', end_date: '2027-03-01', _reference_labels: { employee_id: '远期' } },
@@ -102,11 +103,12 @@ it('员工待办清单展示具体事项并可进入对应单据台账', async (
     reload: vi.fn(),
   })
   const openRecord = vi.fn()
+  const onOpenEmployee = vi.fn()
   render(<HrDomainNavigationProvider value={openRecord}>
-    <HrEmployeeTodoList schemaMap={schemaMap} today="2026-12-24" />
+    <HrEmployeeTodoList schemaMap={schemaMap} today="2026-12-24" onOpenEmployee={onOpenEmployee} />
   </HrDomainNavigationProvider>)
   const list = screen.getByRole('region', { name: '员工待办清单' })
-  expect(list.textContent).toContain('共 6 项')
+  expect(list.textContent).toContain('有效 6 项')
   const mine = await screen.findByRole('tabpanel', { name: '员工我的待办' })
   expect(within(mine).getByText('周九')).toBeTruthy()
   expect(within(mine).getByText(/负责人 HR 李/u)).toBeTruthy()
@@ -115,6 +117,8 @@ it('员工待办清单展示具体事项并可进入对应单据台账', async (
   fireEvent.click(tabs.getByRole('tab', { name: '岗位公共待办 5' }))
   const publicList = screen.getByRole('tabpanel', { name: '员工岗位公共待办' })
   expect(within(publicList).getByText('张三')).toBeTruthy()
+  fireEvent.click(within(publicList).getByRole('button', { name: '张三' }))
+  expect(onOpenEmployee).toHaveBeenCalledWith('1')
   const row = screen.getByText('张三').closest('tr')
   expect(row).not.toBeNull()
   if (row !== null) fireEvent.click(within(row).getByRole('button', { name: '查看合同' }))
@@ -123,4 +127,34 @@ it('员工待办清单展示具体事项并可进入对应单据台账', async (
   expect(changeRow).not.toBeNull()
   if (changeRow !== null) fireEvent.click(within(changeRow).getByRole('button', { name: '查看变动' }))
   expect(openRecord).toHaveBeenCalledWith('employee-changes', 'CH-3')
+})
+
+it('员工待办把超期超过 90 天的记录单独归入历史积压', async () => {
+  const oldRows: Readonly<Record<string, readonly HrRecordRow[]>> = {
+    contracts: [{ id: 51, contract_no: 'OLD-HT', status: 'SIGNED', end_date: '2025-01-01',
+      _reference_labels: { employee_id: '历史合同员工' } }],
+    'probation-reviews': [{ id: 52, review_no: 'OLD-SY', status: 'PENDING', due_date: '2025-02-01',
+      _reference_labels: { employee_id: '历史试用员工' } }],
+    'onboarding-tasks': [{ id: 53, task_no: 'OLD-OB', task_name: '补交材料', status: 'OPEN', due_date: '2025-03-01',
+      _reference_labels: { employee_id: '历史入职员工' } }],
+    'employee-changes': [{ id: 54, change_no: 'OLD-CH', change_type: '调岗', status: 'PENDING',
+      effective_date: '2025-04-01', _reference_labels: { employee_id: '历史变动员工' } }],
+  }
+  const model = hrEmployeeTodoModel({ rows: oldRows, schemaMap, today: '2026-12-24', currentUserId: 7 })
+  expect(model.todos.every(item => item.stale)).toBe(true)
+  expect(model.todos).toHaveLength(4)
+  mocks.useHrOverviewRows.mockReturnValue({
+    parts: Object.fromEntries(Object.entries(oldRows).map(([resource, list]) => [resource, { state: 'ready', rows: list }])),
+    loading: false,
+    reload: vi.fn(),
+  })
+  render(<HrEmployeeTodoList schemaMap={schemaMap} today="2026-12-24" />)
+  const list = screen.getByRole('region', { name: '员工待办清单' })
+  expect(list.textContent).toContain('有效 0 项')
+  expect(list.textContent).toContain('历史积压 4 项')
+  const tabs = within(screen.getByRole('tablist', { name: '员工待办分类' }))
+  expect(tabs.getByRole('tab', { name: '历史积压 4' }).getAttribute('aria-selected')).toBe('true')
+  const history = screen.getByRole('tabpanel', { name: '员工历史积压' })
+  expect(within(history).getByText('历史合同员工')).toBeTruthy()
+  expect(within(history).getByText(/超期超过 90 天的历史积压/u)).toBeTruthy()
 })

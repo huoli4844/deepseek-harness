@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 人力中心统计图渲染：缺少概览时保留明确空态，有数据时展示柱状图与曲线图。 */
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HomeAnalysisView } from '../src/client/modules/human-center/HomeAnalysisView.tsx'
 import { HomeMineView } from '../src/client/modules/human-center/HomeMineView.tsx'
@@ -13,7 +13,7 @@ vi.mock('../src/client/charts/ChartView.tsx', () => ({ ChartView: ({ spec }: {
 
 afterEach(cleanup)
 
-it('工作台首页展示 KPI、异常池与资源入口，不堆叠分析图表', () => {
+it('工作台首页展示 KPI、异常池与合并后的快捷入口，不堆叠分析图表', () => {
   const board = humanBoard({
     stages: [{ status: 'PROBATION', count: 7 }, { status: 'REGULAR', count: 39 }],
     metrics: { 'departures-month': 2, 'contract-due-60': 1, 'probation-overdue': 3, 'probation-due-month': 1 },
@@ -42,12 +42,14 @@ it('工作台首页展示 KPI、异常池与资源入口，不堆叠分析图表
   expect(screen.queryByRole('img')).toBeNull()
   expect(screen.queryByRole('region', { name: '在职人员结构' })).toBeNull()
   expect(screen.getByRole('region', { name: '异常池' })).toBeTruthy()
-  expect(screen.getByRole('region', { name: '快捷入口' })).toBeTruthy()
-  expect(screen.getByRole('region', { name: '资源入口' })).toBeTruthy()
+  const quickLinks = screen.getByRole('region', { name: '快捷入口' })
+  expect(within(quickLinks).getByRole('button', { name: /员工 360/u })).toBeTruthy()
+  expect(within(quickLinks).getByText('单据台账')).toBeTruthy()
+  expect(within(quickLinks).getByText('4 条')).toBeTruthy()
+  expect(screen.queryByRole('region', { name: '资源入口' })).toBeNull()
   expect(screen.getByRole('region', { name: '跨业务域关注' })).toBeTruthy()
   expect(screen.getByText('已分配人员的工时证据')).toBeTruthy()
   expect(screen.getByText('工资核算与支出预测')).toBeTruthy()
-  expect(screen.getByText('4 条')).toBeTruthy()
   expect(screen.getAllByText('需跟进').length).toBeGreaterThan(0)
 })
 
@@ -58,7 +60,7 @@ it('工作台首页缺数时显示占位，不填入演示数字', () => {
   expect(screen.queryByRole('img')).toBeNull()
 })
 
-it('人力分析展示四张分析图表与关键岗位人员核对', () => {
+it('人力分析展示在职人员结构、司龄分布图表与待接入指标，不显示关键岗位人员核对', () => {
   const board = humanBoard({
     stages: [{ status: 'PROBATION', count: 7 }, { status: 'REGULAR', count: 39 }],
     lifecycle: {
@@ -70,13 +72,12 @@ it('人力分析展示四张分析图表与关键岗位人员核对', () => {
       ],
     },
   })
-  const records = [{ label: '候选人', total: 4, state: 'ready' as const }]
-  render(<HomeAnalysisView board={board} records={records} loading={false} recordsLoading={false}
-    decision={humanDecisionBoard(board, undefined, '2026-12')} roleStats={undefined} roleLoading={false} roleError={false} />)
+  render(<HomeAnalysisView board={board} loading={false}
+    roleStats={undefined} roleLoading={false} roleError={false} />)
   expect(screen.getByRole('img', { name: '在职人员结构' }).getAttribute('data-kind')).toBe('donut')
   expect(screen.getByRole('img', { name: '司龄分布' }).getAttribute('data-kind')).toBe('bar')
-  expect(screen.getByRole('img', { name: '近期人员变更趋势' }).getAttribute('data-kind')).toBe('line')
-  expect(screen.getByRole('img', { name: '人力业务单据分布' }).getAttribute('data-kind')).toBe('bar')
-  expect(screen.getByRole('region', { name: '关键岗位人员核对' })).toBeTruthy()
+  expect(screen.queryByRole('img', { name: '近期人员变更趋势' })).toBeNull()
+  expect(screen.queryByRole('img', { name: '人力业务单据分布' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '关键岗位人员核对' })).toBeNull()
   expect(screen.getByRole('region', { name: '待接入分析指标' })).toBeTruthy()
 })

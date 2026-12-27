@@ -24,21 +24,12 @@ function bars(title: string, unit: string, rows: readonly ArchiveRow[], label: s
       series: columns.map((column, index) => ({ name: column.name,
         values: chartRows.map(row => row.values[index] ?? 0) })) } } : undefined }
 }
-function counts(title: string, rows: readonly ArchiveRow[], key: string): HumanDecisionChart {
-  const groups = new Map<string, number>()
-  for (const row of rows) {
-    const label = row.cells[key]
-    if (typeof label === 'string') groups.set(label, (groups.get(label) ?? 0) + 1)
-  }
-  return bars(title, '人', [...groups].map(([label, count]) => ({ key: label, cells: { label, count } })), 'label', [{ key: 'count', name: '人数' }])
-}
-/** 人员、项目、岗位分别比较，柱状图不暗示不存在的时间趋势。 */
+/** 人员与项目分别比较，柱状图不暗示不存在的时间趋势。 */
 export function humanDecisionCharts(board: HumanDecisionBoard): readonly (readonly HumanDecisionChart[])[] {
   return [
     [bars('人员项目工时', '小时', board.assignments, 'name', [{ key: 'hours', name: '已批准' }, { key: 'pending', name: '已提交待审' }]),
       bars('当前项目分配比例', '%', board.assignments, 'name', [{ key: 'load', name: '分配比例' }])],
     [bars('项目已批准工时', '小时', board.projects, 'name', [{ key: 'hours', name: '已批准工时' }]),
       bars('项目工时计价成本', '元', board.projects, 'name', [{ key: 'cost', name: '计价成本' }])],
-    [counts('关键岗位人员分布', board.people, 'key')],
   ]
 }

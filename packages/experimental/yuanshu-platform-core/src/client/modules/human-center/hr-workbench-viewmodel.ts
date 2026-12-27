@@ -1,6 +1,7 @@
 /** 人力工作台首页视图模型：把生命周期关注项整理为异常池、快捷入口与头部汇总文案，不访问网络或 React。 */
 import { humanOpsFocuses } from './home-ops-viewmodel.ts'
 import type { PersonalAccess } from '../../shared/personal-identity.ts'
+import type { HumanRoleMemberProfile } from './role-stats-source.ts'
 import type { HumanPeopleInvestment } from './decision-model.ts'
 import type { HumanBoard } from './model.ts'
 import type { HrTabId } from './hr-resource-model.ts'
@@ -41,12 +42,14 @@ export function peopleInvestmentKpis(
 ): readonly HrPeopleInvestmentKpi[] {
   const accounts = investment?.accounts
   const overloaded = investment?.overloaded
-  const idle = investment?.idle
-  const hours = investment?.hours
+  const noHoursData = investment?.recordedHours === 0
+  const idle = noHoursData ? undefined : investment?.idle
+  const hours = noHoursData ? undefined : investment?.hours
   const cost = investment?.cost
   const costDetail = investment !== undefined && investment.totalProjects > 0
     ? `已核实 ${String(investment.costProjects)}/${String(investment.totalProjects)} 个项目的计价成本`
     : '所选期间暂无可见项目成本'
+  const noHoursDetail = '本期工时尚未录入或未同步，暂不判定未见工时'
   const items: readonly HrPeopleInvestmentKpi[] = [
     { id: 'accounts', label: '覆盖项目账号', tone: 'primary',
       value: accounts === undefined ? undefined : `${accounts.toLocaleString('zh-CN')} 个`,
@@ -56,15 +59,19 @@ export function peopleInvestmentKpis(
       detail: '当前分配比例合计超过 100%' },
     { id: 'idle', label: '已分配未见工时', tone: idle !== undefined && idle > 0 ? 'warn' : 'info',
       value: idle === undefined ? undefined : `${idle.toLocaleString('zh-CN')} 人`,
-      detail: '已分配项目但所选期间未见已提交工时' },
+      detail: noHoursData ? noHoursDetail : '已分配项目但所选期间未见已提交工时' },
     { id: 'hours', label: '已批准工时', tone: 'info',
       value: hours === undefined ? undefined : `${hours.toLocaleString('zh-CN')} 小时`,
-      detail: '所选期间可见项目已批准工时' },
+      detail: noHoursData ? '本期工时尚未录入或未同步' : '所选期间可见项目已批准工时' },
     { id: 'cost', label: '项目人力成本', tone: 'info',
       value: cost === undefined ? undefined : `${cost.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} 元`,
       detail: costDetail },
   ]
-  return items.map(item => item.value === undefined ? { ...item, detail: INVESTMENT_EMPTY_DETAIL } : item)
+  return items.map((item) => {
+    if (item.value !== undefined) return item
+    if ((item.id === 'idle' || item.id === 'hours') && noHoursData) return item
+    return { ...item, detail: INVESTMENT_EMPTY_DETAIL }
+  })
 }
 
 /** 首页快捷入口定义：直接打开业务域办理视图或单据台账。 */
@@ -104,27 +111,42 @@ export function workbenchSummaryText(input: {
   readonly pending: boolean
   readonly total: number
   readonly overdue: number
+  /** 今天到期的待办数；提供且大于 0 时在汇总中补充。 */
+  readonly todayDue?: number | undefined
+  /** 读取失败的待办队列数；大于 0 时在汇总中提示部分数据缺失。 */
+  readonly failed?: number | undefined
+  /** 超期超过 90 天的历史积压待办数。 */
+  readonly history?: number | undefined
   /** 当前员工归属的个人待办数；与公共待办数同时提供时在汇总后补充拆分。 */
   readonly mine?: number | undefined
   /** 岗位公共待办数。 */
   readonly publicCount?: number | undefined
 }): string {
-  if (!input.loaded) return input.pending ? '正在读取今日待办…' : '今日待办读取失败，请稍后重试'
-  const base = input.overdue > 0
-    ? `今日必须处理 ${String(input.total)} 项，其中已超期 ${String(input.overdue)} 项`
-    : `今日必须处理 ${String(input.total)} 项`
-  if (input.mine === undefined || input.publicCount === undefined) return base
-  return `${base}；我的待办 ${String(input.mine)} 项，岗位公共待办 ${String(input.publicCount)} 项`
+  if (!input.loaded) return input.pending ? '正在读取待处理事项…' : '待处理事项读取失败，请稍后重试'
+  const parts = [`有效待办 ${String(input.total)} 项`]
+  if (input.overdue > 0) parts.push(`其中已超期 ${String(input.overdue)} 项`)
+  if (input.todayDue !== undefined && input.todayDue > 0) parts.push(`今日到期 ${String(input.todayDue)} 项`)
+  if (input.failed !== undefined && input.failed > 0) parts.push(`有 ${String(input.failed)} 个队列读取失败`)
+  const base = parts.join('，')
+  const split = input.mine === undefined || input.publicCount === undefined
+    ? base : `${base}；我的待办 ${String(input.mine)} 项，岗位公共待办 ${String(input.publicCount)} 项`
+  if (input.history === undefined || input.history <= 0) return split
+  return `${split}；历史积压 ${String(input.history)} 项待清理`
 }
 
 /**
  * 把当前员工身份状态转为指挥区身份标签，只展示已获取的员工标识。
  * @param identity - 当前员工身份状态；尚未读取时为 undefined。
+ * @param profile - 当前员工对应的成员档案，用于展示姓名与生效角色；缺省时只展示员工标识。
  * @returns 身份状态文案。
  */
-export function workbenchIdentityLabel(identity: PersonalAccess | undefined): string {
+export function workbenchIdentityLabel(identity: PersonalAccess | undefined, profile?: HumanRoleMemberProfile): string {
   if (identity === undefined || identity.state === 'loading') return '正在识别当前员工…'
-  if (identity.state === 'ready') return `当前员工 · #${String(identity.userId)}`
+  if (identity.state === 'ready') {
+    if (profile === undefined) return `当前员工 · #${String(identity.userId)}`
+    const roles = profile.roles.slice(0, 2).join(' / ')
+    return roles === '' ? profile.name : `${profile.name} · ${roles}`
+  }
   return identity.state === 'denied' ? '员工身份权限受限' : '员工身份读取失败'
 }
 
@@ -159,10 +181,10 @@ export function humanExceptionPool(board: HumanBoard): readonly HrExceptionItem[
 
 /** 人力工作台首页快捷入口：对应原型中 HRBP 每天发起或办理的高频动作。 */
 export const HR_WORKBENCH_QUICK_LINKS: readonly HrWorkbenchQuickLink[] = [
-  { id: 'recruit-request', label: '发起入职需求', hint: '登记招聘需求并进入候选人漏斗', tab: 'recruit', resource: 'onboarding-requests' },
-  { id: 'onboarding', label: '入职办理', hint: '查看入职任务与材料核验齐备度', tab: 'employee', view: 'view:onboarding-checklist' },
-  { id: 'probation', label: '转正评估', hint: '跟进试用期届满与评估结论', tab: 'employee', view: 'view:probation-calendar' },
-  { id: 'change', label: '调岗申请', hint: '核对员工变动与审批状态', tab: 'employee', view: 'view:employee-changes' },
-  { id: 'payroll', label: '查看工资表', hint: '进入当期工资表与发薪前核对', tab: 'payroll', view: 'view:payroll-sheet' },
-  { id: 'exit', label: '离职办理', hint: '查看离职人员与交接看板', tab: 'exit', view: 'view:exit-employees' },
+  { id: 'employee-profile', label: '员工 360', hint: '查看档案、合同、绩效与风险', tab: 'employee', view: 'view:employee-profile' },
+  { id: 'recruit-request', label: '入职需求', hint: '查看需求台账与招聘衔接', tab: 'recruit', resource: 'onboarding-requests' },
+  { id: 'probation', label: '转正评估', hint: '跟进试用期届满与评估', tab: 'employee', view: 'view:probation-calendar' },
+  { id: 'change', label: '员工变动', hint: '核对变动记录与审批状态', tab: 'employee', view: 'view:employee-changes' },
+  { id: 'payroll', label: '查看工资表', hint: '进入工资表与发薪前核对', tab: 'payroll', view: 'view:payroll-sheet' },
+  { id: 'exit', label: '离职人员', hint: '查看离职人员与交接看板', tab: 'exit', view: 'view:exit-employees' },
 ]

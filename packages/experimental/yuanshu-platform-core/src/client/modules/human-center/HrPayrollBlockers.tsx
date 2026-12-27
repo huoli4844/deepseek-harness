@@ -175,7 +175,7 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
                   <td>{entry.employee}</td><td>{entry.statusLabel}</td>
                   <td><div className={css.cellStack}>{entry.reasons.map(reason => <span key={reason}><span className={css.tag} data-tone="danger">{reason}</span></span>)}</div></td>
                   {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-                    onClick={() => { openRecord('payroll-items') }}>查看单据</button></td>}
+                    onClick={() => { openRecord('payroll-items', '', entry.key === '' ? undefined : entry.key) }}>查看单据</button></td>}
                 </tr>)}</tbody>
               </table>
             </div>}
@@ -201,7 +201,7 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
                     <td>{dateOnly(task.deadline) ?? scalarText(task.deadline)?.slice(0, 16) ?? '—'}</td>
                     <td>{statusText(schemaMap['payroll-variance-tasks'], task) ?? '状态未知'}</td>
                     {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-                      onClick={() => { openRecord('payroll-variance-tasks') }}>查看单据</button></td>}
+                      onClick={() => { openRecord('payroll-variance-tasks', scalarText(task.task_no) ?? '', rowId(task)) }}>查看单据</button></td>}
                   </tr>
                 })}</tbody>
               </table>

@@ -124,7 +124,7 @@ export function HrPayrollSheet({ schemaMap, period, filter: controlledFilter, on
                 <td>{row.employee}</td><td>{row.status}</td><td>{row.coefficient}</td><td>{row.base}</td>
                 <td>{row.gross}</td><td>{row.deduction}</td><td>{row.recovery}</td><td>{row.variance}</td>
                 {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-                  onClick={() => { openRecord('payroll-items') }}>查看单据</button></td>}
+                  onClick={() => { openRecord('payroll-items', '', row.key === '' ? undefined : row.key) }}>查看单据</button></td>}
               </tr>)}</tbody>
             </table>
           </div>

@@ -3,6 +3,7 @@ import {
   dateOnly, daysFromToday, fieldDisplay, referenceLabel, rowId, scalarText, statusRaw, statusText,
 } from './hr-derived-utils.ts'
 import { hrOwnership, type HrTodoOwnership } from './hr-ownership.ts'
+import { hrTodoStale } from './home-todos-urgency.ts'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
 
 /** 员工待办清单单据来源。 */
@@ -21,6 +22,10 @@ export interface HrEmployeeTodoItem {
   readonly ownership: HrTodoOwnership
   readonly ownerField: string | undefined
   readonly ownerLabel: string | undefined
+  /** 关联员工主档标识；存在时可在员工 360 中查看。 */
+  readonly employeeKey?: string | undefined
+  /** 超期超过 90 天，归入历史积压而非有效待办。 */
+  readonly stale: boolean
 }
 
 /** 员工待办清单展示模型。 */
@@ -51,6 +56,10 @@ const TODO_TYPE_ORDER: Readonly<Record<string, number>> = {
 
 function joinParts(parts: readonly (string | undefined)[]): string {
   return parts.filter((part): part is string => part !== undefined && part !== '').join(' · ')
+}
+
+function employeeKeyOf(row: HrRecordRow): string | undefined {
+  return scalarText(row.employee_id)
 }
 
 function employeeName(schema: HrResourceSchema | undefined, row: HrRecordRow, index: number): string {
@@ -98,6 +107,8 @@ export function hrEmployeeTodoModel({ rows, schemaMap, today, currentUserId }: H
       resource: 'contracts', keyword: scalarText(row.contract_no) ?? '', actionLabel: '查看合同',
       tone: overdue || pendingSign ? 'warn' : 'neutral',
       ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+      stale: hrTodoStale(end, today),
+      ...(employeeKeyOf(row) === undefined ? {} : { employeeKey: employeeKeyOf(row) }),
     })
   }
   const probation = rows['probation-reviews']
@@ -118,6 +129,8 @@ export function hrEmployeeTodoModel({ rows, schemaMap, today, currentUserId }: H
       resource: 'probation-reviews', keyword: scalarText(row.review_no) ?? '', actionLabel: '查看评估',
       tone: remaining < 0 ? 'warn' : 'neutral',
       ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+      stale: hrTodoStale(due, today),
+      ...(employeeKeyOf(row) === undefined ? {} : { employeeKey: employeeKeyOf(row) }),
     })
   }
   const onboarding = rows['onboarding-tasks']
@@ -140,6 +153,8 @@ export function hrEmployeeTodoModel({ rows, schemaMap, today, currentUserId }: H
       resource: 'onboarding-tasks', keyword: scalarText(row.task_no) ?? '', actionLabel: '查看任务',
       tone: remaining < 0 ? 'warn' : 'neutral',
       ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+      stale: hrTodoStale(due, today),
+      ...(employeeKeyOf(row) === undefined ? {} : { employeeKey: employeeKeyOf(row) }),
     })
   }
   const changes = rows['employee-changes']
@@ -159,6 +174,8 @@ export function hrEmployeeTodoModel({ rows, schemaMap, today, currentUserId }: H
       resource: 'employee-changes', keyword: scalarText(row.change_no) ?? '', actionLabel: '查看变动',
       tone: 'warn',
       ownership: ownership.ownership, ownerField: ownership.ownerField, ownerLabel: ownership.ownerLabel,
+      stale: hrTodoStale(effective, today),
+      ...(employeeKeyOf(row) === undefined ? {} : { employeeKey: employeeKeyOf(row) }),
     })
   }
   todos.sort((left, right) => (TODO_TYPE_ORDER[left.type] ?? 9) - (TODO_TYPE_ORDER[right.type] ?? 9)

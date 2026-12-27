@@ -10,6 +10,7 @@ import { useHrIdentity } from './useHrIdentity.ts'
 import css from './human-center.module.css'
 import derivedCss from './hr-derived-views.module.css'
 import layout from './human-workbench-layout.module.css'
+import wbCss from './human-workbench.module.css'
 
 const RESOURCES = ['offboardings', 'offboarding-tasks', 'post-employment'] as const
 const PREVIEW_LIMIT = 10
@@ -22,13 +23,15 @@ type HandoverTab = 'mine' | 'public'
 
 /**
  * 渲染离职与交接工作台概览。
- * @param props - 生命周期看板、后台人力 schema 映射与可选的今天日期。
+ * @param props - 生命周期看板、后台人力 schema 映射、可选的今天日期与打开员工 360 的回调。
  * @returns 离职与交接工作台概览。
  */
-export function HrExitWorkbench({ board, schemaMap, today }: {
+export function HrExitWorkbench({ board, schemaMap, today, onOpenEmployee }: {
   readonly board: HumanBoard
   readonly schemaMap: Readonly<Record<string, HrResourceSchema>>
   readonly today?: string | undefined
+  /** 打开员工 360；缺省时不渲染人员名称跳转。 */
+  readonly onOpenEmployee?: ((employeeKey?: string) => void) | undefined
 }) {
   const { parts, loading, reload } = useHrOverviewRows(RESOURCES)
   const openRecord = useHrOpenRecord()
@@ -46,20 +49,26 @@ export function HrExitWorkbench({ board, schemaMap, today }: {
   const notice = overviewPartNotice(parts, PART_LABELS, '部分离职数据不可用')
   const offboardingReady = parts.offboardings?.state === 'ready'
   const tasksReady = parts['offboarding-tasks']?.state === 'ready'
-  const visibleOffboardings = expandedOffboardings ? model.offboardings : model.offboardings.slice(0, PREVIEW_LIMIT)
-  const myTasks = model.tasks.filter(item => item.ownership === 'mine')
-  const publicTasks = model.tasks.filter(item => item.ownership !== 'mine')
+  // 超期超过 90 天的记录不在主队列刷屏，保留计数提示到首页待办历史积压统一归档。
+  const validOffboardings = model.offboardings.filter(item => !item.stale)
+  const historyOffboardings = model.offboardings.filter(item => item.stale)
+  const validTasks = model.tasks.filter(item => !item.stale)
+  const historyTasks = model.tasks.filter(item => item.stale)
+  const visibleOffboardings = expandedOffboardings ? validOffboardings : validOffboardings.slice(0, PREVIEW_LIMIT)
+  const myTasks = validTasks.filter(item => item.ownership === 'mine')
+  const publicTasks = validTasks.filter(item => item.ownership !== 'mine')
   const tab: HandoverTab = selectedTab ?? (identity.state === 'ready' && myTasks.length > 0 ? 'mine' : 'public')
   const activeTasks = tab === 'mine' ? myTasks : publicTasks
   const canExpandTasks = activeTasks.length > PREVIEW_LIMIT
   const visibleTasks = expandedTasks ? activeTasks : activeTasks.slice(0, PREVIEW_LIMIT)
+  const mineEmptyGuide = '当前账号未匹配到负责人字段，暂无归入“我的交接任务”的单据。未指定负责人或由他人负责的任务继续作为“岗位公共交接任务”展示，归属字段补齐前暂不支持认领。'
   const identityNote = identity.state === 'loading'
     ? '正在识别当前员工身份…'
     : identity.state === 'denied' ? '当前员工身份权限受限，暂不展示个人交接任务。'
       : identity.state === 'failure' ? '当前员工身份读取失败，暂不展示个人交接任务。'
-        : myTasks.length === 0 ? '当前没有分配给你的交接任务。' : ''
+        : myTasks.length === 0 ? mineEmptyGuide : ''
   const taskEmptyNote = tab === 'mine'
-    ? (identityNote !== '' ? identityNote : '当前没有分配给你的交接任务。')
+    ? (identityNote !== '' ? identityNote : mineEmptyGuide)
     : '当前没有岗位公共交接任务。'
   const taskScope = tab === 'mine'
     ? `按当前员工匹配：负责人（owner_user_id）· ${String(myTasks.length)} 项`
@@ -102,25 +111,31 @@ export function HrExitWorkbench({ board, schemaMap, today }: {
       <header className={derivedCss.header}>
         <div>
           <h2>离职单待办</h2>
-          <p>未关闭的离职单按最后工作日升序排列，超期项标注时限。</p>
+          <p>90 天内待处理的离职单按最后工作日升序排列，超期项标注时限；超期超过 90 天的记录归入历史积压。</p>
         </div>
         {offboardingReady && <div className={derivedCss.toolbar}>
-          <span className={layout.pill}>共 {model.offboardings.length} 项</span>
-          {model.offboardings.length > PREVIEW_LIMIT && <button type="button" className={derivedCss.actionButton}
+          <span className={layout.pill}>有效 {validOffboardings.length} 项</span>
+          {historyOffboardings.length > 0
+            && <span className={layout.pill} data-tone="warn">历史积压 {historyOffboardings.length} 项</span>}
+          {validOffboardings.length > PREVIEW_LIMIT && <button type="button" className={derivedCss.actionButton}
             onClick={() => { setExpandedOffboardings(value => !value) }}>
-            {expandedOffboardings ? '收起' : `展开全部 ${model.offboardings.length} 项`}
+            {expandedOffboardings ? '收起' : `展开全部 ${validOffboardings.length} 项`}
           </button>}
         </div>}
       </header>
       {!offboardingReady
         ? <p className={derivedCss.message}>{loading ? '正在读取离职单…' : '离职单读取失败，请刷新重试。'}</p>
-        : model.offboardings.length === 0
-          ? <p className={derivedCss.message}>当前没有待处理的离职单。</p>
+        : validOffboardings.length === 0
+          ? <p className={derivedCss.message}>当前没有 90 天内的待处理离职单。{historyOffboardings.length > 0
+            ? `另有 ${String(historyOffboardings.length)} 项超期超过 90 天的历史积压，请在首页待办“历史积压”核对归档。` : ''}</p>
           : <div className={derivedCss.tableWrap}>
             <table className={`${derivedCss.table} ${layout.actionTable}`}>
               <thead><tr><th>人员</th><th>离职单号</th><th>当前状态</th><th>最后工作日</th><th>时限</th><th>操作</th></tr></thead>
               <tbody>{visibleOffboardings.map(item => <tr key={item.key}>
-                <td>{item.title}</td>
+                <td>{onOpenEmployee !== undefined && item.employeeKey !== undefined
+                  ? <button type="button" className={wbCss.employeeLink}
+                    onClick={() => { onOpenEmployee(item.employeeKey ?? '') }}>{item.title}</button>
+                  : item.title}</td>
                 <td>{item.offboardingNo}</td>
                 <td>{item.statusLabel}</td>
                 <td>{item.lastWorkDate ?? '— — —'}</td>
@@ -137,10 +152,11 @@ export function HrExitWorkbench({ board, schemaMap, today }: {
       <header className={derivedCss.header}>
         <div>
           <h2>交接任务待办</h2>
-          <p>未完成或未豁免的交接任务按负责人拆分为我的交接任务与岗位公共交接任务，并按截止日期升序排列。</p>
+          <p>90 天内未完成或未豁免的交接任务按负责人拆分为我的交接任务与岗位公共交接任务，并按截止日期升序排列；超期超过 90 天归入历史积压。</p>
         </div>
         {tasksReady && <div className={derivedCss.toolbar}>
-          <span className={layout.pill}>共 {model.tasks.length} 项</span>
+          <span className={layout.pill}>有效 {validTasks.length} 项</span>
+          {historyTasks.length > 0 && <span className={layout.pill} data-tone="warn">历史积压 {historyTasks.length} 项</span>}
           {canExpandTasks && <button type="button" className={derivedCss.actionButton}
             onClick={() => { setExpandedTasks(value => !value) }}>
             {expandedTasks ? '收起' : `展开全部 ${activeTasks.length} 项`}
@@ -149,8 +165,9 @@ export function HrExitWorkbench({ board, schemaMap, today }: {
       </header>
       {!tasksReady
         ? <p className={derivedCss.message}>{loading ? '正在读取交接任务…' : '交接任务读取失败，请刷新重试。'}</p>
-        : model.tasks.length === 0
-          ? <p className={derivedCss.message}>当前没有待完成的交接任务。</p>
+        : validTasks.length === 0
+          ? <p className={derivedCss.message}>当前没有 90 天内的待完成交接任务。{historyTasks.length > 0
+            ? `另有 ${String(historyTasks.length)} 项超期超过 90 天的历史积压，请在首页待办“历史积压”核对归档。` : ''}</p>
           : <>
             <div className={layout.subTabs} role="tablist" aria-label="交接任务分类">
               <button type="button" role="tab" aria-selected={tab === 'mine'}
@@ -169,6 +186,9 @@ export function HrExitWorkbench({ board, schemaMap, today }: {
             </div>
             <p className={derivedCss.hint}>交接任务按后台 schema 的 owner_user_id（负责人）字段匹配当前员工；未指定负责人或由他人负责的任务继续作为岗位公共待办展示。</p>
           </>}
+      {tasksReady && historyTasks.length > 0 && <p className={derivedCss.hint}>
+        另有 {historyTasks.length} 项超期超过 90 天的历史交接任务，请在首页待办“历史积压”核对归档。
+      </p>}
     </section>
     <p className={derivedCss.hint}>
       权限回收与结算进度在「离职交接看板」逐项核对；离职后跟踪条目在对应办理视图与台账查看。

@@ -84,11 +84,8 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
   }
   const save = async (): Promise<void> => {
     if (busy || uploadingField !== '') return
-    if (!protectedState) {
-      const missing = visibleFields.filter(field => field.required === true && (values[field.name] ?? '').trim() === '')
-      if (missing.length > 0) { setError(`请填写必填字段：${missing.map(field => field.title).join('、')}`); return }
-    }
-    if (protectedState) { setError('当前单据已进入受保护状态，请在详情中使用「下一步」推进状态。'); return }
+    const missing = visibleFields.filter(field => field.required === true && (values[field.name] ?? '').trim() === '')
+    if (missing.length > 0) { setError(`请填写必填字段：${missing.map(field => field.title).join('、')}`); return }
     const payload: Record<string, unknown> = {}
     for (const field of visibleFields) {
       const raw = values[field.name] ?? ''
@@ -150,15 +147,15 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
       <p className={css.lead}>{mode === 'create'
         ? `按「${title}」表单契约填写字段；带 * 的字段为必填项。`
         : protectedState
-          ? '当前单据已进入受保护状态，请在详情中使用「下一步」推进状态，其他字段暂不可修改。'
+          ? '当前单据已进入流转后的状态，状态字段只能通过「下一步」推进；其他字段仍可编辑。'
           : '只提交发生变化的字段；已生效单据按后台状态流转规则处理。'}</p>
-      {visibleFields.length === 0 && !protectedState
+      {visibleFields.length === 0
         ? <p className={css.empty}>当前资源未提供可编辑字段。</p>
         : <div className={css.fields}>{visibleFields.map((field) => {
           const value = values[field.name] ?? ''
           const wide = field.widget === 'textarea' || field.widget === 'json'
           const isStatus = field.name === statusName
-          const locked = busy || (protectedState && !isStatus)
+          const locked = busy
           const options = statusRestricted && isStatus ? statusFlow.options : field.options ?? []
           const parentField = field.referenceParent === undefined ? undefined : fields.find(item => item.name === field.referenceParent)
           const label = <span>{field.title}{field.required === true && <em className={css.required} aria-hidden="true"> *</em>}</span>
@@ -203,7 +200,7 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
       {error !== '' && <p className={css.error} role="alert">{error}</p>}
       <div className={css.actions}>
         <Button type="button" size="sm" variant="outline" disabled={busy} onClick={close}>取消</Button>
-        <Button type="submit" size="sm" variant="primary" disabled={busy || uploadingField !== '' || (visibleFields.length === 0 && !protectedState)}>
+        <Button type="submit" size="sm" variant="primary" disabled={busy || uploadingField !== '' || visibleFields.length === 0}>
           {busy ? '正在保存…' : '保存'}
         </Button>
       </div>

@@ -7,7 +7,9 @@ import type { HumanProjectEvidence, HumanRead } from './decision-model.ts'
 
 /** 分开呈现当前分配与所选月份实际工时；部分项目不可见时不判定无投入。 */
 export function assignmentDecision(read: HumanRead<readonly HumanProjectEvidence[]> | undefined, month: string, mode: ManagementPeriod = 'month') {
-  if (read?.state !== 'ready') return { rows: [], coverage: '项目投入数据尚未就绪', hours: undefined, absent: undefined }
+  if (read?.state !== 'ready') {
+    return { rows: [], coverage: '项目投入数据尚未就绪', hours: undefined, recordedHours: undefined, absent: undefined }
+  }
   const allLabor = read.data.every(project => project.labor.state === 'ready')
   const allMembers = read.data.every(project => project.members.state === 'ready' && project.members.data.every(row => ['0', '1'].includes(String(row.status))))
   const users = new Map<string, { name: string; projects: Set<string>; load: number; loadKnown: boolean; hours: number; pending: number }>()
@@ -42,14 +44,18 @@ export function assignmentDecision(read: HumanRead<readonly HumanProjectEvidence
     }
   }
   const complete = allLabor && allMembers && validHours
+  const recordedHours = allLabor && validHours
+    ? [...users.values()].reduce((sum, user) => sum + user.hours + user.pending, 0) : undefined
   const rows: readonly ArchiveRow[] = [...users].map(([id, user]) => ({ key: id, cells: {
     name: user.name, projects: [...user.projects].join('、') || '未发现有效项目分配',
     load: allMembers && user.loadKnown ? user.load : undefined,
     hours: allLabor && validHours ? user.hours : undefined, pending: allLabor && validHours ? user.pending : undefined,
     issue: !complete ? '数据不完整，待核实' : user.loadKnown && user.load > 100 ? '当前分配超过 100%'
-      : user.hours + user.pending === 0 ? '所选期间未见已提交工时' : '已有投入记录（完整性待核实）',
+      : recordedHours === 0 ? '本期工时尚未录入或未同步'
+        : user.hours + user.pending === 0 ? '所选期间未见已提交工时' : '已有投入记录（完整性待核实）',
   } }))
   return { rows, coverage: `项目工时 ${read.data.filter(p => p.labor.state === 'ready').length}/${read.data.length} 个，成员分配 ${read.data.filter(p => p.members.state === 'ready').length}/${read.data.length} 个`,
     hours: allLabor && validHours ? hours : undefined,
+    recordedHours,
     absent: complete ? [...users.values()].filter(user => user.projects.size > 0 && user.hours + user.pending === 0).length : undefined }
 }

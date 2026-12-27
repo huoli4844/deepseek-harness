@@ -1,6 +1,7 @@
 /** 岗位与职级办理视图：分别展示标准岗位目录与职级目录，支持关键字筛选并单独提示读取状态。 */
 import { useMemo, useState } from 'react'
-import { HrOrgJobGradeTable, HrOrgPositionTable } from './HrOrgTables.tsx'
+import { HrOrgJobGradeTable } from './HrOrgTables.tsx'
+import { HrOrgPositionCards } from './HrOrgPositionCards.tsx'
 import { catalogSummary, orgPartStatus } from './hr-org-viewmodel.ts'
 import type { HrOrgSnapshot } from './hr-org-model.ts'
 import derivedCss from './hr-derived-views.module.css'
@@ -67,7 +68,7 @@ export function HrOrgCatalogView({ snapshot, loading, failed, reload, onOpenLedg
         : visiblePositions !== undefined && visiblePositions.length === 0
           ? <p className={derivedCss.hint}>没有匹配的岗位。</p>
           : <><p className={derivedCss.hint}>显示 {visiblePositions?.length ?? 0} / {positions.length} 个</p>
-            <HrOrgPositionTable positions={visiblePositions ?? []} /></>)}
+            <HrOrgPositionCards positions={visiblePositions ?? []} /></>)}
     </section>
 
     <section className={derivedCss.panel} aria-label="职级目录">

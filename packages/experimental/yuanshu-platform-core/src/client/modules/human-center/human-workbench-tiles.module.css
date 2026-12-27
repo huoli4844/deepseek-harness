@@ -94,48 +94,71 @@
   overflow-wrap: anywhere;
 }
 
-.resourceGrid {
+.ledgerGroup {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--dsw-space-2, 8px);
+  gap: 6px;
+  margin-top: 4px;
+  padding-top: 8px;
+  border-top: 0.5px solid var(--dsw-alias-border-l4);
 }
 
-.resourceTile {
+.ledgerHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ledgerHeader strong {
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ledgerHeader span {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+}
+
+.resourceCompactGrid {
   display: grid;
-  align-content: start;
-  gap: 1px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.resourceCompact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
   min-width: 0;
-  padding: 7px 9px;
+  padding: 5px 8px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-secondary);
   color: inherit;
   font: inherit;
+  font-size: 11px;
   text-align: left;
   cursor: pointer;
 }
 
-.resourceTile:disabled {
+.resourceCompact:disabled {
   cursor: default;
 }
 
-.resourceTile span {
+.resourceCompact span {
   color: var(--dsw-alias-label-secondary);
-  font-size: 11px;
   overflow-wrap: anywhere;
 }
 
-.resourceTile strong {
+.resourceCompact strong {
   color: var(--dsw-alias-label-primary);
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-
-.resourceTile small {
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 11px;
+  white-space: nowrap;
 }
 
 .issueList {
@@ -199,7 +222,7 @@
 }
 
 .shortcut:focus-visible,
-.resourceTile:focus-visible,
+.resourceCompact:focus-visible,
 .pageLinkRow:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary);
   outline-offset: 1px;
@@ -207,7 +230,7 @@
 
 @media (hover: hover) {
   .shortcut:hover:not(:disabled),
-  .resourceTile:hover:not(:disabled),
+  .resourceCompact:hover:not(:disabled),
   .pageLinkRow:hover:not(:disabled) {
     border-color: var(--dsw-alias-state-business-primary);
   }
@@ -215,9 +238,6 @@
 
 @media (max-width: 680px) {
   .miniGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .resourceGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

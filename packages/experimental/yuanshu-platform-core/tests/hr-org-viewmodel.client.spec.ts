@@ -10,7 +10,6 @@ import {
   orgMemberTableRows,
   orgOverview,
   orgPartStatus,
-  orgPositionTableRows,
   toggleOrgSort,
   visibleOrgRows,
 } from '../src/client/modules/human-center/hr-org-viewmodel.ts'
@@ -123,11 +122,7 @@ it('排序切换与表格投影保留数值/空值语义', () => {
   expect(departments.map(row => row.key)).toEqual([1, 2, 3])
   const members = orgMemberTableRows(membersOfDepartment(tree, 2), { key: 'name', direction: 'asc' })
   expect(members[0]?.cells.status).toEqual({ text: '启用账号', tone: 'success' })
-  const positions = orgPositionTableRows([
-    { id: '1', name: '研发工程师', code: 'P-RD', description: '负责研发', sequence: '1' },
-    { id: '2', name: '测试工程师', code: 'P-QA', description: '', sequence: '2' },
-  ], { key: 'sequence', direction: 'asc' })
-  expect(positions.map(row => row.key)).toEqual(['1', '2'])
+  expect(catalogSummary([{ description: '有' }, { description: ' ' }])).toEqual({ total: 2, described: 1, missing: 1 })
   const grades = orgJobGradeTableRows([
     { id: '1', name: 'P5', code: 'G5', description: '骨干', rankOrder: 1 },
     { id: '2', name: 'P6', code: 'G6', description: '', rankOrder: 2 },

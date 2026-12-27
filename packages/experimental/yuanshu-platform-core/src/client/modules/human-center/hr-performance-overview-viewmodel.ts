@@ -274,27 +274,29 @@ export function hrPerformanceOverview(input: HrPerformanceOverviewInput): HrPerf
   const todos: HrPerformanceTodoItem[] = []
   const cycleText = cycle === undefined ? undefined : label
   if (scoped !== undefined) for (const [index, row] of scoped.entries()) {
-    const id = rowId(row) ?? String(index)
+    const recordId = rowId(row)
+    const id = recordId ?? String(index)
     const target = employeeName(resultSchema, row, index)
+    const recordPart = recordId === undefined ? {} : { recordId }
     if (booleanFlag(row.veto_flag) === true) {
       todos.push({ key: `veto-${id}`, type: '一票否决', target,
         detail: joinParts([cycleText, '核实一票否决事实依据与处理记录']),
-        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'warn' })
+        resource: 'performance-results', keyword: '', ...recordPart, actionLabel: '查看结果', tone: 'warn' })
     }
     if (booleanFlag(row.spread_warning) === true) {
       todos.push({ key: `spread-${id}`, type: '评分差异预警', target,
         detail: joinParts([cycleText, '结果标记为评分差异预警，需核对校准材料']),
-        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'warn' })
+        resource: 'performance-results', keyword: '', ...recordPart, actionLabel: '查看结果', tone: 'warn' })
     }
     if (emptyValue(row.coefficient)) {
       todos.push({ key: `coefficient-${id}`, type: '缺绩效系数', target,
         detail: joinParts([cycleText, '绩效系数为空，需核实绩效结果字段']),
-        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'warn' })
+        resource: 'performance-results', keyword: '', ...recordPart, actionLabel: '查看结果', tone: 'warn' })
     }
     if (statusRaw(resultSchema, row) !== 'CONFIRMED') {
       todos.push({ key: `confirm-${id}`, type: '结果待确认', target,
         detail: joinParts([cycleText, `状态：${statusText(resultSchema, row) ?? '状态未知'}`, '需按后台流程完成确认']),
-        resource: 'performance-results', keyword: '', actionLabel: '查看结果', tone: 'neutral' })
+        resource: 'performance-results', keyword: '', ...recordPart, actionLabel: '查看结果', tone: 'neutral' })
     }
   }
   const appealSchema = input.schemaMap['performance-appeals']
@@ -305,7 +307,8 @@ export function hrPerformanceOverview(input: HrPerformanceOverviewInput): HrPerf
     todos.push({ key: `appeal-${id}`, type: '绩效申诉待处理', target: employeeName(appealSchema, row, index),
       detail: joinParts([fieldDisplay(appealSchema, row, 'appeal_no'), statusText(appealSchema, row) ?? '状态未知',
         reason === undefined ? undefined : `原因：${reason}`]),
-      resource: 'performance-appeals', keyword: scalarText(row.appeal_no) ?? '', actionLabel: '查看申诉', tone: 'warn' })
+      resource: 'performance-appeals', keyword: scalarText(row.appeal_no) ?? '',
+      ...(rowId(row) === undefined ? {} : { recordId: rowId(row) }), actionLabel: '查看申诉', tone: 'warn' })
   }
   const planSchema = input.schemaMap['improvement-plans']
   if (plans !== undefined) for (const [index, row] of plans.entries()) {
@@ -316,7 +319,8 @@ export function hrPerformanceOverview(input: HrPerformanceOverviewInput): HrPerf
     const range = start === undefined && end === undefined ? undefined : `${start ?? '未填写'} 至 ${end ?? '未填写'}`
     todos.push({ key: `plan-${id}`, type: '改进计划待处理', target: employeeName(planSchema, row, index),
       detail: joinParts([fieldDisplay(planSchema, row, 'plan_no'), statusText(planSchema, row) ?? '状态未知', range]),
-      resource: 'improvement-plans', keyword: scalarText(row.plan_no) ?? '', actionLabel: '查看计划', tone: 'warn' })
+      resource: 'improvement-plans', keyword: scalarText(row.plan_no) ?? '',
+      ...(rowId(row) === undefined ? {} : { recordId: rowId(row) }), actionLabel: '查看计划', tone: 'warn' })
   }
   todos.sort((left, right) => (TODO_TYPE_ORDER[left.type] ?? 9) - (TODO_TYPE_ORDER[right.type] ?? 9)
     || left.target.localeCompare(right.target, 'zh-CN'))

@@ -2,6 +2,7 @@
 import {
   dateOnly, fieldDisplay, referenceLabel, rowId, scalarText, statusRaw, statusText,
 } from './hr-derived-utils.ts'
+import { hrEmployeeProfileRisks, type HrProfileRisk } from './hr-employee-profile-risks.ts'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
 
 /** 员工列表条目。 */
@@ -44,6 +45,8 @@ export interface HrProfileRecordRow {
   readonly key: string
   readonly fields: readonly HrProfileField[]
   readonly keyword: string
+  /** 原始记录标识，供详情弹窗按标识定位缺少编号字段的单据。 */
+  readonly recordId?: string | undefined
 }
 
 /** 档案内一组关联单据。 */
@@ -55,12 +58,13 @@ export interface HrProfileSection {
   readonly rows: readonly HrProfileRecordRow[]
 }
 
-/** 选中员工的完整档案。 */
+/** 选中员工的完整 360 档案。 */
 export interface HrEmployeeDetail {
   readonly key: string
   readonly name: string
   readonly status: string
   readonly basics: readonly HrProfileField[]
+  readonly risks: readonly HrProfileRisk[]
   readonly sections: readonly HrProfileSection[]
 }
 
@@ -167,6 +171,7 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
     id: 'contracts', title: '劳动合同', resource: 'contracts', empty: '暂无劳动合同记录。',
     rows: rowsFor('contracts').map((row, index) => ({
       key: rowId(row) ?? String(index),
+      recordId: rowId(row),
       keyword: scalarText(row.contract_no) ?? '',
       fields: [
         { label: '合同编号', value: labelOf(schemaMap.contracts, row, 'contract_no') },
@@ -181,6 +186,7 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
     id: 'probation', title: '试用评估', resource: 'probation-reviews', empty: '暂无试用评估记录。',
     rows: rowsFor('probation-reviews').map((row, index) => ({
       key: rowId(row) ?? String(index),
+      recordId: rowId(row),
       keyword: scalarText(row.review_no) ?? '',
       fields: [
         { label: '评估编号', value: labelOf(schemaMap['probation-reviews'], row, 'review_no') },
@@ -194,6 +200,7 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
     id: 'assignments', title: '任职记录', resource: 'assignments', empty: '暂无任职记录。',
     rows: rowsFor('assignments').map((row, index) => ({
       key: rowId(row) ?? String(index),
+      recordId: rowId(row),
       keyword: scalarText(row.assignment_code) ?? '',
       fields: [
         { label: '任职类型', value: enumLabel(schemaMap.assignments, 'assignment_type', row.assignment_type) },
@@ -209,6 +216,7 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
     id: 'changes', title: '员工变动', resource: 'employee-changes', empty: '暂无员工变动记录。',
     rows: rowsFor('employee-changes').map((row, index) => ({
       key: rowId(row) ?? String(index),
+      recordId: rowId(row),
       keyword: scalarText(row.change_no) ?? '',
       fields: [
         { label: '变动编号', value: labelOf(schemaMap['employee-changes'], row, 'change_no') },
@@ -222,6 +230,7 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
     id: 'onboarding', title: '入职任务', resource: 'onboarding-tasks', empty: '暂无入职任务。',
     rows: rowsFor('onboarding-tasks').map((row, index) => ({
       key: rowId(row) ?? String(index),
+      recordId: rowId(row),
       keyword: scalarText(row.task_no) ?? '',
       fields: [
         { label: '任务编号', value: labelOf(schemaMap['onboarding-tasks'], row, 'task_no') },
@@ -231,7 +240,73 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
       ],
     })),
   }
-  return [contracts, probation, assignments, changes, onboarding]
+  const offboardingsRows = rowsFor('offboardings')
+  const offboardingIds = new Set(offboardingsRows.map(row => scalarText(row.id)).filter((value): value is string => value !== undefined))
+  const offboardings: HrProfileSection = {
+    id: 'offboardings', title: '离职记录', resource: 'offboardings', empty: '暂无离职记录。',
+    rows: offboardingsRows.map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: scalarText(row.offboarding_no) ?? '',
+      fields: [
+        { label: '离职单号', value: labelOf(schemaMap.offboardings, row, 'offboarding_no') },
+        { label: '离职类型', value: enumLabel(schemaMap.offboardings, 'offboarding_type', row.offboarding_type) },
+        { label: '申请日期', value: dateOnly(row.applied_at) ?? '—' },
+        { label: '最后工作日', value: dateOnly(row.last_work_date) ?? '—' },
+        { label: '权限回收', value: enumLabel(schemaMap.offboardings, 'permission_revoke_status', row.permission_revoke_status) },
+        { label: '结算状态', value: enumLabel(schemaMap.offboardings, 'settlement_status', row.settlement_status) },
+        { label: '状态', value: statusOf(schemaMap.offboardings, row) },
+      ],
+    })),
+  }
+  const handover: HrProfileSection = {
+    id: 'handover', title: '离职交接', resource: 'offboarding-tasks', empty: '暂无离职交接任务。',
+    rows: (rows['offboarding-tasks'] ?? []).filter((row) => {
+      const id = scalarText(row.offboarding_id)
+      return id !== undefined && offboardingIds.has(id)
+    }).map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: scalarText(row.task_no) ?? '',
+      fields: [
+        { label: '任务编号', value: labelOf(schemaMap['offboarding-tasks'], row, 'task_no') },
+        { label: '任务类型', value: labelOf(schemaMap['offboarding-tasks'], row, 'task_type') },
+        { label: '截止日期', value: dateOnly(row.due_date) ?? '—' },
+        { label: '状态', value: statusOf(schemaMap['offboarding-tasks'], row) },
+      ],
+    })),
+  }
+  const performance: HrProfileSection = {
+    id: 'performance', title: '绩效结果', resource: 'performance-results', empty: '暂无绩效结果。',
+    rows: rowsFor('performance-results').map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: '',
+      fields: [
+        { label: '绩效周期', value: labelOf(schemaMap['performance-results'], row, 'cycle_id') },
+        { label: '校准分', value: scalarText(row.calibration_score) ?? '—' },
+        { label: '绩效系数', value: scalarText(row.coefficient) ?? '—' },
+        { label: '一票否决', value: scalarText(row.veto_flag) ?? '—' },
+        { label: '状态', value: statusOf(schemaMap['performance-results'], row) },
+        { label: '反馈时间', value: dateOnly(row.feedback_at) ?? '—' },
+      ],
+    })),
+  }
+  const training: HrProfileSection = {
+    id: 'training', title: '培训记录', resource: 'training-records', empty: '暂无培训记录。',
+    rows: rowsFor('training-records').map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: '',
+      fields: [
+        { label: '培训指派', value: labelOf(schemaMap['training-records'], row, 'assignment_id') },
+        { label: '成绩', value: scalarText(row.score) ?? '—' },
+        { label: '证书到期', value: dateOnly(row.certificate_expires_at) ?? '—' },
+        { label: '状态', value: statusOf(schemaMap['training-records'], row) },
+      ],
+    })),
+  }
+  return [contracts, probation, assignments, changes, onboarding, offboardings, handover, performance, training]
 }
 
 /**
@@ -239,12 +314,14 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
  * @param rows - 各资源已读取的全部记录。
  * @param schemaMap - 人力 schema 映射，用于字段与状态中文名。
  * @param selectedKey - 当前选中的员工主键；缺省时展示列表首项。
+ * @param today - 今天的北京时间日期 YYYY-MM-DD，用于计算风险与到期天数。
  * @returns 员工列表与选中员工详情。
  */
 export function hrEmployeeProfileView(
   rows: Readonly<Record<string, readonly HrRecordRow[]>>,
   schemaMap: Readonly<Record<string, HrResourceSchema>>,
   selectedKey: string | undefined,
+  today: string = new Date().toISOString().slice(0, 10),
 ): HrEmployeeProfile {
   const memberSchema = schemaMap.members
   const lifecycleSchema = schemaMap.lifecycle
@@ -265,12 +342,16 @@ export function hrEmployeeProfileView(
   const active = employees.find(item => item.key === selectedKey) ?? employees[0]
   if (active === undefined) return { employees, detail: undefined }
   const member = memberRows.find(row => rowId(row) === active.key)
+  const serviceYears = scalarText(member?.service_years)
   const basics: HrProfileField[] = member === undefined ? [] : [
     { label: '姓名', value: active.name },
     { label: '工号', value: labelOf(memberSchema, member, 'employee_no') },
     { label: '当前部门', value: active.department },
     { label: '岗位', value: labelOf(memberSchema, member, 'position_name') },
     { label: '入职日期', value: dateOnly(member.joined_on) ?? '—' },
+    { label: '司龄', value: serviceYears === undefined ? '—' : `${serviceYears} 年` },
+    { label: '用工类型', value: enumLabel(memberSchema, 'employment_type', member.employment_type) },
+    { label: '直属上级工号', value: labelOf(memberSchema, member, 'supervisor_employee_no') },
     { label: '生命周期状态', value: active.status },
   ]
   return {
@@ -280,6 +361,7 @@ export function hrEmployeeProfileView(
       name: active.name,
       status: active.status,
       basics,
+      risks: hrEmployeeProfileRisks(active.key, rows, schemaMap, today),
       sections: profileSections(active.key, rows, schemaMap),
     },
   }

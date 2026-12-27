@@ -41,28 +41,14 @@ it('用工关注排除顶部已展示指标并补充试用期流失率', () => {
   expect(empty.every(focus => focus.pending)).toBe(true)
 })
 
-it('四张图表只在数据就绪时生成，单据统计部分缺失时不绘图', () => {
-  const records = [
-    { label: '候选人', total: 4, state: 'ready' as const },
-    { label: '录用单', total: 2, state: 'ready' as const },
-    { label: '入职任务', total: 3, state: 'ready' as const },
-    { label: '劳动合同', total: 2, state: 'ready' as const },
-    { label: '绩效结果', total: 5, state: 'ready' as const },
-    { label: '培训记录', total: 1, state: 'ready' as const },
-    { label: '工资批次', total: 2, state: 'ready' as const },
-    { label: '离职单', total: 1, state: 'ready' as const },
-  ]
-  const charts = humanOpsCharts(humanBoard(overview), records)
-  expect(charts.map(chart => chart.spec?.kind)).toEqual(['donut', 'bar', 'line', 'bar'])
+it('两张图表只在数据就绪时生成', () => {
+  const charts = humanOpsCharts(humanBoard(overview))
+  expect(charts.map(chart => chart.spec?.kind)).toEqual(['donut', 'bar'])
   expect(charts[0]?.spec).toMatchObject({ kind: 'donut', title: '在职人员结构' })
   expect(charts[1]?.spec).toMatchObject({ kind: 'bar', title: '司龄分布' })
-  expect(charts[2]?.spec).toMatchObject({ kind: 'line', title: '近期人员变更趋势' })
-  expect(charts[3]?.spec).toMatchObject({ kind: 'bar', title: '人力业务单据分布',
-    data: { labels: ['候选人', '录用单', '入职任务', '劳动合同', '绩效结果', '培训记录', '工资批次', '离职单'] } })
-  const empty = humanOpsCharts(humanBoard(undefined), [])
+  const empty = humanOpsCharts(humanBoard(undefined))
   expect(empty.every(chart => chart.spec === undefined)).toBe(true)
-  const partial = humanOpsCharts(humanBoard(overview), [{ label: '候选人', total: undefined, state: 'denied' }])
-  expect(partial[3]?.spec).toBeUndefined()
+  expect(empty.map(chart => chart.id)).toEqual(['workforce', 'tenure'])
 })
 
 it('跨业务域关注只保留项目工时与工资核算问题，不重复生命周期关注', () => {

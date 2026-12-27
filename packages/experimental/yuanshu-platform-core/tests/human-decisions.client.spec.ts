@@ -96,14 +96,12 @@ it('未知成员有效状态不能推断当前人员无投入，分配小数和�
   expect(result.rows[0]?.cells.issue).toBe('数据不完整，待核实')
 })
 
-it('人力图表分开工时与比例，缺失成本不画成零，岗位按人数汇总', () => {
+it('人力图表分开工时与比例，缺失成本不画成零，不再生成岗位分布图', () => {
   const charts = humanDecisionCharts(humanDecisionBoard(humanBoard(undefined), snapshot, '2026-12'))
   expect(charts[0]?.[0]?.spec).toMatchObject({ kind: 'bar', unit: '小时' })
   expect(charts[0]?.[1]?.spec).toMatchObject({ unit: '%' })
   expect(charts[1]?.[1]?.spec).toBeUndefined()
-  expect(charts[2]).toHaveLength(1)
-  expect(charts[2]?.[0]?.title).toBe('关键岗位人员分布')
-  expect(charts[2]?.[0]?.spec).toMatchObject({ data: { labels: ['岗位标记待核实'], series: [{ values: [1] }] } })
+  expect(charts).toHaveLength(2)
 })
 
 it('半年与全年累计批准工时及月度工资，仍排除年终奖并去重员工', () => {

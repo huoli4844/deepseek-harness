@@ -86,7 +86,7 @@ export function HrSuccessionBoard({ schemaMap }: {
             <td><span className={css.tag} data-tone={item.isKey ? 'accent' : undefined}>{item.keyPosition}</span></td>
             <td>{item.successor}</td><td>{item.plan}</td><td>{item.readyDate ?? '—'}</td><td>{item.statusLabel}</td>
             {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-              onClick={() => { openRecord('succession-plans') }}>查看单据</button></td>}
+              onClick={() => { openRecord('succession-plans', '', item.key === '' ? undefined : item.key) }}>查看单据</button></td>}
           </tr>)}</tbody>
         </table>
       </div>}

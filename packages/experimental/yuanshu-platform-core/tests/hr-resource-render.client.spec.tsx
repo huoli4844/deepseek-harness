@@ -118,6 +118,27 @@ it('单据详情按状态流转规则提供动作按钮，确认后只提交状�
   expect(await screen.findByText('状态已更新为「待审批」，列表已刷新。')).toBeTruthy()
 })
 
+it('流转后状态的单据仍提供编辑入口，编辑表单不展示状态字段', async () => {
+  const schema: HrResourceSchema = {
+    title: '录用单', description: '', statusField: 'status', states: ['DRAFT', 'PENDING_APPROVAL'],
+    statusLabels: { DRAFT: '草稿', PENDING_APPROVAL: '待审批' },
+    transitions: ['DRAFT', 'DRAFT>PENDING_APPROVAL'],
+    fields: [
+      { name: 'offer_no', title: '录用单号', type: 'string', widget: 'input', enumLabels: {} },
+      { name: 'status', title: '状态', type: 'string', widget: 'select', enumLabels: {} },
+    ],
+  }
+  source.fetchHrRecordPage.mockResolvedValue({ items: [{ id: 8, offer_no: 'OF-1', status: 'PENDING_APPROVAL' }], total: 1 })
+  render(<HrResourcePanel resources={[{ id: 'offers', label: '录用单' }]} resource="offers"
+    schema={schema} onResourceChange={() => {}} />)
+  await waitFor(() => { expect(screen.getByRole('button', { name: /OF-1/ })).toBeTruthy() })
+  const detail = within(screen.getByRole('complementary', { name: '人力单据详情' }))
+  fireEvent.click(detail.getByRole('button', { name: '编辑' }))
+  const dialog = await screen.findByRole('dialog', { name: '编辑录用单' })
+  expect(within(dialog).queryByRole('combobox', { name: '状态' })).toBeNull()
+  expect(within(dialog).getByText(/状态字段只能通过「下一步」推进/u)).toBeTruthy()
+})
+
 it('员工主档详情不展示后台未提供的操作历史区块', async () => {
   source.fetchHrRecordPage.mockResolvedValue({ items: [{ id: 12, nickname: '张三' }], total: 1 })
   render(<HrResourcePanel resources={[{ id: 'members', label: '员工主档' }]} resource="members"

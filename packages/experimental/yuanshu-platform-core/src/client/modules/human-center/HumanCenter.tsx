@@ -39,6 +39,7 @@ import { HrRecruitWorkbench } from './HrRecruitWorkbench.tsx'
 import { HrExitWorkbench } from './HrExitWorkbench.tsx'
 import { HrPayrollDomain } from './HrPayrollDomain.tsx'
 import { HrPerformanceDomain } from './HrPerformanceDomain.tsx'
+import { HrRecordDetailModal } from './HrRecordDetailModal.tsx'
 import { useHrTabScroll } from './useHrTabScroll.ts'
 import { HR_RESOURCE_GROUPS } from './hr-resource-model.ts'
 import type { HrResourceSchema, HrTabId } from './hr-resource-model.ts'
@@ -97,8 +98,15 @@ export function HumanCenter({ onAskAssistant }: {
   const [resourceByTab, setResourceByTab] = useState<Readonly<Partial<Record<HrTabId, string>>>>({})
   const [sectionByTab, setSectionByTab] = useState<Readonly<Partial<Record<HrTabId, HrDomainSection>>>>({})
   const [ledgerFocusByTab, setLedgerFocusByTab] = useState<LedgerFocusMap>({})
+  const [profileFocusKey, setProfileFocusKey] = useState<string>()
+  const [recordModal, setRecordModal] = useState<{
+    readonly resource: string
+    readonly keyword: string
+    readonly recordId?: number | string | undefined
+  }>()
   const { scrollRef, contentScrollRef, saveForLeave } = useHrTabScroll(view)
   const [schemaMap, setSchemaMap] = useState<Readonly<Record<string, HrResourceSchema>>>({})
+  const [schemaLoading, setSchemaLoading] = useState(true)
   const [mode, setMode] = useState<ManagementPeriod>('month')
   const [month, setMonth] = useState(() => financeMonths(new Date()).at(-1) ?? '')
   const [decisionSnapshot, setDecisionSnapshot] = useState<HumanDecisionSnapshot>()
@@ -156,6 +164,8 @@ export function HumanCenter({ onAskAssistant }: {
       if (!controller.signal.aborted) setSchemaMap(parseHrSchemaMap(value))
     }).catch((schemaError: unknown) => {
       if (!controller.signal.aborted) console.warn('[yuanshu] human schema failed', schemaError)
+    }).finally(() => {
+      if (!controller.signal.aborted) setSchemaLoading(false)
     })
     return () => { controller.abort() }
   }, [])
@@ -178,7 +188,11 @@ export function HumanCenter({ onAskAssistant }: {
     setDomainViewByTab(previous => ({ ...previous, [targetTab]: targetView }))
     setViewFilterByTab(previous => ({ ...previous, [targetTab]: status }))
   }, [saveForLeave])
-  const openRecord = useCallback((resource: string, keyword?: string) => {
+  const openEmployeeProfile = useCallback((employeeKey?: string) => {
+    setProfileFocusKey(employeeKey)
+    openDomainView('employee', 'view:employee-profile')
+  }, [openDomainView])
+  const openLedgerRecord = useCallback((resource: string, keyword?: string) => {
     const target = HR_RESOURCE_GROUPS.find(group => group.resources.some(item => item.id === resource))
     if (target === undefined) return
     saveForLeave(target.tab)
@@ -187,6 +201,20 @@ export function HumanCenter({ onAskAssistant }: {
     setSectionByTab(previous => ({ ...previous, [target.tab]: 'ledger' }))
     setLedgerFocusByTab(previous => ({ ...previous, [target.tab]: { keyword: keyword ?? '', nonce: Date.now() } }))
   }, [saveForLeave])
+  const openRecord = useCallback((resource: string, keyword?: string, recordId?: number | string) => {
+    const target = HR_RESOURCE_GROUPS.find(group => group.resources.some(item => item.id === resource))
+    if (target === undefined) return
+    if ((keyword !== undefined && keyword.trim() !== '') || recordId !== undefined) {
+      setRecordModal({ resource, keyword: keyword ?? '', ...(recordId === undefined ? {} : { recordId }) })
+      return
+    }
+    openLedgerRecord(resource, keyword)
+  }, [openLedgerRecord])
+  const closeRecordModal = useCallback(() => { setRecordModal(undefined) }, [])
+  const openRecordLedger = useCallback((resource: string, keyword?: string) => {
+    setRecordModal(undefined)
+    openLedgerRecord(resource, keyword)
+  }, [openLedgerRecord])
   const changeView = useCallback((value: string) => {
     if (!isHrTabId(value) || value === view) return
     saveForLeave(value)
@@ -216,21 +244,21 @@ export function HumanCenter({ onAskAssistant }: {
   }, [view])
   const stageOverview = <HrStageWorkbench board={board} counts={recordCounts} loading={loading} error={error}
     onOpen={openResource} onOpenFlow={openFlow} onAskAssistant={onAskAssistant}
-    queue={<HrEmployeeTodoList schemaMap={schemaMap} />} />
+    queue={<HrEmployeeTodoList schemaMap={schemaMap} onOpenEmployee={openEmployeeProfile} />} />
   const domainOverview: ReactNode = group?.tab === 'recruit'
     ? <HrRecruitWorkbench schemaMap={schemaMap} />
     : group?.tab === 'employee'
       ? stageOverview
       : group?.tab === 'exit'
-        ? <HrExitWorkbench board={board} schemaMap={schemaMap} />
+        ? <HrExitWorkbench board={board} schemaMap={schemaMap} onOpenEmployee={openEmployeeProfile} />
         : undefined
   const views: readonly HrDomainView[] = group?.tab === 'recruit'
     ? [{ id: 'view:recruitment-progress', label: '招聘进展', content: <HrRecruitmentProgress schemaMap={schemaMap} /> }]
     : group?.tab === 'employee'
       ? [
-        { id: 'view:employee-profile', label: '员工档案', content: <HrEmployeeProfileView
-          key={`profile-${viewFilterByTab.employee ?? ''}`} schemaMap={schemaMap}
-          initialStatus={viewFilterByTab.employee} /> },
+        { id: 'view:employee-profile', label: '员工 360', content: <HrEmployeeProfileView
+          key={`profile-${profileFocusKey ?? ''}-${viewFilterByTab.employee ?? ''}`} schemaMap={schemaMap}
+          initialStatus={viewFilterByTab.employee} initialSelectedKey={profileFocusKey} /> },
         { id: 'view:onboarding-checklist', label: '入职办理清单', content: <HrOnboardingChecklist schemaMap={schemaMap} /> },
         { id: 'view:contract-tracker', label: '合同到期跟踪', content: <HrContractTracker schemaMap={schemaMap} /> },
         { id: 'view:employee-changes', label: '员工变动对照', content: <HrEmployeeChanges schemaMap={schemaMap} /> },
@@ -255,11 +283,10 @@ export function HumanCenter({ onAskAssistant }: {
       {view === 'home' && <>
         <ManagementTabs label="工作台视图" value={homeView} variant="segmented" onChange={changeHomeView} items={HOME_VIEWS} />
         {homeView === 'overview' && <HrWorkbenchHome board={board} records={humanRecordItems(recordCounts)}
-          decision={decision} schemaMap={schemaMap} loading={loading} error={error}
+          decision={decision} schemaMap={schemaMap} schemaLoading={schemaLoading} loading={loading} error={error}
           onOpen={openResource} onOpenView={openDomainView} onOpenRecord={openRecord}
-          onOpenProjects={openProjects} />}
-        {homeView === 'analysis' && <HomeAnalysisView board={board} records={humanRecordItems(recordCounts)}
-          loading={loading} recordsLoading={recordCounts === undefined} decision={decision}
+          onOpenProjects={openProjects} roleStats={roleStats} onOpenEmployee={openEmployeeProfile} />}
+        {homeView === 'analysis' && <HomeAnalysisView board={board} loading={loading}
           roleStats={roleStats} roleLoading={roleLoading} roleError={roleError} />}
         {homeView === 'flow' && <RoleBusinessFlow role="hr" />}
       </>}
@@ -304,5 +331,9 @@ export function HumanCenter({ onAskAssistant }: {
       </>}
     </div>
     {flowOpen && <HrBusinessFlowGraph onClose={closeFlow} />}
+    {recordModal !== undefined && <HrRecordDetailModal
+      key={`${recordModal.resource}-${recordModal.keyword}-${String(recordModal.recordId ?? '')}`}
+      resource={recordModal.resource} keyword={recordModal.keyword} recordId={recordModal.recordId}
+      schemaMap={schemaMap} onClose={closeRecordModal} onOpenLedger={openRecordLedger} />}
   </div>
 }

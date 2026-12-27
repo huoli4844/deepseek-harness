@@ -10,7 +10,6 @@ import type {
   HrOrgMetricCard,
   HrOrgOverviewModel,
   HrOrgPendingItem,
-  HrOrgPosition,
   HrOrgSnapshot,
 } from './hr-org-model.ts'
 
@@ -329,31 +328,6 @@ export function orgMemberTableRows(rows: readonly HrOrgMemberRow[], sort: Archiv
       roles: row.roles,
       status: { text: row.statusLabel, tone: row.statusTone },
       created: row.created,
-    },
-  }))
-}
-
-/**
- * 把标准岗位转换为可排序表格行。
- * @param positions - 岗位条目。
- * @param sort - 当前排序。
- * @returns 表格行。
- */
-export function orgPositionTableRows(positions: readonly HrOrgPosition[], sort: ArchiveSort): readonly ArchiveRow[] {
-  const direction = sort.direction === 'asc' ? 1 : -1
-  return [...positions].sort((left, right) => {
-    const compare = sort.key === 'code' ? textCompare(left.code, right.code)
-      : sort.key === 'sequence' ? textCompare(left.sequence, right.sequence)
-        : sort.key === 'description' ? textCompare(left.description, right.description)
-          : textCompare(left.name, right.name)
-    return compare * direction
-  }).map(position => ({
-    key: position.id,
-    cells: {
-      name: position.name,
-      code: position.code || undefined,
-      sequence: position.sequence || undefined,
-      description: position.description || undefined,
     },
   }))
 }

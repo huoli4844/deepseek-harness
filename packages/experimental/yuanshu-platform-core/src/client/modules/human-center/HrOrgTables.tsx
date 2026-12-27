@@ -8,14 +8,12 @@ import {
   orgDepartmentTableRows,
   orgJobGradeTableRows,
   orgMemberTableRows,
-  orgPositionTableRows,
   toggleOrgSort,
 } from './hr-org-viewmodel.ts'
 import type {
   HrOrgDepartmentRow,
   HrOrgJobGrade,
   HrOrgMemberRow,
-  HrOrgPosition,
 } from './hr-org-model.ts'
 
 const DEPARTMENT_COLUMNS: readonly ArchiveColumn[] = [
@@ -33,13 +31,6 @@ const MEMBER_COLUMNS: readonly ArchiveColumn[] = [
   { key: 'roles', label: '角色', width: 220 },
   { key: 'status', label: '状态', width: 104 },
   { key: 'created', label: '账号创建', width: 130 },
-]
-
-const POSITION_COLUMNS: readonly ArchiveColumn[] = [
-  { key: 'name', label: '岗位名称', width: 170 },
-  { key: 'code', label: '编码', width: 120 },
-  { key: 'sequence', label: '序号', width: 90 },
-  { key: 'description', label: '职责说明', width: 320 },
 ]
 
 const JOB_GRADE_COLUMNS: readonly ArchiveColumn[] = [
@@ -94,18 +85,6 @@ export function HrOrgMemberTable({ rows, onAdjust, rowProps }: {
   return <ArchiveTable columns={MEMBER_COLUMNS} rows={tableRows} sort={sort} onSort={onSort}
     {...(onAdjust === undefined ? {} : { actionsLabel: '操作', renderActions })}
     rowProps={archiveRowProps} />
-}
-
-/**
- * 展示标准岗位目录，支持按列排序。
- * @param props - 岗位列表。
- * @returns 岗位表格。
- */
-export function HrOrgPositionTable({ positions }: { readonly positions: readonly HrOrgPosition[] }) {
-  const [sort, setSort] = useState<ArchiveSort>({ key: 'name', direction: 'asc' })
-  const onSort = useCallback((key: string) => { setSort(previous => toggleOrgSort(previous, key)) }, [])
-  const tableRows = useMemo(() => orgPositionTableRows(positions, sort), [positions, sort])
-  return <ArchiveTable columns={POSITION_COLUMNS} rows={tableRows} sort={sort} onSort={onSort} />
 }
 
 /**

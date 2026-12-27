@@ -30,6 +30,8 @@ export interface HumanPeopleInvestment {
   readonly idle: number | undefined
   /** 所选期间已批准工时合计（小时）。 */
   readonly hours: number | undefined
+  /** 所选期间已批准与已提交待审工时合计；为 0 时提示本期工时尚未录入或未同步。 */
+  readonly recordedHours: number | undefined
   /** 已核实计价成本项目的工时成本合计（元）；没有可核实成本时为 undefined。 */
   readonly cost: number | undefined
   /** 已核实成本的项目数。 */

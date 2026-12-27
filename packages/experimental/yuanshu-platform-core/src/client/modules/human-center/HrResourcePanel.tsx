@@ -8,7 +8,7 @@ import { HrRecordForm } from './HrRecordForm.tsx'
 import { HrRecordHistory } from './HrRecordHistory.tsx'
 import { HrResourceOverview } from './HrResourceOverview.tsx'
 import { deleteHrRecord, fetchHrRecordPage, updateHrRecord } from './hr-resource-source.ts'
-import { hrStatusActions, hrStatusFlow } from './hr-record-form-viewmodel.ts'
+import { hrStatusActions } from './hr-record-form-viewmodel.ts'
 import { hrResourceCards } from './hr-resource-viewmodel.ts'
 import type { HrLoadState, HrRecordCard, HrRecordPage, HrRecordRow, HrResourceRef, HrResourceSchema } from './hr-resource-model.ts'
 import { LIST_PAGE_SIZE, ListPagination } from '../../shared/ListPagination.tsx'
@@ -99,8 +99,6 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
     [recordKey(row, index), row] as const)), [result])
   const statusActions = useMemo(() => schema === undefined || selectedRow === undefined
     || schema.statusField === undefined ? [] : hrStatusActions(schema, selectedRow), [schema, selectedRow])
-  const selectedProtected = useMemo(() => schema !== undefined && selectedRow !== undefined
-    && hrStatusFlow(schema, selectedRow).protectedState, [schema, selectedRow])
   const total = result?.total
   const pageCount = total === undefined ? undefined : Math.max(1, Math.ceil(total / LIST_PAGE_SIZE))
   const changePage = useCallback((next: number) => { setPage(next); setSelectedKey('') }, [])
@@ -228,7 +226,7 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
                   </span>}
                 </span>
               </button>
-              {row !== undefined && schema !== undefined && !hrStatusFlow(schema, row).protectedState
+              {row !== undefined && schema !== undefined
                 && <button type="button" className={css.hrRowAction}
                   aria-label="快速编辑" title={`编辑${card.heading}`}
                   onClick={() => {
@@ -251,12 +249,12 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
                 {selected.statusLabel !== undefined && <span className={css.hrTag} data-tone="accent">{selected.statusLabel}</span>}
               </div>
               <div className={css.hrDetailActions}>
-                {!selectedProtected && <button type="button" className={css.hrPrimaryLink} disabled={schema === undefined || selectedRow === undefined}
+                <button type="button" className={css.hrPrimaryLink} disabled={schema === undefined || selectedRow === undefined}
                   onClick={() => { if (selectedRow !== undefined) { setEditor({
                     key: `edit-${String(selected.key)}-${String(Date.now())}`, mode: 'edit', record: selectedRow,
                   }); setNotice(undefined) } }}>
                   编辑
-                </button>}
+                </button>
                 <button type="button" className={`${css.hrAuxButton} ${css.hrDangerButton}`} disabled={selectedRow === undefined}
                   onClick={() => { if (selectedRow !== undefined) { setDeleteTarget({ card: selected, row: selectedRow }); setDeleteError('') } }}>
                   删除

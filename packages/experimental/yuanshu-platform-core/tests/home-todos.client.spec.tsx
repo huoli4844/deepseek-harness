@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 首页今日待办：按 HRBP 日常队列聚合待处理单据、标记超期，并支持跳转对应台账。 */
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HrHomeTodos } from '../src/client/modules/human-center/HrHomeTodos.tsx'
 import { hrHomeTodoGroups, hrHomeTodoOwnershipGroups } from '../src/client/modules/human-center/home-todos-viewmodel.ts'
@@ -26,7 +26,7 @@ const schemaMap: Readonly<Record<string, HrResourceSchema>> = {
 
 const rows = {
   offboardings: [
-    { id: 1, offboarding_no: 'OFF-1', status: 'PENDING', last_work_date: '2026-12-20',
+    { id: 1, employee_id: 1, offboarding_no: 'OFF-1', status: 'PENDING', last_work_date: '2026-12-20',
       _reference_labels: { employee_id: '陈默' } },
     { id: 2, offboarding_no: 'OFF-2', status: 'PENDING', last_work_date: '2026-12-22',
       _reference_labels: { employee_id: '林安' } },
@@ -161,9 +161,9 @@ it('今日待办面板拆分我的待办与岗位公共待办，标注超期并�
     onRetry: vi.fn(), onOpen,
   }
   const { rerender } = render(<HrHomeTodos {...baseProps} expanded={false} onToggleExpand={onToggleExpand} />)
-  expect(screen.getByText('共 9 项')).toBeTruthy()
+  expect(screen.getByText('有效 9 项')).toBeTruthy()
   expect(screen.getByText('超期 5 项')).toBeTruthy()
-  const tabs = within(screen.getByRole('tablist', { name: '今日待办分类' }))
+  const tabs = within(screen.getByRole('tablist', { name: '待处理事项分类' }))
   expect(tabs.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['我的待办 2', '岗位公共待办 7'])
   expect(tabs.getByRole('tab', { name: '我的待办 2' }).getAttribute('aria-selected')).toBe('true')
   const mine = screen.getByRole('tabpanel', { name: '我的待办' })
@@ -203,4 +203,93 @@ it('当前员工身份未就绪时保留岗位公共待办并给出身份提示'
   expect(within(screen.getByRole('tabpanel', { name: '岗位公共待办' })).getByText('陈默')).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: '我的待办 0' }))
   expect(within(screen.getByRole('tabpanel', { name: '我的待办' })).getByText('正在识别当前员工身份…')).toBeTruthy()
+})
+
+it('字段契约未就绪时先展示读取中，部分队列失败时提示并支持重试', () => {
+  const groups = hrHomeTodoGroups({ rows, schemaMap, today: '2026-12-24', currentUserId: 7 })
+  const statuses = {
+    offboardings: 'ready' as const, contracts: 'failure' as const, 'probation-reviews': 'ready' as const,
+    interviews: 'ready' as const, offers: 'ready' as const, 'payroll-variance-tasks': 'ready' as const,
+  }
+  const onRetry = vi.fn()
+  const { rerender } = render(<HrHomeTodos groups={groups} statuses={statuses} schemaPending
+    today="2026-12-24" identity={{ state: 'ready', userId: 7, permissions: null }} expanded={false}
+    onToggleExpand={vi.fn()} onRetry={onRetry} />)
+  expect(screen.getByText('正在读取待处理事项…')).toBeTruthy()
+  rerender(<HrHomeTodos groups={groups} statuses={statuses} today="2026-12-24"
+    identity={{ state: 'ready', userId: 7, permissions: null }} expanded={false}
+    onToggleExpand={vi.fn()} onRetry={onRetry} />)
+  expect(screen.getByRole('alert').textContent).toContain('有 1 个待办队列读取失败')
+  fireEvent.click(screen.getByRole('button', { name: '重新读取' }))
+  expect(onRetry).toHaveBeenCalled()
+})
+
+it('待办按时限筛选并按紧迫程度排序，未排期归入独立分桶', () => {
+  const groups = hrHomeTodoGroups({ rows, schemaMap, today: '2026-12-24', currentUserId: 7 })
+  const statuses = {
+    offboardings: 'ready' as const, contracts: 'ready' as const, 'probation-reviews': 'ready' as const,
+    interviews: 'ready' as const, offers: 'ready' as const, 'payroll-variance-tasks': 'ready' as const,
+  }
+  render(<HrHomeTodos groups={groups} statuses={statuses} today="2026-12-24"
+    identity={{ state: 'ready', userId: 7, permissions: null }} expanded={false}
+    onToggleExpand={vi.fn()} onRetry={vi.fn()} />)
+  const panel = (() => {
+    fireEvent.click(screen.getByRole('tab', { name: '岗位公共待办 7' }))
+    return screen.getByRole('tabpanel', { name: '岗位公共待办' })
+  })()
+  const filters = within(panel).getByRole('group', { name: '待办时限筛选' })
+  expect(within(filters).getByRole('button', { name: '全部 7' })).toBeTruthy()
+  expect(within(filters).getByRole('button', { name: '已超期 4' })).toBeTruthy()
+  fireEvent.click(within(filters).getByRole('button', { name: '未排期 1' }))
+  expect(within(panel).getByText('王五')).toBeTruthy()
+  expect(within(panel).queryByText('陈默')).toBeNull()
+  fireEvent.click(within(filters).getByRole('button', { name: '已超期 4' }))
+  expect(within(panel).getByText('陈默')).toBeTruthy()
+})
+
+it('待办行内按状态流转规则展示主操作并提交确认', async () => {
+  const offboardingSchema = schemaMap.offboardings
+  if (offboardingSchema === undefined) throw new Error('测试缺少离职单 schema')
+  const flowSchema: HrResourceSchema = {
+    ...offboardingSchema,
+    transitions: ['PENDING>CLOSED'],
+    fields: [...offboardingSchema.fields,
+      { name: 'status', title: '状态', type: 'string', widget: 'input' as const, enumLabels: {} }],
+  }
+  const flowMap: Readonly<Record<string, HrResourceSchema>> = { ...schemaMap, offboardings: flowSchema }
+  const groups = hrHomeTodoGroups({ rows, schemaMap: flowMap, today: '2026-12-24' })
+  const statuses = {
+    offboardings: 'ready' as const, contracts: 'ready' as const, 'probation-reviews': 'ready' as const,
+    interviews: 'ready' as const, offers: 'ready' as const, 'payroll-variance-tasks': 'ready' as const,
+  }
+  const onStatusAction = vi.fn(async () => {})
+  render(<HrHomeTodos groups={groups} statuses={statuses} today="2026-12-24"
+    identity={{ state: 'ready', userId: 7, permissions: null }} expanded
+    onToggleExpand={vi.fn()} onRetry={vi.fn()} onStatusAction={onStatusAction} />)
+  const row = screen.getByText('陈默').closest('tr')
+  expect(row).not.toBeNull()
+  if (row !== null) fireEvent.click(within(row).getByRole('button', { name: '流转为已关闭' }))
+  expect(screen.getByRole('dialog')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '确认流转' }))
+  await waitFor(() => {
+    expect(onStatusAction).toHaveBeenCalledWith('offboardings', '1', 'status', 'CLOSED')
+  })
+  expect(await screen.findByText(/已将「陈默」流转为「已关闭」/u)).toBeTruthy()
+})
+
+it('待办关联员工存在时可直接打开员工 360', () => {
+  const groups = hrHomeTodoGroups({ rows, schemaMap, today: '2026-12-24', currentUserId: 7 })
+  const statuses = {
+    offboardings: 'ready' as const, contracts: 'ready' as const, 'probation-reviews': 'ready' as const,
+    interviews: 'ready' as const, offers: 'ready' as const, 'payroll-variance-tasks': 'ready' as const,
+  }
+  const onOpenEmployee = vi.fn()
+  render(<HrHomeTodos groups={groups} statuses={statuses} today="2026-12-24"
+    identity={{ state: 'ready', userId: 7, permissions: null }} expanded
+    onToggleExpand={vi.fn()} onRetry={vi.fn()} onOpenEmployee={onOpenEmployee} />)
+  fireEvent.click(screen.getByRole('tab', { name: '岗位公共待办 7' }))
+  const employeeButton = screen.getAllByRole('button', { name: '陈默' })[0]
+  expect(employeeButton).toBeTruthy()
+  if (employeeButton !== undefined) fireEvent.click(employeeButton)
+  expect(onOpenEmployee).toHaveBeenCalledWith('1')
 })

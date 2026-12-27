@@ -137,7 +137,7 @@ export function HrPerformanceReview({ schemaMap, cycleId, filter: controlledFilt
             <td>{item.veto === undefined ? '—' : item.veto ? <span className={css.tag} data-tone="danger">是</span> : '否'}</td>
             <td>{item.statusLabel}</td><td>{item.feedback}</td>
             {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-              onClick={() => { openRecord('performance-results') }}>查看单据</button></td>}
+              onClick={() => { openRecord('performance-results', '', item.key === '' ? undefined : item.key) }}>查看单据</button></td>}
           </tr>)}</tbody>
         </table>
       </div>}

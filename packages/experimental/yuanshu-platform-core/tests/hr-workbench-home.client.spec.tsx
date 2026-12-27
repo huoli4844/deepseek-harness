@@ -58,14 +58,24 @@ it('头部日期与待办汇总文案按真实数量和读取状态生成', () =
   expect(beijingDateText(new Date('2026-12-24T16:30:00Z'))).toBe('2026-12-25')
   expect(workbenchDateLabel('2026-12-25')).toBe('2026 年 12 月 25 日 星期五')
   expect(workbenchSummaryText({ loaded: true, pending: false, total: 9, overdue: 3 }))
-    .toBe('今日必须处理 9 项，其中已超期 3 项')
+    .toBe('有效待办 9 项，其中已超期 3 项')
   expect(workbenchSummaryText({ loaded: true, pending: false, total: 9, overdue: 0 }))
-    .toBe('今日必须处理 9 项')
-  expect(workbenchSummaryText({ loaded: false, pending: true, total: 0, overdue: 0 })).toBe('正在读取今日待办…')
+    .toBe('有效待办 9 项')
+  expect(workbenchSummaryText({ loaded: false, pending: true, total: 0, overdue: 0 })).toBe('正在读取待处理事项…')
   expect(workbenchSummaryText({ loaded: false, pending: false, total: 0, overdue: 0 })).toContain('读取失败')
   expect(workbenchSummaryText({ loaded: true, pending: false, total: 9, overdue: 3, mine: 2, publicCount: 7 }))
-    .toBe('今日必须处理 9 项，其中已超期 3 项；我的待办 2 项，岗位公共待办 7 项')
+    .toBe('有效待办 9 项，其中已超期 3 项；我的待办 2 项，岗位公共待办 7 项')
+  expect(workbenchSummaryText({ loaded: true, pending: false, total: 5, overdue: 1, todayDue: 2 }))
+    .toBe('有效待办 5 项，其中已超期 1 项，今日到期 2 项')
+  expect(workbenchSummaryText({ loaded: true, pending: false, total: 5, overdue: 1, failed: 2 }))
+    .toBe('有效待办 5 项，其中已超期 1 项，有 2 个队列读取失败')
+  expect(workbenchSummaryText({ loaded: true, pending: false, total: 0, overdue: 0, mine: 0, publicCount: 0, history: 57 }))
+    .toBe('有效待办 0 项；我的待办 0 项，岗位公共待办 0 项；历史积压 57 项待清理')
   expect(workbenchIdentityLabel({ state: 'ready', userId: 7, permissions: null })).toBe('当前员工 · #7')
+  expect(workbenchIdentityLabel({ state: 'ready', userId: 7, permissions: null },
+    { id: 7, name: '孙宇', roles: ['管理层', 'HRBP'], departmentId: 1 })).toBe('孙宇 · 管理层 / HRBP')
+  expect(workbenchIdentityLabel({ state: 'ready', userId: 7, permissions: null },
+    { id: 7, name: '孙宇', roles: [], departmentId: 1 })).toBe('孙宇')
   expect(workbenchIdentityLabel({ state: 'loading' })).toBe('正在识别当前员工…')
   expect(workbenchIdentityLabel({ state: 'denied' })).toBe('员工身份权限受限')
   expect(workbenchIdentityLabel({ state: 'failure' })).toBe('员工身份读取失败')
@@ -128,12 +138,30 @@ it('节点日历渲染网格与节点清单，点击节点进入对应单据台�
 it('节点日历在无节点或读取失败时给出空态提示', () => {
   const empty = hrNodeCalendarModel({ rows: {}, schemaMap, today: '2026-12-24' })
   const { rerender } = render(<HrNodeCalendar model={empty} pending={false} readyResources={6} />)
-  expect(screen.getByText('未来 30 天内暂无关键节点。')).toBeTruthy()
+  expect(screen.getByText('未来 30 天内暂无关键节点。可切换更大范围查看后续节点。')).toBeTruthy()
   expect(screen.queryByRole('grid', { name: '未来 30 天节点日历' })).toBeNull()
   rerender(<HrNodeCalendar model={empty} pending={false} readyResources={0} />)
   expect(screen.getByText('节点日历读取失败，请稍后重试。')).toBeTruthy()
   rerender(<HrNodeCalendar model={empty} pending readyResources={0} />)
   expect(screen.getByText('正在读取节点日历…')).toBeTruthy()
+})
+
+it('节点日历支持未来 60/90 天范围与节点类型筛选', () => {
+  const sixty = hrNodeCalendarModel({ rows, schemaMap, today: '2026-12-24', horizonDays: 60 })
+  expect(sixty.total).toBe(6)
+  expect(sixty.events.map(event => event.date)).toContain('2027-02-01')
+  const interviews = hrNodeCalendarModel({ rows, schemaMap, today: '2026-12-24', kinds: ['interview'] })
+  expect(interviews.events.map(event => event.kind)).toEqual(['interview'])
+  expect(hrNodeCalendarModel({ rows, schemaMap, today: '2026-12-24', horizonDays: 90 }).total).toBe(6)
+  const onHorizonChange = vi.fn()
+  const onKindChange = vi.fn()
+  render(<HrNodeCalendar model={sixty} pending={false} readyResources={6} horizon={60}
+    onHorizonChange={onHorizonChange} onKindChange={onKindChange} />)
+  expect(screen.getByText(/未来 60 天 · 12-24 至 02-22/u)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '90 天' }))
+  expect(onHorizonChange).toHaveBeenCalledWith(90)
+  fireEvent.change(screen.getByRole('combobox', { name: '节点类型筛选' }), { target: { value: 'interview' } })
+  expect(onKindChange).toHaveBeenCalledWith('interview')
 })
 
 const investmentSnapshot: HumanDecisionSnapshot = {
@@ -162,6 +190,28 @@ it('人员投入卡片汇总真实负荷指标、保留缺数占位并可下钻�
   expect(within(card).getByText('100.00 元')).toBeTruthy()
   fireEvent.click(within(card).getByRole('button', { name: '查看人员投入与负荷' }))
   expect(onOpenProjects).toHaveBeenCalled()
+})
+
+it('所选期间没有任何工时记录时提示未录入或未同步，不把全部成员标成未见工时', () => {
+  const emptyHours: HumanDecisionSnapshot = {
+    ...investmentSnapshot,
+    projects: { state: 'ready', data: [{
+      code: 'P1', name: '项目甲',
+      members: { state: 'ready', data: [{ user_id: 1, user_name: '项目账号甲', status: 1, load_percent: 100 }] },
+      labor: { state: 'ready', data: [] },
+    }] },
+  }
+  const decision = humanDecisionBoard(humanBoard(undefined), emptyHours, '2026-12')
+  expect(decision.peopleInvestment.recordedHours).toBe(0)
+  const kpis = peopleInvestmentKpis(decision.peopleInvestment)
+  expect(kpis.find(kpi => kpi.id === 'idle')).toMatchObject({
+    value: undefined, detail: '本期工时尚未录入或未同步，暂不判定未见工时',
+  })
+  expect(kpis.find(kpi => kpi.id === 'hours')).toMatchObject({
+    value: undefined, detail: '本期工时尚未录入或未同步',
+  })
+  render(<HomeMineView board={humanBoard(undefined)} decision={decision} />)
+  expect(screen.getByText(/当前期间尚无已提交或已批准工时记录/u)).toBeTruthy()
 })
 
 it('人员投入与负荷面板展示汇总、人员负荷明细与项目投入分布', () => {

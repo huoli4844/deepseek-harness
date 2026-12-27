@@ -243,23 +243,25 @@ export function hrPayrollOverview(input: HrPayrollOverviewInput): HrPayrollOverv
   const todoRunText = run === undefined ? undefined : runLabel(run, runSchema)
   const todos: HrPayrollTodoItem[] = []
   if (items !== undefined) for (const [index, item] of items.entries()) {
-    const id = rowId(item) ?? String(index)
+    const recordId = rowId(item)
+    const id = recordId ?? String(index)
     const target = employeeName(item, index)
+    const recordPart = recordId === undefined ? {} : { recordId }
     if (emptyValue(item.coefficient)) {
       todos.push({ key: `coefficient-${id}`, type: '缺绩效系数', target,
         detail: joinParts([todoRunText, '绩效系数为空，需核实员工工资明细']),
-        resource: 'payroll-items', keyword: '', actionLabel: '查看明细', tone: 'warn' })
+        resource: 'payroll-items', keyword: '', ...recordPart, actionLabel: '查看明细', tone: 'warn' })
     }
     if (emptyValue(item.gross_cents)) {
       todos.push({ key: `gross-${id}`, type: '缺应发金额', target,
         detail: joinParts([todoRunText, '应发金额为空，当前批次应发合计不汇总']),
-        resource: 'payroll-items', keyword: '', actionLabel: '查看明细', tone: 'warn' })
+        resource: 'payroll-items', keyword: '', ...recordPart, actionLabel: '查看明细', tone: 'warn' })
     }
     const variance = numericValue(item.variance_cents)
     if (variance !== undefined && variance !== 0) {
       todos.push({ key: `variance-${id}`, type: '非零差额', target,
         detail: joinParts([todoRunText, `差额 ${formatCents(variance) ?? EMPTY} 元，需核对差异原因与处理结果`]),
-        resource: 'payroll-items', keyword: '', actionLabel: '查看明细', tone: 'warn' })
+        resource: 'payroll-items', keyword: '', ...recordPart, actionLabel: '查看明细', tone: 'warn' })
     }
   }
   const itemById = new Map((items ?? []).flatMap((item) => {
@@ -279,7 +281,8 @@ export function hrPayrollOverview(input: HrPayrollOverviewInput): HrPayrollOverv
       : employeeName(item, index)
     todos.push({ key: `task-${id}`, type: '差异任务待处理', target,
       detail: joinParts([taskNo, taskTitle, deadline === undefined ? undefined : `截止 ${deadline}${overdue ? '（已超期）' : ''}`]),
-      resource: 'payroll-variance-tasks', keyword: scalarText(task.task_no) ?? '', actionLabel: '查看差异任务', tone: 'warn' })
+      resource: 'payroll-variance-tasks', keyword: scalarText(task.task_no) ?? '',
+      ...(rowId(task) === undefined ? {} : { recordId: rowId(task) }), actionLabel: '查看差异任务', tone: 'warn' })
   }
   todos.sort((left, right) => (PAYROLL_TODO_ORDER[left.type] ?? 9) - (PAYROLL_TODO_ORDER[right.type] ?? 9)
     || left.target.localeCompare(right.target, 'zh-CN'))

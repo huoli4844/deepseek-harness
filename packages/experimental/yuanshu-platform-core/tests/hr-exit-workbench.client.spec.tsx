@@ -49,7 +49,7 @@ const board: HumanBoard = {
 
 const rows: Readonly<Record<string, readonly HrRecordRow[]>> = {
   offboardings: [
-    { id: 1, offboarding_no: 'OB-1', status: 'PENDING', last_work_date: '2026-12-20',
+    { id: 1, employee_id: 1, offboarding_no: 'OB-1', status: 'PENDING', last_work_date: '2026-12-20',
       _reference_labels: { employee_id: '陈默' } },
     { id: 2, offboarding_no: 'OB-2', status: 'PENDING', last_work_date: '2026-12-28',
       _reference_labels: { employee_id: '林安' } },
@@ -103,8 +103,9 @@ it('离职工作台渲染 KPI 与待办表格，并支持进入对应单据台�
     reload: vi.fn(),
   })
   const openRecord = vi.fn()
+  const onOpenEmployee = vi.fn()
   render(<HrDomainNavigationProvider value={openRecord}>
-    <HrExitWorkbench board={board} schemaMap={schemaMap} today="2026-12-24" />
+    <HrExitWorkbench board={board} schemaMap={schemaMap} today="2026-12-24" onOpenEmployee={onOpenEmployee} />
   </HrDomainNavigationProvider>)
   const kpi = screen.getByRole('region', { name: '离职交接关键指标' })
   expect(kpi.textContent).toContain('未关闭离职单')
@@ -112,6 +113,8 @@ it('离职工作台渲染 KPI 与待办表格，并支持进入对应单据台�
   const offboardings = screen.getByRole('region', { name: '离职单待办' })
   expect(offboardings.textContent).toContain('陈默')
   expect(offboardings.textContent).toContain('已过 4 天')
+  fireEvent.click(within(offboardings).getByRole('button', { name: '陈默' }))
+  expect(onOpenEmployee).toHaveBeenCalledWith('1')
   fireEvent.click(within(offboardings).getAllByRole('button', { name: '查看单据' })[0] as HTMLElement)
   expect(openRecord).toHaveBeenCalledWith('offboardings', 'OB-1')
   const tasks = screen.getByRole('region', { name: '交接任务待办' })
@@ -123,4 +126,33 @@ it('离职工作台渲染 KPI 与待办表格，并支持进入对应单据台�
   expect(openRecord).toHaveBeenCalledWith('offboarding-tasks', 'T-1')
   fireEvent.click(within(tasks).getByRole('tab', { name: '岗位公共交接任务 0' }))
   expect(within(screen.getByLabelText('岗位公共交接任务')).getByText('当前没有岗位公共交接任务。')).toBeTruthy()
+})
+
+it('离职单与交接任务超期超过 90 天时归入历史积压且不在主队列展示', () => {
+  const oldRows: Readonly<Record<string, readonly HrRecordRow[]>> = {
+    offboardings: [{ id: 5, offboarding_no: 'OLD-OB', status: 'PENDING', last_work_date: '2025-01-01',
+      _reference_labels: { employee_id: '历史离职员工' } }],
+    'offboarding-tasks': [{ id: 15, task_no: 'OLD-T', task_type: '权限回收', status: 'OPEN', due_date: '2025-02-01',
+      _reference_labels: { offboarding_id: 'OLD-OB' } }],
+    'post-employment': [],
+  }
+  const model = hrExitWorkbench({ board, rows: oldRows, schemaMap, today: '2026-12-24' })
+  expect(model.offboardings[0]?.stale).toBe(true)
+  expect(model.tasks[0]?.stale).toBe(true)
+  mocks.useHrOverviewRows.mockReturnValue({
+    parts: Object.fromEntries(Object.entries(oldRows).map(([resource, list]) => [resource, { state: 'ready', rows: list }])),
+    loading: false,
+    reload: vi.fn(),
+  })
+  render(<HrExitWorkbench board={board} schemaMap={schemaMap} today="2026-12-24" />)
+  const offboardings = screen.getByRole('region', { name: '离职单待办' })
+  expect(offboardings.textContent).toContain('有效 0 项')
+  expect(offboardings.textContent).toContain('历史积压 1 项')
+  expect(offboardings.textContent).toContain('当前没有 90 天内的待处理离职单。')
+  expect(offboardings.textContent).not.toContain('历史离职员工')
+  const tasks = screen.getByRole('region', { name: '交接任务待办' })
+  expect(tasks.textContent).toContain('有效 0 项')
+  expect(tasks.textContent).toContain('历史积压 1 项')
+  expect(tasks.textContent).toContain('当前没有 90 天内的待完成交接任务。')
+  expect(tasks.textContent).not.toContain('OLD-T')
 })

@@ -173,6 +173,54 @@
   font-size: 11px;
 }
 
+.risks {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.risk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-inline-start: 2px solid var(--dsw-alias-state-warn-primary);
+  border-radius: var(--dsw-radius-sm);
+  background: color-mix(in srgb, var(--dsw-alias-state-warn-tertiary) 40%, var(--dsw-alias-bg-primary));
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.risk[data-tone='danger'] {
+  border-inline-start-color: var(--dsw-alias-state-error-primary);
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 8%, var(--dsw-alias-bg-primary));
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.riskLabel {
+  font-weight: 600;
+}
+
+.riskAction {
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--dsw-alias-state-business-primary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.riskAction:hover {
+  text-decoration: underline;
+}
+
 .skeleton {
   display: grid;
   gap: 6px;

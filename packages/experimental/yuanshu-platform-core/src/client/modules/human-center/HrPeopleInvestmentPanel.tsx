@@ -33,6 +33,7 @@ function cellText(value: unknown): string | number {
 function issueCell(value: unknown): ArchiveCellTag {
   if (typeof value !== 'string' || value === '') return { text: EMPTY, tone: 'muted' }
   if (value.includes('超过 100%')) return { text: value, tone: 'danger' }
+  if (value.includes('尚未录入') || value.includes('未同步')) return { text: value, tone: 'muted' }
   if (value.includes('未见')) return { text: value, tone: 'warn' }
   if (value.includes('不完整') || value.includes('待核实')) return { text: value, tone: 'muted' }
   return { text: value, tone: 'success' }
@@ -92,6 +93,9 @@ export function HrPeopleInvestmentPanel({ board }: { readonly board: HumanDecisi
           <small>{kpi.detail}</small>
         </div>)}
       </div>
+      {board.peopleInvestment.recordedHours === 0 && <p className={css.explanation} role="status">
+        当前期间尚无已提交或已批准工时记录，人员工时与“未见工时”暂不判定；请确认项目成员是否已填报工时或数据是否已同步。
+      </p>}
       <p className={css.explanation}>
         项目账号与员工档案未强关联，暂不能计算全员无项目人员；未见工时不能直接认定闲置。本视图用于 HRBP 核对人员负荷、项目分布与项目经历，不在此审批工时明细。
       </p>
