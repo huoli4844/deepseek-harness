@@ -1,9 +1,53 @@
-# 数字人主动助理 4.1 与 4.2
+---
+description: "Control spoken task counts, quiet hours and reminder priority for the active employee."
+kind: "package-bundle"
+---
 
-首次使用默认开启「主动提醒待办」和「语音播报数量」。登录并显示数字人后汇总一次未完成待办，有待办时播报数量，空清单保持安静。后续每分钟检查变化。窗口隐藏、免打扰和语音对话期间暂停检查。设置中可关闭提醒或播报，已有个人偏好优先。标题仅在员工另行开启时朗读。免打扰使用北京时间，支持跨午夜。
+# YuanShu avatar reminders
 
-基础分支不加载租户待办插件；业务分支通过提醒通道注册清单提供方。宿主从登录服务验证租户和用户，工具沿用绑定员工的会话。旧版共享文件没有员工归属，保留原位，未经归属确认不自动导入。新版存储在各插件原目录下的 `<租户编号>-<用户编号>/todos.json`。
+English | [中文](README.zh.md)
 
-优先提醒逾期、未来 24 小时到期、开启后新增的普通待办。一次只合并一个优先级，按员工、事项、阶段和截止时间去重。刷新失败等待下一轮。开启数字人提醒时暂停旧版系统通知，关闭后沿用原有系统通知授权。后续 4.3 处理提醒后的追问与跳转，4.4 接入业务异常和工作摘要。
+## Summary
 
-数字人语音可以在设置中选择「发送到当前对话」。主动提醒仍使用数字人自己的会话策略，避免把提醒回合写入用户正在编辑的业务对话。
+After sign-in, the visible avatar reports the number of pending tasks when the list is nonempty. Reminders and spoken counts default to on. Speaking titles requires a separate opt-in. The settings respect existing preferences and support quiet hours across midnight in Beijing time.
+
+## Table of Contents
+
+- [Timing and access](#timing-and-access)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+
+## Timing and access
+
+<a id="timing-and-access"></a>
+
+The avatar checks for changes each minute except when hidden, during quiet hours or in voice conversation. Failed refreshes wait for the next check. It reports one priority group at a time, starting with overdue items, then items due within 24 hours, then newly added tasks. It deduplicates by employee, item, stage and deadline. Disabling avatar reminders restores the existing system notification policy.
+
+Tenant plugins supply the list. The Host verifies the tenant and user through the login service. Employee-specific task files use `<tenant>-<user>/todos.json` under the provider directory. Shared files without an owner stay in place and require ownership confirmation before import.
+
+<a id="model-experience"></a>
+## Model Experience
+
+### Task announcements
+
+#### What the model sees
+
+Notifications from `assistant.reminders` display and speak task information without submitting it to the active chat. The voice setting for sending questions to that chat does not redirect reminders.
+
+#### Token effect
+
+Checking for reminders adds no message tokens.
+
+#### KV Cache effect
+
+The active conversation prefix stays unchanged.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+- The base branch ships without a tenant task provider. Without one, the avatar has no task list to announce.
+
+### Dev Note
+
+None.

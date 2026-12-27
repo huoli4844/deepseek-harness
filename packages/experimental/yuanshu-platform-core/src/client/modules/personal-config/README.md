@@ -1,32 +1,34 @@
-# 个人配置云端同步
+# Personal settings sync
 
-设置页增加“个人配置”页签，默认展开当前完整 JSON，显示加载、待保存、保存中、已保存和失败状态，并提供重试按钮。无需用户手工编辑 JSON：在原设置和个人页界面修改时自动保存。
+English | [中文](README.zh.md)
 
-## 配置格式
+The personal settings tab expands the full JSON by default and shows loading, pending, saving, saved and failed states with a retry button. Changes in settings and personal pages save automatically without manual JSON editing.
 
-当前租户与登录用户下使用名称 `yuanshu-workbench-v1`，配置 JSON 的 `schemaVersion=1`。
+## Configuration format
 
-| 字段 | 内容 |
+The active tenant and signed-in user share the configuration name `yuanshu-workbench-v1` under their own account. The JSON uses `schemaVersion=1`.
+
+| Field | Contents |
 | --- | --- |
-| appearance | theme 主题及 textSize 字号，取值沿用工作台已有选项 |
-| assistant | 问答栏位置、进入知识库时关闭、离开隐藏、靠边打开偏好 |
-| personalPages | 完整个人页定义，包含名称、顺序、显隐和受控卡片配置 |
-| skills | 当前会话已加载的技能名称、modelInvocable 状态 |
-| agents | 已注册智能体 ID、名称及 isDefault 状态 |
-| logging | `directory` 为当前宿主实际使用的日志文件夹地址，由 `/yuanshu-workbench/logs/info` 提供并随配置同步 |
+| appearance | Existing theme and textSize options |
+| assistant | Assistant position, close on knowledge base entry, hide on exit and edge opening preferences |
+| personalPages | Page names, order, visibility and controlled card settings |
+| skills | Current session skill names and modelInvocable flags |
+| agents | Registered agent IDs, names and isDefault flags |
+| logging | The current Host log directory from `/yuanshu-workbench/logs/info`, synced as `directory` |
 
-技能清单在工作台对话会话就绪时读取；不存在会话或读取失败不清空云端清单。包安装、卸载后重新读取并更新清单。跨设备恢复保留云端清单，不执行技能中任意代码，不自动下载或安装文件、不擅自授予权限；缺少的包仍经既有包管理入口安装。配置中不保存令牌、聊天记录、权限旁路或后台能力目录；`logging.directory` 是唯一的本地绝对路径记录，只用于保存当前设备的日志文件夹地址，不据此创建目录或执行文件操作。
+The client reads skills when chat becomes ready and after package installation or removal. A missing session or failed read leaves the cloud list intact. Restoring on another device preserves that list without running skill code, downloading files, installing packages or granting permissions. Use package management for missing packages. The configuration excludes tokens, chats, permission overrides and the backend capability catalog. Its only absolute local path, `logging.directory`, records the current device’s log folder and triggers no filesystem operations.
 
-## 读写流程
+## Reads and writes
 
-通过同源 `/yuanshu-workbench/personal-config` 代理访问云端 `/api/v1/user/configs`，代理固定为当前用户资源并重新验证登录、当前租户与同源写入；不接受任意上游地址或用户 ID。没有独立的权限码映射，使用后端个人配置接口明确声明的“当前租户内本人”授权，不套用业务新增联调旁路。
+The same-origin `/yuanshu-workbench/personal-config` proxy restricts `/api/v1/user/configs` to the current user. It verifies login, active tenant and write origin. Callers cannot supply another upstream address or user ID. The backend authorizes the current user in the current tenant. No separate permission mapping or create preview bypass applies.
 
-登录后完整分页查找配置名称，读取详情并校验版本与个人页结构，先应用云端配置，再允许自动保存。无云端配置时以当前本地设置初始化。检测到重名或不支持的配置时停止同步并提示，不选一份覆盖另一份。读取期间发生的本地外观或个人页编辑会保留。
+After login the client searches all pages by name, loads details and validates the version and page definitions before applying cloud settings and enabling automatic saves. Local settings initialize an absent configuration. Duplicate names or unsupported versions stop synchronization with a warning. Local appearance and page edits made during loading survive.
 
-连续编辑等待 600ms 合并，提交串行执行；在途继续编辑会再保存最新版本。失败时按租户和用户缓存待同步 JSON，重新登录恢复，网络恢复或人工重试再次提交。初次 POST 回执不确定时先重新查找原记录，避免直接重复创建。只有收到有效 ID 和与提交一致的配置回执才显示已保存。字段顺序不影响一致性判断。
+A 600 ms delay combines successive edits. Saves run sequentially and capture the latest edits after any in-flight save. Failures cache pending JSON by tenant and user for restoration at login and retry on reconnect or request. An uncertain initial POST triggers another lookup before creation. Saved status requires a valid ID and matching JSON regardless of property order.
 
-接口为整份 JSON 替换，当前契约没有 ETag、版本条件写入或幂等键；多设备同时编辑仍可能后写覆盖前写。这不等同于服务端乐观锁。自动同步不携带技能/智能体文件，不能保证新设备已安装相应能力。
+The backend replaces the entire document without ETags, conditional version checks or idempotency keys. Concurrent saves from different devices can overwrite earlier changes. Sync carries no skill or agent files and cannot guarantee availability on another device.
 
-## 验证
+## Verification
 
-涵盖登录应用、自动保存、连续修改合并、失败保留、未知新增结果恢复、在途修改、租户切换、代理路径限制、个人页格式校验和设置页 JSON 展示。云端列表/创建/详情/更新接口已用临时测试配置验证，测试配置已删除；未改动用户已有配置。
+Coverage includes login, automatic and combined saves, retained failures, uncertain creation, concurrent edits, tenant changes, proxy restrictions, page validation and JSON display. A temporary configuration was used for cloud list, create, detail and update checks and then removed. Existing user configurations stayed unchanged.

@@ -246,14 +246,14 @@ Offline access is limited to authorized cached data and drafts with source and f
 <a id="architecture"></a>
 ## 9. Plugin and client architecture
 
-The runnable UI prototype is [`yuanshu-workbench`](../../../packages/experimental/yuanshu-platform-core/README.md), loaded through a standard bundle manifest, browser entry and DSH slots. Loading the plugin opens its fullscreen interface with only workbench navigation visible; the footer restores native DSH. All 18 verified positions plus an additional company management view have distinct charts, tasks, materials and methods. The company summary links operating, delivery, quality, supply and organizational risks to responsible positions; tasks, versions, calendar, team, notifications and materials are shared destinations. The return action uses the DSH layout service to restore the current conversation. The prototype has no platform connection and keeps demonstration records only in browser memory.
+The runnable UI prototype is [`yuanshu-platform-core`](../../../packages/experimental/yuanshu-platform-core/README.md), loaded through a standard bundle manifest, browser entry and DSH slots. Loading the plugin opens its fullscreen interface with only workbench navigation visible; the footer restores native DSH. All 18 verified positions plus an additional company management view have distinct charts, tasks, materials and methods. The company summary links operating, delivery, quality, supply and organizational risks to responsible positions; tasks, versions, calendar, team, notifications and materials are shared destinations. The return action uses the DSH layout service to restore the current conversation. The prototype has no platform connection and keeps demonstration records only in browser memory.
 
 Maintain product composition, client experience, and Host business services separately while reusing MCP and identity foundations. The following package names are proposals and do not yet exist. Roles do not each get a package, and the design does not copy the DSH conversation interface.
 
 | Proposed module | Responsibility | Constraint |
 |---|---|---|
 | `packages/client/ui-shaoshi-workbench` | Navigation, role views, stages, results, review, contextual collaboration | Components do not connect to remote MCP or import private React components from other plugins |
-| `packages/yuanshu/yuanshu-workbench` | Work service definition, MCP provider, task recovery, typed remote access | Hide protocol and execution complexity without becoming a universal YuanShu passthrough |
+| `packages/experimental/yuanshu-platform-core` | Work service definition, MCP provider, task recovery, typed remote access | Hide protocol and execution complexity without becoming a universal YuanShu passthrough |
 | `packages/bundle/shaoshi-workbench` | Dedicated-profile plugins, branding, default layout | Preserve general Web defaults and use supported dsh launch paths |
 | Reused YuanShu foundations | MCP connection, OAuth, credentials, discovery, resources, professional capabilities | Import selected files and verify dependencies instead of merging the feature branch |
 

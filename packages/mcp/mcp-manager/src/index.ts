@@ -209,7 +209,11 @@ export default class McpServerManager extends TypertRemoteService {
     return instance.refreshCatalog()
   }
 
-  /** 读取指定 MCP 服务当前连接的工具定义，供只读目录展示。 */
+  /**
+   * 读取指定 MCP 服务当前连接的工具定义，供只读目录展示。
+   * @param server - MCP 服务的注册标识。
+   * @returns 当前连接提供的工具定义，未连接时返回空列表。
+   */
   catalogTools(server: string): readonly import('@deepseek-ai/dsh-mcp-client').McpCatalogTool[] {
     return this.instances.get(server)?.instance?.catalogTools() ?? []
   }

@@ -1,0 +1,46 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-avatar-3d/README.md
+/:
+  en: 1957df78ad051c2b
+  zh: 607fb37ec6e91c60
+/yuanshu-avatar:
+  en: 547598d7cc7dc1f3
+  zh: 63833f77110e5d7d
+/yuanshu-avatar/summary:
+  en: 425d5c4f98c005fb
+  zh: f61797ac2f70ac3a
+/yuanshu-avatar/table-of-contents:
+  en: b6d735bc45bb706d
+  zh: d5267b9c3f927971
+/yuanshu-avatar/access-and-storage:
+  en: 3e8600c600d608d7
+  zh: 3292e2b676746332
+/yuanshu-avatar/verification:
+  en: 452d59bda66890c1
+  zh: 8ac48bc1f96159ff
+/yuanshu-avatar/controls:
+  en: fefc6a349a5254ad
+  zh: 443057e3accd797c
+/yuanshu-avatar/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/yuanshu-avatar/model-experience/avatar-controls:
+  en: 6e0377d88b52dff3
+  zh: b9bd00b6019ef8d0
+/yuanshu-avatar/model-experience/avatar-controls/what-the-model-sees:
+  en: fab67521fb4c8e50
+  zh: a549f4840254b5a0
+/yuanshu-avatar/model-experience/avatar-controls/token-effect:
+  en: e5d4259a9bd37d99
+  zh: 265880aaf18c7095
+/yuanshu-avatar/model-experience/avatar-controls/kv-cache-effect:
+  en: d54897f100343db9
+  zh: 8c44ff68be172ec3
+/yuanshu-avatar/known-limitations-and-deferred-work:
+  en: 33a059f9e959c3be
+  zh: f7ed8ed8c5effb99
+/yuanshu-avatar/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

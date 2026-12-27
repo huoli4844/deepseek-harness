@@ -1,4 +1,5 @@
 /** 反馈领域模型：定义附件回执与输入约束；不依赖网络和界面。 */
+import { isFeedbackFileType } from '../feedback/file-policy.ts'
 
 /** 服务端上传后的附件。 */
 export interface FeedbackAttachment {
@@ -11,5 +12,5 @@ export interface FeedbackAttachment {
 
 /** 前端可选择的文件类型。 */
 export function isFeedbackFile(file: File): boolean {
-  return file.type.startsWith('image/') || file.type.startsWith('video/')
+  return isFeedbackFileType(file.name, file.type)
 }

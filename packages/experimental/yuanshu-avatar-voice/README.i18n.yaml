@@ -1,0 +1,52 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-avatar-voice/README.md
+/:
+  en: 10aad49d2b7c42ce
+  zh: d648f53b8ef8e871
+/yuanshu-avatar-voice-conversations:
+  en: f61e1c707cd1cf65
+  zh: b3e6a93a0babeaf6
+/yuanshu-avatar-voice-conversations/summary:
+  en: 883107e441fc684a
+  zh: 99d99041ed5fa219
+/yuanshu-avatar-voice-conversations/table-of-contents:
+  en: ecca32d67155258c
+  zh: ab0d1fb4269a255e
+/yuanshu-avatar-voice-conversations/start-a-conversation:
+  en: e65a14481595e5f1
+  zh: d6cfca4d46704ccd
+/yuanshu-avatar-voice-conversations/playback-and-captions:
+  en: 706b5fd3a3c1eace
+  zh: ec2bd0b4a7cb240a
+/yuanshu-avatar-voice-conversations/local-wake-words:
+  en: aa6cb7061e794153
+  zh: b4143d12f65f9061
+/yuanshu-avatar-voice-conversations/session-and-data-flow:
+  en: 363ae50f38437776
+  zh: ecf14b1a0beb0793
+/yuanshu-avatar-voice-conversations/desktop-verification:
+  en: ef1f67092c697163
+  zh: 068f91ba07d5652d
+/yuanshu-avatar-voice-conversations/model-experience:
+  en: 215e7ba838619b7b
+  zh: a311da3843709f90
+/yuanshu-avatar-voice-conversations/model-experience/spoken-requests:
+  en: 6b4b4bbcaae28366
+  zh: a15fa2e863d746aa
+/yuanshu-avatar-voice-conversations/model-experience/spoken-requests/what-the-model-sees:
+  en: acc268f248cfd50e
+  zh: 3e01150ce3befb9c
+/yuanshu-avatar-voice-conversations/model-experience/spoken-requests/token-effect:
+  en: 30e9c5da3fee165e
+  zh: 1f3bf2206c647468
+/yuanshu-avatar-voice-conversations/model-experience/spoken-requests/kv-cache-effect:
+  en: 2cbf53217c17d5b2
+  zh: c7e01b2de5389444
+/yuanshu-avatar-voice-conversations/known-limitations-and-deferred-work:
+  en: f56eb64ffdad952b
+  zh: baf85609f15ff149
+/yuanshu-avatar-voice-conversations/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

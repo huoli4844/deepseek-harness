@@ -1,53 +1,107 @@
-# 数字人无弹窗语音对话技术路线
+---
+description: "Use the desktop avatar for voice questions, local wake words, spoken answers and captions."
+kind: "package-bundle"
+---
 
-员工在工作台或独立小窗中点击数字人即可说话，停顿后自动提交，听完回复可以继续追问。再次点击结束，拖动只改变位置。文字问答保留独立入口。日常查询不打开聊天面板，不改动原生输入框草稿。
+# YuanShu avatar voice conversations
 
-## 一期使用与验证
+English | [中文](README.zh.md)
 
-启用「语音输入」并准备好识别服务，登录元枢后单击形象或点「语音」。首次使用按系统提示授权麦克风。出现「聆听中」后再说话。桌面窗口可见且快捷键注册成功时，macOS 使用 `⌘⌥⇧V`，Windows 使用 `Ctrl+Alt+Shift+V`。快捷键被占用时仍可单击形象。
+## Summary
 
-自然停顿后自动发送。语音提问附带本轮口语回答要求，先说结论，再按需展开，不限句数和字数。聊天消息隐藏该后缀，原始会话保留完整输入。单击结束或静默一分钟后按本机偏好恢复待唤醒。结束语音不会撤销已经提交的业务请求。
+Click the avatar in the workbench or its window, speak and pause to submit. Click again to stop or drag to move it. The chat panel stays closed and existing drafts stay intact. Text chat has a separate control.
 
-已验证模拟音频两轮往返、形象点击与拖动、回复过滤、取消与身份变更。真实麦克风、系统音色、快捷键冲突、外放回声、真实员工授权和业务确认仍需桌面联调。
+## Table of Contents
 
-## 二期播报与字幕
+- [Start a conversation](#start-a-conversation)
+- [Playback and captions](#playback-and-captions)
+- [Local wake words](#local-wake-words)
+- [Session and data flow](#session-and-data-flow)
+- [Desktop verification](#desktop-verification)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
 
-悬浮工具栏的「字幕」默认关闭。开启后，形象下方只显示当前播报短句，打断、结束、切换身份后清空。回答按语义标点断句，跳过代码、表格和链接地址。回答与待办播报期间禁用麦克风音轨，结束后等待 0.9 秒消除尾音。此时不接受语音插话。单击数字人可结束回答，连续追问请等「聆听中」。
+## Start a conversation
 
-macOS 桌面端为职业女士、卡通男士、写实男士和通勤女士分别选用 Tingting、Eddy、Reed 和 Flo 普通话音色。自定义形象默认使用 Tingting。本机逐句生成 WAV，读取后清理临时文件。支持 `aa` 表情的 VRM 按实际响度更新口型。其他平台及合成失败时按系统可用音色回退。麦克风录音不落盘。
+<a id="start-a-conversation"></a>
 
-立绘与 VRM 播放时最多预先合成下一句，打断时一并取消。实机验收时，外放多句回答后保持安静，检查没有新增提问。再等「聆听中」后追问，确认只提交一次。分别在工作台和小窗检查字幕、口型与系统音色。
+Enable voice input, prepare recognition, sign in and click the avatar or its voice control. Grant microphone access and wait for listening status. If registered and the window is visible, use `⌘⌥⇧V` on macOS or `Ctrl+Alt+Shift+V` on Windows. Clicking remains available if another app owns the shortcut.
 
-## 三期本地语音唤醒
+A pause sends the question with a request for a conversational answer that starts with the conclusion. Chat hides this suffix but the session retains it. Clicking to stop or a minute of silence restores the local wake preference. Ending speech does not cancel submitted business requests.
 
-数字人先于登录完成时会等待账号就绪。启动期间自动等待本地识别器注册和缓存检查，隐藏形象即取消等待。手动关闭的偏好仍然生效。
+Tests cover simulated two-turn conversations, clicks and dragging, response filtering, cancellation and identity changes. Check hardware, system voices, shortcut conflicts, echo, employee access and business confirmations on the desktop.
 
-1. 首次使用时，在「语音输入」插件详情中为本地 SenseVoice 选择「下载并准备」。如果模型已就绪，直接进入下一步。手动语音的默认识别器可以保持原设置。
-2. 登录后，本机工作台或小窗中的数字人显示时默认持续使用麦克风，在本机等待唤醒。工具栏可关闭或重新开启唤醒，选择保存在本机。待机中单击数字人仍使用点击语音的工作区和识别设置。
-3. 单独说出当前唤醒词，默认是“你好，元枢”。等到「聆听中」再开始提问。唤醒后 15 秒内没有开口，或连续问答静默 60 秒，会恢复待唤醒。
-4. 在「聆听中」说“结束对话”回到待唤醒。说“关闭唤醒”或点「关闭唤醒」可释放麦克风。隐藏、离开页面、切换员工和识别异常会停止当前监听。再次显示或登录后根据本机偏好恢复。
+## Playback and captions
 
-在「设置 → 数字人形象 → 语音唤醒词」输入 2 到 10 个汉字，点击「保存」或按回车。口令保存在本机，同一工作台的形象共用，待机时立即更新。点击「恢复默认」可恢复原口令。修改设置不会启动麦克风。控制指令不能用作口令。
+<a id="playback-and-captions"></a>
 
-待机时对最长四秒的短句做本地中文转写，自定义口令忽略常用断句标点和空格后整句匹配，默认口令额外兼容常见同音字。未命中和重叠片段直接丢弃。该模式下，唤醒后的语音也由本机识别，提问文本经现有员工会话提交给模型。工作台不保存待机录音，不将待机转写写入对话。当前没有声纹校验，附近其他人也可能唤醒。会议或共享空间可关闭此功能。
+Captions default to off. When enabled, they show the current phrase and clear on cancellation, completion or user change. Speech skips code, tables and link addresses. The microphone track is muted during answers and reminders and for 0.9 seconds afterwards. Click to stop or wait for listening status before speaking.
 
-验收时分别测试安静环境、多人交谈、背景音乐、外放回声和相似业务词，记录实际唤醒次数、误唤醒次数、首句延迟与关闭后的系统麦克风指示状态。
+On macOS the four portraits use Tingting, Eddy, Reed and Flo respectively. Custom avatars default to Tingting. Locally synthesized sentence WAV files are temporary. VRM models with `aa` use playback volume for mouth movement. Other platforms and failed synthesis fall back to available system voices. Microphone recordings are not written to disk.
 
-## 分工和数据流
+Playback can prepare one additional sentence. Interrupting cancels it too. In both windows, check that speaker echo does not submit a question and that the next utterance submits once. Verify captions, mouth movement and voices.
 
-数字人设置中的「工作区与会话」支持数字人专属工作区、跟随当前工作区和「点击数字人时发送到当前对话」三种使用方式。发送到当前对话默认关闭。开启后，点击数字人启动语音时会锁定当前窗口实际显示的主对话，转写文本直接发送到这条会话，回答也在原对话中生成。录音、识别或发送期间切换工作区、对话、中心面板或数字人小窗，当前语音回合会取消并提示重新点击，避免发错会话。正在进行的会话不会被设置变更迁移。
+## Local wake words
 
-`yuanshu-avatar-3d` 负责形象、手势、状态和动作。`yuanshu-voice-runtime` 注册 `ctx.voice` 服务，提供麦克风分段采集、播报期间静音和流式播报；`yuanshu-avatar-voice` 通过该接口取用采集与播报，自己负责唤醒词、识别、回合、字幕和音色选择。原生 `client-ui-voice-conversation` 与数字人共用 `audio-runtime` 的采集和音频编码。元枢平台通过 `yuanshuAssistant` 为当前员工打开专用角色会话，由 Harness 调用当前授权的工具、技能和智能体。`yuanshu-ai-assistant` 继续处理文字浮窗。
+<a id="local-wake-words"></a>
 
-语音输入经 `remote.speech` 使用用户已配置的识别服务，云端识别会发送音频，使用本地识别时需先准备模型。语音插件不写录音文件，不新增 HTTP 路由，不直接访问业务数据库。识别文本和回复按普通会话留存与同步。只播报本次提交后成功结束的回答，跳过推理、工具参数和历史消息。
+The avatar waits for sign-in, local recognizer registration and cache checks. Hiding it cancels the wait. A saved opt-out remains effective.
 
-少仕与航宇的待办分别由各自插件提供。上线业务查询前须验证服务端按员工与租户授权，不能只依赖菜单显隐。新增、删除、审批等操作保留现有 A2UI 人工复核和回执，语音不得自动确认。遇到需要表格、图表或确认的场景，按需引导打开业务界面。
+1. Download and prepare local SenseVoice in voice input settings. Click-to-talk can use another recognizer.
+2. After sign-in, a visible avatar normally keeps the microphone active for local wake detection. The toolbar saves the choice on this device. Clicking uses the click-to-talk settings.
+3. Say the wake phrase alone. The default is “你好，元枢”. Wait for listening status. Detection resumes after 15 seconds without speech or 60 seconds of silence during conversation.
+4. Say “结束对话” to return to standby or “关闭唤醒” to release the microphone. Hiding the avatar, leaving the page, switching accounts or encountering recognition errors stops listening. The saved preference applies when the avatar returns.
 
-## 分阶段交付与验收
+In avatar settings, save a phrase of 2–10 Chinese characters with Save or Enter. Avatars in this workbench share the local setting. A change takes effect immediately in standby without starting the microphone. Restore defaults to revert. Control commands are reserved.
 
-1. **无弹窗对话**。点击开始，明确显示准备、聆听、识别、思考和播报状态。自然停顿提交，系统语音朗读，开口打断播报。连续追问使用同一会话。支持快捷键和主动结束。空闲、隐藏、切换身份、窗口销毁和异常均释放麦克风。实机分别在工作台和小窗连续问答，检查拒绝授权、断网、切换租户、打断和结束后无残留录音。
-2. **语音表现**。在验证第一阶段后按语义分句播报，过滤代码和表格，按顺序播放可取消的音频流。用实际音频驱动 VRM 口型，静态形象只表现说话状态。可选字幕默认关闭。验证首句延迟、打断后不续播以及无可用音色时的提示。
-3. **免手动唤醒**。由用户主动开启本地唤醒词检测，唤醒后才开始正常识别。验证噪声、回声、多人说话、业务热词、误唤醒率和关闭后的麦克风状态。
-4. **主动助理**。按租户和员工订阅已授权的待办与业务异常，提供免打扰、去重和隐私选项。用两个租户分别验证提醒、跳转和权限撤销，未经选择不主动播报敏感内容。
+Standby transcribes Chinese segments of up to four seconds locally. Matching ignores spaces and common punctuation. The default also accepts common homophones. Unmatched or overlapping segments are discarded. Questions after a wake use local recognition and the employee session. Standby audio is not saved and standby text stays outside the conversation. Anyone nearby can activate the avatar, so consider disabling wake detection in shared spaces.
 
-数字人设置中的「工作区与会话」支持数字人专属工作区、跟随当前工作区和「点击数字人时发送到当前对话」三种使用方式。发送到当前对话默认关闭。开启后，点击数字人启动语音时会锁定当前窗口实际显示的主对话，转写文本直接发送到这条会话，回答也在原对话中生成。录音、识别或发送期间切换工作区、对话、中心面板或数字人小窗，当前语音回合会取消并提示重新点击，避免发错会话。正在进行的会话不会被设置变更迁移。
+Check quiet rooms, nearby conversations, music, speaker echo and similar phrases. Record false triggers, successful wakes, first-response latency and the microphone indicator after disabling detection.
+
+## Session and data flow
+
+<a id="session-and-data-flow"></a>
+
+Choose a dedicated workspace, follow the current workspace or send clicked requests to the current chat. The last option defaults to off. When enabled, clicking binds to the visible main conversation. Switching workspace, conversation, center panel or avatar window while recording, recognizing or sending cancels the turn and prompts another click. Changing settings does not move existing sessions.
+
+`yuanshu-avatar-3d` handles gestures and appearance. `yuanshu-voice-runtime` provides capture and playback through `ctx.voice`. The avatar voice plugin manages recognition, wake detection, captions, turns and voices. It shares audio primitives with `client-ui-voice-conversation`. `yuanshuAssistant` supplies the authorized session and `yuanshu-ai-assistant` handles text chat.
+
+Click-to-talk uses the configured `remote.speech` service. Cloud recognition sends audio to that provider. Local recognition requires a prepared model. The plugin saves no microphone files, adds no HTTP routes and has no direct business database access. Normal session retention and sync apply to questions and replies. Only the completed response to the current question is spoken. Reasoning, tool arguments and earlier messages are skipped.
+
+Tenant plugins provide their own tasks. The backend must enforce tenant and employee permissions. Writes, deletions and approvals still require manual A2UI review and a receipt. Open the business interface when a table, chart or confirmation is needed.
+
+## Desktop verification
+
+<a id="desktop-verification"></a>
+
+1. Check conversation continuity, status changes and microphone release on permission denial, network loss, identity change or exit.
+2. Check sentence order, initial playback delay, captions, lip sync, interruption and missing voices.
+3. Test local wake detection with noise, echoes and multiple speakers, then turn it off and check microphone release.
+4. Verify reminder privacy, navigation and revoked access in two isolated tenant fixtures.
+
+<a id="model-experience"></a>
+## Model Experience
+
+### Spoken requests
+
+#### What the model sees
+
+The model receives recognized text and the current [`voicePrompt` instruction](src/client/session.ts). Standby transcripts are excluded.
+
+#### Token effect
+
+The submitted text and instruction count toward input tokens.
+
+#### KV Cache effect
+
+The suffix is part of the submitted message. Showing captions leaves the prefix unchanged.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+- Wake detection does not verify the speaker. Wait for listening status before asking a follow-up.
+
+### Dev Note
+
+None.

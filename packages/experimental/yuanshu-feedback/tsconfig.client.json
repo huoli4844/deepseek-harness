@@ -6,6 +6,7 @@
   },
   "include": [
     "src/client",
+    "src/feedback/file-policy.ts",
     "src/css-modules.d.ts"
   ],
   "references": [

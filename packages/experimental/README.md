@@ -38,7 +38,18 @@ The project registry for YuanShu business plugins is maintained in the [plugin p
 
 | Package | Role | ctx key |
 |---|---|---|
-| [`yuanshu-workbench`](yuanshu-platform-core/README.md) | Opt-in Shaoshi position dashboards, role SOP flows, task and workgroup demos | — |
+| [`client-ui-voice-conversation`](client-ui-voice-conversation/README.md) | Continuous dictation, submission and spoken replies | — |
+| [`yuanshu-platform-core`](yuanshu-platform-core/README.md) | Employee identity, service discovery, business forms and assistant sessions | — |
+| [`yuanshu-ai-assistant`](yuanshu-ai-assistant/README.md) | Floating text chat for the active employee | — |
+| [`yuanshu-avatar-3d`](yuanshu-avatar-3d/README.md) | Interactive avatar with local VRM models | — |
+| [`yuanshu-avatar-proactive`](yuanshu-avatar-proactive/README.md) | Task reminders with quiet hours | — |
+| [`yuanshu-avatar-voice`](yuanshu-avatar-voice/README.md) | Avatar wake words, voice requests and captions | — |
+| [`yuanshu-doclib`](yuanshu-doclib/README.md) | Authorized document and drive browsing | — |
+| [`yuanshu-feedback`](yuanshu-feedback/README.md) | Issue reports and attachment uploads | — |
+| [`yuanshu-plugin-updater`](yuanshu-plugin-updater/README.md) | Update checks for preset plugins | — |
+| [`yuanshu-skills`](yuanshu-skills/README.md) | Skills, agents and plugins market | — |
+| [`yuanshu-tenant-runtime`](yuanshu-tenant-runtime/README.md) | Tenant plugin loading based on employee roles | — |
+| [`yuanshu-voice-runtime`](yuanshu-voice-runtime/README.md) | Microphone capture and speech playback | `ctx.voice` |
 | [`office-frame-forwarding-bundle`](office-frame-forwarding-bundle/README.md) | Optional Desktop native read-only Office preview | — |
 | [`client-ui-office-frame-forwarding`](client-ui-office-frame-forwarding/README.md) | Authorized native read-only Office viewing | `ctx.officePreview` |
 | [`tool-session-query`](tool-session-query/README.md) | Workspace-authorized model session search, trace, and event reads | — |

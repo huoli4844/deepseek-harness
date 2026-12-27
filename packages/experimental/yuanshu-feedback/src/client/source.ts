@@ -17,7 +17,7 @@ async function data(response: Response): Promise<unknown> {
   return typeof body === 'object' && body !== null ? (body as { data?: unknown }).data : undefined
 }
 
-/** 上传一份截图或视频，检查宿主返回的文件标识。 */
+/** 上传一份截图、视频或日志文件，检查宿主返回的文件标识。 */
 export async function uploadFeedbackFile(file: File): Promise<FeedbackAttachment> {
   const form = new FormData()
   form.append('file', file)

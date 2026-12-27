@@ -1,6 +1,6 @@
 ---
 description: "YuanShu document-library panel: browse drive files plus project and company knowledge-base documents as an independent Harness panel, with YuanShu REST calls proxied by the Host."
-kind: "package-reference"
+kind: "package-bundle"
 ---
 
 # Document Library (yuanshu-doclib)
@@ -11,11 +11,27 @@ English | [中文](README.zh.md)
 
 The YuanShu Document Library registers an independent Document Center entry in the Harness sidebar. It defaults to the personal drive and also provides the shared drive and project folders. The company policy and ontology category entries are temporarily hidden. The Host proxies YuanShu REST calls through same-origin routes.
 
+## Table of Contents
+
+- [Target roles](#target-roles)
+- [Material categories and data scope](#material-categories-and-data-scope)
+- [HTTP methods and paths (Host proxy)](#http-methods-and-paths-host-proxy)
+- [File actions](#file-actions)
+- [Boundaries](#boundaries)
+- [项目文档模板浏览](#project-templates)
+- [Independent plugin operation](#independent-plugin-operation)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+
 ## Target roles
+
+<a id="target-roles"></a>
 
 Employees and managers manage personal and shared drive files and consult project folders and company policy documents.
 
 ## Material categories and data scope
+
+<a id="material-categories-and-data-scope"></a>
 
 | Tab | Data source | Scope |
 | --- | --- | --- |
@@ -26,6 +42,8 @@ Employees and managers manage personal and shared drive files and consult projec
 The NAS (network-attached storage) configuration comes from the backend "external storage" API; the entry is the gear button at the bottom of the left sidebar.
 
 ## HTTP methods and paths (Host proxy)
+
+<a id="http-methods-and-paths-host-proxy"></a>
 
 Remote knowledge-base requests are forwarded to the YuanShu backend, passing through `authorization` and `X-Active-Tenant`:
 
@@ -56,6 +74,8 @@ The Host handles local workspace requests directly on disk. Each request supplie
 
 ## File actions
 
+<a id="file-actions"></a>
+
 ### Project folders / company policy documents (remote documents)
 
 | Gesture | Behavior |
@@ -81,20 +101,14 @@ Acceptance examples: an employee with drive access sees both spaces, downloads a
 
 ## Boundaries
 
+<a id="boundaries"></a>
+
 - The remote knowledge base only exposes upload, download, preview, and delete; the online rename and move APIs currently return 500, so the UI does not offer those two actions.
 - Host workspace file routes restrict writes to the current session workspace root; paths are validated segment by segment and resolved to real paths, rejecting `..`, absolute paths, and symlink escapes.
 - The only knowledge-base configuration write entry is the NAS (external storage) configuration; when credentials are left empty, the server's existing keys are reused and never echoed back in plaintext.
 - The in-app preview turns upstream or local byte streams into local Blob URLs (images, PDFs, Office-converted PDFs) or decoded text; raw Office bytes go through the same-origin `POST /yuanshu-doclib/office/pdf?ext=` to the Host `officeKit` for conversion (conversion results are not cached to disk, capped at 64MB, falling back to a download hint when the service is unavailable); the URL is released immediately when the preview closes and never retained.
 - The preview dialog title bar is draggable; "standalone window" opens a same-origin `/yuanshu-doclib/window` system window (allowed by the desktop shell) that can move outside the application window; the window page has its own download and Esc close. Local workspace files have no system-level window entry.
 - The directory tree is aggregated in the frontend from the current collection documents' `directory_path` (at most 1000 documents read); the backend directory-node API returns an empty list and is not used for browsing yet.
-
-## Model Experience
-
-None, as this package renders Host data in the browser and adds nothing to model requests.
-
-#### KV Cache effect
-
-None.
 
 ### 本体节点的单条关联试查
 
@@ -106,6 +120,8 @@ None.
 
 ## 项目文档模板浏览
 
+<a id="project-templates"></a>
+
 客户端导出的 `ProjectTemplateBrowser` 为项目管理提供体系文件模板选择：左侧读取当前员工可访问的知识库和可展开的文件目录树，右侧内联预览图片、PDF、文本及经本地转换的 Office 文件。优先按知识库名称识别体系文件集合，员工仍可手动选择。搜索、分批读取目录、详情和原文件读取继续使用已授权的知识库代理。左右分栏可拖动分隔线调整宽度，分隔线也支持方向键。
 
 点击“根据此文件生成本项目文件”只读取原始文件并调用工作台的草稿准备回调，保留原文件名，不修改或删除源文件。Office 转换仅用于预览，草稿附件保留原始文件。提示语含项目名称、编码、阶段及模板来源，由员工检查后点击发送；后续生成内容、输出路径及上传确认沿用 A2UI 流程。
@@ -113,6 +129,8 @@ None.
 正常验收：选取模板后可预览，按钮将原附件和项目提示语加入当前原生对话输入框，原有草稿和附件保留。受限验收：无权限、原文件缺失或输入框正在发送时明确提示并允许重试；切换项目取消旧读取，不自动发送或执行生成。
 
 ## Independent plugin operation
+
+<a id="independent-plugin-operation"></a>
 
 The plugin owns its locale and output-sync mount. The workbench links to this independent panel; project template components remain exported for reuse. Disabling the plugin releases its contributions and directory watchers. Enterprise documents still require the current account and tenant authorization.
 
@@ -125,3 +143,22 @@ The plugin owns its locale and output-sync mount. The workbench links to this in
 共享 `agent-network` 图表支持 `layout: radial`，供原生右侧栏展示实际会话关系。此布局使用主题配色与节点标签，不绘制装饰球体和虚构节点；切换 Harness 深浅色主题时同步刷新图表颜色。
 
 共享图表同时支持 `ontology-graph` 规格：`mode: 3d` 使用可旋转、拖动节点、滚轮缩放的 Canvas 三维视图展示企业本体图谱，`flat` 模式由 ECharts 绘制二维关系图。节点按过程、对象、状态着色，筛选与高亮状态随规格同步更新。
+
+<a id="model-experience"></a>
+## Model Experience
+
+None, as this package renders Host data in the browser and adds nothing to model requests.
+
+#### KV Cache effect
+
+None.
+
+## Known Limitations and Deferred Work
+
+<a id="known-limitations-and-deferred-work"></a>
+
+- Preview and download require access to the file. Selecting a project template prepares a draft that the employee must send manually.
+
+### Dev Note
+
+None.

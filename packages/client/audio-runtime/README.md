@@ -27,7 +27,7 @@ Client features can capture microphone audio, detect speech boundaries, play sys
 
 Import the browser primitives from the package entry. The package does not mount a profile layer.
 
-```ts
+```ts client
 import { ContinuousCapture, audioBase64 } from '@deepseek-ai/dsh-client-audio-runtime'
 ```
 

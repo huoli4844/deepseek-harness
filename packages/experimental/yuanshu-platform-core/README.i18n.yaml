@@ -6,17 +6,23 @@
   en: 28a12a91d448c46a
   zh: 28a12a91d448c46a
 /section:
-  en: ae6e70c08ba3f20c
-  zh: a5699dba2b89ee70
+  en: 5e33b1605352f2c3
+  zh: 0b1dc3c56f6396b5
+/section/summary:
+  en: 32aceb367cd60a62
+  zh: 39e17aa2256b69c5
+/section/table-of-contents:
+  en: 67cfaeb13c79944c
+  zh: 933a7e5203469c98
 /section/section:
-  en: 1e0cdc27781614c4
-  zh: 1e0cdc27781614c4
+  en: 0ecb21a534a4d4a2
+  zh: bc315b9f58759145
 /section/section~2:
-  en: 63b9c066f94b5bad
-  zh: 63b9c066f94b5bad
+  en: 6c0cf86a847f9611
+  zh: 6c0cf86a847f9611
 /section/section~3:
-  en: 576b20e421f68ec9
-  zh: 576b20e421f68ec9
+  en: bc9072fc7d3cb759
+  zh: bc9072fc7d3cb759
 /section/model-experience:
   en: 215e7ba838619b7b
   zh: 215e7ba838619b7b
@@ -33,5 +39,8 @@
   en: 5cf148c42cf2c41c
   zh: 5cf148c42cf2c41c
 /section/known-limitations-and-deferred-work:
-  en: fbefac0e06afa8b2
-  zh: 1915574b7c9458eb
+  en: c594f56c0095fb34
+  zh: d34cfb32296b1ed1
+/section/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

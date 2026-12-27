@@ -7,8 +7,12 @@ import { muted, select } from './viewmodel.ts'
 /** 等待平台助手服务，待办和语音插件可独立装卸。 */
 export const inject = ['yuanshuAssistant']
 
-/** 订阅员工、偏好和数字人可见性。对话期间保留未提醒状态，结束后重新读取。 */
-export function start(assistant: AssistantService) {
+/**
+ * 对话期间保留未提醒状态，结束后重新读取。
+ * @param assistant - 提供当前员工身份、提醒偏好和数字人可见性的助手服务。
+ * @returns 停止查询、取消订阅并清空提醒状态的函数。
+ */
+export function start(assistant: AssistantService): () => void {
   const { preferences, visible, source, message, error } = assistant.reminders
   let lifetime = new AbortController()
   let storage: ReturnType<typeof storageFor> | undefined

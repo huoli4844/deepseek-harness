@@ -6,11 +6,20 @@
   en: 6f288893055f341b
   zh: 20a631a39868d6f5
 /a2ui-fixed-modal-templates:
-  en: 00c99ac038695939
-  zh: e9687a72a7e20729
+  en: 447bfe8cd76ce12f
+  zh: 6747e448347bad9e
 /a2ui-fixed-modal-templates/visual-style-contract:
   en: 74a2ef5a0568508c
   zh: 82528f20aea51a3d
 /a2ui-fixed-modal-templates/auto-onboarding-new-businesses-from-the-cloud-catalog:
-  en: 5265eeb9bfa66fce
-  zh: 363f5753dfb992c8
+  en: 5077965085ea83fa
+  zh: b9fa00d04dc1f98b
+/a2ui-fixed-modal-templates/conversation-edit-and-delete:
+  en: c58ab5d62baa8c0d
+  zh: c517960519ab2207
+/a2ui-fixed-modal-templates/project-document-workflow:
+  en: 9b214733eee6e689
+  zh: a7a7ab1ba29e8050
+/a2ui-fixed-modal-templates/batch-import:
+  en: d08ef18448f9b924
+  zh: 85045273b3f5569f

@@ -38,7 +38,7 @@ async function readData(response: Response): Promise<unknown> {
   return record.data
 }
 
-/** 上传截图或视频并返回可用于提交反馈的真实附件记录。 */
+/** 上传截图、视频或日志文件并返回可用于提交反馈的真实附件记录。 */
 export async function uploadFeedbackFile(auth: FeedbackAuth, file: Blob, name: string): Promise<FeedbackAttachment> {
   const form = new FormData()
   form.append('file', file, name)

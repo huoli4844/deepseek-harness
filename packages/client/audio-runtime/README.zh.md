@@ -27,7 +27,7 @@ Client 功能可以通过此浏览器安全的基础库采集麦克风音频、�
 
 从包入口导入浏览器音频基础能力。本包不会挂载到 profile。
 
-```ts
+```ts client
 import { ContinuousCapture, audioBase64 } from '@deepseek-ai/dsh-client-audio-runtime'
 ```
 

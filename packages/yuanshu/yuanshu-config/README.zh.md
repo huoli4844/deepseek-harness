@@ -10,7 +10,15 @@ kind: package-library
 
 共享宿主侧配置读取库，负责读取并校验固定的 `config/yuanshu.json`。元枢宿主插件通过它获取后台地址和运行时参数；桌面壳通过它获取软件更新地址与默认插件市场索引。打包后的桌面端在 `resources/config/yuanshu.json` 携带同一份配置，部署后不在运行期修改。
 
+## 目录
+
+- [配置字段](#configuration-fields)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+
 ## 配置字段
+
+<a id="configuration-fields"></a>
 
 | 字段 | 说明 |
 |---|---|
@@ -29,6 +37,7 @@ kind: package-library
 
 业务分支接入软件在线更新时，在 `appUpdate.url` 填写该分支的更新根地址或 Gitee / GitHub 公开仓库地址，macOS 与 Windows 使用不同公开仓库时可分别配置 `appUpdate.urls.mac` 与 `appUpdate.urls.win`；更新能力、分卷拼接、版本说明展示和版本新旧判断由基础分支的桌面壳提供。
 
+<a id="model-experience"></a>
 ## Model Experience
 
 无，固定配置校验不注册工具、提示词或会话事件。
@@ -39,6 +48,12 @@ kind: package-library
 
 ## Known Limitations and Deferred Work
 
+<a id="known-limitations-and-deferred-work"></a>
+
 - 配置从固定位置读取；仅在测试或本地诊断时通过 `YUANSHU_CONFIG_FILE` 指定其他路径。
 - JSON 非法、缺少必填地址或更新配置格式错误时，启动立即失败并指出配置文件和字段。
 - 预制插件更新由独立更新插件按已配置的插件市场索引执行；纯离线部署继续使用安装包副本。
+
+### 开发备注
+
+无。

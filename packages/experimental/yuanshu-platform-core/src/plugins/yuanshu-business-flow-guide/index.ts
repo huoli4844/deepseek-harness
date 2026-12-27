@@ -17,7 +17,9 @@ import { registerFlowGuideTools } from './tools.ts'
 
 declare module '@deepseek-ai/dsh-session/types' {
   interface PluginRecordMap {
+    /** 已确认的业务成功回执，恢复会话后用于重新查询流程。 */
     'plugin:yuanshu-workbench/flow-success': BusinessSuccess
+    /** 员工选择的流程标识，用于恢复同一会话中的引导目标。 */
     'plugin:yuanshu-workbench/flow-target': { readonly flowKey: string }
   }
 }
@@ -35,7 +37,12 @@ const instruction = '以下是工作台业务回执及只读流程引导资料�
   + '只在正式规则明确且证据完整时给有依据的建议，不能将AI分析称为后台授权或最终校验。分页未完整时不能证明无重复或汇总总量；不以试保存、试审批探测条件。'
   + '只建议查询或准备复核，不自动打开写表单、创建待办或执行写入。用户明确要求继续办理时再走现有技能与A2UI确认。'
 
-/** 读取最近一次真实成功事件，重启后仍可沿用事项目标，但必须重新查询事实。 */
+/**
+ * 恢复流程引导时仍需重新核实业务状态。
+ * @param ctx - 提供会话查询服务的宿主上下文。
+ * @param session - 当前员工绑定的会话。
+ * @returns 最近一条成功回执，无记录或该回执不完整时返回 undefined。
+ */
 export async function latestFlowSuccess(ctx: Context, session: Session): Promise<BusinessSuccess | undefined> {
   const snapshot = await ctx.sessionQuery.readSession(session.id)
   for (const event of [...snapshot.events].reverse()) {
@@ -44,7 +51,15 @@ export async function latestFlowSuccess(ctx: Context, session: Session): Promise
   }
 }
 
-/** 注册入口及成功后的自动只读引导，所有异步工作在卸载时取消。 */
+/**
+ * 注册只读引导和成功回执监听，卸载时取消后续查询。
+ * @param ctx - 提供工具、技能和会话服务的宿主上下文。
+ * @param forms - 当前员工的表单与会话绑定。
+ * @param api - 元枢服务地址。
+ * @param lookup - 已发布业务接口的查询器。
+ * @param skillPath - 流程引导技能文件路径。
+ * @param access - 可选的员工权限存储。
+ */
 export function registerFlowGuide(ctx: Context, forms: BusinessForms, api: string,
   lookup: ReturnType<typeof createSwaggerLookup>, skillPath: string, access?: EmployeeAccessStore): void {
   const source = new FlowGuideSource(forms, api, lookup, access)

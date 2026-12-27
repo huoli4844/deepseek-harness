@@ -5,6 +5,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { SettingsDialog, type SettingsTab, type WorkbenchSettingsSource, type SettingsDialogProps } from './SettingsDialog.tsx'
 import { createSettingsRuntime, type SettingsRuntime } from './settings/runtime.ts'
 import { DataSyncSettings } from './settings/DataSyncSettings.tsx'
+import { LogSettings } from './settings/LogSettings.tsx'
 import { useWorkbenchPreferences } from './settings/use-workbench-preferences.ts'
 
 const closeSection = () => {}
@@ -39,6 +40,9 @@ export function registerWorkbenchSettings(ctx: Context, source: WorkbenchSetting
     name: 'settings.section', id: 'yuanshu-data-sync', label: '数据同步', order: 110,
     inject: () => ({ t }),
   }, DataSyncSettings))
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section', id: 'yuanshu-logs', label: '日志信息', order: 111,
+  }, LogSettings))
   return runtime
 }
 

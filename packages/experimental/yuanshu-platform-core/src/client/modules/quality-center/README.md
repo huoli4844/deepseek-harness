@@ -1,51 +1,53 @@
-# 质量工作台
+# Quality workbench
 
-面向质量负责人和质量管理人员，在业务应用中平铺展示当前租户内本人有权读取的质量数据，不重复显示页面名称。页面在后台已确认的契约范围内提供对象级写操作（登记检验结论、登记不合格处置、更新质量异常进展，并在 CAPA 页维护质量异常的根因、纠正与预防措施），不执行检验审批、批次放行或独立 CAPA 单据闭环。质量与质量保证岗位优先显示该菜单，菜单可见不代替后台权限。
+English | [中文](README.zh.md)
 
-## 信息组织
+For quality leads and quality managers, this business application presents quality data the current employee may read for the active tenant in a flat layout without repeating the page name. Within backend-confirmed contracts, the page provides object-level write operations (record inspection conclusions, record nonconformance dispositions, update quality exception progress, and maintain root cause, corrective and preventive actions for quality exceptions on the CAPA page); it does not perform inspection approval, batch release or standalone CAPA document closure. Quality and quality assurance roles see this menu first; menu visibility does not replace backend permissions.
 
-- 顶部使用分段页签切换四个只读页签：质量工作台、检验与任务、不合格与异常、闭环与追溯。
-- 质量工作台默认打开“我的工作台”：只展示当前员工的个人质量待办，不再复用“质量分析”的综合统计与图表；读取当前登录员工身份，只汇总检验人为本人、处理人为本人或升级对象为本人的未完成质量事项，按已逾期、七日内到期、待处理分组；顶部概览区分全部、待我检验、待我处理不合格、待我处理异常。身份不可用时明确提示，不用全局数据冒充个人待办。
-- “我的工作台”右侧详情展示选中待办字段、对象级写操作入口与质量助手；没有助手回调时按钮禁用并显示说明。写操作按对象类型提供登记检验结论、登记处置或更新异常进展，缺少记录标识或必填字段时不显示可点击写按钮并提示“字段待确认”。
-- “质量分析”子页签独立承载四个居中统计、期间切换、趋势/分布图和关注项，不再与“我的工作台”重复展示；关注项展示当前有数据依据的未关闭异常、七日内到期异常、逾期异常、逾期不合格品单，并以 C 类待接入占位列出 CAPA 到期/逾期与让步接收批次，不填零。
-- 检验与任务提供检验记录与检验计划两张台账：检验记录详情在字段完整时可登记检验结论，检验计划保持只读；检验任务子页签按 C/B 类说明面板列出待确认字段、已有入口、MES 资源与缺口，不伪造任务数据。
-- 不合格与异常提供不合格品单与质量异常两张台账：不合格品单详情可登记处置，质量异常详情可更新异常进展；列表支持状态筛选和关键词搜索，每页最多十条，筛选或搜索后回到第一页。
-- 闭环与追溯提供“到货批次关联”“CAPA 与放行”两个子页签：到货批次关联展示到货记录与检验、质量异常的只读关联线索；CAPA 与放行按 C 类说明面板列出 CAPA 查询计划字段、批次质量状态计划字段、已有替代线索与接口缺口，不以静态流程冒充闭环结果；面板下方提供“整改措施维护（质量异常）”，使用现有质量异常更新入口维护根因、纠正措施与预防措施。
-- 业务台账采用左侧列表、右侧详情的布局，列表和详情各自内部滚动，分页栏固定在列表底部。详情中的质量助手会带入当前选中对象的字段上下文；没有助手回调时按钮禁用并显示说明。
-- 各图及关注项打开本次完整集合的只读明细；表头单行居中，先排序再分页，可拖列宽、横向滚动、悬停查看完整值。写操作仅限上述三个已确认对象级入口（含 CAPA 页的异常整改措施列表入口），不设置行级删除、批量写入或虚假按钮。
+## Information organization
 
-顶部页签和期间选择固定，工作台图表区域及业务台账面板内部滚动。窄屏按工作台规则堆叠。普通菜单页面不生成 A2UI 消息；复用既有受控图表展示组件。
+- The top uses segmented tabs to switch four read-only tabs: Quality workbench, Inspection and tasks, Nonconformance and exceptions, and Closure and traceability.
+- The Quality workbench opens "My workbench" by default: it shows only the current employee's personal quality todos and no longer reuses the comprehensive statistics and charts of "Quality analysis"; it reads the signed-in employee identity and summarizes only unfinished quality items where the inspector, handler or escalation target is the current employee, grouped into overdue, due within seven days and pending; the top overview distinguishes all, pending my inspection, pending my nonconformance and pending my exception. When identity is unavailable it shows an explicit notice instead of passing global data off as personal todos.
+- The right detail pane of "My workbench" shows selected todo fields, object-level write entries and the quality assistant; without an assistant callback the button is disabled with an explanation. Write operations offer record inspection conclusion, record disposition or update exception progress according to object type; when record identifiers or required fields are missing, no clickable write button is shown and "Fields pending confirmation" is displayed.
+- The "Quality analysis" sub-tab independently hosts four centered statistics, period switching, trend/distribution charts and attention items, without duplicating "My workbench"; attention items show currently data-backed unclosed exceptions, exceptions due within seven days, overdue exceptions and overdue nonconformance orders, and list CAPA due/overdue and concession batch items as class-C pending-integration placeholders rather than zero.
+- Inspection and tasks provide two ledgers for inspection records and inspection plans: inspection record details can record an inspection conclusion when fields are complete, while inspection plans stay read-only; the inspection tasks sub-tab uses a class-C/B explanatory panel to list pending fields, existing entries, MES resources and gaps, without fabricating task data.
+- Nonconformance and exceptions provide two ledgers for nonconformance orders and quality exceptions: nonconformance order details can record a disposition, and quality exception details can update exception progress; lists support status filters and keyword search with at most ten items per page, returning to the first page after filtering or searching.
+- Closure and traceability provide two sub-tabs, "Arrival batch links" and "CAPA and release": arrival batch links show read-only link clues among arrival records, inspections and quality exceptions; CAPA and release use a class-C explanatory panel to list CAPA query planned fields, batch quality status planned fields, existing alternative clues and API gaps, without passing static flow off as closure results; below the panel, "Corrective action maintenance (quality exceptions)" uses the existing quality exception update entry to maintain root cause, corrective actions and preventive actions.
+- Business ledgers use a left list and right detail layout; the list and detail scroll independently, and the pagination bar stays fixed at the bottom of the list. The quality assistant in the detail pane carries the selected object's field context; without an assistant callback the button is disabled with an explanation.
+- Each chart and attention item opens read-only details for the complete result set of this read; headers are single-line and centered, sorting precedes pagination, columns are resizable, horizontal scrolling and hover reveal full values. Write operations are limited to the three confirmed object-level entries above (including the exception corrective action list entry on the CAPA page); there are no row-level deletes, batch writes or fake buttons.
 
-## 数据与完整性
+The top tabs and period selector stay fixed, while the workbench chart area and business ledger panels scroll internally. Narrow screens stack according to workbench rules. Ordinary menu pages do not generate A2UI messages; existing controlled chart display components are reused.
 
-个人待办通过既有 `/yuanshu-workbench/assistant-session/context` 同源接口读取当前员工标识；未登录、租户切换或身份校验失败时不发布个人待办计数。客户端经既有 `/yuanshu-workbench/data-query` 同源代理，按实时目录和当前员工/租户授权读取以下云端 GET 集合：
+## Data and completeness
 
-| 路径（前缀 `/api/v1/apps/shaoshi/`） | 字段及用途 |
+Personal todos read the current employee identifier through the existing `/yuanshu-workbench/assistant-session/context` same-origin API; personal todo counts are not published when signed out, when switching tenants or when identity verification fails. Through the existing `/yuanshu-workbench/data-query` same-origin proxy, the client reads the following cloud GET collections according to the live catalog and current employee/tenant authorization:
+
+| Path (prefix `/api/v1/apps/shaoshi/`) | Fields and purpose |
 | --- | --- |
-| `inspections` | `id/code/created_at/status/conclusion/arrival_id/inspected_qty/defective_qty`：记录数、数量、趋势、结论、完成率及关联 |
-| `ncm-orders` | `id/status/severity/deadline/disposition/disposition_qty/defective_qty/items`：处置、严重程度和逾期 |
-| `quality-exceptions` | `id/title/category/status/deadline/inspection_id`：异常分布、跟进和关联 |
-| `inspection-plans` | `id/code/plan_name/status/inspection_type/sampling_method/aql_value/version`：检验计划只读台账 |
-| `arrivals` | 到货标识、批次、供应商、物料等字段：到货批次关联与追溯线索 |
+| `inspections` | `id/code/created_at/status/conclusion/arrival_id/inspected_qty/defective_qty`: counts, quantities, trends, conclusions, completion rate and links |
+| `ncm-orders` | `id/status/severity/deadline/disposition/disposition_qty/defective_qty/items`: disposition, severity and overdue |
+| `quality-exceptions` | `id/title/category/status/deadline/inspection_id`: exception distribution, follow-up and links |
+| `inspection-plans` | `id/code/plan_name/status/inspection_type/sampling_method/aql_value/version`: read-only inspection plan ledger |
+| `arrivals` | Arrival identifiers, batches, suppliers, materials and other fields: arrival batch links and traceability clues |
 
-每页五十条，最多二百页；总数变化、重复无进展、缺总数或越界均判定读取不完整，不公布部分集合汇总。来源独立降级，权限拒绝不冒充空数据，读取绑定同一员工和租户。共享读取与集合校验模块同时供采购使用，保留既有身份与授权链路。
+Read 50 rows per page up to 200 pages; changing totals, repeated pages without progress, missing totals or out-of-bounds results all mean incomplete reads, and partial collection summaries are not published. Sources degrade independently, permission denial is not passed off as empty data, and reads stay bound to one employee and tenant. The shared read and collection validation module is also used by procurement, retaining existing identity and authorization chains.
 
-日期字段保留业务日期，带时区时间戳显式转为北京时间；无时区时间不猜测。缺数量不补零。处置明细优先于单头，同一单多种处置时下钻按表及主键去重；处置量超过不合格量时不发布比例。未声明物料单位时只称“数量”，不称“件”或自动进行单位换算。
+Date fields retain business dates, while zoned timestamps explicitly convert to Beijing time; unzoned timestamps are not guessed. Missing quantities are not filled with zeros. Disposition details take precedence over headers; when one order has multiple dispositions, drill-down deduplicates by table and primary key; when disposition quantity exceeds defective quantity, no ratio is published. When a material unit is not declared, text only says "quantity" rather than "pieces" or automatic unit conversion.
 
-状态统计只识别当前展示实现支持的结束/处理中词义：未关闭质量异常只统计状态可确认尚未结束的记录，未知、缺失或未识别状态返回口径待核实而不是补零或按全部未关闭处理。只读标签不构成表单允许值列表。需后台补齐正式枚举和完整响应 Schema；本页不生成新的存储字段、状态或默认值。
+Status statistics recognize only the completed/in-progress semantics supported by the current display implementation: unclosed quality exceptions count only records whose status is confirmable as not yet ended, while unknown, missing or unrecognized states return "definition pending verification" instead of zero or treating everything as unclosed. Read-only labels do not constitute allowed form values. The backend must provide official enumerations and complete response schemas; this page creates no new stored fields, states or defaults.
 
-质量写操作复用共享 `BusinessWriteModal` 与 `writeBusinessResource`，经同源白名单代理提交并保留二次确认、提交中禁用、失败保留输入与成功回执后重新读取质量数据；读取仍绑定当前身份与租户，取消或切换身份后丢弃旧结果。已确认的写接口与字段：
+Quality write operations reuse the shared `BusinessWriteModal` and `writeBusinessResource`, submitting through the same-origin allowlist proxy with second confirmation, disabled submission, preserved input on failure and reloading quality data after a success receipt; reads remain bound to the current identity and tenant, discarding old results after cancellation or identity changes. Confirmed write APIs and fields:
 
-| 路径（前缀 `/api/v1/apps/shaoshi/`） | 方法 | 权限 | 表单字段（* 为必填） |
+| Path (prefix `/api/v1/apps/shaoshi/`) | Method | Permission | Form fields (* required) |
 | --- | --- | --- | --- |
-| `inspections/{id}` | PUT | `shaoshi.business.quality.inspections:update` | `arrival_id`*、`inspected_qty`*、`conclusion`、`defective_qty`、`status`、`inspected_at`、`remark` |
-| `ncm-orders/{id}` | PUT | `shaoshi.business.quality.exceptions:update` | `defective_qty`*、`disposition`、`disposition_qty`、`severity`、`status`、`deadline`、`remark` |
-| `quality-exceptions/{id}` | PUT | `shaoshi.business.quality.exceptions:update` | `title`*、`status`、`severity`、`deadline`、`description`、`root_cause`、`correction_action`、`preventive_action` |
+| `inspections/{id}` | PUT | `shaoshi.business.quality.inspections:update` | `arrival_id`*, `inspected_qty`*, `conclusion`, `defective_qty`, `status`, `inspected_at`, `remark` |
+| `ncm-orders/{id}` | PUT | `shaoshi.business.quality.exceptions:update` | `defective_qty`*, `disposition`, `disposition_qty`, `severity`, `status`, `deadline`, `remark` |
+| `quality-exceptions/{id}` | PUT | `shaoshi.business.quality.exceptions:update` | `title`*, `status`, `severity`, `deadline`, `description`, `root_cause`, `correction_action`, `preventive_action` |
 
-必填字段预填记录中真实返回值；记录缺少有效纯数字标识或必填字段时只显示“字段待确认”说明，不提供可点击写按钮。`conclusion`、`status`、`severity` 为后台字典字段，当前没有对应客户端字典代理，下拉选项不伪造，按可编辑文本提交原值；待字典代理开放后再切换为下拉。未填写的可选字段不进入请求体，数值字段在提交前校验非负或正整数。权限不足由共享写错误呈现可读提示，页面不因菜单可见而假定有写权限。
+Required fields are prefilled with actual values returned by the record; when a record lacks a valid numeric identifier or required fields, only a "Fields pending confirmation" note is shown without a clickable write button. `conclusion`, `status` and `severity` are backend dictionary fields; there is currently no corresponding client dictionary proxy, so dropdown options are not fabricated and original values are submitted through editable text; switch to dropdowns once the dictionary proxy is available. Unfilled optional fields do not enter the request body, and numeric fields are validated as non-negative or positive integers before submission. Insufficient permissions produce readable messages through shared write errors, and the page does not assume write permission from menu visibility.
 
-## 未接入与验证范围
+## Missing integrations and verification scope
 
-线上最新 OpenAPI 中，`workbench/quality-statistics` 的响应结构尚未定义，`mes/{resource}` 的质量任务资源枚举与字段未确认，CAPA/审核发现/批次放行也没有正式只读查询契约；本页不使用数据库存在同名表推断可访问。缺口和建议见工作区 `swagger/质量中心统计接入与接口缺口.md`。
+In the latest online OpenAPI, the response schema of `workbench/quality-statistics` is undefined, the quality task resource enumeration and fields of `mes/{resource}` are unconfirmed, and CAPA/audit findings/batch release have no formal read-only query contracts; this page does not infer access from same-named database tables. Gaps and suggestions are in the workspace document `swagger/质量中心统计接入与接口缺口.md`.
 
-纯函数测试覆盖数量、零值、缺失、未识别状态、跨年、北京日期、处置、关联与 C 类占位；数据层覆盖全量分页、截断、拒绝、取消与身份变化；渲染测试覆盖菜单、降级、期间、排序、分页、四页签与子页签切换、个人待办筛选与身份不可用提示、权限拒绝与空集合区分、质量写操作的字段预填/二次确认/失败保留输入/成功回执后重读/字段待确认降级，以及质量助手上下文和插件助手接线。
+Pure-function tests cover quantities, zeros, missing values, unrecognized states, year boundaries, Beijing dates, dispositions, links and class-C placeholders; the data layer covers full pagination, truncation, denial, cancellation and identity changes; rendering tests cover menus, degradation, periods, sorting, pagination, four-tab and sub-tab switching, personal todo filtering and identity-unavailable notices, permission denial versus empty collections, quality write field prefill/second confirmation/failure input preservation/success receipt reload/fields-pending-confirmation degradation, and quality assistant context and plugin assistant wiring.

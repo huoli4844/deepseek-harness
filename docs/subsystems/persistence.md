@@ -483,6 +483,26 @@ Types: [SessionId](core.md)
 
 Source: [`packages/session/session-persistence/src/index.ts`](../../packages/session/session-persistence/src/index.ts)
 
+<a id="ctxsessionpersistencesqlite--sessionpersistencesqliteservice"></a>
+
+### `ctx.sessionPersistenceSqlite` — `SessionPersistenceSqliteService`
+
+Session owner writes available while the SQLite persistence provider is mounted.
+
+```ts cordis-catalog
+/**
+ * Record the owning tenant and user of one Session in the SQLite database.
+ * @param id - Session identity.
+ * @param owner - verified tenant and user numbers.
+ * @returns resolves once the stored row carries the owner values.
+ */
+setSessionOwner(id: SessionId, owner: SessionOwner): Promise<void>
+```
+
+Types: [SessionId](core.md)
+
+Source: [`packages/session/session-persistence-sqlite/src/index.ts`](../../packages/session/session-persistence-sqlite/src/index.ts)
+
 <a id="session-persistence-events"></a>
 
 ### `session-persistence/*` events

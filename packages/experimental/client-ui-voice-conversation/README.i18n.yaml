@@ -9,14 +9,35 @@
   en: db71cae60982bacf
   zh: a121a3b28a1970f8
 /deepseek-ai-dsh-client-ui-voice-conversation/summary:
-  en: 51ce17cb2f19467e
-  zh: f58829b7b51116e0
+  en: 5a7b14c173b74229
+  zh: 20509f13bac0c185
+/deepseek-ai-dsh-client-ui-voice-conversation/table-of-contents:
+  en: add2281405b4bb67
+  zh: 361c2c4e15940c5a
+/deepseek-ai-dsh-client-ui-voice-conversation/working-with-built-in-voice-input:
+  en: f8559417af845c95
+  zh: 5531b1afa8669a33
 /deepseek-ai-dsh-client-ui-voice-conversation/usage:
-  en: aa854c0f7cbf6bb2
-  zh: b2ec5e3ded15026f
+  en: f728118439857331
+  zh: 0eeff97dac00ee5c
 /deepseek-ai-dsh-client-ui-voice-conversation/model-experience:
-  en: 5d59910cf21f97e6
-  zh: 93af058f40bac4de
-/deepseek-ai-dsh-client-ui-voice-conversation/known-limitations:
-  en: 0411c507c61040d2
-  zh: 3cdb5ed1d694686f
+  en: 215e7ba838619b7b
+  zh: 215e7ba838619b7b
+/deepseek-ai-dsh-client-ui-voice-conversation/model-experience/continuous-voice-input:
+  en: 0b213ab93278d89f
+  zh: 65eb8b1275c2597c
+/deepseek-ai-dsh-client-ui-voice-conversation/model-experience/continuous-voice-input/what-the-model-sees:
+  en: 94c06de8298b4159
+  zh: 8f57b4fd37f304fa
+/deepseek-ai-dsh-client-ui-voice-conversation/model-experience/continuous-voice-input/token-effect:
+  en: e19e2b8422c4ebee
+  zh: 43ae40d9326472db
+/deepseek-ai-dsh-client-ui-voice-conversation/model-experience/continuous-voice-input/kv-cache-effect:
+  en: 84433e50c6d12c10
+  zh: 6221df9715e84a07
+/deepseek-ai-dsh-client-ui-voice-conversation/known-limitations-and-deferred-work:
+  en: b82c0798ee37d64c
+  zh: 7bef1dc085d3e968
+/deepseek-ai-dsh-client-ui-voice-conversation/known-limitations-and-deferred-work/dev-note:
+  en: 0a1253c6f7b5e8b9
+  zh: 9f56528562c7c914

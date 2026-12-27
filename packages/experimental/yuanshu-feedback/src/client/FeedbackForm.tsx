@@ -51,7 +51,7 @@ export function FeedbackForm(props: FeedbackFormProps) {
           <label className={css.attachButton} htmlFor="feedback-files">
             <IconPaperclipOutlineRegular size={16} />{t('feedback.attachments')}
           </label>
-          <input id="feedback-files" className={css.fileInput} type="file" accept="image/*,video/*" multiple disabled={sending}
+          <input id="feedback-files" className={css.fileInput} type="file" accept="image/*,video/*,.log,.txt,.jsonl,.ndjson" multiple disabled={sending}
             onChange={(event: ChangeEvent<HTMLInputElement>) => { onFiles(Array.from(event.target.files ?? [])); event.target.value = '' }} />
         </div>
         <small className={css.hint}>{t('feedback.fileHint')}</small>

@@ -1,8 +1,8 @@
 /** 验证新回合、历史事件与不可朗读内容的分界，不使用真实会话。 */
 import { expect, it } from 'vitest'
-import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm'
+import { createMessage, createUserMessage } from '@deepseek-ai/dsh-llm/src/message.ts'
 import type { SessionEventLikeEntry } from '@deepseek-ai/dsh-api-session-controller/client'
-import { SessionSeq } from '@deepseek-ai/dsh-session'
+import { SessionSeq } from '@deepseek-ai/dsh-session/types'
 import { answerAfter, voiceInstructionRule, voicePrompt } from '../src/client/session.ts'
 import { UserTextDocument } from '../../../client/ui-conversation/src/client/conversation/user-text-document.ts'
 

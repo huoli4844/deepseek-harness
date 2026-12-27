@@ -1,30 +1,76 @@
-# 元枢 3D 数字人形象插件
+---
+description: "Choose a built-in avatar or load a local VRM file and control the desktop overlay."
+kind: "package-bundle"
+---
 
-面向已登录企业员工，在 Harness 外壳上以浮层展示可交互的数字人。员工可使用内置立绘或导入自己的 VRM 模型。模型在本机保存，支持待机摇摆、呼吸、眨眼和语音口型。
+# YuanShu avatar
 
-插件通过 `shell.overlay` 注册浮层，不新增侧栏菜单或导航入口。渲染纯客户端完成，不访问后台 API，不直连数据库，不保存凭据，不扩大当前员工权限。
+English | [中文](README.zh.md)
 
-## 授权和数据范围
+## Summary
 
-不依赖任何业务服务。模型文件只保存在浏览器 IndexedDB（库 `yuanshu-avatar-3d`），不离开本机；"示例模型"按钮仅向 pixiv three-vrm 的 CDN 发起一次只读下载。
+Signed-in employees can display a built-in portrait or a locally stored VRM model in an interactive overlay. The model supports idle motion, breathing, blinking and mouth movement during playback. Rendering runs on the client.
 
-## 验收
+The `shell.overlay` contribution adds no navigation item, backend API, database access, credential storage or employee permissions.
 
-- 数字人默认关闭。在「设置 → 数字人」勾选「启用数字人」后，选择内置形象或导入自定义模型。工作台浮层与数字人小窗使用同一形象。
-- 取消勾选后浮层卸载，停止监听和播报。开关按本机租户保存，形象和语音偏好保留。
-- 点击「待办」直接打开当前租户的「待办事项」。在数字人小窗中点击会先返回工作台。
-- 桌面端选择「数字人小窗」后可拖动形象，点击「回工作台」恢复主窗口。原有窗口快捷键继续生效。
-- 导入 `.vrm` 文件后形象加载并播放松弛待机动画（摇摆、呼吸、眨眼）；刷新页面后模型自动恢复。
-- 不支持 WebGL 的环境显示文字提示，不白屏；加载失败提示重新导入。
-- "隐藏"仅隐藏当前会话；"移除"同时清除本机存储的模型。
-- 停用插件时浮层随插件卸载，不残留窗口监听或动画循环。
+## Table of Contents
 
+- [Access and storage](#access-and-storage)
+- [Verification](#verification)
+- [Controls](#controls)
+- [Model Experience](#model-experience)
+- [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+
+## Access and storage
+
+<a id="access-and-storage"></a>
+
+The browser stores imported models in the `yuanshu-avatar-3d` IndexedDB database on this device. Choosing the sample downloads a pixiv three-vrm example from `cdn.jsdelivr.net`. Local models are not uploaded.
+
+## Verification
+
+<a id="verification"></a>
+
+- Enable the avatar in settings and select a portrait or custom model. The desktop window and workbench share the same selection. The avatar defaults to off.
+- Disabling the avatar stops listening and speech. The device retains per-tenant preferences.
+- Open tasks for the current tenant. The desktop avatar window returns to the workbench first.
+- Drag the desktop avatar window and return to the workbench. Window shortcuts remain available.
+- Import a VRM file, check the idle motion, then reload and confirm the selection persists.
+- Check the message on devices without WebGL and the reimport prompt after a loading failure.
+- Hiding the avatar affects the current session. Removing it also clears the stored model.
+- Disabling the plugin releases the overlay, listeners and animation loop.
+
+## Controls
+
+<a id="controls"></a>
+
+Click the avatar to toggle [voice conversation](../yuanshu-avatar-voice/README.md), or drag to reposition it. Text chat opens the floating window. Captions show the current spoken phrase. On macOS, local playback volume drives the VRM mouth through `setMouthOpen`. Portraits display speaking status.
+
+<a id="model-experience"></a>
 ## Model Experience
 
-单击形象启动或结束[数字人语音对话](../yuanshu-avatar-voice/README.md)。拖动仅移动形象。「文字问答」打开文字浮窗，「字幕」显示或隐藏当前播报短句。macOS 桌面端本地合成音频的响度经 `setMouthOpen` 驱动 VRM 口型。静态立绘显示说话状态。
+### Avatar controls
+
+#### What the model sees
+
+Voice and text plugins submit requests. The avatar in `shell.overlay` submits no messages.
+
+#### Token effect
+
+Model files and animation frames add no tokens.
+
+#### KV Cache effect
+
+Changing the avatar leaves the conversation prefix unchanged.
 
 ## Known Limitations and Deferred Work
 
-- 模型选择未做规模与性能校验，超大模型可能卡顿；后续按面数与贴图尺寸提示。
-- 数字人小窗仅在桌面端可用。
-- 眨眼与口型使用通用表达式名（`blink`/`aa`），个别自制模型未定义标准表达式时表情无效但不报错。
+<a id="known-limitations-and-deferred-work"></a>
+
+- Large models may slow rendering. Import does not check mesh or texture budgets.
+- The separate avatar window requires the desktop app.
+- Models without `blink` or `aa` expressions may lack blinking or mouth animation without an error.
+
+### Dev Note
+
+None.

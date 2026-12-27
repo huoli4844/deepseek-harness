@@ -58,6 +58,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   deviceHub: 'web-server.md',
   'connection:authentication': 'web-server.md',
   pluginManager: 'boot.md',
+  yuanshuPluginUpdater: 'boot.md',
   actionCards: 'boot.md',
   pluginRecommendations: 'boot.md',
   pluginMarket: 'boot.md',
@@ -127,6 +128,7 @@ export const SERVICE_PAGE: Record<string, string> = {
   sandboxPolicy: 'sandbox.md',
   ssh: 'ssh.md',
   sessionPersistence: 'persistence.md',
+  sessionPersistenceSqlite: 'persistence.md',
   deepseekChatImport: 'persistence.md',
   sessionQuery: 'session-query.md',
   sessionSearch: 'session-search.md',
@@ -214,6 +216,9 @@ export const SERVICE_PAGE: Record<string, string> = {
  * subsystems page nor the model-visible runtime catalog publishes it.
  */
 export const SERVICE_WALK_EXEMPTIONS: Record<string, string> = {
+  yuanshuAssistant: 'client assistant window service documented in packages/experimental/yuanshu-ai-assistant/README.md',
+  yuanshuTodoIdentity: 'internal employee and tenant lookup documented in packages/experimental/yuanshu-platform-core/README.md',
+  voice: 'client audio capture and playback service documented in packages/experimental/yuanshu-voice-runtime/README.md',
   cuaEnabled: 'profile activation for native providers and preview services — packages/computer-use/cua/README.md',
   cuaInputPreference: 'profile setting for native Computer Use — packages/computer-use/cua/README.md owns its storage and precedence',
   cuaPreviewPreference: 'profile setting for native Computer Use — packages/computer-use/cua/README.md owns its storage and the plugins it stops',
@@ -1361,6 +1366,8 @@ export const FOUNDATION_TYPE_NAMES: ReadonlySet<string> = new Set([
 
 /** Project types deliberately documented outside the subsystems catalog. */
 export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
+  SessionOwner: 'packages/session/session-persistence-sqlite/README.md',
+  YuanshuPluginUpdaterState: 'packages/experimental/yuanshu-plugin-updater/README.md',
   RemoteConfigSnapshot: 'packages/boot/remote-config/README.md',
   AnyConnectorAccountView: 'generic connector account view is owned by packages/client/ui-connector-account/README.md',
   ConnectorAccountRegistration: 'Plugins page account registration is owned by packages/client/ui-connector-account/README.md',

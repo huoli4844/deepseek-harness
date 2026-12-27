@@ -1,62 +1,64 @@
-# 物资工作台
+# Materials workbench
 
-面向物资与仓储岗位，在业务应用中提供个人工作台、库存分析、库存台账、到货与验收、盘点与差异。页面按当前员工、租户与后台权限读取真实数据，不填零、不编造统计值。
+English | [中文](README.zh.md)
 
-## 页面结构
+For materials and warehouse roles, this business application provides a personal workbench, inventory analysis, an inventory ledger, arrivals and acceptance, and stock counts and variances. Pages read real data according to the current employee, tenant and backend permissions, without inventing zero values or statistics.
 
-顶部为四页签分段导航：物资工作台、库存台账、到货与验收、盘点与差异。页面切换进入时自动加载，不提供手动刷新按钮；窄窗口自动换行。
+## Layout
 
-### 物资工作台
+The top bar is a four-tab segmented navigation: Material workbench, Inventory ledger, Arrivals and acceptance, and Stock counts and variances. Switching pages loads data automatically and provides no manual refresh button; narrow windows wrap automatically.
 
-默认子页签为「我的工作台」，只展示当前员工的个人物资待办，不复用「库存分析」的综合统计与图表看板：
+### Material workbench
 
-- 到货收货：到货接收人或到货人为本人的未收货记录。
-- 盘点任务：盘点负责人或盘点人为本人的未完成盘点单。
-- 顶部概览在「我的待处理」中说明已逾期与七日内到期数量；存在逾期事项时不再显示「暂无临期或逾期」，事项按已逾期、七日内到期、待处理分组。
-- 左侧队列支持按全部／到货收货／盘点筛选、每页最多十条并分页；右侧展示字段、写操作入口和物资助手。
+The default sub-tab is "My workbench", which shows only the current employee's personal materials todos and does not reuse the "Inventory analysis" statistics and chart dashboard:
 
-仓库公共风险（低库存、负库存等）不属于个人待办，页面提示到「库存分析」或「库存台账」核对。身份或权限读取失败时显示明确状态，不展示个人待办。
+- Arrival receipt: unreceived arrival records where the current employee is the receiver or arriver.
+- Stock count tasks: unfinished stock counts where the current employee is the owner or counter.
+- The top overview explains overdue and due-within-seven-days counts under "My pending"; when overdue items exist, "No near-term or overdue items" is no longer shown, and items are grouped into overdue, due within seven days, and pending.
+- The left queue supports filtering by All / Arrival receipt / Stock count, with at most ten items per page and pagination; the right side shows fields, write action entries and the materials assistant.
 
-「库存分析」子页签独立承载综合统计与库存看板：顶部六项统计、按单位隔离的到货与库存数量、物料类型与关键等级分布、分类与仓库分布、盘点状态、双列关注事项与只读明细下钻，不再与「我的工作台」重复展示。关注事项明确列出逾期盘点单，按北京当天与计划日期判断；读取失败、状态未知或缺少计划日期时显示对应未知状态，不显示零值。期间选择只影响到货趋势。库存估值、周转／库龄和出库跟踪缺少完整口径，保持未知状态。
+Shared warehouse risks (low stock, negative stock and so on) are not personal todos; the page directs users to "Inventory analysis" or "Inventory ledger" to verify them. When identity or permission loading fails, the page shows an explicit state and does not display personal todos.
 
-### 库存台账
+The "Inventory analysis" sub-tab independently hosts summary statistics and the inventory dashboard: six top statistics, arrival and inventory quantities separated by unit, material type and criticality distributions, category and warehouse distributions, stock count status, two-column attention items and read-only detail drill-down, without duplicating "My workbench". Attention items explicitly list overdue stock counts judged by Beijing's current date and planned date; read failures, unknown states or missing planned dates show the corresponding unknown state rather than zero. The period selector affects only arrival trends. Inventory valuation, turnover/age and outbound tracking lack complete definitions and remain unknown.
 
-子页签包括「库存台账」和「物料档案」，均为只读列表加字段详情、搜索、状态筛选、排序后分页与对象级物资助手。物料档案的分类名称来自授权分类目录，未知或无法读取时保留编码。
+### Inventory ledger
 
-### 到货与验收
+Sub-tabs include "Inventory ledger" and "Material records", both read-only lists with field details, search, status filters, sort-then-paginate and an object-level materials assistant. Material record category names come from the authorized category catalog; unknown or unreadable names keep their codes.
 
-分段子页签包括「到货记录」与「评审与结算」。
+### Arrivals and acceptance
 
-- 到货记录：列表展示到货单、物料、数量、批次、采购单与检验状态；未记录收货时间且状态允许的到货单，在账号具备 `shaoshi.business.procurement.deliveries:update` 权限时提供「确认收货」。表单字段取自后台收货请求契约：收货数量（必填）、仓库、库位、收货时间；经编辑、二次确认、提交与成功回执后关闭并重新读取数据。
-- 评审与结算：到货评审与结算付款接口请求体当前为无固定字段的通用 JSON 请求（GenericJsonRequest），按 B 类展示「接口/字段待确认（GenericJsonRequest）」说明、能力边界与待确认字段；页面不展示虚构评审或结算记录，也不提供评审、结算写按钮。
+Segmented sub-tabs include "Arrival records" and "Review and settlement".
 
-### 盘点与差异
+- Arrival records: the list shows arrival numbers, materials, quantities, batches, purchase orders and inspection status; arrival orders without a recorded receipt time whose status allows it offer "Confirm receipt" when the account has the `shaoshi.business.procurement.deliveries:update` permission. Form fields follow the backend receipt request contract: received quantity (required), warehouse, location and receipt time; after editing, a second confirmation, submission and a success receipt, the dialog closes and data reloads.
+- Review and settlement: arrival review and settlement payment request bodies are currently generic JSON requests without fixed fields (GenericJsonRequest), shown as a class-B "Interface/fields pending confirmation (GenericJsonRequest)" note with capability boundaries and pending fields; the page shows no fictitious review or settlement records and provides no review or settlement write buttons.
 
-分段子页签包括「盘点单」与「差异明细」。
+### Stock counts and variances
 
-- 盘点单：列表展示盘点单、仓库、计划日期、差异项数与负责人；未填写实际日期且未结束的盘点单，在账号具备 `shaoshi.business.quality.stock-checks:update` 权限时提供「完成盘点」。表单字段取自后台盘点完成契约：实际盘点日期、仅记录盘点结果、备注。
-- 差异明细：后台缺少盘点明细行只读接口及逐行字段定义，按 C 类说明缺口、计划字段与能力边界，不展示虚构差异行，也不提供模拟保存或写按钮。页面仅展示盘点单记录实际返回的 `total_items`、`matched_items`、`diff_items`、`diff_rate` 字段；字段缺失时不补零，来源受限或读取失败时显示对应状态。
+Segmented sub-tabs include "Stock counts" and "Variance details".
 
-物资助手覆盖个人工作台详情与各只读台账详情，提问会带入当前选中对象的字段上下文。插件面板把 `onAskAssistant` 接到平台 `yuanshuAssistant` 会话服务并按 `material` 会话角色打开问答浮窗；没有助手回调时助手按钮禁用并显示说明，接线不新增任何写接口或写白名单。
+- Stock counts: the list shows count numbers, warehouses, planned dates, variance item counts and owners; unfinished counts without an actual date offer "Complete count" when the account has the `shaoshi.business.quality.stock-checks:update` permission. Form fields follow the backend count completion contract: actual count date, record count result only, and remarks.
+- Variance details: the backend lacks a read-only API and row-level field definitions for stock count detail rows, so a class-C note explains the gap, planned fields and capability boundaries, without showing fictitious variance rows or simulated save/write buttons. The page shows only the `total_items`, `matched_items`, `diff_items` and `diff_rate` fields actually returned on stock count records; missing fields are not filled with zeros, and restricted sources or read failures show the corresponding state.
 
-写操作统一经宿主同源白名单代理 `/yuanshu-workbench/business-write` 提交，仅放行明确路径与 POST/PUT 方法，并同时核对实时接口目录声明权限与当前员工权限。页面先展示字段编辑，再展示二次确认摘要；提交期间禁用重复操作，失败保留弹窗与输入并显示可读错误，成功后展示回执并重新读取数据。当前只保留确认收货与完成盘点两个写入口。
+The materials assistant covers personal workbench details and all read-only ledger details, and questions carry the selected object's field context. The plugin panel connects `onAskAssistant` to the platform `yuanshuAssistant` session service and opens the Q&A overlay with the `material` session role; without an assistant callback the assistant button is disabled with an explanation, and this wiring adds no write APIs or write allowlists.
 
-## 数据来源与统计边界
+Write operations are submitted through the host same-origin allowlist proxy `/yuanshu-workbench/business-write`, allowing only explicit paths and POST/PUT methods while checking both live catalog-declared permissions and current employee permissions. The page first shows field editing, then a second-confirmation summary; duplicate actions are disabled during submission, failures keep the dialog and input with a readable error, and success shows a receipt and reloads data. Currently only confirm receipt and complete count are write entries.
 
-客户端只访问既有同源 `/yuanshu-workbench/data-query` 授权代理读取业务集合，并经 `/yuanshu-workbench/employee-access` 读取当前员工与权限。列表及字段取自云端 Swagger，实际返回字段仍须通过类型校验。
+## Data sources and calculation boundaries
 
-| 云端 GET（前缀 `/api/v1/apps/shaoshi/`） | 用途 |
+The client only reads business collections through the authorized same-origin `/yuanshu-workbench/data-query` proxy and reads the current employee and permissions through `/yuanshu-workbench/employee-access`. Lists and fields come from cloud Swagger; returned fields still undergo type checks.
+
+| Cloud GET (prefix `/api/v1/apps/shaoshi/`) | Purpose |
 | --- | --- |
-| `materials` | 档案、类型、等级、分类、单位和安全库存配置 |
-| `material-categories` | 分类编码到中文名称；无分页参数，单次结果必须与总数一致 |
-| `inventory` | 台账条目、物料、仓库、数量、单位关联与风险 |
-| `arrivals` | 到货记录、业务日期、收货状态与按单位数量 |
-| `stock-checks` | 盘点单及计划日期、实际日期、状态与差异字段 |
+| `materials` | Records, types, grades, categories, units and safety stock thresholds |
+| `material-categories` | Category codes to Chinese names; no pagination parameters, and a single result must match its total |
+| `inventory` | Ledger entries, materials, warehouses, quantities, unit links and risks |
+| `arrivals` | Arrival records, business dates, receipt status and quantities by unit |
+| `stock-checks` | Stock counts with planned dates, actual dates, status and variance fields |
 
-四个分页列表每页五十条，最多二百页；首页核对总数后，后续每集合最多两页并行。每个来源完整读取后立即展示对应分区，不等待其他慢来源。集合总数变化、重复页无进展、超额、缺总数或达到读取上限都判定未获得完整集合，不展示部分集合汇总。来源独立降级、读取绑定同一员工与租户，取消或身份变化时丢弃响应。
+The four paginated lists read 50 rows per page up to 200 pages; after checking the first-page total, subsequent collections read at most two pages concurrently. Each source appears as soon as it is fully read without waiting for slower sources. Changing totals, duplicate pages without progress, excess rows, missing totals or reaching the read limit all mean an incomplete collection, and partial collection summaries are not shown. Sources degrade independently, reads stay bound to the same employee and tenant, and cancellation or identity changes discard responses.
 
-库存数量只读取实际 `quantity` 字段，不把未知的可用量、预留量或建议价格当作库存量和成本。库存单位优先使用记录与唯一物料档案的相同定义；冲突或两者都缺失时暂停单位汇总。安全库存提醒只针对已在授权库存集合中出现的物料，缺单位、单位冲突、物料档案不能匹配或数量缺失时不公布局部告警数；没有库存台账的物料不自动补零。逾期盘点要求计划日期与状态均可解释；仅日期保留原值，带时区时间戳转北京时间，无时区时间不猜测，未知状态不归入已完成或未完成。界面不披露接口地址及原始诊断，错误保留在日志。
+Inventory quantities use only the actual `quantity` field; unknown available, reserved quantities or suggested prices are not treated as stock or cost. Inventory units prefer the same definition from the record and its uniquely matching material; conflicts or both missing suspend unit summaries. Safety stock warnings apply only to materials already present in the authorized inventory collection; missing units, conflicting units, unmatched material records or missing quantities suppress partial warning counts, and materials without ledger entries do not acquire zero stock. Overdue counts require interpretable planned dates and states; dates-only values stay unchanged, zoned timestamps convert to Beijing time, unzoned timestamps are not guessed, and unknown states are neither completed nor incomplete. The interface does not disclose API addresses or raw diagnostics; errors remain in logs.
 
-## 契约缺口
+## Contract gaps
 
-当前库存、到货、盘点列表的 `items` 缺少完整逐行响应 Schema；库存成本、出入库流水、期初期末快照、库龄依据及盘点明细只读接口仍待后台补齐。已有 `operational-flows/{flow}/schema`，但仓库资源标识和响应结构未明确，不能据此猜出可调用的出库资源。采购申请不当作领料出库。到货评审 `POST arrivals/{id}/review-receipt` 与到货结算付款 `POST arrivals/{id}/settlement-payment` 的请求体仍为 GenericJsonRequest，字段与状态流转待确认，页面按 B 类边界展示且不接入写入。盘点明细行（`qwh_stock_check_items`）缺少只读接口与逐行字段 Schema，差异明细页按 C 类边界展示且不提供编辑或模拟保存。
+The `items` of current inventory, arrival and stock count lists lack complete row-level response schemas; inventory cost, inbound/outbound movements, opening/closing snapshots, stock age basis and read-only stock count detail APIs still need backend definition. `operational-flows/{flow}/schema` exists, but warehouse resource identifiers and response structures are undefined, so outbound resources cannot be guessed. Purchase requisitions are not treated as material withdrawals. Arrival review `POST arrivals/{id}/review-receipt` and arrival settlement payment `POST arrivals/{id}/settlement-payment` request bodies remain GenericJsonRequest with fields and state transitions pending confirmation, so the page shows class-B boundaries without write integration. Stock count detail rows (`qwh_stock_check_items`) lack a read-only API and row-level schema, so variance details show class-C boundaries without editing or simulated saving.
