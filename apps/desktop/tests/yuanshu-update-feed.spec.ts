@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { resolveYuanshuUpdateFeed } from '../src/yuanshu-update-feed.ts'
+import { parseGitCodeRepository, resolveYuanshuUpdateFeed } from '../src/yuanshu-update-feed.ts'
 
 describe('yuanshu update feed', () => {
   it('returns undefined until a feed URL is configured', () => {
@@ -38,6 +38,31 @@ describe('yuanshu update feed', () => {
       .toEqual(expected)
     expect(resolveYuanshuUpdateFeed({ url: 'https://gitee.com/yuanshu/desktop-release/releases', channel: 'stable' }, 'darwin', 'arm64'))
       .toEqual(expected)
+  })
+
+  it('recognizes GitCode public repository URLs as release sources', () => {
+    const expected = {
+      kind: 'gitcode', owner: 'Jason0907', repo: 'yuanshu-workbench-updates-mac',
+      apiOrigin: 'https://api.gitcode.com', channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    }
+    expect(parseGitCodeRepository('https://gitcode.com/Jason0907/yuanshu-workbench-updates-mac/')).toEqual({
+      owner: 'Jason0907', repo: 'yuanshu-workbench-updates-mac',
+    })
+    expect(resolveYuanshuUpdateFeed({
+      url: '', urls: { mac: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-mac' }, channel: 'stable',
+    }, 'darwin', 'arm64')).toEqual(expected)
+    expect(resolveYuanshuUpdateFeed({
+      url: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-win', channel: 'stable',
+    }, 'win32', 'x64')).toEqual({
+      kind: 'gitcode', owner: 'Jason0907', repo: 'yuanshu-workbench-updates-win',
+      apiOrigin: 'https://api.gitcode.com', channel: 'stable', updaterCacheDirName: 'yuanshu-desktop-updater',
+    })
+    expect(resolveYuanshuUpdateFeed({
+      url: '', urls: {
+        mac: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-mac',
+        win: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-win',
+      }, channel: 'stable',
+    }, 'win32', 'x64')).toMatchObject({ kind: 'gitcode', repo: 'yuanshu-workbench-updates-win' })
   })
 
   it('uses per-platform update repositories and falls back to the shared URL', () => {

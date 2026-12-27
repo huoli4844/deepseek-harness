@@ -12,12 +12,9 @@ function updateTarget(platform: NodeJS.Platform, arch: string): string {
   return `${os}-${arch}`
 }
 
-/**
- * Parse a Gitee public repository URL into its repository coordinates.
- * @param raw - Configured update URL.
- * @returns Repository owner and name when the URL points at gitee.com.
- */
-export function parseGiteeRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
+const GITCODE_API_ORIGIN = 'https://api.gitcode.com'
+
+function parseRepository(raw: string, hostnames: readonly string[]): { readonly owner: string; readonly repo: string } | undefined {
   let url: URL
   try {
     url = new URL(raw)
@@ -25,7 +22,7 @@ export function parseGiteeRepository(raw: string): { readonly owner: string; rea
     return undefined
   }
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined
-  if (url.hostname !== 'gitee.com' && url.hostname !== 'www.gitee.com') return undefined
+  if (!hostnames.includes(url.hostname)) return undefined
   const segments = url.pathname.split('/').filter(segment => segment !== '')
   const owner = segments[0]
   const repo = segments[1]?.replace(/\.git$/u, '')
@@ -35,8 +32,27 @@ export function parseGiteeRepository(raw: string): { readonly owner: string; rea
 }
 
 /**
+ * Parse a Gitee public repository URL into its repository coordinates.
+ * @param raw - Configured update URL.
+ * @returns Repository owner and name when the URL points at gitee.com.
+ */
+export function parseGiteeRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
+  return parseRepository(raw, ['gitee.com', 'www.gitee.com'])
+}
+
+/**
+ * 解析 GitCode 公开仓库地址，作为元枢桌面端更新源。
+ * @param raw - 配置的更新地址。
+ * @returns 指向 gitcode.com 仓库时返回仓库所属账号与仓库名。
+ */
+export function parseGitCodeRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
+  return parseRepository(raw, ['gitcode.com', 'www.gitcode.com'])
+}
+
+/**
  * Build one fixed update source from `config/yuanshu.json`.
  * A Gitee repository URL reads public releases and uses the release description as release notes.
+ * A GitCode repository URL reads public releases from GitCode's API with the same asset selection.
  * Other URLs are the generic update root shared by every target and receive the target directory
  * unless they already name one, matching the publisher feed layout.
  * @param config - Validated `appUpdate` configuration.
@@ -59,6 +75,17 @@ export function resolveYuanshuUpdateFeed(
       kind: 'gitee',
       owner: gitee.owner,
       repo: gitee.repo,
+      channel: config.channel,
+      updaterCacheDirName: 'yuanshu-desktop-updater',
+    }
+  }
+  const gitcode = parseGitCodeRepository(configured)
+  if (gitcode !== undefined) {
+    return {
+      kind: 'gitcode',
+      owner: gitcode.owner,
+      repo: gitcode.repo,
+      apiOrigin: GITCODE_API_ORIGIN,
       channel: config.channel,
       updaterCacheDirName: 'yuanshu-desktop-updater',
     }

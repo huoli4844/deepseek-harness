@@ -26,22 +26,32 @@ export interface DesktopUpdateFeedOverride {
   readonly updaterCacheDirName: string
 }
 
-/** Fixed Gitee public repository release settings that replace app-update.yml. */
+/** 替换 app-update.yml 的 Gitee 公开仓库 Release 更新源设置。 */
 export interface DesktopGiteeFeedOverride extends GiteeFeedConfig {
   readonly kind: 'gitee'
   readonly updaterCacheDirName: string
 }
 
+/** 替换 app-update.yml 的 GitCode 公开仓库 Release 更新源设置。 */
+export interface DesktopGitCodeFeedOverride extends GiteeFeedConfig {
+  readonly kind: 'gitcode'
+  readonly apiOrigin: string
+  readonly updaterCacheDirName: string
+}
+
+/** 公开仓库 Release 更新源设置，涵盖 Gitee 与 GitCode。 */
+export type DesktopReleaseFeedOverride = DesktopGiteeFeedOverride | DesktopGitCodeFeedOverride
+
 /** Fixed update source settings resolved from config/yuanshu.json. */
-export type DesktopUpdateFeedConfiguration = DesktopUpdateFeedOverride | DesktopGiteeFeedOverride
+export type DesktopUpdateFeedConfiguration = DesktopUpdateFeedOverride | DesktopReleaseFeedOverride
 
 /**
- * Whether a fixed feed configuration points at a Gitee public repository.
+ * Whether a fixed feed configuration points at a public release repository (Gitee or GitCode).
  * @param feed - Fixed feed settings.
- * @returns true for the Gitee release source.
+ * @returns true for Gitee or GitCode release sources.
  */
-export function isGiteeFeed(feed: DesktopUpdateFeedConfiguration): feed is DesktopGiteeFeedOverride {
-  return feed.kind === 'gitee'
+export function isGiteeFeed(feed: DesktopUpdateFeedConfiguration): feed is DesktopReleaseFeedOverride {
+  return feed.kind === 'gitee' || feed.kind === 'gitcode'
 }
 
 /** Runtime metadata sampled for each feed YAML request. */
@@ -84,7 +94,10 @@ async function resolveFeedOverride(
     // A business branch can enable updates from config/yuanshu.json without packaging app-update.yml.
   }
   const diskConfiguration = diskGenericConfiguration(onDisk)
-  const url = isGiteeFeed(override) ? `https://gitee.com/${override.owner}/${override.repo}/` : override.url
+  const releaseHost = override.kind === 'gitcode' ? 'gitcode.com' : 'gitee.com'
+  const url = isGiteeFeed(override)
+    ? `https://${releaseHost}/${override.owner}/${override.repo}/`
+    : override.url
   return {
     ...diskConfiguration,
     provider: 'generic',
