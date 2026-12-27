@@ -87,6 +87,17 @@ describe('desktop build paths', () => {
     })
   })
 
+  it('locates the unpacked macOS application by its product name', () => {
+    expect(unpackedDesktopPaths('out', 'mac-arm64')).toEqual({
+      executable: join('out', 'mac-arm64', '元枢 · AI 智慧领域大脑.app', 'Contents', 'MacOS', '元枢 · AI 智慧领域大脑'),
+      resources: join('out', 'mac-arm64', '元枢 · AI 智慧领域大脑.app', 'Contents', 'Resources'),
+    })
+    expect(unpackedDesktopPaths('out', 'mac-x64', '测试企业')).toEqual({
+      executable: join('out', 'mac', '测试企业.app', 'Contents', 'MacOS', '测试企业'),
+      resources: join('out', 'mac', '测试企业.app', 'Contents', 'Resources'),
+    })
+  })
+
   it('locates the extracted and assembled Linux executables and resources', () => {
     const paths = desktopTargetBuildPaths('linux-x64')
     expect(preparedElectronExecutable(paths.electron, 'linux')).toBe(join(paths.electron, 'electron'))

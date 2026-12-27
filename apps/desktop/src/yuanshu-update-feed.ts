@@ -12,7 +12,9 @@ function updateTarget(platform: NodeJS.Platform, arch: string): string {
   return `${os}-${arch}`
 }
 
-function parsePublicRepository(raw: string, hostnames: readonly string[]): { readonly owner: string; readonly repo: string } | undefined {
+const GITCODE_API_ORIGIN = 'https://api.gitcode.com'
+
+function parseRepository(raw: string, hostnames: readonly string[]): { readonly owner: string; readonly repo: string } | undefined {
   let url: URL
   try {
     url = new URL(raw)
@@ -35,7 +37,16 @@ function parsePublicRepository(raw: string, hostnames: readonly string[]): { rea
  * @returns Repository owner and name when the URL points at gitee.com.
  */
 export function parseGiteeRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
-  return parsePublicRepository(raw, ['gitee.com', 'www.gitee.com'])
+  return parseRepository(raw, ['gitee.com', 'www.gitee.com'])
+}
+
+/**
+ * Parse a GitCode public repository URL into its repository coordinates.
+ * @param raw - Configured update URL.
+ * @returns Repository owner and name when the URL points at gitcode.com.
+ */
+export function parseGitCodeRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
+  return parseRepository(raw, ['gitcode.com', 'www.gitcode.com'])
 }
 
 /**
@@ -44,12 +55,12 @@ export function parseGiteeRepository(raw: string): { readonly owner: string; rea
  * @returns Repository owner and name when the URL points at github.com.
  */
 export function parseGitHubRepository(raw: string): { readonly owner: string; readonly repo: string } | undefined {
-  return parsePublicRepository(raw, ['github.com', 'www.github.com'])
+  return parseRepository(raw, ['github.com', 'www.github.com'])
 }
 
 /**
  * Build one fixed update source from `config/yuanshu.json`.
- * A Gitee or GitHub repository URL reads public releases and uses the release description as release notes.
+ * A Gitee, GitCode, or GitHub repository URL reads public releases and uses the release description as release notes.
  * Other URLs are the generic update root shared by every target and receive the target directory
  * unless they already name one, matching the publisher feed layout.
  * @param config - Validated `appUpdate` configuration.
@@ -72,6 +83,17 @@ export function resolveYuanshuUpdateFeed(
       kind: 'gitee',
       owner: gitee.owner,
       repo: gitee.repo,
+      channel: config.channel,
+      updaterCacheDirName: 'yuanshu-desktop-updater',
+    }
+  }
+  const gitcode = parseGitCodeRepository(configured)
+  if (gitcode !== undefined) {
+    return {
+      kind: 'gitcode',
+      owner: gitcode.owner,
+      repo: gitcode.repo,
+      apiOrigin: GITCODE_API_ORIGIN,
       channel: config.channel,
       updaterCacheDirName: 'yuanshu-desktop-updater',
     }

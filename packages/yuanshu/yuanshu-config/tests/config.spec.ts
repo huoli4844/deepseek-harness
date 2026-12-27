@@ -81,14 +81,14 @@ describe('元枢固定配置', () => {
 
     const platformConfig = baseConfig()
     ;(platformConfig.appUpdate as Record<string, unknown>).urls = {
-      mac: 'https://gitee.com/org/mac-release/',
-      win: 'https://gitee.com/org/win-release',
+      mac: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-mac/',
+      win: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-win',
       linux: '',
     }
     const platformLoaded = loadYuanshuConfigFile({ file: writeConfig(platformConfig) })
     expect(platformLoaded.config.appUpdate.urls).toEqual({
-      mac: 'https://gitee.com/org/mac-release',
-      win: 'https://gitee.com/org/win-release',
+      mac: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-mac',
+      win: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-win',
     })
 
     const githubConfig = baseConfig()

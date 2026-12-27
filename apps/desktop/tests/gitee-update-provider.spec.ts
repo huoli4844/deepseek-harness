@@ -96,6 +96,27 @@ describe('Gitee release update provider', () => {
       .toBe('app-linux-x64.AppImage')
   })
 
+  it('reads GitCode public releases through the GitCode API', async () => {
+    const requests: Array<{ readonly hostname?: string; readonly path?: string }> = []
+    const executor = {
+      request: vi.fn(async (options: { readonly hostname?: string; readonly path?: string }) => {
+        requests.push(options)
+        return JSON.stringify([release('v0.4.0-rc.2', [
+          { name: 'yuanshu-workbench-mac-arm64.zip', url: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-mac/releases/download/v0.4.0-rc.2/yuanshu-workbench-mac-arm64.zip' },
+        ])])
+      }),
+    } as object as ElectronHttpExecutor
+    const provider = new GiteeReleaseProvider({
+      kind: 'gitcode', owner: 'Jason0907', repo: 'yuanshu-workbench-updates-mac',
+      apiOrigin: 'https://api.gitcode.com', channel: 'stable',
+    }, { isUseMultipleRangeRequest: false, platform: 'darwin', executor }, 'darwin', 'arm64')
+    const info = await provider.getLatestVersion()
+    expect(info.version).toBe('0.4.0-rc.2')
+    expect(requests[0]?.hostname).toBe('api.gitcode.com')
+    expect(requests[0]?.path).toContain('/api/v5/repos/Jason0907/yuanshu-workbench-updates-mac/releases')
+    expect(provider.resolveFiles(info)[0]?.url.href).toContain('/releases/download/v0.4.0-rc.2/yuanshu-workbench-mac-arm64.zip')
+  })
+
   it('rejects invalid release responses and repositories without a compatible installer', async () => {
     const invalid = providerWith({ not: 'an array' })
     await expect(invalid.provider.getLatestVersion()).rejects.toThrow(/must be an array/u)

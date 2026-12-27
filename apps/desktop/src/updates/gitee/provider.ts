@@ -5,7 +5,7 @@ import type { ResolvedUpdateFileInfo, UpdateInfo } from 'electron-updater/out/ty
 import type { DesktopUpdateChannel } from '../../update-channel.ts'
 import {
   createReleaseUpdateInfo, decodeReleaseSplitUrl, encodeReleaseSplitUrl, groupReleaseAssets, parseReleaseVersion,
-  RELEASE_SPLIT_SCHEME, resolveReleaseFiles, selectRelease,
+  RELEASE_SPLIT_SCHEME, selectRelease,
   type ReleaseFeedAsset, type ReleaseFeedRelease, type ReleaseSplitDownload, type SelectedReleaseFeed,
 } from '../release-feed.ts'
 
@@ -26,9 +26,13 @@ export interface GiteeRepository {
   readonly repo: string
 }
 
-/** Gitee feed settings shared with the Desktop updater. */
+/** Gitee 或 GitCode 公开 Release 源设置，由 Desktop 更新器共用。 */
 export interface GiteeFeedConfig extends GiteeRepository {
   readonly channel: DesktopUpdateChannel
+  /** 公开 Release API 根地址；Gitee 缺省使用 https://gitee.com，GitCode 使用 https://api.gitcode.com。 */
+  readonly apiOrigin?: string
+  /** 更新源服务类型，用于区分 GitCode 与 Gitee 并生成对应错误提示。 */
+  readonly kind?: 'gitee' | 'gitcode'
 }
 
 /** One downloadable Gitee release asset. */
@@ -119,7 +123,7 @@ export class GiteeReleaseProvider extends Provider<UpdateInfo> {
     const releases = await this.readReleases()
     const selected = selectRelease(releases, { platform: this.platform, arch: this.arch, channel: this.feed.channel })
     if (selected === undefined) {
-      throw new Error(`gitee update: ${this.feed.owner}/${this.feed.repo} has no compatible release installer for ${this.platform}-${this.arch}`)
+      throw new Error(`${this.serviceName} update: ${this.feed.owner}/${this.feed.repo} has no compatible release installer for ${this.platform}-${this.arch}`)
     }
     return createReleaseUpdateInfo(selected)
   }
@@ -130,24 +134,42 @@ export class GiteeReleaseProvider extends Provider<UpdateInfo> {
    * @returns Installer URLs accepted by electron-updater's downloader.
    */
   resolveFiles(updateInfo: UpdateInfo): ResolvedUpdateFileInfo[] {
-    return resolveReleaseFiles(updateInfo, 'gitee update')
+    return updateInfo.files.map((file) => {
+      let url: URL
+      try {
+        url = new URL(file.url)
+      } catch (_invalidReleaseAssetUrl) {
+        throw new Error(`${this.serviceName} update: invalid release asset URL ${file.url}`)
+      }
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+        if (url.protocol !== GITEE_SPLIT_SCHEME || decodeReleaseSplitUrl(url) === undefined) {
+          throw new Error(`${this.serviceName} update: unsupported release asset protocol ${url.protocol}`)
+        }
+      }
+      return { url, info: file }
+    })
+  }
+
+  private get serviceName(): string {
+    return this.feed.kind === 'gitcode' ? 'gitcode' : 'gitee'
   }
 
   private async readReleases(): Promise<GiteeRelease[]> {
     const releases: GiteeRelease[] = []
+    const apiOrigin = this.feed.apiOrigin ?? GITEE_API_ORIGIN
     for (let page = 1; page <= MAX_RELEASE_PAGES; page += 1) {
-      const url = new URL(`${RELEASES_PATH}/${encodeURIComponent(this.feed.owner)}/${encodeURIComponent(this.feed.repo)}/releases`, GITEE_API_ORIGIN)
+      const url = new URL(`${RELEASES_PATH}/${encodeURIComponent(this.feed.owner)}/${encodeURIComponent(this.feed.repo)}/releases`, apiOrigin)
       url.searchParams.set('per_page', String(PAGE_SIZE))
       url.searchParams.set('page', String(page))
       const text = await this.httpRequest(url, { accept: 'application/json' })
-      if (text === null) throw new Error('gitee update: empty release response')
+      if (text === null) throw new Error(`${this.serviceName} update: empty release response`)
       let parsed: unknown
       try {
         parsed = JSON.parse(text)
       } catch (_invalidReleaseJson) {
-        throw new Error('gitee update: release response is not valid JSON')
+        throw new Error(`${this.serviceName} update: release response is not valid JSON`)
       }
-      if (!Array.isArray(parsed)) throw new Error('gitee update: release response must be an array')
+      if (!Array.isArray(parsed)) throw new Error(`${this.serviceName} update: release response must be an array`)
       for (const entry of parsed) {
         const release = parseGiteeRelease(entry)
         if (release !== undefined) releases.push(release)

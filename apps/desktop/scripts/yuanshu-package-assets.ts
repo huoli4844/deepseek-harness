@@ -2,7 +2,7 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-/** 判断业务包清单是否声明了 `dsh.client` 客户端入口；宿主专用包不需要 `lib/client.js`。 */
+/** 判断桌面业务包是否声明了浏览器客户端入口。 */
 function declaresClientEntry(name: string, repository: string): boolean {
   for (const group of ['experimental', 'yuanshu']) {
     const root = join(repository, 'packages', group)
