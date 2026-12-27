@@ -57,9 +57,10 @@ export function HrDomainPage({ group, section, onSectionChange, overview, views,
     if (onActiveViewChange !== undefined) onActiveViewChange(value)
     else setLocalView(value)
   }, [onActiveViewChange])
+  const hasOverview = overview !== undefined
   const activeNavId = section === 'overview'
-    ? OVERVIEW_ID
-    : section === 'ledger' ? LEDGER_ID : selectedView?.id ?? OVERVIEW_ID
+    ? (hasOverview ? OVERVIEW_ID : selectedView?.id ?? LEDGER_ID)
+    : section === 'ledger' ? LEDGER_ID : selectedView?.id ?? (hasOverview ? OVERVIEW_ID : LEDGER_ID)
   const changeNav = useCallback((value: string) => {
     const view = views.find(item => item.id === value)
     if (view !== undefined) {
@@ -74,10 +75,13 @@ export function HrDomainPage({ group, section, onSectionChange, overview, views,
     onSectionChange('views')
   }, [changeView, onSectionChange])
   const navItems = [
-    { id: OVERVIEW_ID, label: '概览' },
+    ...(hasOverview ? [{ id: OVERVIEW_ID, label: '概览' }] : []),
     ...views.map(view => ({ id: view.id, label: view.label })),
     { id: LEDGER_ID, label: '明细' },
   ]
+  const selectedContent = selectedView === undefined
+    ? <p className={css.hrEmpty}>当前业务域暂无办理视图。</p>
+    : <div className={css.hrDomainView}>{selectedView.content}</div>
   return <section className={css.hrDomainPage} aria-label={group.label}>
     <header className={layout.commandBar}>
       <div className={layout.commandMain}>
@@ -93,10 +97,8 @@ export function HrDomainPage({ group, section, onSectionChange, overview, views,
     <ManagementTabs label={`${group.label}页面分区`} value={activeNavId} variant="segmented"
       onChange={changeNav} items={navItems} />
     <div className={css.hrDomainContent} ref={contentScrollRef}>
-      {section === 'overview' && overview}
-      {section === 'views' && (selectedView === undefined
-        ? <p className={css.hrEmpty}>当前业务域暂无办理视图。</p>
-        : <div className={css.hrDomainView}>{selectedView.content}</div>)}
+      {section === 'overview' && (hasOverview ? overview : selectedContent)}
+      {section === 'views' && selectedContent}
       {section === 'ledger' && <>
         <HrLedgerNav group={group} resource={resource} onResourceChange={onResourceChange} />
         <HrResourcePanel key={`${resource}:${ledgerNonce ?? 0}`} resources={group.resources} resource={resource}

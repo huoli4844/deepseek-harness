@@ -260,7 +260,8 @@ export function HrOrgTreeView({ organization, loading, failed, reload, selectedD
                 ? <p className={derivedCss.message}>{selected.id === UNASSIGNED_ID
                   ? '当前没有未分配部门的账号。' : '该部门暂无直属成员。'}</p>
                 : <HrOrgMemberTable rows={members} onAdjust={canMove ? openPicker : undefined}
-                  rowProps={canMove ? rowProps : undefined} />}
+                  rowProps={canMove ? rowProps : undefined}
+                  resetKey={selected.id === UNASSIGNED_ID ? 'unassigned' : String(selected.id)} />}
             </section>
           </>}
         </aside>

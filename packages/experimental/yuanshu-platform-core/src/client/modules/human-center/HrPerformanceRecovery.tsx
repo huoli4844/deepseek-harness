@@ -121,7 +121,8 @@ export function HrPerformanceRecovery({ schemaMap, today, filter: controlledFilt
       </header>
       {filteredTasks.length === 0
         ? <p className={css.message}>{model.tasks.length === 0 ? '暂无改进任务记录。' : '当前筛选条件下没有改进任务。'}</p>
-        : <HrArchiveTable columns={TASK_COLUMNS} rows={taskRows} />}
+        : <HrArchiveTable columns={TASK_COLUMNS} rows={taskRows} ariaLabel="改进任务分页"
+          resetKey={`${filter.keyword}|${String(filter.onlyAbnormal)}`} />}
     </section>
     <section className={css.panel} aria-label="补救与补发">
       <header className={css.header}>
@@ -132,7 +133,8 @@ export function HrPerformanceRecovery({ schemaMap, today, filter: controlledFilt
       </header>
       {filteredRecoveries.length === 0
         ? <p className={css.message}>{model.recoveries.length === 0 ? '暂无补救补发记录。' : '当前筛选条件下没有补救补发记录。'}</p>
-        : <HrArchiveTable columns={RECOVERY_COLUMNS} rows={recoveryRows} />}
+        : <HrArchiveTable columns={RECOVERY_COLUMNS} rows={recoveryRows} ariaLabel="补救补发分页"
+          resetKey={`${filter.keyword}|${String(filter.onlyAbnormal)}`} />}
     </section>
     <p className={css.hint}>{model.riskNote}</p>
     <p className={css.hint}>{model.note}</p>

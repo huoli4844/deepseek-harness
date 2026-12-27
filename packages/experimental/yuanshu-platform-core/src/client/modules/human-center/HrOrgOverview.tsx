@@ -1,7 +1,6 @@
-/** 组织与编制阶段总览：按内容高度均衡分区展示指标带、部门与健康度、关注与编制规划。 */
+/** 组织与编制阶段总览：按内容高度均衡分区展示指标带、组织健康度、关注与编制规划。 */
 import type { HrOrgOverviewModel, HrOrgTarget } from './hr-org-model.ts'
 import { HR_ORG_PENDING } from './hr-org-viewmodel.ts'
-import { HrOrgDepartmentTable } from './HrOrgTables.tsx'
 import css from './human-center.module.css'
 import derivedCss from './hr-derived-views.module.css'
 import orgCss from './hr-org.module.css'
@@ -39,18 +38,6 @@ export function HrOrgOverview({ model, loading, failed, onRetry, onOpenTarget, o
           <small>{kpi.note}</small>
         </div>)}
       </div>
-    </section>
-
-    <section className={derivedCss.panel} aria-label="部门概览">
-      <header className={derivedCss.header}>
-        <div>
-          <h2>一级部门</h2>
-          <p>按组织树一级部门汇总启用账号；完整层级、负责人、编码与直属成员在办理视图的组织树查看。</p>
-        </div>
-      </header>
-      {model.topDepartments.length === 0
-        ? <p className={derivedCss.message}>{model.departmentNotice}</p>
-        : <HrOrgDepartmentTable rows={model.topDepartments} onOpen={onOpenDepartment} />}
     </section>
 
     <section className={derivedCss.panel} aria-label="组织结构健康度">

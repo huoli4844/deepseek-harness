@@ -7,9 +7,9 @@ import { HrOrgCatalogView } from './HrOrgCatalogView.tsx'
 import { HrOrgOverview } from './HrOrgOverview.tsx'
 import { HrOrgTreeView } from './HrOrgTreeView.tsx'
 import { HrReferenceAuditView } from './HrReferenceAuditView.tsx'
-import { fetchHrOrgSnapshot, moveHrOrgMember } from './hr-org-source.ts'
+import { fetchHrOrgSnapshot, moveHrOrgMember, createHrOrgPosition, updateHrOrgPosition } from './hr-org-source.ts'
 import { orgOverview } from './hr-org-viewmodel.ts'
-import type { HrOrgSnapshot, HrOrgTarget } from './hr-org-model.ts'
+import type { HrOrgPositionDraft, HrOrgSnapshot, HrOrgTarget } from './hr-org-model.ts'
 import type { HrResourceGroup, HrResourceSchema } from './hr-resource-model.ts'
 
 const ORG_TREE_VIEW = 'view:org-tree'
@@ -99,6 +99,12 @@ export function HrOrganizationDomain({ group, section, onSectionChange, resource
       }
     })
   }, [])
+  const createPosition = useCallback(async (draft: HrOrgPositionDraft): Promise<void> => {
+    await createHrOrgPosition(draft, AbortSignal.timeout(15_000))
+  }, [])
+  const updatePosition = useCallback(async (id: string, draft: HrOrgPositionDraft): Promise<void> => {
+    await updateHrOrgPosition(id, draft, AbortSignal.timeout(15_000))
+  }, [])
   const model = useMemo(() => snapshot === undefined ? undefined : orgOverview(snapshot), [snapshot])
   const viewLoading = loading && snapshot === undefined
   const overview = <HrOrgOverview model={model} loading={loading} failed={failed} onRetry={reload}
@@ -116,7 +122,8 @@ export function HrOrganizationDomain({ group, section, onSectionChange, resource
       id: ORG_CATALOG_VIEW,
       label: '岗位与职级',
       content: <HrOrgCatalogView snapshot={snapshot} loading={viewLoading} failed={failed}
-        reload={reload} onOpenLedger={openLedger} />,
+        reload={reload} onOpenLedger={openLedger}
+        onCreatePosition={createPosition} onUpdatePosition={updatePosition} />,
     },
     {
       id: ORG_AUDIT_VIEW,

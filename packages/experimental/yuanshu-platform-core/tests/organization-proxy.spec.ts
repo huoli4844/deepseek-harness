@@ -116,3 +116,60 @@ it('身份代理把职级目录路由转发到平台接口并保留租户头', a
     vi.unstubAllGlobals()
   }
 })
+
+it('身份代理将标准岗位新增与更新转发到平台写接口并透传请求体', async () => {
+  const request = vi.fn<typeof fetch>(async () => Response.json({ code: 200, message: 'success', data: {} }))
+  vi.stubGlobal('fetch', request)
+  try {
+    const body = new TextEncoder().encode('{"name":"研发工程师","code":"P-RD"}')
+    const created = { writeHead: vi.fn(), end: vi.fn() }
+    await proxyIdentityRequest({ url: '/yuanshu-workbench/identity/positions', method: 'POST' },
+      created, 'https://auth.test', 'https://data.test', 'Bearer token', '3',
+      new AbortController().signal, body)
+    const createCall = request.mock.calls[0]
+    const createTarget = createCall?.[0]
+    const createUrl = typeof createTarget === 'string' ? createTarget
+      : createTarget instanceof URL ? createTarget.href : createTarget?.url
+    expect(createUrl).toBe('https://auth.test/api/v1/positions')
+    expect(createCall?.[1]).toMatchObject({
+      method: 'POST',
+      headers: { authorization: 'Bearer token', 'X-Active-Tenant': '3', 'content-type': 'application/json' },
+    })
+    expect(createCall?.[1]?.body).toEqual(body)
+
+    const updated = { writeHead: vi.fn(), end: vi.fn() }
+    await proxyIdentityRequest({ url: '/yuanshu-workbench/identity/positions/12', method: 'PUT' },
+      updated, 'https://auth.test', 'https://data.test', 'Bearer token', '3',
+      new AbortController().signal, body)
+    const updateCall = request.mock.calls[1]
+    const updateTarget = updateCall?.[0]
+    const updateUrl = typeof updateTarget === 'string' ? updateTarget
+      : updateTarget instanceof URL ? updateTarget.href : updateTarget?.url
+    expect(updateUrl).toBe('https://auth.test/api/v1/positions/12')
+    expect(updateCall?.[1]).toMatchObject({ method: 'PUT' })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
+it('身份代理只放行标准岗位约定方法并拒绝非法岗位标识', async () => {
+  const request = vi.fn<typeof fetch>(async () => Response.json({ data: [] }))
+  vi.stubGlobal('fetch', request)
+  try {
+    const deleteResponse = { writeHead: vi.fn(), end: vi.fn() }
+    await proxyIdentityRequest({ url: '/yuanshu-workbench/identity/positions', method: 'DELETE' },
+      deleteResponse, 'https://auth.test', 'https://data.test', 'Bearer token', '3', new AbortController().signal)
+    expect(deleteResponse.writeHead).toHaveBeenCalledWith(405, expect.objectContaining({ allow: 'GET, POST' }))
+    const invalidId = { writeHead: vi.fn(), end: vi.fn() }
+    await proxyIdentityRequest({ url: '/yuanshu-workbench/identity/positions/abc', method: 'PUT' },
+      invalidId, 'https://auth.test', 'https://data.test', 'Bearer token', '3', new AbortController().signal)
+    expect(invalidId.writeHead).toHaveBeenCalledWith(404, expect.anything())
+    const readOnlyGrade = { writeHead: vi.fn(), end: vi.fn() }
+    await proxyIdentityRequest({ url: '/yuanshu-workbench/identity/job-grades', method: 'POST' },
+      readOnlyGrade, 'https://auth.test', 'https://data.test', 'Bearer token', '3', new AbortController().signal)
+    expect(readOnlyGrade.writeHead).toHaveBeenCalledWith(405, expect.objectContaining({ allow: 'GET' }))
+    expect(request).not.toHaveBeenCalled()
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

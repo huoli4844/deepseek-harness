@@ -30,6 +30,14 @@ export interface HrOrgPosition {
   readonly sequence: string
 }
 
+/** 标准岗位新建与编辑表单输入；编码仅新建时提交，编辑时沿用原编码。 */
+export interface HrOrgPositionDraft {
+  readonly name: string
+  readonly code: string
+  readonly description: string
+  readonly sequence: string
+}
+
 /** 职级目录条目；rank_order 是接口声明的排序等级。 */
 export interface HrOrgJobGrade {
   readonly id: string

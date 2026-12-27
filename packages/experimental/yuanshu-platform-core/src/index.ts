@@ -287,6 +287,9 @@ async function proxyShaoshiMasterRequest(
 /** 成员写请求体上限，与后台一致：防止异常超大负载。 */
 const ORGANIZATION_WRITE_BODY_LIMIT = 64 * 1024
 
+/** 标准岗位写请求体上限：仅承载岗位名称、编码、序号与职责说明。 */
+const IDENTITY_WRITE_BODY_LIMIT = 64 * 1024
+
 /**
  * 转发组织架构树、成员列表查询与成员编辑、删除请求到本地后台。
  * 路由决策由 organizationProxyRoute 给出；写请求要求同源 sec-fetch-site。
@@ -1072,7 +1075,7 @@ export function apply(ctx: Context, config: Config): void {
       },
     }), 'yuanshu: business analysis')
 
-    // 身份 / 个人资料 / 工时：只读代理，供左下角用户卡片与经营总览使用。
+    // 身份 / 个人资料 / 工时 / 标准岗位：查询透传，标准岗位写请求要求同源。
     scope.effect(() => scope.webServer.register({
       kind: 'prefix',
       path: '/yuanshu-workbench/identity',
@@ -1084,10 +1087,25 @@ export function apply(ctx: Context, config: Config): void {
           res.end()
           return
         }
+        if (req.method !== 'GET' && req.headers['sec-fetch-site'] !== 'same-origin') {
+          res.writeHead(403, { 'cache-control': 'no-store' })
+          res.end()
+          return
+        }
         const lifetime = new AbortController()
         const close = () => { lifetime.abort() }
         res.once('close', close)
         try {
+          let body: Buffer<ArrayBuffer> | undefined
+          if (req.method === 'POST' || req.method === 'PUT') {
+            const payload = await requestBody(req)
+            if (payload === undefined || payload.byteLength > IDENTITY_WRITE_BODY_LIMIT) {
+              res.writeHead(413, { 'cache-control': 'no-store', connection: 'close' })
+              res.end()
+              return
+            }
+            body = payload
+          }
           await proxyIdentityRequest(
             req,
             res,
@@ -1096,6 +1114,7 @@ export function apply(ctx: Context, config: Config): void {
             authorization,
             typeof req.headers['x-active-tenant'] === 'string' ? req.headers['x-active-tenant'] : undefined,
             AbortSignal.any([lifetime.signal, AbortSignal.timeout(mcp.requestTimeoutMs)]),
+            body,
           )
         } finally {
           res.off('close', close)

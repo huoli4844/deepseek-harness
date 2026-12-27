@@ -139,6 +139,21 @@ export function HomeMineView({
           onOpenRecord={onOpenRecord} onStatusAction={onStatusAction} onClaim={onClaim}
           onBatchArchive={onBatchArchive} onOpenEmployee={onOpenEmployee} />}
         <HrExceptionPool items={exceptions} onOpen={onOpen} />
+        {crossDomain.length > 0 && <section className={wbCss.panel} aria-label="跨业务域关注">
+          <header className={wbCss.panelHeader}>
+            <div>
+              <h2>跨业务域关注</h2>
+              <span>来自项目投入与工资批次数据 · 非个人待办</span>
+            </div>
+          </header>
+          <div className={tiles.issueList}>
+            {crossDomain.map(issue => <article key={issue.key} className={css.issueCard} data-tone={issue.tone}>
+              <strong>{issue.title}</strong>
+              <p>{issue.fact}</p>
+              <small>{issue.action}</small>
+            </article>)}
+          </div>
+        </section>}
       </div>
       <div className={layout.column}>
         {todo !== undefined && calendar !== undefined && <HrNodeCalendar model={calendar} pending={pending}
@@ -171,23 +186,6 @@ export function HomeMineView({
           </p>
         </section>}
       </div>
-    </div>
-    <div className={layout.bottomGrid}>
-      {crossDomain.length > 0 && <section className={wbCss.panel} aria-label="跨业务域关注">
-        <header className={wbCss.panelHeader}>
-          <div>
-            <h2>跨业务域关注</h2>
-            <span>来自项目投入与工资批次数据 · 非个人待办</span>
-          </div>
-        </header>
-        <div className={tiles.issueList}>
-          {crossDomain.map(issue => <article key={issue.key} className={css.issueCard} data-tone={issue.tone}>
-            <strong>{issue.title}</strong>
-            <p>{issue.fact}</p>
-            <small>{issue.action}</small>
-          </article>)}
-        </div>
-      </section>}
     </div>
   </div>
 }

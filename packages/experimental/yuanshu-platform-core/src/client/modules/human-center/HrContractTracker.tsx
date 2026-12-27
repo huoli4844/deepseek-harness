@@ -1,5 +1,6 @@
 /** 合同到期跟踪：按劳动合同到期日展示临期与已过期合同，不推算续签结论。 */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
@@ -28,6 +29,7 @@ export function HrContractTracker({ schemaMap, today }: {
   const todayText = today ?? localDateText()
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<ContractFilter>('all')
+  const [page, setPage] = useState(1)
   const schema = schemaMap.contracts
   const model = useMemo(() => {
     const contracts = rows.contracts ?? []
@@ -74,6 +76,9 @@ export function HrContractTracker({ schemaMap, today }: {
     return keyword === '' || item.employee.toLowerCase().includes(keyword)
       || item.contractNo.toLowerCase().includes(keyword)
   }), [model.items, filter, keyword])
+  const range = pageWindow(visibleItems.length, page)
+  const pageItems = visibleItems.slice(range.start, range.end)
+  const changePage = useCallback((next: number) => { setPage(next) }, [])
 
   return <HrDerivedFrame title="合同到期跟踪" state={state} reload={reload}
     description={`按劳动合同到期日展示未来 ${DUE_SOON_DAYS} 天内到期与已过到期日的合同；续签、终止以后台流程为准。`}>
@@ -88,36 +93,39 @@ export function HrContractTracker({ schemaMap, today }: {
     <section className={css.panel} aria-label="劳动合同到期清单">
       <div className={css.toolbar}>
         <label>搜索<input type="search" aria-label="搜索合同" placeholder="按员工或合同编号搜索"
-          value={query} onChange={(event) => { setQuery(event.target.value) }} /></label>
+          value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} /></label>
         <button type="button" className={css.actionButton} aria-pressed={filter === 'all'}
-          onClick={() => { setFilter('all') }}>全部 {model.summary.total}</button>
+          onClick={() => { setFilter('all'); setPage(1) }}>全部 {model.summary.total}</button>
         <button type="button" className={css.actionButton} aria-pressed={filter === 'due'}
-          onClick={() => { setFilter('due') }}>60 天内到期 {model.summary.dueSoon}</button>
+          onClick={() => { setFilter('due'); setPage(1) }}>60 天内到期 {model.summary.dueSoon}</button>
         <button type="button" className={css.actionButton} aria-pressed={filter === 'expired'}
-          onClick={() => { setFilter('expired') }}>已过到期日 {model.summary.expired}</button>
+          onClick={() => { setFilter('expired'); setPage(1) }}>已过到期日 {model.summary.expired}</button>
         <button type="button" className={css.actionButton} aria-pressed={filter === 'missing'}
-          onClick={() => { setFilter('missing') }}>未填写到期日 {model.summary.missingEnd}</button>
-        <span className={css.hint}>显示 {visibleItems.length} / {model.items.length} 条</span>
+          onClick={() => { setFilter('missing'); setPage(1) }}>未填写到期日 {model.summary.missingEnd}</button>
+        <span className={css.hint}>共 {visibleItems.length} / {model.items.length} 条</span>
       </div>
       {model.items.length === 0 ? <p className={css.message}>暂无可展示的劳动合同。</p>
-        : visibleItems.length === 0 ? <p className={css.hint}>没有匹配的劳动合同。</p> : <div className={css.tableWrap}>
-          <table className={css.table}>
-            <thead><tr>
-              <th>员工</th><th>合同编号</th><th>合同类型</th><th>合同起始日</th><th>合同到期日</th>
-              <th>剩余天数</th><th>续签次数</th><th>状态</th><th>合同签署时间</th>{openRecord !== undefined && <th>操作</th>}
-            </tr></thead>
-            <tbody>{visibleItems.map(item => <tr key={item.key}>
-              <td>{item.employee}</td><td>{item.contractNo}</td><td>{item.type}</td>
-              <td>{item.start ?? '—'}</td><td>{item.end ?? '—'}</td>
-              <td>{item.remaining === undefined ? '—' : item.expired
-                ? <span className={css.tag} data-tone="danger">已过期 {-item.remaining} 天</span>
-                : item.dueSoon ? <span className={css.tag} data-tone="warn">{item.remaining} 天</span> : `${item.remaining} 天`}</td>
-              <td>{item.renewal}</td><td>{item.status}</td><td>{item.signedAt}</td>
-              {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-                onClick={() => { openRecord('contracts', item.keyword) }}>查看单据</button></td>}
-            </tr>)}</tbody>
-          </table>
-        </div>}
+        : visibleItems.length === 0 ? <p className={css.hint}>没有匹配的劳动合同。</p> : <>
+          <div className={css.tableWrap}>
+            <table className={css.table}>
+              <thead><tr>
+                <th>员工</th><th>合同编号</th><th>合同类型</th><th>合同起始日</th><th>合同到期日</th>
+                <th>剩余天数</th><th>续签次数</th><th>状态</th><th>合同签署时间</th>{openRecord !== undefined && <th>操作</th>}
+              </tr></thead>
+              <tbody>{pageItems.map(item => <tr key={item.key}>
+                <td>{item.employee}</td><td>{item.contractNo}</td><td>{item.type}</td>
+                <td>{item.start ?? '—'}</td><td>{item.end ?? '—'}</td>
+                <td>{item.remaining === undefined ? '—' : item.expired
+                  ? <span className={css.tag} data-tone="danger">已过期 {-item.remaining} 天</span>
+                  : item.dueSoon ? <span className={css.tag} data-tone="warn">{item.remaining} 天</span> : `${item.remaining} 天`}</td>
+                <td>{item.renewal}</td><td>{item.status}</td><td>{item.signedAt}</td>
+                {openRecord !== undefined && <td><button type="button" className={css.actionButton}
+                  onClick={() => { openRecord('contracts', item.keyword) }}>查看单据</button></td>}
+              </tr>)}</tbody>
+            </table>
+          </div>
+          <ListPagination page={range.page} pageCount={range.pageCount} onPage={changePage} ariaLabel="合同到期分页" />
+        </>}
     </section>
     <p className={css.hint}>到期日只按合同起始日、到期日与状态字段展示；不根据单条合同推算人事部门汇总的到期风险指标。</p>
   </HrDerivedFrame>

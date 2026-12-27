@@ -1,5 +1,6 @@
 /** 工资表明细：按工资批次展示员工工资字段，不推算实发金额。 */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { HrViewToolbar } from './HrViewToolbar.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
@@ -37,7 +38,9 @@ export function HrPayrollSheet({ schemaMap, period, filter: controlledFilter, on
 }) {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
-  const [filter, changeFilter] = useHrViewFilter(controlledFilter, onFilterChange)
+  const [filter, applyFilter] = useHrViewFilter(controlledFilter, onFilterChange)
+  const [page, setPage] = useState(1)
+  const changeFilter = useCallback((next: HrViewFilter) => { applyFilter(next); setPage(1) }, [applyFilter])
   const [selectedRunId, setSelectedRunId] = useState('')
   const statusOptions = useMemo(() => schemaStatusOptions(schemaMap['payroll-items']), [schemaMap])
   const model = useMemo(() => {
@@ -83,6 +86,9 @@ export function HrPayrollSheet({ schemaMap, period, filter: controlledFilter, on
       summary: { total: items.length, missingGross: items.filter(item => empty(item.gross_cents)).length, grossTotal },
     }
   }, [rows, schemaMap, selectedRunId, period, filter, statusOptions])
+  const range = pageWindow(model.rowsView.length, page)
+  const pageRows = model.rowsView.slice(range.start, range.end)
+  const changePage = useCallback((next: number) => { setPage(next) }, [])
 
   const runSchema = schemaMap['payroll-runs']
   return <HrDerivedFrame title="工资表明细" state={state} reload={reload}
@@ -90,7 +96,7 @@ export function HrPayrollSheet({ schemaMap, period, filter: controlledFilter, on
     {model.runs.length === 0 ? <p className={css.message}>暂无可展示的工资批次。</p> : <>
       <div className={css.toolbar}>
         <label>工资批次
-          <select aria-label="选择工资批次" value={rowId(model.run) ?? ''} onChange={(event) => { setSelectedRunId(event.currentTarget.value) }}>
+          <select aria-label="选择工资批次" value={rowId(model.run) ?? ''} onChange={(event) => { setSelectedRunId(event.currentTarget.value); setPage(1) }}>
             {model.runs.map((run) => {
               const id = rowId(run) ?? ''
               const period = scalarText(run.period)?.slice(0, 7) ?? ''
@@ -120,7 +126,7 @@ export function HrPayrollSheet({ schemaMap, period, filter: controlledFilter, on
                 <th>员工</th><th>状态</th><th>绩效系数</th><th>绩效工资基数</th><th>应发工资</th>
                 <th>扣发金额</th><th>补发金额</th><th>差额</th>{openRecord !== undefined && <th>操作</th>}
               </tr></thead>
-              <tbody>{model.rowsView.map(row => <tr key={row.key}>
+              <tbody>{pageRows.map(row => <tr key={row.key}>
                 <td>{row.employee}</td><td>{row.status}</td><td>{row.coefficient}</td><td>{row.base}</td>
                 <td>{row.gross}</td><td>{row.deduction}</td><td>{row.recovery}</td><td>{row.variance}</td>
                 {openRecord !== undefined && <td><button type="button" className={css.actionButton}
@@ -128,6 +134,7 @@ export function HrPayrollSheet({ schemaMap, period, filter: controlledFilter, on
               </tr>)}</tbody>
             </table>
           </div>
+          <ListPagination page={range.page} pageCount={range.pageCount} onPage={changePage} ariaLabel="工资表明细分页" />
         </section>}
       <p className={css.hint}>应发、扣发、补发与差额均来自工资明细字段；“实发”需要后台正式计算口径，本视图不填推算值。</p>
     </>}

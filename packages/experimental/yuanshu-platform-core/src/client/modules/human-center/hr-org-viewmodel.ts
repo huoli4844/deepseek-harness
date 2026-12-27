@@ -5,7 +5,6 @@ import type {
   HrOrgDepartmentRow,
   HrOrgFocusItem,
   HrOrgHealthItem,
-  HrOrgJobGrade,
   HrOrgMemberRow,
   HrOrgMetricCard,
   HrOrgOverviewModel,
@@ -269,42 +268,6 @@ function textCompare(left: string | undefined, right: string | undefined): numbe
   return (left ?? '').localeCompare(right ?? '', 'zh-CN', { numeric: true })
 }
 
-function numberCompare(left: number | undefined, right: number | undefined): number {
-  if (left === undefined && right === undefined) return 0
-  if (left === undefined) return 1
-  if (right === undefined) return -1
-  return left - right
-}
-
-/**
- * 把一级部门汇总行转换为可排序表格行。
- * @param rows - 部门汇总行。
- * @param sort - 当前排序。
- * @returns 表格行。
- */
-export function orgDepartmentTableRows(rows: readonly HrOrgDepartmentRow[], sort: ArchiveSort): readonly ArchiveRow[] {
-  const direction = sort.direction === 'asc' ? 1 : -1
-  return [...rows].sort((left, right) => {
-    const compare = sort.key === 'leader' ? textCompare(left.leader, right.leader)
-      : sort.key === 'code' ? textCompare(left.code, right.code)
-        : sort.key === 'activeDirect' ? numberCompare(left.activeDirect, right.activeDirect)
-          : sort.key === 'activeTotal' ? numberCompare(left.activeTotal, right.activeTotal)
-            : sort.key === 'childCount' ? numberCompare(left.childCount, right.childCount)
-              : textCompare(left.name, right.name)
-    return compare * direction
-  }).map(row => ({
-    key: row.id,
-    cells: {
-      name: row.name,
-      leader: row.leader || undefined,
-      code: row.code || undefined,
-      activeDirect: row.activeDirect,
-      activeTotal: row.activeTotal,
-      childCount: row.childCount,
-    },
-  }))
-}
-
 /**
  * 把部门直属成员转换为可排序表格行。
  * @param rows - 成员展示行。
@@ -328,31 +291,6 @@ export function orgMemberTableRows(rows: readonly HrOrgMemberRow[], sort: Archiv
       roles: row.roles,
       status: { text: row.statusLabel, tone: row.statusTone },
       created: row.created,
-    },
-  }))
-}
-
-/**
- * 把职级目录转换为可排序表格行；缺少等级顺序时保留空值占位。
- * @param grades - 职级条目。
- * @param sort - 当前排序。
- * @returns 表格行。
- */
-export function orgJobGradeTableRows(grades: readonly HrOrgJobGrade[], sort: ArchiveSort): readonly ArchiveRow[] {
-  const direction = sort.direction === 'asc' ? 1 : -1
-  return [...grades].sort((left, right) => {
-    const compare = sort.key === 'code' ? textCompare(left.code, right.code)
-      : sort.key === 'rankOrder' ? numberCompare(left.rankOrder, right.rankOrder)
-        : sort.key === 'description' ? textCompare(left.description, right.description)
-          : textCompare(left.name, right.name)
-    return compare * direction
-  }).map(grade => ({
-    key: grade.id,
-    cells: {
-      name: grade.name,
-      code: grade.code || undefined,
-      rankOrder: grade.rankOrder,
-      description: grade.description || undefined,
     },
   }))
 }

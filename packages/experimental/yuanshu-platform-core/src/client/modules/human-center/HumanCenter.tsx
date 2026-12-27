@@ -35,7 +35,6 @@ import { HrContractTracker } from './HrContractTracker.tsx'
 import { HrOnboardingChecklist } from './HrOnboardingChecklist.tsx'
 import { HrProbationCalendar } from './HrProbationCalendar.tsx'
 import { HrRecruitmentProgress } from './HrRecruitmentProgress.tsx'
-import { HrRecruitWorkbench } from './HrRecruitWorkbench.tsx'
 import { HrExitWorkbench } from './HrExitWorkbench.tsx'
 import { HrPayrollDomain } from './HrPayrollDomain.tsx'
 import { HrPerformanceDomain } from './HrPerformanceDomain.tsx'
@@ -245,13 +244,11 @@ export function HumanCenter({ onAskAssistant }: {
   const stageOverview = <HrStageWorkbench board={board} counts={recordCounts} loading={loading} error={error}
     onOpen={openResource} onOpenFlow={openFlow} onAskAssistant={onAskAssistant}
     queue={<HrEmployeeTodoList schemaMap={schemaMap} onOpenEmployee={openEmployeeProfile} />} />
-  const domainOverview: ReactNode = group?.tab === 'recruit'
-    ? <HrRecruitWorkbench schemaMap={schemaMap} />
-    : group?.tab === 'employee'
-      ? stageOverview
-      : group?.tab === 'exit'
-        ? <HrExitWorkbench board={board} schemaMap={schemaMap} onOpenEmployee={openEmployeeProfile} />
-        : undefined
+  const domainOverview: ReactNode = group?.tab === 'employee'
+    ? stageOverview
+    : group?.tab === 'exit'
+      ? <HrExitWorkbench board={board} schemaMap={schemaMap} onOpenEmployee={openEmployeeProfile} />
+      : undefined
   const views: readonly HrDomainView[] = group?.tab === 'recruit'
     ? [{ id: 'view:recruitment-progress', label: '招聘进展', content: <HrRecruitmentProgress schemaMap={schemaMap} /> }]
     : group?.tab === 'employee'

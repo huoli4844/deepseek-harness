@@ -1,29 +1,12 @@
-/** 组织与编制数据表格容器：维护列排序并复用统一档案表格展示部门、成员、岗位与职级。 */
-import { useCallback, useMemo, useState } from 'react'
+/** 组织与编制数据表格容器：维护列排序并复用统一档案表格展示部门直属成员。 */
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { HTMLAttributes } from 'react'
 import { ArchiveTable } from '../../shared/ArchiveTable.tsx'
 import type { ArchiveColumn, ArchiveSort } from '../../shared/ArchiveTable.tsx'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import derivedCss from './hr-derived-views.module.css'
-import {
-  orgDepartmentTableRows,
-  orgJobGradeTableRows,
-  orgMemberTableRows,
-  toggleOrgSort,
-} from './hr-org-viewmodel.ts'
-import type {
-  HrOrgDepartmentRow,
-  HrOrgJobGrade,
-  HrOrgMemberRow,
-} from './hr-org-model.ts'
-
-const DEPARTMENT_COLUMNS: readonly ArchiveColumn[] = [
-  { key: 'name', label: '部门', width: 180 },
-  { key: 'leader', label: '负责人', width: 110 },
-  { key: 'activeDirect', label: '本级启用', width: 92 },
-  { key: 'activeTotal', label: '含下级启用', width: 100 },
-  { key: 'childCount', label: '下级部门', width: 92 },
-  { key: 'code', label: '编码', width: 120 },
-]
+import { orgMemberTableRows, toggleOrgSort } from './hr-org-viewmodel.ts'
+import type { HrOrgMemberRow } from './hr-org-model.ts'
 
 const MEMBER_COLUMNS: readonly ArchiveColumn[] = [
   { key: 'name', label: '姓名', width: 130 },
@@ -33,47 +16,26 @@ const MEMBER_COLUMNS: readonly ArchiveColumn[] = [
   { key: 'created', label: '账号创建', width: 130 },
 ]
 
-const JOB_GRADE_COLUMNS: readonly ArchiveColumn[] = [
-  { key: 'name', label: '职级名称', width: 160 },
-  { key: 'code', label: '编码', width: 120 },
-  { key: 'rankOrder', label: '等级顺序', width: 104 },
-  { key: 'description', label: '说明', width: 300 },
-]
-
-/**
- * 展示一级部门汇总表，支持排序并在操作列进入对应部门组织树。
- * @param props - 部门行与查看部门回调。
- * @returns 部门表格。
- */
-export function HrOrgDepartmentTable({ rows, onOpen }: {
-  readonly rows: readonly HrOrgDepartmentRow[]
-  readonly onOpen: (departmentId: number) => void
-}) {
-  const [sort, setSort] = useState<ArchiveSort>({ key: 'name', direction: 'asc' })
-  const onSort = useCallback((key: string) => { setSort(previous => toggleOrgSort(previous, key)) }, [])
-  const tableRows = useMemo(() => orgDepartmentTableRows(rows, sort), [rows, sort])
-  const renderActions = useCallback((key: number | string) => {
-    const departmentId = typeof key === 'number' ? key : Number(key)
-    return <button type="button" className={derivedCss.actionButton} title="在组织树中查看该部门"
-      aria-label="在组织树中查看该部门" onClick={() => { onOpen(departmentId) }}>查看</button>
-  }, [onOpen])
-  return <ArchiveTable columns={DEPARTMENT_COLUMNS} rows={tableRows} sort={sort} onSort={onSort}
-    actionsLabel="操作" renderActions={renderActions} />
-}
-
 /**
  * 展示部门直属成员列表，支持按列排序；提供调整部门回调时附带行级调整入口与拖拽属性。
  * @param props - 成员展示行、调整部门回调与行交互属性。
  * @returns 成员表格。
  */
-export function HrOrgMemberTable({ rows, onAdjust, rowProps }: {
+export function HrOrgMemberTable({ rows, onAdjust, rowProps, resetKey = '' }: {
   readonly rows: readonly HrOrgMemberRow[]
   readonly onAdjust?: ((memberId: number) => void) | undefined
   readonly rowProps?: ((memberId: number) => HTMLAttributes<HTMLTableRowElement>) | undefined
+  /** 切换部门时变化，用于回到第一页。 */
+  readonly resetKey?: string | undefined
 }) {
   const [sort, setSort] = useState<ArchiveSort>({ key: 'name', direction: 'asc' })
+  const [page, setPage] = useState(1)
+  useEffect(() => { setPage(1) }, [resetKey])
   const onSort = useCallback((key: string) => { setSort(previous => toggleOrgSort(previous, key)) }, [])
   const tableRows = useMemo(() => orgMemberTableRows(rows, sort), [rows, sort])
+  const range = pageWindow(tableRows.length, page)
+  const pageRows = tableRows.slice(range.start, range.end)
+  const changePage = useCallback((next: number) => { setPage(next) }, [])
   const renderActions = useCallback((key: number | string) => {
     const memberId = typeof key === 'number' ? key : Number(key)
     const name = rows.find(row => row.id === memberId)?.name ?? '成员'
@@ -82,19 +44,10 @@ export function HrOrgMemberTable({ rows, onAdjust, rowProps }: {
   }, [onAdjust, rows])
   const archiveRowProps = useMemo(() => rowProps === undefined ? undefined
     : (key: number | string) => rowProps(typeof key === 'number' ? key : Number(key)), [rowProps])
-  return <ArchiveTable columns={MEMBER_COLUMNS} rows={tableRows} sort={sort} onSort={onSort}
-    {...(onAdjust === undefined ? {} : { actionsLabel: '操作', renderActions })}
-    rowProps={archiveRowProps} />
-}
-
-/**
- * 展示职级目录，默认按等级顺序排序。
- * @param props - 职级列表。
- * @returns 职级表格。
- */
-export function HrOrgJobGradeTable({ grades }: { readonly grades: readonly HrOrgJobGrade[] }) {
-  const [sort, setSort] = useState<ArchiveSort>({ key: 'rankOrder', direction: 'asc' })
-  const onSort = useCallback((key: string) => { setSort(previous => toggleOrgSort(previous, key)) }, [])
-  const tableRows = useMemo(() => orgJobGradeTableRows(grades, sort), [grades, sort])
-  return <ArchiveTable columns={JOB_GRADE_COLUMNS} rows={tableRows} sort={sort} onSort={onSort} />
+  return <>
+    <ArchiveTable columns={MEMBER_COLUMNS} rows={pageRows} sort={sort} onSort={onSort}
+      {...(onAdjust === undefined ? {} : { actionsLabel: '操作', renderActions })}
+      rowProps={archiveRowProps} />
+    <ListPagination page={range.page} pageCount={range.pageCount} onPage={changePage} ariaLabel="部门成员分页" />
+  </>
 }

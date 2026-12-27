@@ -115,7 +115,8 @@ export function HrPerformanceScoring({ schemaMap, cycleId, filter: controlledFil
       </header>
       {filteredAssignments.length === 0
         ? <p className={css.message}>{model.assignments.length === 0 ? '当前周期暂无评分任务。' : '当前筛选条件下没有评分任务。'}</p>
-        : <HrArchiveTable columns={ASSIGNMENT_COLUMNS} rows={assignmentRows} />}
+        : <HrArchiveTable columns={ASSIGNMENT_COLUMNS} rows={assignmentRows} ariaLabel="评分任务分页"
+          resetKey={`${filter.keyword}|${String(filter.onlyAbnormal)}|${cycleId ?? ''}`} />}
     </section>
     <section className={css.panel} aria-label="双维评分单">
       <header className={css.header}>
@@ -126,7 +127,8 @@ export function HrPerformanceScoring({ schemaMap, cycleId, filter: controlledFil
       </header>
       {filteredSheets.length === 0
         ? <p className={css.message}>{model.sheets.length === 0 ? '当前周期暂无评分单。' : '当前筛选条件下没有评分单。'}</p>
-        : <HrArchiveTable columns={SHEET_COLUMNS} rows={sheetRows} />}
+        : <HrArchiveTable columns={SHEET_COLUMNS} rows={sheetRows} ariaLabel="评分单分页"
+          resetKey={`${filter.keyword}|${filter.status}|${String(filter.onlyAbnormal)}|${cycleId ?? ''}`} />}
     </section>
     <p className={css.hint}>{model.riskNote}</p>
     <p className={css.hint}>{model.note}</p>

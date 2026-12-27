@@ -5,8 +5,6 @@ import {
   catalogSummary,
   membersOfDepartment,
   orgDepartmentRows,
-  orgDepartmentTableRows,
-  orgJobGradeTableRows,
   orgMemberTableRows,
   orgOverview,
   orgPartStatus,
@@ -118,15 +116,7 @@ it('排序切换与表格投影保留数值/空值语义', () => {
   expect(toggleOrgSort(undefined, 'name')).toEqual({ key: 'name', direction: 'asc' })
   expect(toggleOrgSort({ key: 'name', direction: 'asc' }, 'name')).toEqual({ key: 'name', direction: 'desc' })
   expect(toggleOrgSort({ key: 'name', direction: 'asc' }, 'leader')).toEqual({ key: 'leader', direction: 'asc' })
-  const departments = orgDepartmentTableRows(orgDepartmentRows(tree), { key: 'activeTotal', direction: 'desc' })
-  expect(departments.map(row => row.key)).toEqual([1, 2, 3])
   const members = orgMemberTableRows(membersOfDepartment(tree, 2), { key: 'name', direction: 'asc' })
   expect(members[0]?.cells.status).toEqual({ text: '启用账号', tone: 'success' })
-  expect(catalogSummary([{ description: '有' }, { description: ' ' }])).toEqual({ total: 2, described: 1, missing: 1 })
-  const grades = orgJobGradeTableRows([
-    { id: '1', name: 'P5', code: 'G5', description: '骨干', rankOrder: 1 },
-    { id: '2', name: 'P6', code: 'G6', description: '', rankOrder: 2 },
-  ], { key: 'rankOrder', direction: 'asc' })
-  expect(grades.map(row => row.key)).toEqual(['1', '2'])
   expect(catalogSummary([{ description: '有' }, { description: ' ' }])).toEqual({ total: 2, described: 1, missing: 1 })
 })

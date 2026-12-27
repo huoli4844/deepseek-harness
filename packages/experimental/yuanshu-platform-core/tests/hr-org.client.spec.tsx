@@ -70,16 +70,24 @@ it('单块目录权限不足或失败时只标记该块，其他目录继续可�
   expect(snapshot.jobGrades.state).toBe('failure')
 })
 
-it('岗位与职级视图按目录展示权限受限与失败提示，不把失败渲染成空目录', () => {
+it('岗位视图按目录展示权限受限与读取失败提示，不把失败渲染成空目录', () => {
   const reload = vi.fn()
-  render(<HrOrgCatalogView snapshot={{
-    positions: { state: 'denied', data: undefined },
-    jobGrades: { state: 'failure', data: undefined },
-  }} loading={false} failed={false} reload={reload} onOpenLedger={() => {}} />)
+  const createPosition = vi.fn(async () => {})
+  const updatePosition = vi.fn(async () => {})
+  const { rerender } = render(<HrOrgCatalogView
+    snapshot={{ positions: { state: 'denied', data: undefined } }}
+    loading={false} failed={false} reload={reload} onOpenLedger={() => {}}
+    onCreatePosition={createPosition} onUpdatePosition={updatePosition} />)
   expect(screen.getByText('当前账号没有读取岗位目录的权限。')).toBeTruthy()
-  expect(screen.getByText('职级目录读取失败。')).toBeTruthy()
+  expect(screen.queryByRole('region', { name: '职级目录' })).toBeNull()
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: '新建岗位' }).disabled).toBe(true)
   expect(screen.queryByRole('table')).toBeNull()
-  fireEvent.click(screen.getAllByRole('button', { name: '重试' })[0] as HTMLElement)
+  rerender(<HrOrgCatalogView
+    snapshot={{ positions: { state: 'failure', data: undefined } }}
+    loading={false} failed={false} reload={reload} onOpenLedger={() => {}}
+    onCreatePosition={createPosition} onUpdatePosition={updatePosition} />)
+  expect(screen.getByRole('alert').textContent).toContain('岗位目录读取失败。')
+  fireEvent.click(screen.getByRole('button', { name: '重试' }))
   expect(reload).toHaveBeenCalledTimes(1)
 })
 

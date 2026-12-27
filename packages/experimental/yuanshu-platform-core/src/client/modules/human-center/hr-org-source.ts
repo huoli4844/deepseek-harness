@@ -1,9 +1,16 @@
-/** 组织与编制数据读取：复用组织树/成员接口与身份代理的岗位、职级目录，失败按数据块隔离。 */
+/** 组织与编制数据读写：复用组织树/成员接口与身份代理的岗位、职级目录，失败按数据块隔离。 */
 import {
   fetchOrganizationTree, updateOrganizationMemberDepartment,
 } from '../business-modules/organization-api.ts'
 import type { OrganizationTree } from '../business-modules/organization-model.ts'
-import type { HrOrgCatalogState, HrOrgJobGrade, HrOrgPartState, HrOrgPosition, HrOrgSnapshot } from './hr-org-model.ts'
+import type {
+  HrOrgCatalogState,
+  HrOrgJobGrade,
+  HrOrgPartState,
+  HrOrgPosition,
+  HrOrgPositionDraft,
+  HrOrgSnapshot,
+} from './hr-org-model.ts'
 
 const POSITIONS_PATH = '/yuanshu-workbench/identity/positions'
 const JOB_GRADES_PATH = '/yuanshu-workbench/identity/job-grades'
@@ -154,6 +161,82 @@ export async function fetchHrOrgTree(signal: AbortSignal): Promise<OrganizationT
  */
 export async function moveHrOrgMember(memberId: number, departmentId: number, signal: AbortSignal): Promise<void> {
   await updateOrganizationMemberDepartment(memberId, departmentId, signal)
+}
+
+function writeErrorMessage(status: number, raw: unknown): string {
+  const message = text(record(raw)?.['message'])
+  if (message !== '') return message
+  if (status === 401) return '登录状态已失效，请重新登录后重试。'
+  if (status === 403) return '当前账号没有维护标准岗位的权限。'
+  if (status === 400 || status === 422) return '提交内容未通过校验，请检查后重试。'
+  if (status === 409) return '岗位数据已变化，请刷新后核对再提交。'
+  return '保存标准岗位失败，请稍后重试。'
+}
+
+async function writeCatalog(path: string, method: 'POST' | 'PUT',
+  payload: Readonly<Record<string, unknown>>, signal: AbortSignal): Promise<void> {
+  const token = localStorage.getItem('workbench-client-token')
+  if (!token) throw Object.assign(new Error('登录状态已失效，请重新登录后重试。'), { status: 401 })
+  let response: Response
+  try {
+    response = await fetch(path, {
+      method,
+      headers: {
+        authorization: `Bearer ${token}`,
+        'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]),
+      cache: 'no-store',
+    })
+  } catch (error) {
+    if (signal.aborted) throw error
+    throw new Error('保存结果无法确认，请刷新岗位目录核对后再试。')
+  }
+  const raw: unknown = await response.json().catch(() => undefined)
+  if (!response.ok) throw Object.assign(new Error(writeErrorMessage(response.status, raw)), { status: response.status })
+  const envelope = record(raw)
+  if (envelope === undefined || envelope.code !== 200) {
+    const status = typeof envelope?.code === 'number' ? envelope.code : 502
+    throw Object.assign(new Error(writeErrorMessage(status, raw)), { status })
+  }
+}
+
+/**
+ * 新建标准岗位；只提交岗位名称、编码与已填写的序号、职责说明。
+ * @param draft - 岗位表单输入。
+ * @param signal - 请求取消信号。
+ */
+export async function createHrOrgPosition(draft: HrOrgPositionDraft, signal: AbortSignal): Promise<void> {
+  const name = draft.name.trim()
+  const code = draft.code.trim()
+  if (name === '' || code === '') throw new Error('岗位名称与岗位编码不能为空。')
+  const payload: Record<string, string> = { name, code }
+  const sequence = draft.sequence.trim()
+  const description = draft.description.trim()
+  if (sequence !== '') payload.sequence = sequence
+  if (description !== '') payload.description = description
+  await writeCatalog(POSITIONS_PATH, 'POST', payload, signal)
+}
+
+/**
+ * 更新标准岗位名称、序号与职责说明；接口不接受编码字段，只按岗位标识提交可编辑内容。
+ * @param id - 岗位标识。
+ * @param draft - 岗位表单输入，编码沿用原值且不提交。
+ * @param signal - 请求取消信号。
+ */
+export async function updateHrOrgPosition(id: string, draft: HrOrgPositionDraft,
+  signal: AbortSignal): Promise<void> {
+  if (!/^[1-9]\d*$/u.test(id)) throw new Error('岗位标识无效。')
+  const name = draft.name.trim()
+  if (name === '') throw new Error('岗位名称不能为空。')
+  await writeCatalog(`${POSITIONS_PATH}/${id}`, 'PUT', {
+    name,
+    sequence: draft.sequence.trim(),
+    description: draft.description.trim(),
+  }, signal)
 }
 
 /**

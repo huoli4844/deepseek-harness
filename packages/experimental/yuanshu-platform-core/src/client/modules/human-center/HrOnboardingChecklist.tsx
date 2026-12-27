@@ -1,5 +1,6 @@
 /** 入职办理齐备度清单：按录用单聚合材料核验、体检、背调与入职任务，只展示真实记录状态。 */
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
@@ -49,6 +50,7 @@ export function HrOnboardingChecklist({ schemaMap }: {
 }) {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
+  const [page, setPage] = useState(1)
   const model = useMemo(() => {
     const offers = rows.offers ?? []
     const tasks = rows['onboarding-tasks'] ?? []
@@ -88,6 +90,9 @@ export function HrOnboardingChecklist({ schemaMap }: {
     }
     return { items, pending, today }
   }, [rows, schemaMap])
+  const range = pageWindow(model.items.length, page)
+  const pageItems = model.items.slice(range.start, range.end)
+  const changePage = useCallback((next: number) => { setPage(next) }, [])
 
   return <HrDerivedFrame title="入职办理齐备度" state={state} reload={reload}
     description="按录用单汇总材料核验、录用体检、背景调查与入职任务；未创建的单据显示为未创建，不推算齐备率。">
@@ -108,7 +113,7 @@ export function HrOnboardingChecklist({ schemaMap }: {
             {openRecord !== undefined && <th>操作</th>}
           </tr></thead>
           <tbody>
-            {model.items.map(item => <tr key={item.id}>
+            {pageItems.map(item => <tr key={item.id}>
               <td><div className={css.cellStack}><strong>{fieldDisplay(schemaMap.offers, item.offer, 'candidate_id') ?? `录用单 #${item.id}`}</strong>
                 <span className={css.cellMuted}>{fieldDisplay(schemaMap.offers, item.offer, 'offer_no') ?? `#${item.id}`}</span></div></td>
               <td>{fieldDisplay(schemaMap.offers, item.offer, 'position_id') ?? '—'}</td>
@@ -131,6 +136,7 @@ export function HrOnboardingChecklist({ schemaMap }: {
           </tbody>
         </table>
       </div>
+      <ListPagination page={range.page} pageCount={range.pageCount} onPage={changePage} ariaLabel="入职办理清单分页" />
     </>}
   </HrDerivedFrame>
 }

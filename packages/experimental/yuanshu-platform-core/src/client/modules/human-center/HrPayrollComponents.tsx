@@ -92,7 +92,8 @@ export function HrPayrollComponents({ schemaMap, period, filter: controlledFilte
       </header>
       {filteredRows.length === 0
         ? <p className={css.message}>{model.rows.length === 0 ? '暂无工资科目记录。' : '当前筛选条件下没有工资科目记录。'}</p>
-        : <HrArchiveTable columns={COMPONENT_COLUMNS} rows={rows} />}
+        : <HrArchiveTable columns={COMPONENT_COLUMNS} rows={rows} ariaLabel="工资科目明细分页"
+          resetKey={`${filter.keyword}|${filter.status}|${String(filter.onlyAbnormal)}|${filter.issue}|${period ?? ''}`} />}
     </section>
     <p className={css.hint}>{model.riskNote}</p>
     <p className={css.hint}>{model.note}</p>

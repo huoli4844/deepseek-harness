@@ -1,5 +1,6 @@
 /** 绩效结果确认视图：汇总状态、系数缺项、改档与差异预警，不执行锁定或批量确认。 */
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { HrViewToolbar } from './HrViewToolbar.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
@@ -41,7 +42,9 @@ export function HrPerformanceReview({ schemaMap, cycleId, filter: controlledFilt
 }) {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
-  const [filter, changeFilter] = useHrViewFilter(controlledFilter, onFilterChange)
+  const [filter, applyFilter] = useHrViewFilter(controlledFilter, onFilterChange)
+  const [page, setPage] = useState(1)
+  const changeFilter = useCallback((next: HrViewFilter) => { applyFilter(next); setPage(1) }, [applyFilter])
   const schema = schemaMap['performance-results']
   const cycleSchema = schemaMap['performance-cycles']
   const statusOptions = useMemo(() => schemaStatusOptions(schema), [schema])
@@ -105,6 +108,9 @@ export function HrPerformanceReview({ schemaMap, cycleId, filter: controlledFilt
       },
     }
   }, [rows, schema, cycleSchema, cycleId, filter, statusOptions])
+  const range = pageWindow(model.items.length, page)
+  const pageItems = model.items.slice(range.start, range.end)
+  const changePage = useCallback((next: number) => { setPage(next) }, [])
 
   return <HrDerivedFrame title="绩效结果确认" state={state} reload={reload}
     description="按绩效结果字段展示确认状态、绩效系数缺项、校准改档、评分差异预警与一票否决；锁定与确认动作以后台状态流转为准。">
@@ -123,24 +129,27 @@ export function HrPerformanceReview({ schemaMap, cycleId, filter: controlledFilt
       存在缺绩效系数或一票否决的绩效结果；请核实后在后台按正式流程处理，本视图不提供批量确认或锁定。
     </p>}
     <section className={css.panel} aria-label="绩效结果字段核对">
-      {model.items.length === 0 ? <p className={css.message}>暂无可展示的绩效结果或没有符合筛选条件的记录。</p> : <div className={css.tableWrap}>
-        <table className={css.table}>
-          <thead><tr>
-            <th>员工</th><th>绩效周期</th><th>绩效系数</th><th>校准分</th><th>校准原因</th>
-            <th>评分差异预警</th><th>一票否决</th><th>状态</th><th>结果反馈时间</th>{openRecord !== undefined && <th>操作</th>}
-          </tr></thead>
-          <tbody>{model.items.map(item => <tr key={item.key}>
-            <td>{item.employee}</td><td>{item.cycle}</td>
-            <td>{item.missingCoefficient ? <span className={css.tag} data-tone="danger">未填写</span> : item.coefficient}</td>
-            <td>{item.calibrationScore}</td><td>{item.calibrationReason}</td>
-            <td>{item.spread === undefined ? '—' : item.spread ? <span className={css.tag} data-tone="warn">是</span> : '否'}</td>
-            <td>{item.veto === undefined ? '—' : item.veto ? <span className={css.tag} data-tone="danger">是</span> : '否'}</td>
-            <td>{item.statusLabel}</td><td>{item.feedback}</td>
-            {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-              onClick={() => { openRecord('performance-results', '', item.key === '' ? undefined : item.key) }}>查看单据</button></td>}
-          </tr>)}</tbody>
-        </table>
-      </div>}
+      {model.items.length === 0 ? <p className={css.message}>暂无可展示的绩效结果或没有符合筛选条件的记录。</p> : <>
+        <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead><tr>
+              <th>员工</th><th>绩效周期</th><th>绩效系数</th><th>校准分</th><th>校准原因</th>
+              <th>评分差异预警</th><th>一票否决</th><th>状态</th><th>结果反馈时间</th>{openRecord !== undefined && <th>操作</th>}
+            </tr></thead>
+            <tbody>{pageItems.map(item => <tr key={item.key}>
+              <td>{item.employee}</td><td>{item.cycle}</td>
+              <td>{item.missingCoefficient ? <span className={css.tag} data-tone="danger">未填写</span> : item.coefficient}</td>
+              <td>{item.calibrationScore}</td><td>{item.calibrationReason}</td>
+              <td>{item.spread === undefined ? '—' : item.spread ? <span className={css.tag} data-tone="warn">是</span> : '否'}</td>
+              <td>{item.veto === undefined ? '—' : item.veto ? <span className={css.tag} data-tone="danger">是</span> : '否'}</td>
+              <td>{item.statusLabel}</td><td>{item.feedback}</td>
+              {openRecord !== undefined && <td><button type="button" className={css.actionButton}
+                onClick={() => { openRecord('performance-results', '', item.key === '' ? undefined : item.key) }}>查看单据</button></td>}
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <ListPagination page={range.page} pageCount={range.pageCount} onPage={changePage} ariaLabel="绩效结果分页" />
+      </>}
     </section>
     <p className={css.hint}>改档与差异预警只按现有校准字段和布尔标记展示；原值留痕与锁定结果以后台记录为准。</p>
   </HrDerivedFrame>

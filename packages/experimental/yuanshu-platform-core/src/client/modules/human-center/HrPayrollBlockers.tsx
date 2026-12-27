@@ -1,5 +1,6 @@
 /** 薪酬发薪前校验：按工资批次列出缺项、差异明细与待处理差异任务，不自动修改金额。 */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { HrViewToolbar } from './HrViewToolbar.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
@@ -45,7 +46,14 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
 }) {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
-  const [filter, changeFilter] = useHrViewFilter(controlledFilter, onFilterChange)
+  const [filter, applyFilter] = useHrViewFilter(controlledFilter, onFilterChange)
+  const [blockerPage, setBlockerPage] = useState(1)
+  const [taskPage, setTaskPage] = useState(1)
+  const changeFilter = useCallback((next: HrViewFilter) => {
+    applyFilter(next)
+    setBlockerPage(1)
+    setTaskPage(1)
+  }, [applyFilter])
   const [selectedRunId, setSelectedRunId] = useState('')
   const statusOptions = useMemo(() => schemaStatusOptions(schemaMap['payroll-items']), [schemaMap])
   const model = useMemo(() => {
@@ -127,13 +135,23 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
       },
     }
   }, [rows, schemaMap, selectedRunId, period, filter, statusOptions])
+  const blockerRange = pageWindow(model.filteredBlockers.length, blockerPage)
+  const pageBlockers = model.filteredBlockers.slice(blockerRange.start, blockerRange.end)
+  const taskRange = pageWindow(model.filteredTasks.length, taskPage)
+  const pageTasks = model.filteredTasks.slice(taskRange.start, taskRange.end)
+  const changeBlockerPage = useCallback((next: number) => { setBlockerPage(next) }, [])
+  const changeTaskPage = useCallback((next: number) => { setTaskPage(next) }, [])
 
   return <HrDerivedFrame title="发薪前校验与差异汇总" state={state} reload={reload}
     description="按工资批次核对字段缺项、差额与待处理差异任务；不自动修改应发或实发金额，锁定与发放以后台流程为准。">
     {model.runs.length === 0 ? <p className={css.message}>暂无可展示的工资批次。</p> : <>
       <div className={css.toolbar}>
         <label>工资批次
-          <select aria-label="选择工资批次" value={rowId(model.run) ?? ''} onChange={(event) => { setSelectedRunId(event.currentTarget.value) }}>
+          <select aria-label="选择工资批次" value={rowId(model.run) ?? ''} onChange={(event) => {
+            setSelectedRunId(event.currentTarget.value)
+            setBlockerPage(1)
+            setTaskPage(1)
+          }}>
             {model.runs.map((run) => {
               const id = rowId(run) ?? ''
               const period = scalarText(run.period)?.slice(0, 7) ?? ''
@@ -171,7 +189,7 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
                 <thead><tr>
                   <th>员工</th><th>明细状态</th><th>阻塞项或差额</th>{openRecord !== undefined && <th>操作</th>}
                 </tr></thead>
-                <tbody>{model.filteredBlockers.map(entry => <tr key={entry.key}>
+                <tbody>{pageBlockers.map(entry => <tr key={entry.key}>
                   <td>{entry.employee}</td><td>{entry.statusLabel}</td>
                   <td><div className={css.cellStack}>{entry.reasons.map(reason => <span key={reason}><span className={css.tag} data-tone="danger">{reason}</span></span>)}</div></td>
                   {openRecord !== undefined && <td><button type="button" className={css.actionButton}
@@ -179,6 +197,8 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
                 </tr>)}</tbody>
               </table>
             </div>}
+          <ListPagination page={blockerRange.page} pageCount={blockerRange.pageCount}
+            onPage={changeBlockerPage} ariaLabel="发薪前阻断项分页" />
         </section>
         <section className={css.panel} aria-label="工资差异处理任务">
           <div className={css.toolbar}><strong>待处理差异任务</strong><span className={css.hint}>共 {model.filteredTasks.length} 条</span></div>
@@ -192,7 +212,7 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
                   <th>任务</th><th>关联员工</th><th>负责人</th><th>截止时间</th><th>状态</th>
                   {openRecord !== undefined && <th>操作</th>}
                 </tr></thead>
-                <tbody>{model.filteredTasks.map((task) => {
+                <tbody>{pageTasks.map((task) => {
                   const item = model.items.find(entry => sameId(entry.id, task.payroll_item_id))
                   return <tr key={rowId(task) ?? ''}>
                     <td>{fieldDisplay(schemaMap['payroll-variance-tasks'], task, 'title') ?? `任务 #${rowId(task) ?? ''}`}</td>
@@ -206,6 +226,8 @@ export function HrPayrollBlockers({ schemaMap, period, filter: controlledFilter,
                 })}</tbody>
               </table>
             </div>}
+          <ListPagination page={taskRange.page} pageCount={taskRange.pageCount}
+            onPage={changeTaskPage} ariaLabel="待处理差异任务分页" />
           {model.unmatchedTasks > 0 && <p className={css.hint}>另有 {model.unmatchedTasks} 条差异任务关联的工资明细不在当前批次或权限范围内。</p>}
         </section>
         <p className={css.hint}>本视图仅汇总现有字段中的缺项和差异，不计算实发金额，也不替代后台锁定、审批与发放流程。</p>

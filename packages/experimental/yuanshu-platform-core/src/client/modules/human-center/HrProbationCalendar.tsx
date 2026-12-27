@@ -1,5 +1,6 @@
 /** 试用期届满日历：按试用评估截止日期展示月度分布，并提示超期未评估记录。 */
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
@@ -38,6 +39,7 @@ export function HrProbationCalendar({ schemaMap, today }: {
   const [month, setMonth] = useState(() => todayText.slice(0, 7))
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<'all' | 'overdue' | 'month'>('all')
+  const [page, setPage] = useState(1)
   const schema = schemaMap['probation-reviews']
   const model = useMemo(() => {
     const records = (rows['probation-reviews'] ?? []).flatMap((row) => {
@@ -89,6 +91,9 @@ export function HrProbationCalendar({ schemaMap, today }: {
     if (filter === 'month' && record.due.slice(0, 7) !== todayText.slice(0, 7)) return false
     return keyword === '' || [record.name, record.reviewNo ?? '', record.statusLabel].join(' ').toLowerCase().includes(keyword)
   }), [model.open, filter, keyword, todayText])
+  const range = pageWindow(visibleOpen.length, page)
+  const pageItems = visibleOpen.slice(range.start, range.end)
+  const changePage = useCallback((next: number) => { setPage(next) }, [])
 
   return <HrDerivedFrame title="试用期届满日历" state={state} reload={reload}
     description="按试用评估截止日期展示届满分布；系统不自动判定转正，超期记录仅提示核实。">
@@ -128,36 +133,39 @@ export function HrProbationCalendar({ schemaMap, today }: {
         <div className={css.toolbar}>
           <strong>待办与超期</strong>
           <label>搜索<input type="search" aria-label="搜索试用评估" placeholder="按员工、评估编号或状态搜索"
-            value={query} onChange={(event) => { setQuery(event.target.value) }} /></label>
+            value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} /></label>
           <button type="button" className={css.actionButton} aria-pressed={filter === 'all'}
-            onClick={() => { setFilter('all') }}>全部 {model.open.length}</button>
+            onClick={() => { setFilter('all'); setPage(1) }}>全部 {model.open.length}</button>
           <button type="button" className={css.actionButton} aria-pressed={filter === 'overdue'}
-            onClick={() => { setFilter('overdue') }}>已超期 {model.summary.overdue}</button>
+            onClick={() => { setFilter('overdue'); setPage(1) }}>已超期 {model.summary.overdue}</button>
           <button type="button" className={css.actionButton} aria-pressed={filter === 'month'}
-            onClick={() => { setFilter('month') }}>本月待完成 {model.summary.thisMonth}</button>
-          <span className={css.hint}>显示 {visibleOpen.length} / 共 {model.open.length} 条</span>
+            onClick={() => { setFilter('month'); setPage(1) }}>本月待完成 {model.summary.thisMonth}</button>
+          <span className={css.hint}>共 {visibleOpen.length} / {model.open.length} 条</span>
         </div>
         {model.open.length === 0 ? <p className={css.hint}>当前范围内没有未完成的试用评估。</p>
-          : visibleOpen.length === 0 ? <p className={css.hint}>没有匹配的待办评估。</p> : <div className={css.tableWrap}>
-            <table className={css.table}>
-              <thead><tr>
-                <th>员工</th><th>评估编号</th><th>截止日期</th><th>剩余天数</th><th>状态</th><th>评估日期</th>
-                {openRecord !== undefined && <th>操作</th>}
-              </tr></thead>
-              <tbody>{visibleOpen.map(record => <tr key={record.key}>
-                <td>{record.name}</td>
-                <td>{record.reviewNo ?? '—'}</td>
-                <td>{record.due}</td>
-                <td>{record.remaining === undefined ? '—' : record.remaining < 0
-                  ? <span className={css.tag} data-tone="danger">超期 {-record.remaining} 天</span>
-                  : record.remaining === 0 ? '今天' : `${record.remaining} 天`}</td>
-                <td>{record.statusLabel}</td>
-                <td>{record.reviewDate ?? '—'}</td>
-                {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-                  onClick={() => { openRecord('probation-reviews', record.reviewNo ?? '') }}>查看单据</button></td>}
-              </tr>)}</tbody>
-            </table>
-          </div>}
+          : visibleOpen.length === 0 ? <p className={css.hint}>没有匹配的待办评估。</p> : <>
+            <div className={css.tableWrap}>
+              <table className={css.table}>
+                <thead><tr>
+                  <th>员工</th><th>评估编号</th><th>截止日期</th><th>剩余天数</th><th>状态</th><th>评估日期</th>
+                  {openRecord !== undefined && <th>操作</th>}
+                </tr></thead>
+                <tbody>{pageItems.map(record => <tr key={record.key}>
+                  <td>{record.name}</td>
+                  <td>{record.reviewNo ?? '—'}</td>
+                  <td>{record.due}</td>
+                  <td>{record.remaining === undefined ? '—' : record.remaining < 0
+                    ? <span className={css.tag} data-tone="danger">超期 {-record.remaining} 天</span>
+                    : record.remaining === 0 ? '今天' : `${record.remaining} 天`}</td>
+                  <td>{record.statusLabel}</td>
+                  <td>{record.reviewDate ?? '—'}</td>
+                  {openRecord !== undefined && <td><button type="button" className={css.actionButton}
+                    onClick={() => { openRecord('probation-reviews', record.reviewNo ?? '') }}>查看单据</button></td>}
+                </tr>)}</tbody>
+              </table>
+            </div>
+            <ListPagination page={range.page} pageCount={range.pageCount} onPage={changePage} ariaLabel="试用评估待办分页" />
+          </>}
       </section>
     </>}
   </HrDerivedFrame>

@@ -118,7 +118,8 @@ export function HrPerformanceGoals({ schemaMap, cycleId, filter: controlledFilte
       </header>
       {filteredGoals.length === 0
         ? <p className={css.message}>{model.goals.length === 0 ? '暂无月度目标记录。' : '当前筛选条件下没有月度目标。'}</p>
-        : <HrArchiveTable columns={GOAL_COLUMNS} rows={goalRows} />}
+        : <HrArchiveTable columns={GOAL_COLUMNS} rows={goalRows} ariaLabel="月度目标分页"
+          resetKey={`${filter.keyword}|${filter.status}|${String(filter.onlyAbnormal)}|${cycleId ?? ''}`} />}
     </section>
     <section className={css.panel} aria-label="评分维度">
       <header className={css.header}>
@@ -129,7 +130,8 @@ export function HrPerformanceGoals({ schemaMap, cycleId, filter: controlledFilte
       </header>
       {filteredDimensions.length === 0
         ? <p className={css.message}>{model.dimensions.length === 0 ? '暂无评分维度记录。' : '当前筛选条件下没有评分维度。'}</p>
-        : <HrArchiveTable columns={DIMENSION_COLUMNS} rows={dimensionRows} />}
+        : <HrArchiveTable columns={DIMENSION_COLUMNS} rows={dimensionRows} ariaLabel="评分维度分页"
+          resetKey={`${filter.keyword}|${String(filter.onlyAbnormal)}|${cycleId ?? ''}`} />}
     </section>
     <p className={css.hint}>{model.riskNote}</p>
     <p className={css.hint}>{model.note}</p>

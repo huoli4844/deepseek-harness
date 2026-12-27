@@ -107,7 +107,8 @@ export function HrPeopleInvestmentPanel({ board }: { readonly board: HumanDecisi
       </header>
       {personRows.length === 0
         ? <p className={css.explanation}>暂无可核实的人员项目投入数据。</p>
-        : <HrArchiveTable columns={PERSON_COLUMNS} rows={personRows} initialSort={{ key: 'hours', direction: 'desc' }} />}
+        : <HrArchiveTable columns={PERSON_COLUMNS} rows={personRows} initialSort={{ key: 'hours', direction: 'desc' }}
+          ariaLabel="人员投入负荷明细分页" />}
     </section>
     <section className={css.panel} aria-label="项目投入分布">
       <header>
@@ -116,7 +117,8 @@ export function HrPeopleInvestmentPanel({ board }: { readonly board: HumanDecisi
       </header>
       {projectRows.length === 0
         ? <p className={css.explanation}>所选期间暂无有投入记录的项目；权限受限或待核实项目会在此列出。</p>
-        : <HrArchiveTable columns={PROJECT_COLUMNS} rows={projectRows} initialSort={{ key: 'hours', direction: 'desc' }} />}
+        : <HrArchiveTable columns={PROJECT_COLUMNS} rows={projectRows} initialSort={{ key: 'hours', direction: 'desc' }}
+          ariaLabel="项目投入分布分页" />}
     </section>
   </>
 }

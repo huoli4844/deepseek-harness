@@ -1,5 +1,6 @@
 /** 关键岗位继任看板：按继任计划关联员工生命周期，展示关键岗位标记与接任准备状态。 */
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
@@ -27,6 +28,7 @@ export function HrSuccessionBoard({ schemaMap }: {
 }) {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
+  const [page, setPage] = useState(1)
   const schema = schemaMap['succession-plans']
   const lifecycleSchema = schemaMap.lifecycle
   const model = useMemo(() => {
@@ -64,6 +66,9 @@ export function HrSuccessionBoard({ schemaMap }: {
       },
     }
   }, [rows, schema, lifecycleSchema])
+  const range = pageWindow(model.items.length, page)
+  const pageItems = model.items.slice(range.start, range.end)
+  const changePage = useCallback((next: number) => { setPage(next) }, [])
 
   return <HrDerivedFrame title="关键岗位继任看板" state={state} reload={reload}
     description="按继任计划关联员工生命周期，展示关键岗位员工、继任人员、培养计划与预计可接任日期；任职年限与能力差距评分暂无正式字段，不在此推算。">
@@ -75,21 +80,24 @@ export function HrSuccessionBoard({ schemaMap }: {
     </div>
     {model.summary.withoutSuccessor > 0 && <p className={css.note}>有 {model.summary.withoutSuccessor} 条继任计划尚未填写继任人员，请核实关键岗位梯队安排。</p>}
     <section className={css.panel} aria-label="关键岗位继任计划">
-      {model.items.length === 0 ? <p className={css.message}>暂无可展示的关键岗位继任计划。</p> : <div className={css.tableWrap}>
-        <table className={css.table}>
-          <thead><tr>
-            <th>关键岗位员工</th><th>岗位标记</th><th>继任人员</th><th>培养计划</th><th>预计可接任日期</th><th>状态</th>
-            {openRecord !== undefined && <th>操作</th>}
-          </tr></thead>
-          <tbody>{model.items.map(item => <tr key={item.key}>
-            <td>{item.keyEmployee}</td>
-            <td><span className={css.tag} data-tone={item.isKey ? 'accent' : undefined}>{item.keyPosition}</span></td>
-            <td>{item.successor}</td><td>{item.plan}</td><td>{item.readyDate ?? '—'}</td><td>{item.statusLabel}</td>
-            {openRecord !== undefined && <td><button type="button" className={css.actionButton}
-              onClick={() => { openRecord('succession-plans', '', item.key === '' ? undefined : item.key) }}>查看单据</button></td>}
-          </tr>)}</tbody>
-        </table>
-      </div>}
+      {model.items.length === 0 ? <p className={css.message}>暂无可展示的关键岗位继任计划。</p> : <>
+        <div className={css.tableWrap}>
+          <table className={css.table}>
+            <thead><tr>
+              <th>关键岗位员工</th><th>岗位标记</th><th>继任人员</th><th>培养计划</th><th>预计可接任日期</th><th>状态</th>
+              {openRecord !== undefined && <th>操作</th>}
+            </tr></thead>
+            <tbody>{pageItems.map(item => <tr key={item.key}>
+              <td>{item.keyEmployee}</td>
+              <td><span className={css.tag} data-tone={item.isKey ? 'accent' : undefined}>{item.keyPosition}</span></td>
+              <td>{item.successor}</td><td>{item.plan}</td><td>{item.readyDate ?? '—'}</td><td>{item.statusLabel}</td>
+              {openRecord !== undefined && <td><button type="button" className={css.actionButton}
+                onClick={() => { openRecord('succession-plans', '', item.key === '' ? undefined : item.key) }}>查看单据</button></td>}
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <ListPagination page={range.page} pageCount={range.pageCount} onPage={changePage} ariaLabel="继任计划分页" />
+      </>}
     </section>
     <p className={css.hint}>继任准备度只按计划状态与预计可接任日期展示；在岗任职年限、能力差距提示等指标缺少正式口径。</p>
   </HrDerivedFrame>
