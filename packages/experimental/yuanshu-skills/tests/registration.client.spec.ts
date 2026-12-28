@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
-/** 航宇租户不加载通用元枢市场；租户外仍注册市场入口。 */
+/** 各租户统一注册元枢市场入口，并校验已安装插件读取器。 */
 import { Context, Service } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { afterEach, expect, it, vi } from 'vitest'
-vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
-  isHangyuTenant: () => localStorage.getItem('yuanshu-active-tenant') !== null
-    && localStorage.getItem('yuanshu-login-landing') === `${localStorage.getItem('yuanshu-active-tenant')}:yuanshu-hangyu`,
-}))
 import { apply, inject } from '../src/client/index.ts'
 
 class RemoteStub extends Service {
@@ -31,12 +27,12 @@ async function mount() {
   return { plugin, slots }
 }
 
-it('航宇智造租户跳过元枢市场页面', async () => {
+it('航宇智造租户也正常显示元枢市场页面', async () => {
   localStorage.setItem('yuanshu-active-tenant', '12')
   localStorage.setItem('yuanshu-login-landing', '12:yuanshu-hangyu')
   const { plugin, slots } = await mount()
-  expect(slots.entries('main')).toHaveLength(0)
-  expect(slots.entries('sidebar.panellist')).toHaveLength(0)
+  expect(slots.entries('main').map(entry => entry.options.key)).toEqual(['yuanshu-skills'])
+  expect(slots.entries('sidebar.panellist')).toHaveLength(1)
   await plugin.dispose()
 })
 
