@@ -29,10 +29,10 @@ Add a `yuanshu-skills` row with `apiUrl` on the DSH profile, sign in to YuanShu,
 ## Understand the implementation
 
 - `src/skills-proxy.ts` maps market, skill and agent management, dictionary, tenant-list and plugin-management same-origin routes to YuanShu paths and rejects other methods.
-- `src/index.ts` registers the prefix route on the Host web server, forwards `Authorization` and `X-Active-Tenant`, passes binary downloads through unchanged, and serves `local-plugin-package.ts` ZIP packaging for installed plugins.
+- `src/index.ts` registers the prefix route on the Host web server, forwards `Authorization` and `X-Active-Tenant`, passes binary downloads through unchanged, serves `local-plugin-package.ts` ZIP packaging for installed plugins, and serves `/yuanshu-skills/builtin-plugins` for installer-bundled package names.
 - `src/client/skills-store.ts` normalizes market data and assembles cards; backend plugin management is layered across `plugin-source.ts`, `plugin-response.ts`, `plugin-viewmodel.ts` and `plugin-operation.ts`, while backend skill and agent management is layered across `catalog-admin-source.ts`, `catalog-admin-viewmodel.ts`, `CatalogAdminDialog.tsx` and `CatalogAdminDialogView.tsx`.
 - `src/client/SkillsMarket.tsx` renders the six tabs, hosting `PluginManagementContainer.tsx` directly in the Plugins market tab, `LocalPluginUploadDialog.tsx` for local plugin uploads and `CatalogAdminDialog.tsx` for backend skill and agent cards; `PluginManagement.tsx` renders the management list and forms, and `PluginForm.tsx` renders plugin, tenant and version fields; `TenantSelect.tsx` and `use-tenant-options.ts` load `/yuanshu-skills/tenants` with `/yuanshu-skills/user-tenants` fallback for owner tenant selection, while `RoleAccessFields.tsx` and `use-role-options.ts` load `/yuanshu-skills/roles/all` for access mode and role selection.
-- `src/client/index.ts` injects the Host plugin manager roster reader into the Installed plugins tab through a slot `inject`.
+- `src/client/index.ts` injects the Host plugin manager roster reader into the Installed plugins tab through a slot `inject`, hides installer-bundled packages reported by `/yuanshu-skills/builtin-plugins` (the `presetPlugins` list plus installation dependencies), and merges backend-assigned plugins from `/yuanshu-tenant/state`.
 
 <a id="model-experience"></a>
 ## Model Experience

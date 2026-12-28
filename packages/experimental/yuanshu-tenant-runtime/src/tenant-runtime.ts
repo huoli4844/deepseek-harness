@@ -469,6 +469,8 @@ export interface TenantRuntimeOptions {
   readonly tenantsDir: string
   /** 本地插件下载缓存目录；缺省时仅使用本地租户目录。 */
   readonly pluginsDir?: string
+  /** 安装包内置插件包名；后台清单命中时跳过下载与挂载。 */
+  readonly builtinPackages?: readonly string[]
   /** 当前工作台版本，传给后台筛选兼容插件。 */
   readonly workbenchVersion?: string
   /** 宿主运行时 node_modules 目录，供下载插件解析外部依赖。 */
@@ -503,6 +505,7 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
   const mounter = createTenantMounter(options.loader ?? loaderOf(ctx), options.pluginMeta)
   const api = options.api.replace(/\/+$/u, '')
   const pluginsDir = options.pluginsDir
+  const builtin = new Set(options.builtinPackages ?? [])
   const workbenchVersion = options.workbenchVersion ?? ''
 
   async function resolvePlan(
@@ -527,6 +530,7 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
           const resolved: CachedPlugin[] = []
           const usedEntryIds = new Set<string>()
           for (const plugin of result.plugins) {
+            if (builtin.has(plugin.name)) continue
             const version = plugin.versions[0]
             if (version === undefined) {
               ctx.logger.warn('元枢插件没有可用版本，已跳过：%s', plugin.pluginKey)
@@ -558,7 +562,8 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
               resolved.push(cached)
             } catch (error) {
               const fallback = previousById.get(plugin.id)
-              if (fallback !== undefined && cachedPluginAvailable(fallback) && !usedEntryIds.has(fallback.entryId)) {
+              if (fallback !== undefined && cachedPluginAvailable(fallback) && !builtin.has(fallback.packageName)
+                && !usedEntryIds.has(fallback.entryId)) {
                 usedEntryIds.add(fallback.entryId)
                 resolved.push(fallback)
                 ctx.logger.warn('元枢插件下载失败，沿用上次缓存版本：%s %s', plugin.pluginKey,
@@ -580,7 +585,7 @@ export function registerTenantRuntime(ctx: Context, options: TenantRuntimeOption
           return pluginPlanFromCache(tenant, resolved)
         }
         if (store?.hasSynced(tenant, userId) === true) {
-          const cached = previous.filter(cachedPluginAvailable)
+          const cached = previous.filter(plugin => cachedPluginAvailable(plugin) && !builtin.has(plugin.packageName))
           ctx.logger.warn('元枢生效插件清单读取失败，沿用本地插件清单：租户 %s', tenant)
           return pluginPlanFromCache(tenant, cached)
         }

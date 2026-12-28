@@ -29,10 +29,10 @@ kind: "package-bundle"
 ## 理解实现
 
 - `src/skills-proxy.ts` 把技能、技能与智能体后台管理、字典、租户列表与插件管理同源路由映射到元枢路径，并拒绝其他方法。
-- `src/index.ts` 在宿主 Web 服务器上注册前缀路由，转发 `Authorization` 与 `X-Active-Tenant`，原样透传二进制下载，并通过 `local-plugin-package.ts` 为已安装插件生成上传用 ZIP。
+- `src/index.ts` 在宿主 Web 服务器上注册前缀路由，转发 `Authorization` 与 `X-Active-Tenant`，原样透传二进制下载，通过 `local-plugin-package.ts` 为已安装插件生成上传用 ZIP，并提供 `/yuanshu-skills/builtin-plugins` 返回安装包内置插件包名。
 - `src/client/skills-store.ts` 负责市场数据归一化与卡片组装；后台插件管理由 `plugin-source.ts`、`plugin-response.ts`、`plugin-viewmodel.ts` 与 `plugin-operation.ts` 分层负责，后台技能与智能体管理由 `catalog-admin-source.ts`、`catalog-admin-viewmodel.ts`、`CatalogAdminDialog.tsx` 与 `CatalogAdminDialogView.tsx` 分层负责。
 - `src/client/SkillsMarket.tsx` 渲染六个页签，并在插件市场页签直接承载 `PluginManagementContainer.tsx`、在本机插件上传时打开 `LocalPluginUploadDialog.tsx`、在后台技能与智能体卡片上打开 `CatalogAdminDialog.tsx`；`PluginManagement.tsx` 展示管理列表与弹窗，`PluginForm.tsx` 展示插件、租户和版本字段；`TenantSelect.tsx` 与 `use-tenant-options.ts` 通过 `/yuanshu-skills/tenants`（回退 `/yuanshu-skills/user-tenants`）加载所属租户下拉选项，`RoleAccessFields.tsx` 与 `use-role-options.ts` 通过 `/yuanshu-skills/roles/all` 加载访问模式与角色选项。
-- `src/client/index.ts` 经槽位 `inject` 把宿主插件管理器清单读取器注入已安装插件页签。
+- `src/client/index.ts` 经槽位 `inject` 把宿主插件管理器清单读取器注入已安装插件页签，隐藏 `/yuanshu-skills/builtin-plugins` 返回的安装包内置插件（`presetPlugins` 清单与安装包依赖），并合并 `/yuanshu-tenant/state` 中后台下发的租户插件。
 
 <a id="model-experience"></a>
 ## 模型体验

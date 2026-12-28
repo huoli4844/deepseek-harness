@@ -30,8 +30,72 @@ function SkillsIcon(props: SidebarPanelIconOwnerProps) {
 }
 
 /**
- * 组装已安装插件页签数据源：读取宿主插件管理器清单，只保留可用插件。
- * 缺少插件管理器服务时返回空清单，市场其余页签不受影响。
+ * 读取安装包内置插件包名；读取失败时按空集合处理，不影响已安装插件展示。
+ * @returns 需要从已安装插件页签隐藏的包名集合。
+ */
+async function loadBuiltinPluginPackages(): Promise<ReadonlySet<string>> {
+  const token = localStorage.getItem('workbench-client-token')
+  if (!token) return new Set()
+  try {
+    const response = await fetch('/yuanshu-skills/builtin-plugins', {
+      cache: 'no-store',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
+        accept: 'application/json',
+      },
+    })
+    if (!response.ok) return new Set()
+    const body: unknown = await response.json()
+    const data = body !== null && typeof body === 'object' ? (body as { data?: unknown }).data : undefined
+    const packages = data !== null && typeof data === 'object' ? (data as { packages?: unknown }).packages : undefined
+    if (!Array.isArray(packages)) return new Set()
+    return new Set(packages.filter((item): item is string => typeof item === 'string'))
+  } catch (_error) {
+    return new Set()
+  }
+}
+
+/**
+ * 读取后台下发并由租户运行时挂载的插件清单；读取失败时按空清单处理。
+ * @returns 租户插件条目。
+ */
+async function loadTenantPlugins(): Promise<readonly PluginEntry[]> {
+  const token = localStorage.getItem('workbench-client-token')
+  if (!token) return []
+  try {
+    const response = await fetch('/yuanshu-tenant/state', {
+      cache: 'no-store',
+      headers: {
+        authorization: `Bearer ${token}`,
+        'X-Active-Tenant': localStorage.getItem('yuanshu-active-tenant') ?? '',
+        accept: 'application/json',
+      },
+    })
+    if (!response.ok) return []
+    const body: unknown = await response.json()
+    const data = body !== null && typeof body === 'object' ? (body as { data?: unknown }).data : undefined
+    const plugins = data !== null && typeof data === 'object' ? (data as { plugins?: unknown }).plugins : undefined
+    if (!Array.isArray(plugins)) return []
+    return plugins.flatMap((entry) => {
+      if (entry === null || typeof entry !== 'object') return []
+      const record = entry as Record<string, unknown>
+      if (typeof record.name !== 'string' || record.name.trim() === '') return []
+      return [{
+        name: record.name,
+        version: typeof record.version === 'string' ? record.version : '',
+        description: typeof record.description === 'string' ? record.description : '',
+        enabled: record.enabled === true,
+      }]
+    }).sort((left, right) => left.name.localeCompare(right.name))
+  } catch (_error) {
+    return []
+  }
+}
+
+/**
+ * 组装已安装插件页签数据源：读取宿主插件管理器清单与租户运行时挂载清单，排除安装包内置插件，只保留可用插件。
+ * 缺少插件管理器服务时仍可展示租户插件，市场其余页签不受影响。
  * @param ctx - 客户端上下文。
  * @returns 插件清单读取器。
  */
@@ -48,22 +112,41 @@ function pluginsLoader(ctx: Context): () => Promise<readonly PluginEntry[]> {
           enabled?: boolean
           installed?: boolean
           description?: string
+          availability?: string
         }[]
       }>
     } | undefined
-    if (manager?.listBundles === undefined) return []
-    // 远程端点声明了 options 参数槽，必须显式传空对象；空参会报参数数量错误。
-    const result = await manager.listBundles({})
-    if (!result.ok || result.value === undefined) return []
-    // 与设置页口径一致：profile 依赖或已选中的内置项才算已安装插件。
-    return result.value
-      .filter(item => item.installed === true || item.enabled === true)
-      .map(item => ({
-        name: item.name,
-        version: item.version ?? '',
-        description: item.description ?? '',
-        enabled: item.enabled === true,
-      }))
+    const [result, builtin, tenantPlugins] = await Promise.all([
+      manager?.listBundles === undefined
+        ? Promise.resolve({ ok: false, value: undefined })
+        : manager.listBundles({}),
+      loadBuiltinPluginPackages(),
+      loadTenantPlugins(),
+    ])
+    const entries: PluginEntry[] = []
+    const seen = new Set<string>()
+    if (result.ok && result.value !== undefined) {
+      // 与设置页口径一致：profile 依赖或已选中的内置项才算已安装插件；安装包内置插件不在此页签展示。
+      for (const item of result.value) {
+        if ((item.installed !== true && item.enabled !== true)
+          || item.availability === 'installation'
+          || builtin.has(item.name)
+          || seen.has(item.name)) continue
+        seen.add(item.name)
+        entries.push({
+          name: item.name,
+          version: item.version ?? '',
+          description: item.description ?? '',
+          enabled: item.enabled === true,
+        })
+      }
+    }
+    for (const item of tenantPlugins) {
+      if (builtin.has(item.name) || seen.has(item.name)) continue
+      seen.add(item.name)
+      entries.push(item)
+    }
+    return entries
   }
 }
 

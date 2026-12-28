@@ -8,7 +8,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-An experimental Host plugin for YuanShu. After login it verifies the employee and tenant, reads the role-effective plugins from `/api/v1/me/workbench-plugins`, downloads missing versions into a local cache, and mounts them through the running Loader. It releases them on logout or tenant switch; when the backend is unavailable it reuses the last cached manifest or falls back to the development `tenants/<tenant-id>/` directories. Base plugins and shared skills and agents stay loaded; this package only mounts tenant-specific plugins.
+An experimental Host plugin for YuanShu. After login it verifies the employee and tenant, reads the role-effective plugins from `/api/v1/me/workbench-plugins`, downloads missing versions into a local cache, and mounts them through the running Loader. It releases them on logout or tenant switch; when the backend is unavailable it reuses the last cached manifest or falls back to the development `tenants/<tenant-id>/` directories. Base plugins and shared skills and agents stay loaded; this package only mounts tenant-specific plugins. Plugins named by `presetPlugins` are shipped with the installer and are skipped when the backend list returns them, so they are neither downloaded nor mounted twice.
 
 ## Table of Contents
 

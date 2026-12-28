@@ -1,6 +1,7 @@
 /** 技能市场宿主注册：把元枢技能接口代理到同源路径，前端只访问本地路由。 */
 import type { Context } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-host-webserver'
+import { readFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { Readable } from 'node:stream'
 import { skillsProxyRoute } from './skills-proxy.ts'
@@ -34,6 +35,32 @@ const JSON_MAX_BYTES = 256 * 1024
 
 /** 本机已安装插件打包路由：供已安装插件上传弹窗获取 ZIP。 */
 const LOCAL_PLUGIN_PACKAGE_PATH = '/yuanshu-skills/workbench-plugins/local-package'
+
+/** 安装包内置插件包名路由：供已安装插件页签隐藏不可上传的内置插件。 */
+const BUILTIN_PLUGINS_PATH = '/yuanshu-skills/builtin-plugins'
+
+/** 汇总预制插件与安装包依赖中的内置插件包名。 */
+function builtinPluginPackages(ctx: Context): readonly string[] {
+  const packages = new Set([
+    '@deepseek-ai/dsh-desktop-host',
+    ...loadYuanshuConfig().presetPlugins.map(plugin => plugin.package),
+  ])
+  const profile = ctx.get('profileContext')
+  if (profile !== undefined) {
+    try {
+      const manifest: unknown = JSON.parse(readFileSync(profile.installAnchor, 'utf8'))
+      if (typeof manifest === 'object' && manifest !== null) {
+        const dependencies = (manifest as { readonly dependencies?: unknown }).dependencies
+        if (typeof dependencies === 'object' && dependencies !== null && !Array.isArray(dependencies)) {
+          for (const name of Object.keys(dependencies)) packages.add(name)
+        }
+      }
+    } catch (_error) {
+      // 安装包清单不可读时仍按预制插件清单过滤。
+    }
+  }
+  return [...packages].sort()
+}
 
 /** 读取请求体，超出上限直接返回 undefined 由调用方拒绝。 */
 async function readBody(req: IncomingMessage, limit: number): Promise<string | undefined> {
@@ -200,6 +227,16 @@ export function apply(ctx: Context, config: Config): void {
               sendPackageError(res, 502, '本机插件打包失败')
             }
           }
+          return
+        }
+        if (pathname === BUILTIN_PLUGINS_PATH) {
+          if (req.method !== 'GET') {
+            res.writeHead(405, { allow: 'GET', 'cache-control': 'no-store' })
+            res.end()
+            return
+          }
+          res.writeHead(200, { 'cache-control': 'no-store', 'content-type': 'application/json; charset=utf-8' })
+          res.end(JSON.stringify({ data: { packages: builtinPluginPackages(scope) } }))
           return
         }
         const isUpload = pathname === '/yuanshu-skills/skills/import-package' || isPluginVersionUpload(pathname)

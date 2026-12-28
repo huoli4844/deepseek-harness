@@ -15,7 +15,7 @@ class RemoteStub extends Service {
 }
 
 vi.mock('../src/client/SkillsMarket.tsx', () => ({ SkillsMarket: () => null }))
-afterEach(() => { localStorage.clear() })
+afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
 
 async function mount() {
   const ctx = new Context()
@@ -48,7 +48,19 @@ it('其他租户正常显示元枢市场页面', async () => {
   await plugin.dispose()
 })
 
-it('已安装插件页签读取本机插件，且不依赖对 remote.pluginManager 的注入', async () => {
+it('已安装插件页签读取本机插件并隐藏安装包内置插件', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '3')
+  const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (url === '/yuanshu-tenant/state') {
+      return Response.json({ data: { tenant: '3', plugins: [{
+        id: 'dsh-yuanshu-demo', name: '@deepseek-ai/dsh-yuanshu-demo', version: '0.4.0-rc.1', description: '租户插件', enabled: true,
+      }], available: [] } })
+    }
+    return Response.json({ data: { packages: ['@deepseek-ai/dsh-yuanshu-platform-core'] } })
+  })
+  vi.stubGlobal('fetch', fetchMock)
   const ctx = new Context()
   await ctx.plugin(SlotRegistry)
   ctx.provide('locale', new LocaleRuntime(ctx))
@@ -58,6 +70,8 @@ it('已安装插件页签读取本机插件，且不依赖对 remote.pluginManag
     ok: true,
     value: [
       { name: 'dsh-context', version: '0.95.3', enabled: true, installed: true, description: '上下文' },
+      { name: '@deepseek-ai/dsh-yuanshu-platform-core', version: '0.4.0-rc.1', enabled: true, installed: true },
+      { name: 'shipped-bundle', version: '1.0.0', enabled: true, installed: true, availability: 'installation' },
       { name: 'not-installed', version: '1.0.0', enabled: false, installed: false },
     ],
   }))
@@ -73,7 +87,10 @@ it('已安装插件页签读取本机插件，且不依赖对 remote.pluginManag
   }
   await expect(face.loadPlugins()).resolves.toEqual([
     { name: 'dsh-context', version: '0.95.3', description: '上下文', enabled: true },
+    { name: '@deepseek-ai/dsh-yuanshu-demo', version: '0.4.0-rc.1', description: '租户插件', enabled: true },
   ])
+  expect(fetchMock).toHaveBeenCalledWith('/yuanshu-skills/builtin-plugins', expect.anything())
+  expect(fetchMock).toHaveBeenCalledWith('/yuanshu-tenant/state', expect.anything())
   expect(listBundles).toHaveBeenCalledWith({})
   await plugin.dispose()
 })
