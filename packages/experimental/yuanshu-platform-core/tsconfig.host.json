@@ -7,7 +7,6 @@
     "resolveJsonModule": true
   },
   "include": [
-    "src/navigation/**/*.ts",
     "src/api-catalog/**/*.ts",
     "src/capability-catalog/**/*.ts",
     "src/user-config/**/*.ts",
@@ -39,7 +38,6 @@
     "src/personal-pages/**/*.ts",
     "src/permission-catalog.ts",
     "src/project-cards.ts",
-    "src/data-query-proxy.ts",
     "src/business-data/**/*.ts",
     "src/drive-tools.ts",
     "src/presented-drive-sync.ts",

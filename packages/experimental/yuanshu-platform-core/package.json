@@ -47,8 +47,7 @@
     "dsh": ">=0.2.2-rc.3 <0.5.0"
   },
   "scripts": {
-    "bundle": "tsdown",
-    "generate:api-catalog": "node scripts/generate-api-catalog.mjs"
+    "bundle": "tsdown"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "workspace:~",

@@ -1,6 +1,5 @@
-import type { ProjectNavigation } from '../../navigation/use-navigation.ts'
 /** The authenticated employee's live risk and task projection. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PropsLocale } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { ProjectSop } from '../project-sop/ProjectSop.tsx'
@@ -8,7 +7,7 @@ import { ProjectCardList } from './ProjectCardList.tsx'
 import type { ProjectCardData } from './ProjectCardList.tsx'
 import { ProjectSelectionDetails } from './ProjectSelectionDetails.tsx'
 import type { StageTemplateDraft } from '@deepseek-ai/dsh-yuanshu-doclib/client'
-import { projectDetailTabs, selectedProject, type ProjectDetailTab } from './project-selection-viewmodel.ts'
+import { selectedProject, type ProjectDetailTab } from './project-selection-viewmodel.ts'
 import css from '../../app/Workbench.module.css'
 import cardCss from './project-cards.module.css'
 
@@ -65,17 +64,13 @@ function messageKeyFor(state: { status?: number; upstream?: number }): FailureKe
  * @param props - Localized workbench labels.
  * @returns The live work queue and its request status.
  */
-export function PlatformHome({ t, onAnalyze, section, onTemplateDraft, navigation }: PropsLocale<'yuanshu.workbench'> & {
+export function PlatformHome({ t, onAnalyze, section, onTemplateDraft }: PropsLocale<'yuanshu.workbench'> & {
   readonly section: string
   readonly onAnalyze: (prompt: string, sessionKey: string) => void
   readonly onTemplateDraft?: StageTemplateDraft | undefined
-  readonly navigation?: ProjectNavigation | undefined
 }) {
   const [selected, setSelected] = useState<Item>()
   const [selectedProjectCode, setSelectedProjectCode] = useState<string>()
-  const [navigationProject, setNavigationProject] = useState<ProjectCardData>()
-  const appliedNavigation = useRef<string>(undefined)
-  const completedNavigation = useRef<string>(undefined)
   const [projectTab, setProjectTab] = useState<ProjectDetailTab>('overview')
   const [state, setState] = useState<State>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
@@ -180,24 +175,8 @@ export function PlatformHome({ t, onAnalyze, section, onTemplateDraft, navigatio
   }, [attempt, section])
 
   const project = state.kind === 'ready' && section === 'project-operations'
-    ? selectedProject([...(navigationProject ? [navigationProject] : []), ...(state.home.projects ?? [])], selectedProjectCode)
+    ? selectedProject(state.home.projects ?? [], selectedProjectCode)
     : undefined
-  useEffect(() => {
-    if (!navigation || appliedNavigation.current === navigation.id || state.kind !== 'ready' || section !== 'project-operations') return
-    appliedNavigation.current = navigation.id
-    if (navigation.project) { setNavigationProject(navigation.project); setSelectedProjectCode(navigation.project.code) }
-    const tab = projectDetailTabs.find(item => item === navigation.tab)
-    if (tab) setProjectTab(tab)
-  }, [navigation, state.kind, section])
-  useEffect(() => {
-    if (!navigation || section !== 'project-operations' || state.kind !== 'ready') return
-    if (navigation.project && project?.code !== navigation.project.code) return
-    if (navigation.tab && projectTab !== navigation.tab) return
-    if (appliedNavigation.current === navigation.id && completedNavigation.current !== navigation.id) {
-      completedNavigation.current = navigation.id
-      navigation.complete()
-    }
-  }, [navigation, project?.code, projectTab, section, state.kind])
   const itemActions = useMemo(() => new Map(state.kind === 'ready'
     ? state.home.items.map(item => [`${item.kind}:${item.id}`, () => { setSelected(item) }]) : []), [state])
   const retry = useCallback(() => { setState({ kind: 'loading' }); setAttempt(value => value + 1) }, [])
@@ -247,11 +226,9 @@ export function PlatformHome({ t, onAnalyze, section, onTemplateDraft, navigatio
             </li>)}
           </ul>}
         {/* 项目管理分区优先渲染结构化项目卡（预算/成本/工时/节点）；聚合失败回退名称状态卡，其余分区保持纵向列表。 */}
-        {navigationProject !== undefined || (state.home.projects !== undefined && state.home.projects.length > 0)
-          ? <ProjectCardList t={t} cards={navigationProject
-            ? [navigationProject, ...(state.home.projects ?? []).filter(card => card.code !== navigationProject.code)]
-            : state.home.projects ?? []} selectedCode={project?.code ?? ''}
-          onSelect={setSelectedProjectCode} />
+        {state.home.projects !== undefined && state.home.projects.length > 0
+          ? <ProjectCardList t={t} cards={state.home.projects} selectedCode={project?.code ?? ''}
+            onSelect={setSelectedProjectCode} />
           : section === 'project-operations' && state.home.rows.length > 0
             ? <ul className={cardCss.homeProjectCards} aria-label={t('project.operations.portfolio')}>
               {state.home.rows.map((row, index) => <li className={`${cardCss.homeProjectCard} ${cardCss.fallback}`} key={index}>
