@@ -33,7 +33,7 @@ export function HomeAnalysisView({ board, loading, roleStats, roleLoading, roleE
     <section className={css.panel} aria-label="更多分析指标">
       <header>
         <h2>更多分析指标</h2>
-        <span>以下指标待接入正式统计口径，暂不展示估算值</span>
+        <span>以下指标暂未开放正式统计口径，暂不展示估算值</span>
       </header>
       <div className={css.hrIntroGrid}>
         {HUMAN_ANALYSIS_PENDING.map(item => <div className={css.hrIntroStat} key={item.label}>

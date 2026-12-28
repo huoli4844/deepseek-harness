@@ -334,6 +334,12 @@
 .hrAssistantDisabled { margin: 0; color: var(--dsw-alias-label-tertiary); font-size: 10px; }
 .hrEmpty { margin: 0; padding: 28px 16px; color: var(--dsw-alias-label-secondary); font-size: 12px; text-align: center; }
 .hrNotice { margin: 0; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.hrQuickActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--dsw-space-2, 8px); padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.hrQuickActions > .hrNotice { flex-basis: 100%; padding: 0; }
+.hrQuickMain { display: grid; gap: 2px; min-width: 0; }
+.hrQuickMain strong { font-size: 12px; font-weight: 600; }
+.hrQuickMain span { color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.hrQuickButtons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .hrAuxStrip { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 9px 12px; border: 0.5px dashed var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .hrAuxActions { display: flex; gap: 6px; }
 .hrAuxButton { padding: 4px 9px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--hc-accent); font: inherit; font-size: 11px; cursor: pointer; }

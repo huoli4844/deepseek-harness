@@ -113,6 +113,7 @@ export function HumanCenter({ onAskAssistant }: {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [recordCounts, setRecordCounts] = useState<readonly HumanRecordCount[]>()
+  const [dataRevision, setDataRevision] = useState(0)
   const [memberRows, setMemberRows] = useState<readonly HrRecordRow[] | undefined>(undefined)
   const [roleStats, setRoleStats] = useState<HumanRoleStats>()
   const [roleLoading, setRoleLoading] = useState(true)
@@ -178,7 +179,8 @@ export function HumanCenter({ onAskAssistant }: {
       if (!controller.signal.aborted) setSchemaLoading(false)
     })
     return () => { controller.abort() }
-  }, [])
+  }, [dataRevision])
+  const reloadHumanData = useCallback(() => { setDataRevision(value => value + 1) }, [])
   const memberNames = useMemo<ReadonlyMap<number, string>>(() => {
     const names = new Map<number, string>()
     for (const row of memberRows ?? []) {
@@ -307,7 +309,8 @@ export function HumanCenter({ onAskAssistant }: {
         {homeView === 'overview' && <HrWorkbenchHome board={board} records={humanRecordItems(recordCounts)}
           decision={decision} schemaMap={schemaMap} schemaLoading={schemaLoading} loading={loading} error={error}
           onOpen={openResource} onOpenView={openDomainView} onOpenRecord={openRecord}
-          onOpenProjects={openProjects} roleStats={roleStats} onOpenEmployee={openEmployeeProfile} />}
+          onOpenProjects={openProjects} roleStats={roleStats} onOpenEmployee={openEmployeeProfile}
+          onDataChanged={reloadHumanData} />}
         {homeView === 'analysis' && <HomeAnalysisView board={board} loading={loading}
           roleStats={roleStats} roleLoading={roleLoading} roleError={roleError} />}
         {homeView === 'flow' && <RoleBusinessFlow role="hr" />}

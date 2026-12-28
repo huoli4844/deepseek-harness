@@ -2,6 +2,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
+import { HrQuickActions } from './HrQuickActions.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
   dateOnly, fieldDisplay, localDateText, referenceLabel, rowId, sameId, scalarText, statusRaw, statusText,
@@ -96,6 +97,25 @@ export function HrOnboardingChecklist({ schemaMap }: {
 
   return <HrDerivedFrame title="入职办理齐备度" state={state} reload={reload}
     description="按录用单汇总材料核验、录用体检、背景调查与入职任务；未创建的单据显示为未创建，不推算齐备率。">
+    <HrQuickActions title="入职快捷办理"
+      description="围绕录用单新增入职任务、材料核验、录用体检或背景调查；保存后自动刷新齐备度。"
+      schemaMap={schemaMap} onSaved={reload}
+      actions={[
+        { id: 'onboarding-task', label: '新增入职任务', resource: 'onboarding-tasks',
+          description: '为候选人或员工登记入职准备任务、负责人与截止日期。',
+          includeFields: ['task_no', 'task_type', 'task_title', 'candidate_id', 'employee_id', 'request_id',
+            'owner_user_id', 'due_date'] },
+        { id: 'onboarding-verification', label: '新增材料核验', resource: 'onboarding-verifications',
+          description: '按录用单登记材料类型、核验附件与核验说明。',
+          includeFields: ['offer_id', 'material_type', 'attachment_file_id', 'status', 'verification_note'] },
+        { id: 'medical-check', label: '登记录用体检', resource: 'medical-checks',
+          description: '按录用单登记体检机构、预约时间与体检结论。',
+          includeFields: ['offer_id', 'medical_provider', 'appointment_at', 'doctor_user_id', 'result_code', 'status'] },
+        { id: 'background-check', label: '发起背景调查', resource: 'background-checks',
+          description: '按录用单发起背调并登记授权文件、授权时间与核实结论。',
+          includeFields: ['offer_id', 'consent_file_id', 'consent_at', 'status', 'verification_note',
+            'candidate_explanation', 'exception_notes'] },
+      ]} />
     {model.items.length === 0 ? <p className={css.message}>暂无可展示的录用单。</p> : <>
       <div className={css.statGrid}>
         <div className={css.stat}><span>录用单</span><strong>{model.items.length}</strong><small>当前账号可见范围</small></div>

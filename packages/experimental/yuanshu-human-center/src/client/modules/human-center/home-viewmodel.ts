@@ -24,9 +24,9 @@ export interface HumanAnalysisPendingMetric {
 
 /** 人力分析待接入指标；后台未提供统计口径前不得填 0 或估算。 */
 export const HUMAN_ANALYSIS_PENDING: readonly HumanAnalysisPendingMetric[] = [
-  { label: '招聘周期', detail: '待接入正式统计口径' },
-  { label: '人力成本', detail: '待接入正式统计口径' },
-  { label: '离职率', detail: '待接入正式统计口径' },
+  { label: '招聘周期', detail: '暂未开放正式统计口径' },
+  { label: '人力成本', detail: '暂未开放正式统计口径' },
+  { label: '离职率', detail: '暂未开放正式统计口径' },
 ]
 
 /**

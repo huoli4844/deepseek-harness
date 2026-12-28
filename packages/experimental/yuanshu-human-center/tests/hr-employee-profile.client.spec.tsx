@@ -54,7 +54,8 @@ it('按员工聚合生命周期、合同、试用、任职、变动与入职任�
   expect(model.detail?.basics).toContainEqual({ label: '当前部门', value: '质量部' })
   const sectionTitles = model.detail?.sections.map(section => section.title) ?? []
   expect(sectionTitles).toEqual([
-    '劳动合同', '试用评估', '任职记录', '员工变动', '入职任务', '离职记录', '离职交接', '绩效结果', '培训记录',
+    '劳动合同', '试用评估', '任职记录', '员工变动', '入职任务', '录用记录', '入职材料核验', '录用体检', '背景调查',
+    '离职记录', '离职交接', '绩效结果', '培训记录',
   ])
   expect(model.detail?.risks).toEqual([])
   const contract = model.detail?.sections.find(section => section.id === 'contracts')?.rows[0]
@@ -152,6 +153,32 @@ it('员工档案支持按状态与部门筛选，并生成对应下拉项', asyn
   await waitFor(() => { expect(screen.queryByRole('button', { name: /李四/u })).toBeNull() })
   expect(screen.getByRole('button', { name: /张三/u })).toBeTruthy()
   expect(screen.getByRole('button', { name: /赵六/u })).toBeTruthy()
+})
+
+it('员工 360 聚合录用记录、入职材料核验、录用体检与背景调查', () => {
+  const complianceSchema: Readonly<Record<string, HrResourceSchema>> = {
+    ...schemaMap,
+    offers: schemaOf('录用单', 'status', { ONBOARDED: '已入职', ACCEPTED: '已接受' }),
+    'onboarding-verifications': schemaOf('入职材料核验', 'status', { VERIFIED: '已核验' }),
+    'medical-checks': schemaOf('录用体检', 'status', { REVIEWED: '已复核' }),
+    'background-checks': schemaOf('背景调查', 'status', { CLEARED: '已核实' }),
+  }
+  const complianceRows = {
+    ...rows,
+    offers: [{ id: 20, employee_id: 8, offer_no: 'HOF-9', planned_start_date: '2025-12-20', status: 'ONBOARDED' }],
+    'onboarding-verifications': [{ id: 21, offer_id: 20, material_type: 'ID', attachment_file_id: 31, status: 'VERIFIED',
+      verification_note: '材料一致' }],
+    'medical-checks': [{ id: 22, offer_id: 20, medical_provider: '体检中心', appointment_at: '2025-12-18T09:00:00+08:00',
+      result_code: 'FIT', status: 'REVIEWED' }],
+    'background-checks': [{ id: 23, offer_id: 20, status: 'CLEARED', consent_file_id: 32, consent_at: '2025-12-17T10:00:00+08:00',
+      verification_note: '无异常' }],
+  }
+  const model = hrEmployeeProfileView(complianceRows, complianceSchema, '8')
+  const sectionById = (id: string) => model.detail?.sections.find(section => section.id === id)
+  expect(sectionById('offers')?.rows[0]?.fields).toContainEqual({ label: '录用单号', value: 'HOF-9' })
+  expect(sectionById('onboarding-verifications')?.rows[0]?.fields).toContainEqual({ label: '核验说明', value: '材料一致' })
+  expect(sectionById('medical-checks')?.rows[0]?.fields).toContainEqual({ label: '体检结论', value: 'FIT' })
+  expect(sectionById('background-checks')?.rows[0]?.fields).toContainEqual({ label: '核实结论', value: '无异常' })
 })
 
 it('员工主档未返回时显示整页骨架，其他资源加载中或失败时对应分节显示骨架或隐藏', async () => {

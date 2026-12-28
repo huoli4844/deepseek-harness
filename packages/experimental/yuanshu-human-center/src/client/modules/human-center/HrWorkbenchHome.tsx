@@ -19,7 +19,7 @@ import type { HumanRoleStats } from './role-stats-source.ts'
  * @returns 人力工作台首页。
  */
 export function HrWorkbenchHome({ board, records, decision, schemaMap, schemaLoading = false, loading, error, onOpen,
-  onOpenView, onOpenRecord, onOpenProjects, access, roleStats, onOpenEmployee }: {
+  onOpenView, onOpenRecord, onOpenProjects, access, roleStats, onOpenEmployee, onDataChanged }: {
   readonly board: HumanBoard
   readonly records?: readonly HumanRecordItem[] | undefined
   readonly decision?: HumanDecisionBoard | undefined
@@ -38,6 +38,8 @@ export function HrWorkbenchHome({ board, records, decision, schemaMap, schemaLoa
   readonly roleStats?: HumanRoleStats | undefined
   /** 打开员工 360；可携带员工主档标识。 */
   readonly onOpenEmployee?: ((employeeKey?: string) => void) | undefined
+  /** 快捷办理保存成功后刷新生命周期概览与单据计数。 */
+  readonly onDataChanged?: (() => void) | undefined
 }) {
   const { rows, statuses, retry } = useHrHomeRows()
   const [expanded, setExpanded] = useState(false)
@@ -72,9 +74,10 @@ export function HrWorkbenchHome({ board, records, decision, schemaMap, schemaLoa
     if (succeeded > 0) retry()
     return { succeeded, failed }
   }, [retry])
+  const quickSaved = useCallback(() => { retry(); onDataChanged?.() }, [retry, onDataChanged])
   return <HomeMineView board={board} records={records} decision={decision} schemaMap={schemaMap}
     schemaLoading={schemaLoading} loading={loading} error={error} todo={todo} identity={identity} roleStats={roleStats}
     onOpen={onOpen} onOpenView={onOpenView} onOpenRecord={onOpenRecord}
     onOpenProjects={onOpenProjects} onStatusAction={statusAction} onClaim={claim}
-    onBatchArchive={batchArchive} onOpenEmployee={onOpenEmployee} />
+    onBatchArchive={batchArchive} onOpenEmployee={onOpenEmployee} onQuickSaved={quickSaved} />
 }

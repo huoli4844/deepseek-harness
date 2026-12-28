@@ -172,12 +172,12 @@ export function HrPayrollOverview({ schemaMap, today, period, onOpenRisk }: {
           </ul>}
       </section>
 
-      <section className={derivedCss.panel} aria-label="薪酬口径与待接入">
+      <section className={derivedCss.panel} aria-label="薪酬口径与暂未开放">
         <details className={overviewCss.moreDetails}>
-          <summary>口径与待接入说明</summary>
+          <summary>口径与暂未开放说明</summary>
           <header className={derivedCss.header}>
             <div>
-              <h2>口径与待接入</h2>
+              <h2>口径与暂未开放</h2>
               <p>当前可计算的核对口径与尚未提供正式接口的薪酬能力。</p>
             </div>
           </header>

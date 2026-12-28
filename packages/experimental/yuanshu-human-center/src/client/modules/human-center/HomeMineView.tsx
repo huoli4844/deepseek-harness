@@ -18,6 +18,7 @@ import {
 import type { HrResourceSchema, HrTabId } from './hr-resource-model.ts'
 import { HrExceptionPool } from './HrExceptionPool.tsx'
 import { HrHomeTodos } from './HrHomeTodos.tsx'
+import { HrQuickActions } from './HrQuickActions.tsx'
 import { HrNodeCalendar } from './HrNodeCalendar.tsx'
 import { HrWorkbenchHeader } from './HrWorkbenchHeader.tsx'
 import { HrWorkbenchQuickLinks } from './HrWorkbenchQuickLinks.tsx'
@@ -36,7 +37,7 @@ const CORE_KPI_IDS: ReadonlySet<string> = new Set(['headcount', 'pending-onboard
  */
 export function HomeMineView({
   board, records, decision, schemaMap, schemaLoading = false, loading = false, error = false, todo, identity, roleStats,
-  onOpen, onOpenView, onOpenRecord, onOpenProjects, onStatusAction, onClaim, onBatchArchive, onOpenEmployee,
+  onOpen, onOpenView, onOpenRecord, onOpenProjects, onStatusAction, onClaim, onBatchArchive, onOpenEmployee, onQuickSaved,
 }: {
   readonly board: HumanBoard
   readonly records?: readonly HumanRecordItem[] | undefined
@@ -68,6 +69,8 @@ export function HomeMineView({
   readonly onBatchArchive?: ((entries: readonly HrTodoArchiveEntry[]) => Promise<HrTodoArchiveResult>) | undefined
   /** 打开员工 360；缺省或传入 undefined 表示只打开视图不预选员工。 */
   readonly onOpenEmployee?: ((employeeKey?: string) => void) | undefined
+  /** 快捷办理保存成功后刷新首页待办与生命周期数据。 */
+  readonly onQuickSaved?: (() => void) | undefined
 }) {
   const [calendarHorizon, setCalendarHorizon] = useState<HrNodeCalendarHorizon>(30)
   const [calendarKind, setCalendarKind] = useState<HrNodeCalendarKind | 'all'>('all')
@@ -116,6 +119,37 @@ export function HomeMineView({
     <HrWorkbenchHeader dateLabel={workbenchDateLabel(today)} identityLabel={workbenchIdentityLabel(identity, profile)}
       scopeLabel="数据范围：当前租户全部可见数据" summary={summary} onRefresh={todo?.onRetry}
       onNewRequest={onOpen === undefined ? undefined : openNewRequest} />
+    {schemaMap !== undefined && <HrQuickActions title="HRBP 快捷办理"
+      description="候选人、招聘录用、入职、转岗/调部门、绩效与离职常用动作；保存后自动刷新待办与指标。"
+      schemaMap={schemaMap} onSaved={onQuickSaved}
+      actions={[
+        { id: 'quick-candidate', label: '新增候选人', resource: 'candidates',
+          description: '登记候选人基本信息、应聘岗位与招聘来源。',
+          includeFields: ['candidate_no', 'name', 'position_id', 'request_id', 'source', 'contact_phone', 'email',
+            'privacy_consented_at', 'privacy_consent_file_id', 'resume_file_id', 'notes'] },
+        { id: 'quick-offer', label: '创建录用单', resource: 'offers',
+          description: '为候选人创建录用单并登记岗位、薪酬与计划到岗日期。',
+          includeFields: ['candidate_id', 'offer_no', 'application_id', 'position_id', 'planned_start_date',
+            'proposed_salary_cents', 'salary_band_cents', 'salary_basis', 'expiration_date'] },
+        { id: 'quick-onboarding-request', label: '发起入职需求', resource: 'onboarding-requests',
+          description: '登记需求部门、岗位、编制人数与期望到岗日期。',
+          includeFields: ['request_no', 'department_id', 'position_id', 'headcount', 'planned_start_date',
+            'employment_type', 'job_grade', 'hr_owner_user_id', 'hiring_manager_user_id', 'responsibilities'] },
+        { id: 'quick-change', label: '发起转岗/调部门', resource: 'employee-changes',
+          description: '为员工发起调岗或部门调整申请。',
+          includeFields: ['employee_id', 'change_no', 'change_type', 'effective_date', 'target_department_id',
+            'target_position_id', 'target_manager_user_id', 'handover_notes'],
+          initialValues: { change_type: 'TRANSFER', effective_date: today } },
+        { id: 'quick-performance', label: '录入绩效结果', resource: 'performance-results',
+          description: '为员工录入绩效周期、校准分与绩效系数。',
+          includeFields: ['employee_id', 'cycle_id', 'calibration_score', 'coefficient', 'calibration_reason',
+            'veto_flag', 'spread_warning', 'feedback_note'] },
+        { id: 'quick-offboarding', label: '发起离职', resource: 'offboardings',
+          description: '登记离职类型、申请日期与最后工作日。',
+          includeFields: ['employee_id', 'offboarding_no', 'offboarding_type', 'applied_at', 'last_work_date',
+            'notice_days', 'legal_review_ref'],
+          initialValues: { offboarding_type: 'RESIGNATION', applied_at: today } },
+      ]} />}
     <section className={layout.kpiSection} aria-label="人力关键指标">
       <div className={layout.kpiStrip}>
         {kpis.map(kpi => <button type="button" key={kpi.id} className={layout.kpiCard} data-tone={kpi.tone}

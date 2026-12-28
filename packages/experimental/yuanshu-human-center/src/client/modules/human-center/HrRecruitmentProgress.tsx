@@ -2,6 +2,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
+import { HrQuickActions } from './HrQuickActions.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import {
   dateOnly, fieldDisplay, formatCents, localDateText, numericValue, rowId, scalarText, statusRaw, statusText,
@@ -162,6 +163,33 @@ export function HrRecruitmentProgress({ schemaMap, today }: {
 
   return <HrDerivedFrame title="招聘进展" state={state} reload={reload}
     description="汇总应聘阶段分布、面试待办与 Offer 带宽和有效期核对；带宽判定只比较拟薪与薪酬档位金额字段。">
+    <HrQuickActions title="招聘快捷办理"
+      description="从候选人、应聘记录、面试到录用单和入职需求，按需打开表单；保存后自动刷新本视图。"
+      schemaMap={schemaMap} onSaved={reload}
+      actions={[
+        { id: 'candidate', label: '新增候选人', resource: 'candidates',
+          description: '登记候选人基本信息、应聘岗位与招聘来源。',
+          includeFields: ['candidate_no', 'name', 'position_id', 'request_id', 'source', 'contact_phone', 'email',
+            'current_city', 'current_company', 'current_job_title', 'education', 'experience_years', 'referrer_user_id',
+            'privacy_consented_at', 'privacy_consent_file_id', 'resume_file_id', 'notes'] },
+        { id: 'application', label: '新建应聘记录', resource: 'applications',
+          description: '把候选人与入职需求关联到具体岗位应聘流程。',
+          includeFields: ['application_no', 'candidate_id', 'request_id', 'recruiter_user_id', 'education_level',
+            'experience_years', 'match_score', 'referrer_user_id'] },
+        { id: 'interview', label: '安排面试', resource: 'interviews',
+          description: '为应聘记录登记面试时间、面试官与反馈截止时间。',
+          includeFields: ['interview_no', 'application_id', 'interviewer_user_id', 'scheduled_at', 'feedback_due_at',
+            'meeting_location', 'stage_code'] },
+        { id: 'offer', label: '创建录用单', resource: 'offers',
+          description: '为候选人创建录用单并登记岗位、拟定薪酬与计划到岗日期。',
+          includeFields: ['candidate_id', 'offer_no', 'application_id', 'position_id', 'planned_start_date',
+            'proposed_salary_cents', 'salary_band_cents', 'salary_basis', 'expiration_date', 'probation_salary_percent'] },
+        { id: 'onboarding-request', label: '发起入职需求', resource: 'onboarding-requests',
+          description: '登记需求部门、岗位、编制人数与期望到岗日期。',
+          includeFields: ['request_no', 'department_id', 'position_id', 'headcount', 'planned_start_date',
+            'employment_type', 'job_grade', 'salary_min_cents', 'salary_max_cents', 'hr_owner_user_id',
+            'hiring_manager_user_id', 'responsibilities', 'skills_required'] },
+      ]} />
     <div className={css.statGrid}>
       <div className={css.stat}><span>应聘记录</span><strong>{model.summary.applications}</strong><small>当前账号可见范围</small></div>
       <div className={css.stat}><span>待进行面试</span><strong>{model.summary.interviewsOpen}</strong><small>状态为已安排的面试</small></div>

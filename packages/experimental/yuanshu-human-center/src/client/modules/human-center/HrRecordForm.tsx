@@ -10,25 +10,42 @@ import css from './hr-record-form.module.css'
 
 /**
  * 渲染人力单据新增或编辑弹窗。
- * @param props - 资源标识、表单契约、编辑记录与保存回调。
+ * @param props - 资源标识、表单契约、编辑记录、快捷办理初始上下文与保存回调。
  * @returns 可编辑字段表单弹窗。
  */
-export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved }: {
+export function HrRecordForm({ resource, schema, mode, record, includeFields, initialValues: presetValues,
+  initialLabels: presetLabels, onClose, onSaved }: {
   readonly resource: string
   readonly schema: HrResourceSchema | undefined
   readonly mode: 'create' | 'edit'
   readonly record?: HrRecordRow | undefined
+  /** 快捷办理只展示的动作字段顺序；缺省时按 schema 展示全部可编辑字段。 */
+  readonly includeFields?: readonly string[] | undefined
+  /** 新增时预填的字段文本值。 */
+  readonly initialValues?: Readonly<Record<string, string>> | undefined
+  /** 新增时预填关联字段的显示名称。 */
+  readonly initialLabels?: Readonly<Record<string, string>> | undefined
   readonly onClose: () => void
   readonly onSaved: (result: unknown) => void
 }) {
-  const fields = useMemo(() => hrEditableFields(schema), [schema])
+  const editableFields = useMemo(() => hrEditableFields(schema), [schema])
+  const fields = useMemo(() => {
+    if (includeFields === undefined) return editableFields
+    const byName = new Map(editableFields.map(field => [field.name, field]))
+    return includeFields.flatMap((name) => {
+      const field = byName.get(name)
+      return field === undefined ? [] : [field]
+    })
+  }, [editableFields, includeFields])
   const statusFlow = useMemo(() => hrStatusFlow(schema, mode === 'edit' ? record : undefined), [schema, record, mode])
   // 声明流转规则的单据在详情中通过“下一步”动作推进状态，编辑弹窗不再重复展示状态字段。
   const visibleFields = useMemo(() => fields.filter(field =>
     !(mode === 'edit' && statusFlow.restricted && field.name === schema?.statusField)),
   [fields, mode, statusFlow.restricted, schema?.statusField])
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(
-    visibleFields.map(field => [field.name, mode === 'edit' ? hrInputValue(field, record?.[field.name]) : ''])))
+    visibleFields.map(field => [field.name, mode === 'edit'
+      ? hrInputValue(field, record?.[field.name])
+      : presetValues?.[field.name] ?? ''])))
   const [initialValues] = useState(values)
   const [fileNames, setFileNames] = useState<Readonly<Record<string, string>>>({})
   const [uploadingField, setUploadingField] = useState('')
@@ -37,9 +54,10 @@ export function HrRecordForm({ resource, schema, mode, record, onClose, onSaved 
   const title = schema?.title !== undefined && schema.title !== '' ? schema.title : '记录'
   const recordLabels = useMemo<Readonly<Record<string, unknown>>>(() => {
     const labels = record?._reference_labels
-    return typeof labels === 'object' && labels !== null && !Array.isArray(labels)
+    const existing = typeof labels === 'object' && labels !== null && !Array.isArray(labels)
       ? labels as Readonly<Record<string, unknown>> : {}
-  }, [record])
+    return { ...(presetLabels ?? {}), ...existing }
+  }, [record, presetLabels])
   const statusName = schema?.statusField
   const statusRestricted = mode === 'edit' && statusFlow.restricted
   const protectedState = mode === 'edit' && statusFlow.protectedState

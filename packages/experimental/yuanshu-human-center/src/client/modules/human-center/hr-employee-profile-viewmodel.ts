@@ -1,6 +1,6 @@
 /** 员工档案视图模型：按员工主档聚合生命周期、合同、试用、任职、变动与入职任务。 */
 import {
-  dateOnly, fieldDisplay, referenceLabel, rowId, scalarText, statusRaw, statusText,
+  dateOnly, fieldDisplay, referenceLabel, rowId, scalarText, statusRaw, statusText, timestampText,
 } from './hr-derived-utils.ts'
 import { hrEmployeeProfileRisks, type HrProfileRisk } from './hr-employee-profile-risks.ts'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
@@ -244,6 +244,69 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
       ],
     })),
   }
+  const offersRows = rowsFor('offers')
+  const offerIds = new Set(offersRows.map(row => scalarText(row.id)).filter((value): value is string => value !== undefined))
+  const offerRows = (resource: string): readonly HrRecordRow[] =>
+    (rows[resource] ?? []).filter((row) => {
+      const offerId = scalarText(row.offer_id)
+      return offerId !== undefined && offerIds.has(offerId)
+    })
+  const offers: HrProfileSection = {
+    id: 'offers', title: '录用记录', resource: 'offers', empty: '暂无录用记录。',
+    rows: offersRows.map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: scalarText(row.offer_no) ?? '',
+      fields: [
+        { label: '录用单号', value: labelOf(schemaMap.offers, row, 'offer_no') },
+        { label: '岗位', value: labelOf(schemaMap.offers, row, 'position_id') },
+        { label: '计划到岗', value: dateOnly(row.planned_start_date) ?? '—' },
+        { label: '状态', value: statusOf(schemaMap.offers, row) },
+      ],
+    })),
+  }
+  const onboardingVerifications: HrProfileSection = {
+    id: 'onboarding-verifications', title: '入职材料核验', resource: 'onboarding-verifications', empty: '暂无入职材料核验记录。',
+    rows: offerRows('onboarding-verifications').map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: '',
+      fields: [
+        { label: '材料类型', value: labelOf(schemaMap['onboarding-verifications'], row, 'material_type') },
+        { label: '核验材料', value: labelOf(schemaMap['onboarding-verifications'], row, 'attachment_file_id') },
+        { label: '核验说明', value: labelOf(schemaMap['onboarding-verifications'], row, 'verification_note') },
+        { label: '状态', value: statusOf(schemaMap['onboarding-verifications'], row) },
+      ],
+    })),
+  }
+  const medicalChecks: HrProfileSection = {
+    id: 'medical-checks', title: '录用体检', resource: 'medical-checks', empty: '暂无录用体检记录。',
+    rows: offerRows('medical-checks').map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: '',
+      fields: [
+        { label: '体检机构', value: labelOf(schemaMap['medical-checks'], row, 'medical_provider') },
+        { label: '预约时间', value: timestampText(row.appointment_at) ?? '—' },
+        { label: '体检结论', value: labelOf(schemaMap['medical-checks'], row, 'result_code') },
+        { label: '状态', value: statusOf(schemaMap['medical-checks'], row) },
+      ],
+    })),
+  }
+  const backgroundChecks: HrProfileSection = {
+    id: 'background-checks', title: '背景调查', resource: 'background-checks', empty: '暂无背景调查记录。',
+    rows: offerRows('background-checks').map((row, index) => ({
+      key: rowId(row) ?? String(index),
+      recordId: rowId(row),
+      keyword: '',
+      fields: [
+        { label: '背调状态', value: statusOf(schemaMap['background-checks'], row) },
+        { label: '授权文件', value: labelOf(schemaMap['background-checks'], row, 'consent_file_id') },
+        { label: '授权时间', value: timestampText(row.consent_at) ?? '—' },
+        { label: '核实结论', value: labelOf(schemaMap['background-checks'], row, 'verification_note') },
+      ],
+    })),
+  }
   const offboardingsRows = rowsFor('offboardings')
   const offboardingIds = new Set(offboardingsRows.map(row => scalarText(row.id)).filter((value): value is string => value !== undefined))
   const offboardings: HrProfileSection = {
@@ -310,7 +373,8 @@ function profileSections(employeeKey: string, rows: Readonly<Record<string, read
       ],
     })),
   }
-  return [contracts, probation, assignments, changes, onboarding, offboardings, handover, performance, training]
+  return [contracts, probation, assignments, changes, onboarding, offers, onboardingVerifications, medicalChecks,
+    backgroundChecks, offboardings, handover, performance, training]
 }
 
 /**

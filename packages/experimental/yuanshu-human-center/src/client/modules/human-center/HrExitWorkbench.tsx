@@ -1,5 +1,6 @@
 /** 离职与交接工作台：指标带、全宽离职单队列与分段标签交接任务队列。 */
 import { useMemo, useState } from 'react'
+import { HrQuickActions } from './HrQuickActions.tsx'
 import { hrExitWorkbench } from './hr-exit-workbench-viewmodel.ts'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
@@ -93,6 +94,23 @@ export function HrExitWorkbench({ board, schemaMap, today, onOpenEmployee }: {
       </table>
     </div>
   return <div className={derivedCss.view}>
+    <HrQuickActions title="离职快捷办理"
+      description="发起离职单、登记交接任务或离职后跟踪事项；保存后自动刷新离职队列。"
+      schemaMap={schemaMap} onSaved={reload}
+      actions={[
+        { id: 'offboarding', label: '发起离职', resource: 'offboardings',
+          description: '登记员工离职类型、申请日期与最后工作日；审批后继续交接、结算与权限回收。',
+          includeFields: ['employee_id', 'offboarding_no', 'offboarding_type', 'applied_at', 'last_work_date',
+            'notice_days', 'legal_review_ref'],
+          initialValues: { offboarding_type: 'RESIGNATION', applied_at: todayText } },
+        { id: 'offboarding-task', label: '新增交接任务', resource: 'offboarding-tasks',
+          description: '按离职单新增交接任务、负责人、截止日期与证据凭证。',
+          includeFields: ['offboarding_id', 'task_no', 'task_type', 'owner_user_id', 'due_date', 'evidence_ref'] },
+        { id: 'post-employment', label: '新增离职后跟踪', resource: 'post-employment',
+          description: '登记离职后竞业、保密、档案保留与再次录用安排。',
+          includeFields: ['employee_id', 'offboarding_id', 'non_compete_flag', 'rehire_eligible',
+            'confidentiality_until', 'archive_retention_until', 'cleanup_at', 'status'] },
+      ]} />
     {notice !== undefined && <p className={derivedCss.note} role="status">{notice}</p>}
     <section className={layout.kpiSection} aria-label="离职交接关键指标">
       <div className={layout.metaRow}>

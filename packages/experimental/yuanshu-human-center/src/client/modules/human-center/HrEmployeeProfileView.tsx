@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BusinessReadError } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { HrDerivedFrame } from './HrDerivedFrame.tsx'
+import { HrQuickActions } from './HrQuickActions.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import { fetchAllHrRecords } from './hr-derived-source.ts'
 import {
@@ -14,6 +15,7 @@ import css from './hr-employee-profile.module.css'
 
 const RESOURCES = [
   'members', 'assignments', 'contracts', 'probation-reviews', 'employee-changes', 'onboarding-tasks',
+  'offers', 'onboarding-verifications', 'medical-checks', 'background-checks',
   'offboardings', 'offboarding-tasks', 'performance-results', 'training-records',
 ] as const
 
@@ -196,6 +198,39 @@ export function HrEmployeeProfileView({ schemaMap, initialStatus = '', initialSe
                       <dt>{item.label}</dt><dd>{item.value}</dd>
                     </div>)}</dl>
                   </section>
+                  <HrQuickActions title="快捷办理"
+                    description={`围绕 ${detail.name} 发起转岗/调部门、绩效、试用、合同或离职流程；保存后自动刷新档案。`}
+                    schemaMap={schemaMap} onSaved={reload}
+                    actions={[
+                      { id: 'transfer', label: '转岗/调部门', resource: 'employee-changes',
+                        description: '发起调岗或部门调整申请，选择调入部门、岗位或直属主管，审批生效后完成调整。',
+                        includeFields: ['employee_id', 'change_no', 'change_type', 'effective_date', 'target_department_id',
+                          'target_position_id', 'target_job_grade', 'target_manager_user_id', 'target_monthly_salary_cents',
+                          'contract_change_required', 'handover_notes'],
+                        initialValues: { employee_id: detail.key, change_type: 'TRANSFER', effective_date: today },
+                        initialLabels: { employee_id: detail.name } },
+                      { id: 'performance-result', label: '录入绩效结果', resource: 'performance-results',
+                        description: '按绩效周期录入校准分、绩效系数与反馈纪要。',
+                        includeFields: ['employee_id', 'cycle_id', 'calibration_score', 'coefficient', 'calibration_reason',
+                          'veto_flag', 'spread_warning', 'feedback_note'],
+                        initialValues: { employee_id: detail.key }, initialLabels: { employee_id: detail.name } },
+                      { id: 'probation-review', label: '新建试用评估', resource: 'probation-reviews',
+                        description: '登记试用期评估编号、截止日期、评估结果与证据凭证。',
+                        includeFields: ['employee_id', 'review_no', 'due_date', 'review_date', 'score', 'conclusion',
+                          'evidence_ref', 'contract_id'],
+                        initialValues: { employee_id: detail.key }, initialLabels: { employee_id: detail.name } },
+                      { id: 'contract', label: '新建/续签合同', resource: 'contracts',
+                        description: '登记劳动合同编号、起止日期、签署方式与续签次数。',
+                        includeFields: ['employee_id', 'contract_no', 'contract_type', 'legal_entity_code', 'start_date',
+                          'end_date', 'probation_start', 'probation_end', 'renewal_count', 'sign_method', 'signed_at'],
+                        initialValues: { employee_id: detail.key }, initialLabels: { employee_id: detail.name } },
+                      { id: 'offboarding', label: '发起离职', resource: 'offboardings',
+                        description: '发起离职申请，登记离职类型、申请日期与最后工作日。',
+                        includeFields: ['employee_id', 'offboarding_no', 'offboarding_type', 'applied_at', 'last_work_date',
+                          'notice_days', 'legal_review_ref'],
+                        initialValues: { employee_id: detail.key, offboarding_type: 'RESIGNATION', applied_at: today },
+                        initialLabels: { employee_id: detail.name } },
+                    ]} />
                   <section className={css.card} aria-label="员工风险提示">
                     <header className={css.cardHeader}>
                       <h2>风险与待办</h2>
@@ -219,7 +254,7 @@ export function HrEmployeeProfileView({ schemaMap, initialStatus = '', initialSe
                       </ul>}
                   </section>
                   {detail.sections.every(section => statuses[section.resource] === 'ready' && section.rows.length === 0)
-                    && <p className={css.empty}>暂无关联合同、试用评估、任职、变动、入职、离职、绩效或培训记录。</p>}
+                    && <p className={css.empty}>暂无关联合同、试用评估、任职、变动、入职合规、离职、绩效或培训记录。</p>}
                   {detail.sections.map((section) => {
                     const load = statuses[section.resource] ?? 'loading'
                     if (load === 'failure' || load === 'denied') return null

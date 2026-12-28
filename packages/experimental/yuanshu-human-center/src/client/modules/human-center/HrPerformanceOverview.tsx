@@ -1,5 +1,6 @@
 /** 绩效与培养阶段总览：指标带、待办主队列与配对周期进度、风险摘要分区展示。 */
 import { useMemo, useState } from 'react'
+import { HrQuickActions } from './HrQuickActions.tsx'
 import { useHrOpenRecord } from './hr-domain-navigation.tsx'
 import { localDateText } from './hr-derived-utils.ts'
 import { hrPerformanceOverview, HR_PERFORMANCE_PENDING } from './hr-performance-overview-viewmodel.ts'
@@ -53,6 +54,27 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
   const notice = overviewPartNotice(parts, PART_LABELS, '部分绩效数据不可用')
   const visibleTodos = expandedTodos ? model.todos : model.todos.slice(0, PREVIEW_TODOS)
   return <div className={derivedCss.view}>
+    <HrQuickActions title="绩效快捷办理"
+      description="新建绩效周期、月度目标、绩效结果或改进计划；保存后自动刷新绩效运行数据。"
+      schemaMap={schemaMap} onSaved={reload}
+      actions={[
+        { id: 'performance-cycle', label: '新建绩效周期', resource: 'performance-cycles',
+          description: '登记绩效月份、周期编号及目标、评分、校准与反馈截止日期。',
+          includeFields: ['period', 'cycle_no', 'target_due_date', 'scoring_start_date', 'scoring_end_date',
+            'calibration_end_date', 'feedback_end_date'] },
+        { id: 'performance-goal', label: '新建月度目标', resource: 'performance-goals',
+          description: '为员工在绩效周期内登记目标、目标值、权重与证据要求。',
+          includeFields: ['employee_id', 'cycle_id', 'goal_title', 'target_description', 'baseline_value', 'target_value',
+            'measure_unit', 'weight_bps', 'evidence_requirement'] },
+        { id: 'performance-result', label: '录入绩效结果', resource: 'performance-results',
+          description: '登记员工校准分、绩效系数、一票否决与反馈纪要。',
+          includeFields: ['employee_id', 'cycle_id', 'calibration_score', 'coefficient', 'calibration_reason',
+            'veto_flag', 'spread_warning', 'feedback_note'] },
+        { id: 'improvement-plan', label: '新建改进计划', resource: 'improvement-plans',
+          description: '登记改进周期、观察月数、资源支持与评估结果。',
+          includeFields: ['employee_id', 'plan_no', 'start_date', 'end_date', 'observation_months', 'resource_support',
+            'redline_flag', 'loss_reason'] },
+      ]} />
     {notice !== undefined && <p className={derivedCss.note} role="status">{notice}</p>}
     {loading && <p className={derivedCss.message} role="status">正在读取绩效运行数据…</p>}
     {!loading && <>
@@ -153,12 +175,12 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
         </section>
       </div>
 
-      <section className={derivedCss.panel} aria-label="绩效口径与待接入">
+      <section className={derivedCss.panel} aria-label="绩效口径与暂未开放">
         <details className={overviewCss.moreDetails}>
-          <summary>口径与待接入说明</summary>
+          <summary>口径与暂未开放说明</summary>
           <header className={derivedCss.header}>
             <div>
-              <h2>口径与待接入</h2>
+              <h2>口径与暂未开放</h2>
               <p>当前可计算的统计口径与尚未提供正式接口的绩效能力。</p>
             </div>
           </header>

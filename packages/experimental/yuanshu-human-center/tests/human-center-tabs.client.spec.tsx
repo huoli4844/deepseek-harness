@@ -254,7 +254,7 @@ it('绩效与培养、薪酬核算阶段总览改为运行总览并支持刷新'
   expect(await screen.findByRole('region', { name: '绩效运行关键指标' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '考核周期进度' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '绩效待处理与风险' })).toBeTruthy()
-  expect(screen.getByRole('region', { name: '绩效口径与待接入' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '绩效口径与暂未开放' })).toBeTruthy()
   const perfSections = within(screen.getByRole('tablist', { name: '绩效与培养页面分区' }))
   expect(perfSections.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
     '概览', '双维评分与调用关系', '月度目标与评分维度', '绩效结果确认', '改进任务与补救补发', '关键岗位继任看板', '明细',
@@ -266,7 +266,7 @@ it('绩效与培养、薪酬核算阶段总览改为运行总览并支持刷新'
   expect(await screen.findByRole('region', { name: '薪酬运行关键指标' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '发薪前核对清单' })).toBeTruthy()
   expect(screen.getByRole('region', { name: '薪酬待处理与风险' })).toBeTruthy()
-  expect(screen.getByRole('region', { name: '薪酬口径与待接入' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '薪酬口径与暂未开放' })).toBeTruthy()
   const payrollSections = within(screen.getByRole('tablist', { name: '薪酬核算页面分区' }))
   expect(payrollSections.getAllByRole('tab').map(tab => tab.textContent)).toEqual([
     '概览', '工资表明细', '发薪前校验', '薪酬科目明细', '明细',
