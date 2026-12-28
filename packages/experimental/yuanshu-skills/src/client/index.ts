@@ -11,6 +11,7 @@ import { createElement } from 'react'
 import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { SkillsMarket } from './SkillsMarket.tsx'
 import { en, zh } from './locales.ts'
+import { fetchTenantPlugins } from './plugin-source.ts'
 import type { AgentPresetEntry, PluginEntry } from './skills-store.ts'
 
 declare module '@deepseek-ai/dsh-client-ui-slots/client' {
@@ -29,8 +30,8 @@ function SkillsIcon(props: SidebarPanelIconOwnerProps) {
 }
 
 /**
- * 组装已安装插件页签数据源：读取宿主插件管理器清单，只保留可用插件。
- * 缺少插件管理器服务时返回空清单，市场其余页签不受影响。
+ * 组装已安装插件页签数据源：合并宿主插件管理器清单与当前租户动态挂载的插件，只保留可用插件。
+ * 缺少插件管理器服务时仍返回租户插件清单，市场其余页签不受影响。
  * @param ctx - 客户端上下文。
  * @returns 插件清单读取器。
  */
@@ -50,19 +51,29 @@ function pluginsLoader(ctx: Context): () => Promise<readonly PluginEntry[]> {
         }[]
       }>
     } | undefined
-    if (manager?.listBundles === undefined) return []
-    // 远程端点声明了 options 参数槽，必须显式传空对象；空参会报参数数量错误。
-    const result = await manager.listBundles({})
-    if (!result.ok || result.value === undefined) return []
+    const [result, tenantPlugins] = await Promise.all([
+      // 远程端点声明了 options 参数槽，必须显式传空对象；空参会报参数数量错误。
+      manager?.listBundles === undefined ? Promise.resolve(undefined) : manager.listBundles({}),
+      fetchTenantPlugins(),
+    ])
     // 与设置页口径一致：profile 依赖或已选中的内置项才算已安装插件。
-    return result.value
-      .filter(item => item.installed === true || item.enabled === true)
-      .map(item => ({
-        name: item.name,
-        version: item.version ?? '',
-        description: item.description ?? '',
-        enabled: item.enabled === true,
-      }))
+    const bundles: PluginEntry[] = result?.ok && result.value !== undefined
+      ? result.value
+        .filter(item => item.installed === true || item.enabled === true)
+        .map(item => ({
+          name: item.name,
+          version: item.version ?? '',
+          description: item.description ?? '',
+          enabled: item.enabled === true,
+        }))
+      : []
+    const names = new Set(bundles.map(entry => entry.name))
+    for (const entry of tenantPlugins) {
+      if (names.has(entry.name)) continue
+      names.add(entry.name)
+      bundles.push(entry)
+    }
+    return bundles
   }
 }
 

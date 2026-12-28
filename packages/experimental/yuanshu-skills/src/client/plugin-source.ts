@@ -97,6 +97,57 @@ async function listTenantPages(path: string, signal: AbortSignal): Promise<reado
   return [...options.values()]
 }
 
+/** 当前登录租户动态挂载的插件条目；来自宿主租户运行时状态接口。 */
+export interface TenantPluginEntry {
+  readonly name: string
+  readonly version: string
+  readonly description: string
+  readonly enabled: boolean
+}
+
+/**
+ * 读取当前登录租户动态挂载的插件清单，供已安装插件页签展示每个业务工作台。
+ * 未登录或接口不可用时返回空数组，不影响桌面 profile 的插件列表。
+ * @param signal - 取消信号。
+ * @returns 当前租户已挂载的插件条目。
+ */
+export async function fetchTenantPlugins(signal?: AbortSignal): Promise<readonly TenantPluginEntry[]> {
+  const token = localStorage.getItem('workbench-client-token')
+  const tenant = localStorage.getItem('yuanshu-active-tenant') ?? ''
+  if (!token || tenant === '') return []
+  try {
+    const response = await fetch('/yuanshu-tenant/state', {
+      method: 'GET',
+      headers: new Headers({
+        authorization: `Bearer ${token}`,
+        'X-Active-Tenant': tenant,
+        accept: 'application/json',
+      }),
+      ...(signal === undefined ? {} : { signal }),
+    })
+    if (!response.ok) return []
+    const data = pluginField(await response.json(), 'data')
+    const rows = pluginField(data, 'plugins')
+    if (!Array.isArray(rows)) return []
+    return rows.flatMap((row) => {
+      const name = pluginField(row, 'name')
+      if (typeof name !== 'string' || name.trim() === '') return []
+      const version = pluginField(row, 'version')
+      const description = pluginField(row, 'description')
+      const enabled = pluginField(row, 'enabled')
+      return [{
+        name: name.trim(),
+        version: typeof version === 'string' ? version.trim() : '',
+        description: typeof description === 'string' ? description : '',
+        enabled: enabled !== false,
+      }]
+    })
+  } catch (_tenantUnavailable) {
+    // 租户状态接口不可用时仍展示桌面 profile 已安装插件。
+    return []
+  }
+}
+
 /**
  * 读取插件归属租户选项。平台管理接口无权限时回退到当前员工可访问的租户列表。
  * @param signal - 取消信号。

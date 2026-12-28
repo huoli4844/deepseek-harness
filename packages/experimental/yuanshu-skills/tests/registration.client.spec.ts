@@ -11,7 +11,7 @@ class RemoteStub extends Service {
 }
 
 vi.mock('../src/client/SkillsMarket.tsx', () => ({ SkillsMarket: () => null }))
-afterEach(() => { localStorage.clear() })
+afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
 
 async function mount() {
   const ctx = new Context()
@@ -71,5 +71,52 @@ it('已安装插件页签读取本机插件，且不依赖对 remote.pluginManag
     { name: 'dsh-context', version: '0.95.3', description: '上下文', enabled: true },
   ])
   expect(listBundles).toHaveBeenCalledWith({})
+  await plugin.dispose()
+})
+
+it('已安装插件页签合并当前租户动态挂载的插件并按包名去重', async () => {
+  localStorage.setItem('workbench-client-token', 'token')
+  localStorage.setItem('yuanshu-active-tenant', '3')
+  const ctx = new Context()
+  await ctx.plugin(SlotRegistry)
+  ctx.provide('locale', new LocaleRuntime(ctx))
+  ctx.provide('layout', {} as never)
+  await ctx.plugin(RemoteStub)
+  ctx.provide('remote.pluginManager', {
+    listBundles: vi.fn(async () => ({
+      ok: true,
+      value: [{ name: 'dsh-context', version: '0.95.3', enabled: true, installed: true, description: '上下文' }],
+    })),
+  })
+  const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({
+    data: {
+      tenant: '3',
+      plugins: [
+        { id: 'dsh-yuanshu-human-center', name: '@deepseek-ai/dsh-yuanshu-human-center', version: '0.4.0-rc.1',
+          description: '元枢人力工作台独立插件', enabled: true },
+        { id: 'dsh-context', name: 'dsh-context', version: '0.95.3', description: '重复项', enabled: true },
+      ],
+      available: [],
+    },
+  }))
+  vi.stubGlobal('fetch', fetchMock)
+  const slots = ctx.get('slots')!
+  slots.register({ name: 'root', inject: () => ({}), children: {
+    main: { kind: 'keyed', scope: 'root' }, 'sidebar.panellist': { kind: 'list', scope: 'root' },
+  } }, ({ renderSlot }) => { void renderSlot; return null })
+  const plugin = ctx.plugin({ inject, apply })
+  await plugin.await()
+  const face = slots.entries('main')[0]!.inject!() as {
+    loadPlugins: () => Promise<readonly { name: string; version: string; description: string; enabled: boolean }[]>
+  }
+  await expect(face.loadPlugins()).resolves.toEqual([
+    { name: 'dsh-context', version: '0.95.3', description: '上下文', enabled: true },
+    { name: '@deepseek-ai/dsh-yuanshu-human-center', version: '0.4.0-rc.1',
+      description: '元枢人力工作台独立插件', enabled: true },
+  ])
+  expect(fetchMock).toHaveBeenCalledWith('/yuanshu-tenant/state', expect.objectContaining({ method: 'GET' }))
+  const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
+  expect(headers.get('authorization')).toBe('Bearer token')
+  expect(headers.get('x-active-tenant')).toBe('3')
   await plugin.dispose()
 })
