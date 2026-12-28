@@ -87,6 +87,40 @@ it('工作台插件管理路由映射到后台管理接口并限制方法', () =
   expect(skillsProxyRoute('/yuanshu-skills/workbench-plugins/x/versions', 'POST')).toBeUndefined()
 })
 
+it('后台技能编辑删除、字典与智能体管理路由映射到对应后台接口', () => {
+  expect(skillsProxyRoute('/yuanshu-skills/skills/12', 'GET')).toEqual({
+    type: 'read', remote: '/api/v1/skills/12',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/skills/12', 'PUT')).toEqual({
+    type: 'write', remote: '/api/v1/skills/12',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/skills/12', 'DELETE')).toEqual({
+    type: 'delete', remote: '/api/v1/skills/12',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/skills/12', 'POST')).toEqual({
+    type: 'method', allow: 'GET, PUT, DELETE',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/dicts/skill_category', 'GET')).toEqual({
+    type: 'read', remote: '/api/v1/dicts/skill_category',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/dicts/skill_category', 'POST')).toEqual({
+    type: 'method', allow: 'GET',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/agents', 'POST')).toEqual({
+    type: 'write', remote: '/api/v1/apps/deepseek-harness/agents',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/agents', 'GET')).toEqual({
+    type: 'method', allow: 'POST',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/agents/report-agent', 'DELETE')).toEqual({
+    type: 'delete', remote: '/api/v1/apps/deepseek-harness/agents/report-agent',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/agents/report-agent', 'GET')).toEqual({
+    type: 'method', allow: 'DELETE',
+  })
+  expect(skillsProxyRoute('/yuanshu-skills/agents/BAD', 'DELETE')).toBeUndefined()
+})
+
 it('租户列表只读代理映射到后台租户接口', () => {
   expect(skillsProxyRoute('/yuanshu-skills/tenants', 'GET')).toEqual({ type: 'read', remote: '/api/v1/tenants' })
   expect(skillsProxyRoute('/yuanshu-skills/user-tenants', 'GET')).toEqual({ type: 'read', remote: '/api/v1/user/tenants' })
