@@ -2,7 +2,7 @@
 /** 业务流程静态模板：采购/质量/行政节点、项目下拉与悬停高亮结构的渲染测试。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
-import { zh } from '../src/client/core/locales/locales.ts'
+import { methodLabels } from '../../yuanshu-doclib/src/client/work-methods/labels.ts'
 import { FlowChainView, ProcurementChain } from '../../yuanshu-doclib/src/client/procurement-chain/ProcurementChain.tsx'
 import { ADMIN_TEMPLATE, DEV_TEMPLATE, FINANCE_TEMPLATE, HR_TEMPLATE, MATERIALS_TEMPLATE, QUALITY_TEMPLATE, SUPPLIER_TEMPLATE } from '../../yuanshu-doclib/src/client/procurement-chain/procurement-chain-model.ts'
 
@@ -12,8 +12,9 @@ afterEach(() => {
   localStorage.clear()
 })
 
+const zh: Readonly<Record<string, string>> = methodLabels
 const t = ((key: string, vars?: Record<string, string>) => {
-  let text = zh[key as keyof typeof zh] ?? key
+  let text = zh[key] ?? key
   for (const [name, value] of Object.entries(vars ?? {})) text = text.replaceAll(`{${name}}`, value)
   return text
 }) as never

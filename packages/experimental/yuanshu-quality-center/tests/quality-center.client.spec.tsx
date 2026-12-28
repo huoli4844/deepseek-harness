@@ -25,8 +25,6 @@ import { QualityKpis } from '../src/client/modules/quality-center/QualityOvervie
 import { zh } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { QualitySnapshot } from '../src/client/modules/quality-center/model.ts'
-import { menuForRole } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { flattenEntries } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 const strings: Readonly<Record<string, string>> = zh
 const t: WorkbenchT = (key, params) =>
   Object.entries(params ?? {}).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), strings[key] ?? key)
@@ -38,12 +36,7 @@ const snapshot: QualitySnapshot = {
   identity: { state: 'ready', userId: 7 },
 }
 afterEach(cleanup)
-it('质量岗位平铺显示质量中心并置顶，菜单名称提供中文', () => {
-  for (const role of ['quality', 'assurance'] as const) {
-    const entries = flattenEntries(menuForRole(role).find(section => section.id === 'business')!.entries)
-    expect(entries[0]?.id).toBe('quality-center')
-    expect(entries[0]?.label).toBe('quality.nav')
-  }
+it('质量工作台菜单名称提供中文', () => {
   expect(zh['quality.nav']).toBe('质量工作台')
 })
 it('检验记录数卡片只保留标题和数值，不在下方重复显示单位', () => {

@@ -15,8 +15,6 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async (importOriginal) 
 import { MaterialCenter } from '../src/client/modules/material-center/index.ts'
 import { zh } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { menuForRole } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { flattenEntries } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MaterialSnapshot } from '../src/client/modules/material-center/model.ts'
 const strings: Readonly<Record<string, string>> = zh
 const t: WorkbenchT = (key, params) =>
@@ -31,10 +29,7 @@ const snapshot: MaterialSnapshot = {
   'stock-checks': { state: 'ready', rows: [] },
 }
 afterEach(cleanup)
-it('业务应用展示物资中心且不再展示物料管理入口', () => {
-  const entries = flattenEntries(menuForRole('project').find(section => section.id === 'business')?.entries ?? [])
-  expect(entries.map(item => item.id)).toContain('material-center')
-  expect(entries.map(item => item.id)).not.toContain('material-management')
+it('物资工作台菜单名称提供中文', () => {
   expect(zh['materialCenter.nav']).toBe('物资工作台')
 })
 it('按真实数据显示单位和分类，受限与待接入不显示零；期间切换且重新进入页面会自动加载', async () => {

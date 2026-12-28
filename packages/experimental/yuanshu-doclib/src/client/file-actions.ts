@@ -1,51 +1,9 @@
-/** 资料库文件动作：本地文件用系统默认应用打开/定位，远端文档另存到本地，不依赖 React。 */
+/** 资料库文件动作：远端文档与本地工作区条目另存到本地，不依赖 React。 */
 import type { FileActions } from '@deepseek-ai/dsh-client-ui-file-actions/types'
-import type { DoclibDocument } from './model.ts'
 import { fetchDocumentDetail, fetchPreviewBlob } from './source.ts'
-
-/** 打开/定位所需的 Session Remote 切片。 */
-export interface DoclibOpenRemote {
-  readonly desktopFiles: {
-    open(
-      request: { readonly path: string; readonly action?: 'reveal' },
-      signal?: AbortSignal,
-    ): Promise<{ readonly ok: boolean }>
-  }
-}
-
-/** 本地文件动作：默认应用打开，或文件管理器中定位。 */
-export type LocalPathAction = 'open' | 'reveal'
 
 /** 远端文档下载结果：已保存、已发起浏览器下载、取消或失败。 */
 export type DownloadOutcome = 'saved' | 'downloaded' | 'cancelled' | 'failed'
-
-/** 右键菜单命中的目标：本地工作区条目或知识库文档。 */
-export type DoclibMenuTarget =
-  | {
-    readonly kind: 'local'
-    readonly name: string
-    readonly absolutePath: string
-    readonly absoluteDirectory: string
-    readonly directory: boolean
-  }
-  | { readonly kind: 'document'; readonly document: DoclibDocument }
-
-/** 本地打开/定位：只在桌面端可用，失败时返回 false 由界面提示。 */
-export async function openLocalPath(
-  remote: DoclibOpenRemote,
-  path: string,
-  action: LocalPathAction,
-): Promise<boolean> {
-  try {
-    const result = await remote.desktopFiles.open(
-      action === 'reveal' ? { path, action } : { path },
-      AbortSignal.timeout(15_000),
-    )
-    return result.ok
-  } catch {
-    return false
-  }
-}
 
 /** 复制文本到剪贴板；浏览器未授权剪贴板时返回 false。 */
 export async function copyText(text: string): Promise<boolean> {

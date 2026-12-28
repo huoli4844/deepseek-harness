@@ -1,11 +1,36 @@
 /** Adapt the pinned NSIS template to stage and rename complete application directories. */
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 
 const require = createRequire(import.meta.url)
 const templates = join(dirname(require.resolve('app-builder-lib/package.json')), 'templates/nsis')
 const patched = Symbol.for('@deepseek-ai/dsh-desktop/directory-installer')
+/** electron-builder 7zip@1.0.0 的 Windows x64 7za 归档校验和；交叉打包时不能嵌入宿主平台二进制。 */
+const WINDOWS_SEVENZIP_CHECKSUM = 'be071f15bd6da2f78fe81c6ddef2009b0c4d8a51f36b780cb806c7e6df95e1b3'
+let windows7za
+
+async function installerSevenZipPath() {
+  if (process.platform === 'win32') {
+    const { getPath7za } = require('app-builder-lib/out/toolsets/7zip.js')
+    return await getPath7za()
+  }
+  const override = process.env.DSH_WINDOWS_7ZA_PATH?.trim()
+  if (override !== undefined && override !== '') return resolve(override)
+  windows7za ??= (async () => {
+    const { downloadBuilderToolset } = require('app-builder-lib/out/util/electronGet.js')
+    const directory = await downloadBuilderToolset({
+      releaseName: '7zip@1.0.0',
+      filenameWithExt: '7zip-win-x64.tar.gz',
+      checksums: { '7zip-win-x64.tar.gz': WINDOWS_SEVENZIP_CHECKSUM },
+    })
+    return join(directory, 'bin', '7za.exe')
+  })().catch((error) => {
+    windows7za = undefined
+    throw error
+  })
+  return await windows7za
+}
 
 function replaceOnce(source, before, after) {
   if (source.split(before).length !== 2) throw new Error(`Desktop NSIS template changed: ${before}`)
@@ -68,7 +93,6 @@ export function installWindowsDirectoryInstaller() {
   // The package entry initializes the platform classes before their mutually dependent leaves.
   require('app-builder-lib')
   const { NsisTarget } = require('app-builder-lib/out/targets/nsis/NsisTarget.js')
-  const { getPath7za } = require('app-builder-lib/out/toolsets/7zip.js')
   const prototype = NsisTarget.prototype
   if (prototype[patched]) return
   prototype[patched] = true
@@ -78,7 +102,7 @@ export function installWindowsDirectoryInstaller() {
     await mkdir(directory, { recursive: true })
     const section = join(directory, 'installSection.nsh')
     await writeFile(section, directoryInstallSection(await readFile(join(templates, 'installSection.nsh'), 'utf8')))
-    const sourceTool = await getPath7za()
+    const sourceTool = await installerSevenZipPath()
     const tool = join(directory, '7za.exe')
     await copyFile(sourceTool, tool)
     await this.packager.signIf(tool)

@@ -238,11 +238,6 @@ export async function fetchLocalSkills(signal: AbortSignal): Promise<readonly Lo
   })
 }
 
-/** 读取本机用户技能目录中已安装的技能名称。 */
-export async function fetchInstalledSkillNames(signal: AbortSignal): Promise<readonly string[]> {
-  return (await fetchLocalSkills(signal)).map(row => row.name)
-}
-
 /** 工作台随包分发的内置技能条目，来自宿主 bundled 端点。 */
 export interface BundledSkillRow {
   readonly name: string

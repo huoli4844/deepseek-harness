@@ -25,15 +25,6 @@ export function text(value: unknown): string | undefined {
 }
 
 /**
- * 读取有限数字。
- * @param value - 待收窄的未知值。
- * @returns 有限数字或 undefined。
- */
-export function finiteNumber(value: unknown): number | undefined {
-  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
-}
-
-/**
  * 读取非负整数计数。
  * @param value - 待收窄的未知值。
  * @returns 非负安全整数或 undefined。

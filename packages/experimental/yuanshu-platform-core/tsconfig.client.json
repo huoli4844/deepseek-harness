@@ -6,7 +6,6 @@
     "resolveJsonModule": true
   },
   "include": [
-    "src/navigation/model.ts",
     "src/client",
     "src/conversation-sync/model.ts",
     "src/business-forms/**/*.ts",

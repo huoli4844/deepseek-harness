@@ -1,7 +1,7 @@
 /** 访问工作台同源的项目、工时和周报接口，不依赖 React。 */
 import type {
-  LaborDraft, LaborRecord, RegistrationPage, RegistrationProject, RegistrationRange,
-  RegistrationTask, WeeklyDraft, WeeklyReport, WeeklySnapshot,
+  LaborDraft, LaborRecord, RegistrationPage, RegistrationProject,
+  WeeklyDraft, WeeklyReport, WeeklySnapshot,
 } from './project-registration-model.ts'
 
 function field(value: unknown, key: string): unknown {
@@ -135,45 +135,10 @@ export async function listRegistrationProjects(keyword: string, pageNumber: numb
   return page(await request(`?${query}`, signal), project, { page: pageNumber, pageSize: 20 })
 }
 
-/** 查询选定项目可登记的工作事项。 */
-export async function listProjectTasks(
-  projectCode: string, keyword: string, pageNumber: number, signal: AbortSignal,
-): Promise<RegistrationPage<RegistrationTask>> {
-  const query = new URLSearchParams({ keyword, page: String(pageNumber), page_size: '20' })
-  return page(await request(`/${encodeURIComponent(projectCode)}/tasks?${query}`, signal), value => ({
-    ...project(value), status: string(value, 'status'),
-  }), { page: pageNumber, pageSize: 20 })
-}
-
-/** 按日期和当前排序获取项目工时页。 */
-export async function listLabor(range: RegistrationRange, pageNumber: number, sort: {
-  readonly key: string
-  readonly direction: 'asc' | 'desc'
-} | undefined, signal: AbortSignal, userId?: number) {
-  const query = new URLSearchParams({ page: String(pageNumber), page_size: '20' })
-  if (userId !== undefined) query.set('user_id', String(userId))
-  if (range.dateFrom) query.set('date_from', range.dateFrom)
-  if (range.dateTo) query.set('date_to', range.dateTo)
-  if (range.status) query.set('status', range.status)
-  if (sort) {
-    query.set('sort_by', sort.key)
-    query.set('sort_dir', sort.direction)
-  }
-  return page(await request(`/${encodeURIComponent(range.projectCode)}/labor-hours?${query}`, signal), labor,
-    { page: pageNumber, pageSize: 20 })
-}
-
 /** 某月本人工时记录与项目目录；供月历着色、月度汇总和当日明细共用一次加载。 */
 export interface LaborMonthData {
   readonly projects: readonly RegistrationProject[]
   readonly records: readonly LaborRecord[]
-}
-
-/** 一条待整批写入的工时事项；recordId 存在表示改写已有草稿。 */
-export interface LaborBatchEntry {
-  readonly projectCode: string
-  readonly recordId?: number
-  readonly draft: LaborDraft
 }
 
 /**
@@ -251,13 +216,6 @@ function laborWrite(value: unknown): LaborWriteResult {
   }
 }
 
-/** 依次写入整批工时并返回后台确认结果；任一条失败即停止并抛出。 */
-export async function saveLaborBatch(entries: readonly LaborBatchEntry[], signal: AbortSignal): Promise<readonly LaborWriteResult[]> {
-  const records: LaborWriteResult[] = []
-  for (const entry of entries) records.push(await saveLabor(entry.projectCode, entry.recordId, entry.draft, signal))
-  return records
-}
-
 /** 新增或更新工时草稿；后台工时应收敛为数字类型。 */
 export async function saveLabor(projectCode: string, recordId: number | undefined, draft: LaborDraft, signal: AbortSignal) {
   const path = `/${encodeURIComponent(projectCode)}/labor-hours`
@@ -271,11 +229,6 @@ export async function deleteLabor(projectCode: string, recordId: number, signal:
   const id = integer(result, 'id')
   if (id === undefined) throw new Error('Invalid response identifier')
   return id
-}
-
-/** 提交当前员工的工时草稿。 */
-export async function submitLabor(projectCode: string, recordId: number, signal: AbortSignal) {
-  return labor(await request(`/${encodeURIComponent(projectCode)}/labor-hours/${recordId}/submit`, signal, 'POST'))
 }
 
 /** 访问本人的周报接口；路径与项目接口不同，不带 projects 前缀。 */

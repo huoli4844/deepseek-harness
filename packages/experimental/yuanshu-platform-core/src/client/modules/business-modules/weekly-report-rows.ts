@@ -1,6 +1,6 @@
 /** 解析本周完成事项、下周计划与风险条目：后台把结构化数组存为 JSON 文本，旧数据回退为单条纯文本。 */
 
-import { isWeeklyCompletionStatus, isWeeklyWorkType, type WeeklyItem, type WeeklyWorkType } from '../../../business-forms/model.ts'
+import { isWeeklyWorkType, type WeeklyWorkType } from '../../../business-forms/model.ts'
 
 /** 本周完成工作的一行。 */
 export interface CompletedRow {
@@ -130,15 +130,4 @@ export function parseRiskRows(value: string): readonly RiskRow[] {
     if (Array.isArray(parsed) && parsed.every(isRiskRow)) return parsed.filter(isRiskRow)
   } catch { return value.trim() ? [{ description: value, impact: '', support: '' }] : [] }
   return value.trim() ? [{ description: value, impact: '', support: '' }] : []
-}
-
-
-/** 将登记页显示行映射到与聊天表单共用的正式事项结构。 */
-export function toWeeklyItems(rows: readonly CompletedRow[]): readonly WeeklyItem[] {
-  return rows.map((row, index) => ({
-    id: `saved-item-${index + 1}`, project_code: row.project_code, project_name: row.project_name,
-    work_type: row.work_type ?? '', description: row.description,
-    completion_status: isWeeklyCompletionStatus(row.completion_status) ? row.completion_status : '',
-    has_risk: row.has_risk ?? false, risk_details: row.risk_details ?? '',
-  }))
 }

@@ -1,6 +1,6 @@
 /** 校验数据卡片查询代理：目录外路径拒绝、路径参数拼接、凭证转发与响应裁剪。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { registerDataQueryRoute } from '../src/data-query-proxy.ts'
+import { registerDataQueryRoute } from '../src/business-data/register-data-query-route.ts'
 
 /** 捕获注册路由并模拟请求/响应的测试壳。 */
 function setup() {

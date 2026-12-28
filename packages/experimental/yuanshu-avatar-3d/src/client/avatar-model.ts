@@ -27,9 +27,6 @@ export const AVATAR_IDB_NAME = 'yuanshu-avatar-3d'
 export const AVATAR_IDB_STORE = 'models'
 export const AVATAR_IDB_KEY = 'active'
 
-/** 开发验证用的官方示例模型；生产环境以员工导入的授权模型为准。 */
-export const SAMPLE_MODEL_URL = 'https://cdn.jsdelivr.net/gh/pixiv/three-vrm@v3.6.1/packages/three-vrm/examples/models/VRM1_Constraint_Twist_Sample.vrm'
-
 /**
  * 口型开合曲线：音频均方根映射到 0..1。
  * 平方根贴合响度感知，静音归零，超响收敛到全开；供阶段二接 TTS 音频流。
@@ -73,7 +70,7 @@ export const RELAXED_ARM_ANGLE = 1.15
 export const ARM_ROTATION_AXIS_SIGN = { left: -1, right: 1 } as const
 
 /** 指针位移小于该像素数视为点击而非拖动（与工作台桌宠的判定一致）。 */
-export const CLICK_MOVEMENT_THRESHOLD_PX = 4
+const CLICK_MOVEMENT_THRESHOLD_PX = 4
 
 /** 判定一次指针交互是否构成点击：水平与垂直位移均未超过阈值。 */
 export function isClickMovement(deltaXPx: number, deltaYPx: number): boolean {
@@ -83,25 +80,6 @@ export function isClickMovement(deltaXPx: number, deltaYPx: number): boolean {
 /** 桌宠窗口模式由桌面宿主写入 URL；Web 端与常规窗口内浮层保持窗口内拖动。 */
 export function isPetWindowMode(): boolean {
   try { return new URLSearchParams(window.location.search).get('dsh-window-mode') === 'pet' } catch { return false }
-}
-
-/** 待办气泡展示的最大条数：桌宠窗口高度有限，超出部分由计数徽标兜底。 */
-export const PET_TODO_BUBBLE_LIMIT = 6
-
-/** 待办气泡条目：容器已标记逾期。 */
-export interface PetTodoBubbleEntry {
-  readonly id: string
-  readonly title: string
-  readonly dueAt: string | null
-  readonly overdue: boolean
-}
-
-/** 待办筛选输入所需的最小字段（与元枢待办模型结构对齐）。 */
-export interface PetTodoInputItem {
-  readonly id: string
-  readonly title: string
-  readonly dueAt: string | null
-  readonly done: boolean
 }
 
 /** 当前形象选择存储键：内置形象 id 或 custom（使用本机导入文件）。 */
@@ -132,14 +110,3 @@ export function readAvatarSelection(storage: Pick<Storage, 'getItem'> = window.l
 
 /** 形象切换通知事件名：设置分区保存后广播，浮层与桌宠即时换装。 */
 export const AVATAR_SELECTION_EVENT = 'dsh-avatar3d-selection-changed'
-
-/** 从真实待办中筛选气泡可见条目：未完成优先，逾期在前，其后按到期时间升序。 */
-export function petTodoBubbleItems(items: readonly PetTodoInputItem[], now: number): readonly PetTodoBubbleEntry[] {
-  const visible = items.filter(item => !item.done).flatMap((item) => {
-    const time = item.dueAt === null ? NaN : Date.parse(item.dueAt)
-    const overdue = Number.isFinite(time) && time < now
-    const soon = Number.isNaN(time) || time <= now + 86_400_000
-    return soon ? [{ id: item.id, title: item.title, dueAt: item.dueAt, overdue }] : []
-  })
-  return visible.sort((a, b) => Number(b.overdue) - Number(a.overdue)).slice(0, PET_TODO_BUBBLE_LIMIT)
-}

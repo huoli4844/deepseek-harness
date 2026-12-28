@@ -1,4 +1,3 @@
-import { registerWorkbenchNavigation } from './navigation/index.ts'
 /** 日报场景组装：连接真实后台、会话归属、场景工具和技能；不包含 JSX 或 SQL。 */
 import { registerFlowGuide } from './plugins/yuanshu-business-flow-guide/index.ts'
 import { registerMcpCatalogTools } from './capability-catalog/mcp-tools.ts'
@@ -45,7 +44,6 @@ export function applyDailyReport(ctx: Context, api: string, skillPath: string,
         revokeOtherTodoOwners(identity)
       }), 'daily-report: observe browser account')
     }
-    registerWorkbenchNavigation(scope, forms)
     scope.effect(() => () => { forms.dispose() }, 'daily-report: clear runtime')
     const journal = new WorkJournal(scope)
     journal.install()

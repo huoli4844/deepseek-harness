@@ -3,7 +3,7 @@ import avatarBuiltinFemaleClassicUrl from './assets/avatar-builtin-female-classi
 import avatarBuiltinFemaleProUrl from './assets/avatar-builtin-female-pro.png'
 import avatarBuiltinMaleCartoonUrl from './assets/avatar-builtin-male-cartoon.png'
 import avatarBuiltinMaleRealisticUrl from './assets/avatar-builtin-male-realistic.png'
-import { BUILTIN_AVATAR_IDS, type BuiltinAvatarId } from './avatar-model.ts'
+import type { BuiltinAvatarId } from './avatar-model.ts'
 
 /** 单个内置形象：稳定 id、展示名与打包资源 URL（2D 立绘，透明背景）。 */
 export interface BuiltinAvatar {
@@ -23,9 +23,4 @@ export const BUILTIN_AVATARS: readonly BuiltinAvatar[] = [
 /** 按 id 查找内置形象；未知 id 返回 undefined，由容器回退默认形象。 */
 export function findBuiltinAvatar(id: string): BuiltinAvatar | undefined {
   return BUILTIN_AVATARS.find(item => item.id === id)
-}
-
-/** 内置形象 id 的类型收窄：判断字符串是否为合法内置 id。 */
-export function isBuiltinAvatarId(id: string): id is BuiltinAvatarId {
-  return (BUILTIN_AVATAR_IDS as readonly string[]).includes(id)
 }

@@ -75,11 +75,6 @@ export async function fetchCalendars(signal: AbortSignal): Promise<readonly Cale
     return { id: identifier(row.id), name: text(row.name), isDefault: row.is_default === true }
   })
 }
-/** 兼容已有默认日历读取入口。 */
-export async function fetchDefaultCalendarId(signal: AbortSignal) {
-  const rows = await fetchCalendars(signal)
-  return (rows.find(row => row.isDefault) ?? rows[0])?.id
-}
 /** 仅检测旧版未隔离缓存是否存在；不展示其内容、不删除、不跨身份自动导入。 */
 export function hasLegacyCalendarItems(): boolean {
   try {

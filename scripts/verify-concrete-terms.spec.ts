@@ -19,13 +19,11 @@ describe('concrete terminology policy', () => {
     ])
   })
 
-  it('recognizes the published ontology trace operation only in its generated catalogs', () => {
+  it('recognizes the published ontology trace operation only in its generated catalog', () => {
     const title = 'P' + blockedTerm.slice(1)
     const entries = [
       ['packages/experimental/yuanshu-doclib/src/client/ontology/editor/read-operations.json',
         `["getApiV1OntologyPlatform${title}Trace","查询本体平台溯源调用链"]`],
-      ['packages/experimental/yuanshu-platform-core/src/api-catalog/catalog.generated.ts',
-        `path: '/api/v1/ontology-platform/${blockedTerm}/trace', summary: '查询本体平台溯源调用链 / List Ontology Platform ${title} Trace'`],
     ] as const
     for (const [file, entry] of entries) {
       expect(findConcreteTermViolations(file, entry)).toEqual([])
