@@ -15,6 +15,8 @@ import { VersionMismatchNotice } from './VersionMismatchNotice.tsx'
 import css from './skills.module.css'
 import { LocalPluginUploadDialog } from './LocalPluginUploadDialog.tsx'
 import { PluginManagementContainer } from './PluginManagementContainer.tsx'
+import { CatalogAdminDialog } from './CatalogAdminDialog.tsx'
+import type { CatalogAdminMode, CatalogAdminTarget } from './catalog-admin-model.ts'
 
 const SECTIONS: readonly MarketTab[] = ['skills', 'agents', 'plugins', 'localSkills', 'localAgents', 'localPlugins']
 const CARD_SECTIONS: readonly MarketSection[] = SECTIONS.filter((item): item is MarketSection => item !== 'plugins')
@@ -45,20 +47,25 @@ export interface SkillsMarketProps extends PropsLocale<'yuanshu.skills'> {
   loadPlugins: PluginsLoader
 }
 
-/** 单张市场卡片：安装标注与右上角下载或上传按钮。 */
-function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
+/** 单张市场卡片：安装标注、下载或上传按钮，以及后台条目的编辑删除操作。 */
+function MarketCardView({ card, t, onOpen, onUpload, onDownload, onEdit, onDelete }: {
   readonly card: MarketCard
   readonly t: SkillsMarketProps['t']
   readonly onOpen: (card: MarketCard) => void
   readonly onUpload: (card: MarketCard) => Promise<void>
   readonly onDownload: (card: MarketCard) => Promise<void>
+  readonly onEdit: (card: MarketCard) => void
+  readonly onDelete: (card: MarketCard) => void
 }) {
   const Icon = KIND_ICONS[card.kind]
   // 技能总有导出包；智能体需要确定版本；插件没有下载端点。
   const downloadable = card.kind === 'skill' || (card.kind === 'agent' && card.version !== '')
+  const manageable = !card.local && (card.kind === 'skill' || card.kind === 'agent')
   const open = useCallback(() => { onOpen(card) }, [onOpen, card])
   const upload = useCallback(() => { void onUpload(card) }, [onUpload, card])
   const download = useCallback(() => { void onDownload(card) }, [onDownload, card])
+  const edit = useCallback(() => { onEdit(card) }, [onEdit, card])
+  const remove = useCallback(() => { onDelete(card) }, [onDelete, card])
   const mismatch = versionComparison(card.localVersion, card.remoteVersion).mismatch
   return <article className={css.card}>
     <span className={css.cardTop}>
@@ -91,6 +98,10 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload }: {
     <span className={css.foot}>
       {card.version !== '' ? card.version : card.updatedAt !== '' ? card.updatedAt : null}
     </span>
+    {manageable && <div className={css.cardActions}>
+      <Button size="sm" variant="outline" onClick={edit}>编辑</Button>
+      <Button size="sm" variant="outline" onClick={remove}>删除</Button>
+    </div>}
     {mismatch && <VersionMismatchNotice
       title={t('skills.versionMismatchTitle')}
       localLabel={t('skills.versionLocalLabel')}
@@ -122,6 +133,7 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const [pluginAdmin, setPluginAdmin] = useState(false)
   const [pluginRefreshSignal, setPluginRefreshSignal] = useState(0)
   const [pluginCreateSignal, setPluginCreateSignal] = useState(0)
+  const [adminTarget, setAdminTarget] = useState<CatalogAdminTarget>()
   const [busy, setBusy] = useState(false)
   const [source, setSource] = useState('')
   const [ref, setRef] = useState('')
@@ -249,6 +261,22 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const pickFile = useCallback(() => { fileInput.current?.click() }, [])
   const closeDetail = useCallback(() => { setDetail(undefined) }, [])
   const openDetail = useCallback((card: MarketCard) => { setDetail(card) }, [])
+  const openAdmin = useCallback((card: MarketCard, mode: CatalogAdminMode) => {
+    if (card.kind === 'plugin') return
+    setAdminTarget({
+      kind: card.kind, mode, id: card.id, name: card.name === '' ? card.id : card.name,
+      description: card.description, tags: card.tags,
+    })
+  }, [])
+  const openEdit = useCallback((card: MarketCard) => { openAdmin(card, 'edit') }, [openAdmin])
+  const openDelete = useCallback((card: MarketCard) => { openAdmin(card, 'delete') }, [openAdmin])
+  const closeAdmin = useCallback((message?: string) => {
+    setAdminTarget(undefined)
+    if (message !== undefined) {
+      flash(message)
+      void loadAll()
+    }
+  }, [flash, loadAll])
   const closePluginUpload = useCallback(() => { setPluginUploadCard(undefined) }, [])
   const changeSource = useCallback((event: ChangeEvent<HTMLInputElement>) => { setSource(event.target.value) }, [])
   const changeRef = useCallback((event: ChangeEvent<HTMLInputElement>) => { setRef(event.target.value) }, [])
@@ -342,7 +370,8 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
           </p>}
           {!loading && error === undefined && cards.length > 0 && <div className={css.grid}>
             {cards.map(card => <MarketCardView key={`${card.kind}:${card.id}`} card={card} t={t}
-              onOpen={openDetail} onUpload={upload} onDownload={download} />)}
+              onOpen={openDetail} onUpload={upload} onDownload={download}
+              onEdit={openEdit} onDelete={openDelete} />)}
           </div>}
         </>}
     </section>
@@ -380,6 +409,10 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
 
     {pluginUploadCard !== undefined && <LocalPluginUploadDialog key={pluginUploadCard.id} card={pluginUploadCard}
       t={t} onClose={closePluginUpload} />}
+
+    {adminTarget !== undefined && <CatalogAdminDialog
+      key={`${adminTarget.kind}:${adminTarget.id}:${adminTarget.mode}`}
+      target={adminTarget} onClose={closeAdmin} />}
 
     {detail !== undefined && <Modal open closeLabel={t('skills.close')}
       title={detail.name === '' ? detail.id : detail.name}
