@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 公共中心注册回归：三个主面板、侧栏入口、工作台跳转、卸载释放与航宇租户隐藏。 */
+/** 公共中心注册回归：我的工作主面板、侧栏入口、工作台跳转、卸载释放与航宇租户隐藏。 */
 import { Context } from '@deepseek-ai/cordis'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
 import { createElement, type ComponentType } from 'react'
@@ -18,14 +18,6 @@ vi.mock('../src/client/MyWorkPanel.tsx', () => ({
     captured.myWorkProps = props
     return null
   },
-}))
-
-vi.mock('../src/client/OrganizationPanel.tsx', () => ({
-  OrganizationPanel: () => null,
-}))
-
-vi.mock('../src/client/ProfilePanel.tsx', () => ({
-  ProfilePanel: () => null,
 }))
 
 const fetchTodoSnapshot = vi.hoisted(() => vi.fn(async () => ({ owner: '100:52', data: [] })))
@@ -68,24 +60,16 @@ async function setup() {
   return { context, slots, plugin, selectPanel, set }
 }
 
-it('注册我的工作、组织架构与个人中心入口，跳转失败返回 false，卸载时全部释放', async () => {
+it('注册我的工作入口，跳转失败返回 false，卸载时全部释放', async () => {
   const { slots, plugin, selectPanel, set } = await setup()
-  expect(slots.entries('main').map(entry => entry.options.key)).toEqual([
-    'yuanshu-my-work',
-    'yuanshu-organization-center',
-    'yuanshu-profile-center',
-  ])
+  expect(slots.entries('main').map(entry => entry.options.key)).toEqual(['yuanshu-my-work'])
   const sidebars = slots.entries('sidebar.panellist')
-  expect(sidebars.map(entry => entry.options.id)).toEqual([
-    'yuanshu-my-work',
-    'yuanshu-organization-center',
-    'yuanshu-profile-center',
-  ])
-  expect(sidebars.map(entry => entry.options.order)).toEqual([13, 16, 26])
+  expect(sidebars.map(entry => entry.options.id)).toEqual(['yuanshu-my-work'])
+  expect(sidebars.map(entry => entry.options.order)).toEqual([13])
   expect(sidebars.map((entry) => {
     const label = entry.options.label
     return typeof label === 'function' ? label() : label
-  })).toEqual(['我的工作', '组织架构', '个人中心'])
+  })).toEqual(['我的工作'])
 
   const main = slots.entries('main')[0]
   if (main === undefined) throw new Error('我的工作主面板未注册')
