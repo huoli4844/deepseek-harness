@@ -14,6 +14,8 @@ export interface FormLease {
   readonly credential: Credential
   readonly verifiedAt: number
   readonly evidence?: readonly WorkEvidence[]
+  /** 旧的无归属会话只建立业务查询租约时为 false，不进入日报工作依据也不可打开日报表单。 */
+  readonly ownerBound?: boolean
 }
 interface FormState {
   readonly form: DailyForm
@@ -64,6 +66,12 @@ export class BusinessForms {
     if (lease === undefined || Date.now() - lease.verifiedAt > 120_000) throw new ReportRequestError(401)
     return lease
   }
+  /** 日报只接受已登记账号归属的会话，旧的无归属会话只能用于普通业务查询。 */
+  private reportLease(session: string): FormLease {
+    const lease = this.require(session)
+    if (lease.ownerBound === false) throw new ReportRequestError(409)
+    return lease
+  }
   /** 校验浏览器凭证与绑定一致；真正写入时后台仍重新鉴权。 */
   browser(session: string, credential: Credential): FormLease {
     const lease = this.require(session)
@@ -75,7 +83,7 @@ export class BusinessForms {
   /** 仅枚举该账号已绑定且活跃的会话，不扫描其他本地用户的历史。 */
   sessions(lease: FormLease): readonly Session[] {
     return [...this.leases.values()].filter(item => sameOwner(item.identity, lease.identity)
-      && Date.now() - item.verifiedAt <= 120_000).map(item => item.session)
+      && item.ownerBound !== false && Date.now() - item.verifiedAt <= 120_000).map(item => item.session)
   }
   /** 缓存实际返回的依据，用于核验模型引用，不能由模型添加新出处。 */
   evidence(session: string, evidence: readonly WorkEvidence[]): void {
@@ -83,6 +91,7 @@ export class BusinessForms {
   }
   /** 仅日报操作按需核验写权限，通用会话不携带日报授权。 */
   async dailyPermission(lease: FormLease, signal: AbortSignal): Promise<boolean> {
+    if (lease.ownerBound === false) return false
     if (lease.identity.canWrite !== undefined) return lease.identity.canWrite
     const identity = await this.records.identity(lease.credential, signal)
     this.browser(lease.session.id, lease.credential)
@@ -90,7 +99,7 @@ export class BusinessForms {
   }
   /** 创建受控弹窗，保持同一会话已有未确认草稿。 */
   async open(session: string, content: DailyContent, refs: readonly EvidenceRef[], signal: AbortSignal): Promise<DailyForm> {
-    const lease = this.require(session)
+    const lease = this.reportLease(session)
     if (!await this.dailyPermission(lease, signal)) throw new ReportRequestError(403)
     const date = beijingDay()
     if (lease.evidence === undefined) throw new ReportRequestError(409)
@@ -120,7 +129,7 @@ export class BusinessForms {
 
   /** 创建本周周报待确认表单，保留后台已有草稿正文并校验本地依据出处。 */
   async openWeekly(session: string, start: string, content: WeeklyContent, refs: readonly EvidenceRef[], signal: AbortSignal): Promise<WeeklyForm> {
-    const lease = this.require(session)
+    const lease = this.reportLease(session)
     if (this.pendingWeekly(session) !== null || lease.evidence === undefined) throw new ReportRequestError(409)
     const parsed = parseWeeklyContent(content)
     if (parsed.period_start !== start || refs.length > 200 || refs.some(ref => !lease.evidence?.some(item => item.session_id === ref.session_id && item.seq === ref.seq))) throw new ReportRequestError(400)
@@ -144,7 +153,7 @@ export class BusinessForms {
     return [...this.weeklyForms.values()].find(item => item.session === session && item.status === 'pending')?.form ?? null
   }
   async decideWeekly(session: string, decision: WeeklyDecision, signal: AbortSignal): Promise<unknown> {
-    const lease = this.require(session), state = this.weeklyForms.get(decision.form_id)
+    const lease = this.reportLease(session), state = this.weeklyForms.get(decision.form_id)
     if (!state || state.session !== session || !sameOwner(state.owner, lease.identity) || state.form.expires_at < Date.now()) throw new ReportRequestError(404)
     const fingerprint = JSON.stringify(decision)
     if (state.decision !== undefined && state.decision !== fingerprint) throw new ReportRequestError(409)
@@ -168,7 +177,7 @@ export class BusinessForms {
   }
   /** 读取当前账号北京时间当天的已保存日报。 */
   async existingDaily(session: string, signal: AbortSignal): Promise<DailyReport | null> {
-    const lease = this.require(session)
+    const lease = this.reportLease(session)
     const date = beijingDay()
     const report = await this.records.get(date, lease.credential, signal)
     this.browser(session, lease.credential)
@@ -178,7 +187,7 @@ export class BusinessForms {
 
   /** 读取当前账号本周已有周报，供创建前检查使用。 */
   async existingWeekly(session: string, start: string, signal: AbortSignal) {
-    const lease = this.require(session)
+    const lease = this.reportLease(session)
     const monday = new Date(start + 'T00:00:00Z')
     if (monday.getUTCDay() !== 1 || monday.toISOString().slice(0, 10) !== start) throw new ReportRequestError(400)
     const saved = await this.records.weekly(start, lease.credential, signal)
@@ -189,20 +198,20 @@ export class BusinessForms {
 
   /** 模型只读真实回执，不能伪造保存结果。 */
   status(session: string, id: string): object {
-    const lease = this.require(session), state = this.forms.get(id)
+    const lease = this.reportLease(session), state = this.forms.get(id)
     if (!state || state.session !== session || !sameOwner(state.owner, lease.identity)) throw new ReportRequestError(404)
     return { status: state.status, work_date: state.form.work_date, report: state.report ?? null }
   }
-  async projects(lease: FormLease, signal: AbortSignal) { this.require(lease.session.id); return this.records.projects(lease.credential, signal) }
+  async projects(lease: FormLease, signal: AbortSignal) { this.reportLease(lease.session.id); return this.records.projects(lease.credential, signal) }
   /** 读取周报人工决定和后台回执。 */
   weeklyStatus(session: string, id: string): object {
-    const lease = this.require(session), state = this.weeklyForms.get(id)
+    const lease = this.reportLease(session), state = this.weeklyForms.get(id)
     if (!state || state.session !== session || !sameOwner(state.owner, lease.identity)) throw new ReportRequestError(404)
     return { status: state.status, period_start: state.form.period_start, report: state.report ?? null }
   }
   /** 人工事件入口；相同内容的并发重试合并，不同内容拒绝抢占。 */
   async decide(session: string, decision: DailyDecision, signal: AbortSignal): Promise<DailyReport | null> {
-    const lease = this.require(session), state = this.forms.get(decision.form_id)
+    const lease = this.reportLease(session), state = this.forms.get(decision.form_id)
     if (!state || state.session !== session || !sameOwner(state.owner, lease.identity) || state.form.expires_at < Date.now()) {
       throw new ReportRequestError(404)
     }

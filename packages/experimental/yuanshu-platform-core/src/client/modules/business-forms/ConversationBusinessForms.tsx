@@ -12,8 +12,9 @@ import { ConversationEquipment } from './ConversationEquipment.tsx'
 import { ConversationProjectReports } from './ConversationProjectReports.tsx'
 import { ConversationRecordChange } from './ConversationRecordChange.tsx'
 import { hasHangyuConversation } from './conversation-scope.ts'
+import { useAssistantSessionBinding } from './session-binding.ts'
 
-/** 为企业主会话启用表单；航宇运营问答不启动企业表单轮询及输入阻塞。 */
+/** 为企业主会话绑定员工租约并按需启用表单；航宇运营问答不启动企业表单轮询及输入阻塞。 */
 export function ConversationBusinessForms({ sessionId, useSession, useSessions, t, blocks, onNewChat, fileActions, remote }:
   PropsRuntime<'conversation.input.overlay'> & PropsLocale<'yuanshu.workbench'> & {
     fileActions?: unknown
@@ -23,6 +24,9 @@ export function ConversationBusinessForms({ sessionId, useSession, useSessions, 
   }) {
   const active = useSession(session => session.openState === 'open' && session.subagent === null && !session.removed)
   const hangyu = useSessions(state => hasHangyuConversation(state.byId[sessionId]?.retainedBy))
+  const enterprise = active && !hangyu && hasEnterpriseLogin()
+  // 普通对话也需要绑定员工会话，权限、Swagger 与 MCP 目录工具才能以当前员工身份查询。
+  useAssistantSessionBinding(sessionId, enterprise)
   const [reportRequested, setReportRequested] = useState(false)
   useEffect(() => {
     if (!active || hangyu || !hasEnterpriseLogin()) return

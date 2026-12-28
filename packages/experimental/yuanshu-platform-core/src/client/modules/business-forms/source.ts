@@ -166,11 +166,12 @@ export async function assistantAccountKey(signal: AbortSignal): Promise<string> 
   void rememberReportAccount(account).catch(() => {})
   return account
 }
-/** 绑定或续租当前工作台会话；旧的无归属历史会话不能直接认领。 */
-export async function bindAssistantSession(session: string, signal: AbortSignal, expected?: string): Promise<string | undefined> {
+/** 绑定或续租当前工作台会话；queryOnly 允许旧的无归属会话仅建立业务查询租约，不登记日报归属。 */
+export async function bindAssistantSession(session: string, signal: AbortSignal, expected?: string, queryOnly = false): Promise<string | undefined> {
   const sameAccount = createCredentialGuard()
   const check = expected === undefined ? '' : `&account=${encodeURIComponent(expected)}`
-  const data = await request(`/bind?session_id=${encodeURIComponent(session)}${check}`, signal, 'POST')
+  const scope = queryOnly ? '&scope=query' : ''
+  const data = await request(`/bind?session_id=${encodeURIComponent(session)}${check}${scope}`, signal, 'POST')
   const account = field(data, 'account')
   if (!sameAccount()) throw new BusinessFormError(403)
   if (field(data, 'bound') !== true || (expected !== undefined && expected !== account)) throw new BusinessFormError(403)

@@ -39,7 +39,10 @@ export function recordedOwners(events: readonly SessionEvent[]): { user: unknown
 }
 
 /** 仅表示此会话必须另开；基础设施失败不应被误报为归属冲突。 */
-export class SessionOwnershipError extends Error {}
+export class SessionOwnershipError extends Error {
+  /** 无归属但有历史内容的旧会话可建立不登记日报归属的只读查询租约。 */
+  constructor(message: string, readonly queryable = false) { super(message) }
+}
 
 /** 把已验证的员工归属同步到本地 SQLite 会话库；未启用 SQLite 存储时跳过。 */
 async function recordSessionOwner(ctx: Context, session: Session, identity: DailyIdentity): Promise<void> {
@@ -63,7 +66,7 @@ export async function bindOwner(ctx: Context, session: Session, identity: DailyI
     return
   }
   if (snapshot.events.some(event => event.type === 'user/message' || event.type === 'turn/start')) {
-    throw new SessionOwnershipError('Unowned nonblank session')
+    throw new SessionOwnershipError('Unowned nonblank session', true)
   }
   if (session.seq !== snapshot.events.length) throw new Error('Session changed during account binding')
   appendPluginRecord(session, 'plugin:yuanshu-workbench/account-owner', { user: identity.user, tenant: identity.tenant })
