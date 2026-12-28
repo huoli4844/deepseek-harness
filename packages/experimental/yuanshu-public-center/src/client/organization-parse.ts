@@ -97,11 +97,26 @@ function parseMember(entry: unknown): RawOrganizationMember | undefined {
     departmentId?: number
     status?: number
     roles: readonly string[]
+    email?: string
+    phone?: string
+    tenantUsername?: string
+    createdAt?: string
+    updatedAt?: string
   } = { id, roles }
   const username = text(row.username)
   if (username !== undefined) member.username = username
   const nickname = text(row.nickname)
   if (nickname !== undefined) member.nickname = nickname
+  const email = text(row.email)
+  if (email !== undefined) member.email = email
+  const phone = text(row.phone)
+  if (phone !== undefined) member.phone = phone
+  const tenantUsername = text(row.tenant_username)
+  if (tenantUsername !== undefined) member.tenantUsername = tenantUsername
+  const createdAt = text(row.created_at)
+  if (createdAt !== undefined) member.createdAt = createdAt
+  const updatedAt = text(row.updated_at)
+  if (updatedAt !== undefined) member.updatedAt = updatedAt
   const departmentId = nonNegativeInteger(row.department_id)
   if (departmentId !== undefined) member.departmentId = departmentId
   const status = nonNegativeInteger(row.status)

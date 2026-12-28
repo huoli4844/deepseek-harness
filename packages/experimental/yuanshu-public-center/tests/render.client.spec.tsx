@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 公共中心界面渲染测试：加载、筛选、搜索分页、跳转、占位符与只读边界，不调用真实后台。 */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
 vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
@@ -27,14 +27,14 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
 import { MyWorkPanel } from '../src/client/MyWorkPanel.tsx'
 import { OrganizationPanel } from '../src/client/OrganizationPanel.tsx'
 import { ProfilePanel } from '../src/client/ProfilePanel.tsx'
-import type { OrganizationMemberQuery, OrganizationSource } from '../src/client/organization-model.ts'
+import type { OrganizationSource } from '../src/client/organization-model.ts'
 import {
   deniedMyWorkSnapshot,
   deniedProfileSnapshot,
   emptyMyWorkSnapshot,
   emptyProfileSnapshot,
   readyDepartments,
-  readyMemberPage,
+  readyDirectory,
   readyMyWorkSnapshot,
   readyProfileSnapshot,
 } from './fixtures.client.ts'
@@ -110,85 +110,96 @@ it('我的工作受限与空数据分别显示受限说明和占位来源，不�
 
 function organizationSource() {
   const loadDepartments = vi.fn<OrganizationSource['loadDepartments']>(async () => ({ state: 'ready' as const, data: readyDepartments() }))
-  const loadMembers = vi.fn<OrganizationSource['loadMembers']>(async (query: OrganizationMemberQuery) => ({
-    state: 'ready' as const,
-    data: readyMemberPage(21, query.page),
-  }))
-  const loadMemberCounts = vi.fn<OrganizationSource['loadMemberCounts']>(async () => ({ state: 'ready' as const, data: new Map([[2, 1]]) }))
-  const source: OrganizationSource = { loadDepartments, loadMembers, loadMemberCounts }
-  return { source, loadMembers }
+  const loadDirectory = vi.fn<OrganizationSource['loadDirectory']>(async () => ({ state: 'ready' as const, data: readyDirectory() }))
+  const source: OrganizationSource = { loadDepartments, loadDirectory }
+  return { source, loadDepartments, loadDirectory }
 }
 
-it('组织架构展示部门树、选中部门负责人与直属人数，成员状态角色只读展示', async () => {
-  const { source, loadMembers } = organizationSource()
+it('组织架构展示紧凑统计与部门人员树，并展示所点选人员的属性信息', async () => {
+  const { source } = organizationSource()
   render(<OrganizationPanel source={source} />)
+  expect(await screen.findByText('2 个')).toBeTruthy()
+  expect(screen.getByText('未匹配部门')).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^未匹配到部门/u })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^项目管理部/u })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^周伟/u })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '展开 少仕制造有限公司' }))
+  fireEvent.click(screen.getByRole('button', { name: '展开 项目管理部' }))
+  expect(screen.getByRole('button', { name: /^周伟/u })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^高静/u })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^周伟/u }))
+  expect(await screen.findByRole('heading', { name: '人员信息' })).toBeTruthy()
+  expect(screen.getAllByText('zhouwei').length).toBeGreaterThan(0)
+  expect(screen.getByText('zhou@example.com')).toBeTruthy()
+  expect(screen.getByText('13800000000')).toBeTruthy()
+  expect(screen.getByText('项目经理')).toBeTruthy()
+  expect(screen.getAllByText('项目管理部').length).toBeGreaterThan(0)
+  expect(screen.queryByRole('button', { name: /编辑/u })).toBeNull()
+  expect(screen.queryByRole('button', { name: /删除/u })).toBeNull()
+})
+
+it('组织架构输入框支持按人员账号、部门名称快速搜索并可清空', async () => {
+  const { source } = organizationSource()
+  render(<OrganizationPanel source={source} />)
+  const input = await screen.findByLabelText('搜索组织架构')
+  fireEvent.change(input, { target: { value: 'zhouwei' } })
+  expect(screen.getByRole('button', { name: /^周伟/u })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^高静/u })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^未匹配到部门/u })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: /^周伟/u }))
+  expect(await screen.findByText('zhou@example.com')).toBeTruthy()
+
+  fireEvent.change(input, { target: { value: '项目管理' } })
+  expect(screen.getByRole('button', { name: /^项目管理部/u })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^周伟/u })).toBeTruthy()
+
+  fireEvent.change(input, { target: { value: '没有结果' } })
+  expect(await screen.findByText('未找到匹配的部门或人员')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '清空' }))
+  expect(screen.getByRole('button', { name: /^少仕制造有限公司/u })).toBeTruthy()
+})
+
+it('部门节点展示负责人与成员口径，未匹配人员归入根节点并可查看属性', async () => {
+  const { source } = organizationSource()
+  render(<OrganizationPanel source={source} />)
+  await screen.findByRole('button', { name: /^少仕制造有限公司/u })
+  fireEvent.click(screen.getByRole('button', { name: /^少仕制造有限公司/u }))
   expect(await screen.findByText('张总')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '部门信息' })).toBeTruthy()
   expect(screen.getByText('部门负责人')).toBeTruthy()
   expect(screen.getByText('直属成员数')).toBeTruthy()
-  expect(screen.getAllByText('周伟').length).toBeGreaterThan(0)
-  expect(screen.getAllByText('启用').length).toBeGreaterThan(0)
-  expect(screen.getAllByText('停用').length).toBeGreaterThan(0)
-  expect(screen.getByText(/角色：— — —/u)).toBeTruthy()
-  expect(screen.queryByRole('button', { name: /^项目管理部/u })).toBeNull()
+  expect(screen.getByText('包含下级成员数')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: '展开 少仕制造有限公司' }))
   fireEvent.click(screen.getByRole('button', { name: /^项目管理部/u }))
   expect(await screen.findByText('陈经理')).toBeTruthy()
-  await waitFor(() => {
-    expect(loadMembers).toHaveBeenLastCalledWith(
-      { page: 1, pageSize: 10, keyword: '', departmentId: 2 }, expect.any(AbortSignal))
-  })
   expect(screen.getByText('上级部门：少仕制造有限公司')).toBeTruthy()
-  expect(screen.getAllByText('1 人').length).toBeGreaterThan(0)
-  expect(screen.queryByRole('button', { name: /编辑/u })).toBeNull()
-  expect(screen.queryByRole('button', { name: /删除/u })).toBeNull()
-  expect(screen.queryByRole('button', { name: /停用/u })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: '展开 未匹配到部门' }))
+  fireEvent.click(screen.getByRole('button', { name: /^刘洋/u }))
+  expect(await screen.findByText('质量专员')).toBeTruthy()
+  expect(screen.getAllByText('未匹配到部门').length).toBeGreaterThan(1)
 })
 
-it('组织部门树默认折叠全部层级，展开后显示下级部门并可继续折叠', async () => {
-  const { source } = organizationSource()
-  render(<OrganizationPanel source={source} />)
-  await screen.findByText('张总')
-  expect(screen.getByRole('button', { name: /^少仕制造有限公司/u })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: /^项目管理部/u })).toBeNull()
-  const expandRoot = screen.getByRole('button', { name: '展开 少仕制造有限公司' })
-  expect(expandRoot.getAttribute('aria-expanded')).toBe('false')
-  fireEvent.click(expandRoot)
-  expect(screen.getByRole('button', { name: /^项目管理部/u })).toBeTruthy()
-  expect(screen.getByRole('button', { name: '收起 少仕制造有限公司' }).getAttribute('aria-expanded')).toBe('true')
-  fireEvent.click(screen.getByRole('button', { name: '收起 少仕制造有限公司' }))
-  expect(screen.queryByRole('button', { name: /^项目管理部/u })).toBeNull()
-})
-
-it('组织架构成员分页与关键词搜索交给后台查询，并回到第一页', async () => {
-  const { source, loadMembers } = organizationSource()
-  render(<OrganizationPanel source={source} />)
-  await screen.findByText('周伟')
-  expect(loadMembers).toHaveBeenLastCalledWith({ page: 1, pageSize: 10, keyword: '' }, expect.any(AbortSignal))
-
-  fireEvent.click(screen.getByRole('button', { name: '下一页' }))
-  await waitFor(() => {
-    expect(loadMembers).toHaveBeenLastCalledWith({ page: 2, pageSize: 10, keyword: '' }, expect.any(AbortSignal))
-  })
-
-  fireEvent.change(screen.getByLabelText('搜索成员'), { target: { value: ' 周 ' } })
-  fireEvent.click(screen.getByRole('button', { name: '搜索' }))
-  await waitFor(() => {
-    expect(loadMembers).toHaveBeenLastCalledWith({ page: 1, pageSize: 10, keyword: '周' }, expect.any(AbortSignal))
-  })
-  expect(await screen.findByText('当前关键词：周')).toBeTruthy()
-})
-
-it('组织架构受限与失败独立说明，不伪造部门数量或成员记录', async () => {
-  const source: OrganizationSource = {
+it('组织架构受限与失败分别说明，不伪造部门人员或数量', async () => {
+  const denied: OrganizationSource = {
     loadDepartments: vi.fn(async () => ({ state: 'denied' as const })),
-    loadMemberCounts: vi.fn(async () => ({ state: 'denied' as const })),
-    loadMembers: vi.fn(async () => ({ state: 'failure' as const })),
+    loadDirectory: vi.fn(async () => ({ state: 'failure' as const })),
   }
-  render(<OrganizationPanel source={source} />)
+  const first = render(<OrganizationPanel source={denied} />)
   expect(await screen.findAllByText(/读取权限受限/u)).not.toHaveLength(0)
-  expect(await screen.findByText(/成员列表读取失败/u)).toBeTruthy()
-  expect(screen.queryByText('0 人')).toBeNull()
   expect(screen.queryByText('周伟')).toBeNull()
+  expect(screen.queryByText('0 人')).toBeNull()
+  first.unmount()
+
+  const partial: OrganizationSource = {
+    loadDepartments: vi.fn(async () => ({ state: 'ready' as const, data: readyDepartments() })),
+    loadDirectory: vi.fn(async () => ({ state: 'denied' as const })),
+  }
+  render(<OrganizationPanel source={partial} />)
+  expect(await screen.findByText(/组织成员读取权限受限/u)).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^少仕制造有限公司/u })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /^周伟/u })).toBeNull()
+  expect(screen.queryByText('3 人')).toBeNull()
 })
 
 it('个人中心展示资料、当前与兼任岗位、租户与权限概览，不提供切换或退出按钮', async () => {

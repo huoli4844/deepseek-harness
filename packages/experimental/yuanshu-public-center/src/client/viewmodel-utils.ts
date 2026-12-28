@@ -16,6 +16,22 @@ export function fieldOf(value: string | undefined, source: string): FieldModel {
 }
 
 /**
+ * 把带时区的账号时间转为北京时间日期文本；无时区值保留原文。
+ * @param value - 接口返回的时间字符串。
+ * @returns 可展示时间文本；缺失或非法时返回 undefined。
+ */
+export function formatAccountTimeText(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
+  if (!/(?:Z|[+-]\d{2}:\d{2})$/iu.test(value)) return value
+  const timestamp = Date.parse(value)
+  if (!Number.isFinite(timestamp)) return undefined
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    dateStyle: 'medium',
+  }).format(new Date(timestamp))
+}
+
+/**
  * 把加载时间转为北京时间文本。
  * @param epoch - 毫秒时间戳。
  * @returns 北京时间文本，时间戳非法时返回空串。

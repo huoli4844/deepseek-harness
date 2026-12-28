@@ -1,43 +1,42 @@
-/**
- * 组织架构视图模型：部门树列表、选中部门信息、成员列表与分页窗口。
- *
- * 纯函数，不依赖 React、网络或展示组件；部门与成员来源状态分别保留，
- * 成员列表直接消费后台分页与关键词检索结果，不在前端伪造总数或筛选结果。
- */
+/** 组织架构视图模型：部门与人员树、未匹配到部门根节点、选中人员属性与顶部统计；纯函数，不依赖 React、网络或展示组件。 */
 import type { FieldModel, SectionLoad, SectionState } from './model.ts'
-import type { RawDepartment, RawMemberPage, RawOrganizationMember } from './organization-model.ts'
-import { fieldOf } from './viewmodel-utils.ts'
-
-/** 成员列表每页条数，按列表交互规范固定为 10。 */
-export const ORGANIZATION_PAGE_SIZE = 10
-
-/** 分页组件每次最多显示的页码数量。 */
-const MAX_VISIBLE_PAGES = 10
+import type { RawDepartment, RawOrganizationMember } from './organization-model.ts'
+import { filterOrganizationTree } from './organization-tree-filter.ts'
+import { fieldOf, formatAccountTimeText } from './viewmodel-utils.ts'
 
 /** 业务来源展示名，避免在页面暴露请求地址。 */
 const SOURCES = {
   departments: '组织部门树',
-  counts: '组织成员统计',
   members: '组织成员列表',
 } as const
 
-/** 视图模型输入：容器保存各区域加载结果、选中部门与已提交关键词后传入。 */
+/** 组织树选中目标：部门、人员或未匹配到部门的根节点。 */
+export type OrganizationSelection =
+  | { readonly kind: 'department'; readonly id: number }
+  | { readonly kind: 'member'; readonly id: number }
+  | { readonly kind: 'unassigned' }
+
+/** 视图模型输入：容器保存各部门与成员目录加载结果、当前选中目标后传入。 */
 export interface OrganizationViewModelInput {
   readonly departments: SectionLoad<readonly RawDepartment[]>
-  readonly counts: SectionLoad<ReadonlyMap<number, number>>
-  readonly members: SectionLoad<RawMemberPage>
-  readonly selectedDepartmentId: number | undefined
+  readonly directory: SectionLoad<readonly RawOrganizationMember[]>
+  readonly selection: OrganizationSelection | undefined
+  /** 组织架构快速搜索关键词；为空时展示完整树。 */
   readonly keyword: string
 }
 
-/** 部门树列表行；depth 用于缩进展示层级，parentId 与 hasChildren 用于折叠树渲染，totalCount 含全部下级部门成员。 */
-export interface DepartmentRowModel {
-  readonly id: number
+/** 组织树节点：部门、未匹配到部门根节点或人员叶子。 */
+export interface OrganizationTreeNodeModel {
+  readonly key: string
+  readonly kind: 'department' | 'unassigned' | 'member'
   readonly name: string
   readonly depth: number
-  readonly parentId: number
   readonly hasChildren: boolean
-  readonly totalCount: string | undefined
+  readonly meta: string | undefined
+  readonly selection: OrganizationSelection
+  readonly children: readonly OrganizationTreeNodeModel[]
+  /** 搜索匹配文本，包含名称、账号、角色或负责人等可检索属性。 */
+  readonly searchText: string
 }
 
 /** 选中部门信息模型。 */
@@ -47,96 +46,140 @@ export interface SelectedDepartmentModel {
   readonly parentName: string | undefined
   readonly leader: FieldModel
   readonly directMembers: FieldModel
+  readonly totalMembers: FieldModel
 }
 
-/** 成员列表行模型。 */
-export interface MemberRowModel {
+/** 人员属性字段模型。 */
+export interface PersonFieldModel {
+  readonly id: string
+  readonly label: string
+  readonly field: FieldModel
+}
+
+/** 选中人员属性模型。 */
+export interface SelectedPersonModel {
   readonly id: number
-  readonly displayName: string
-  readonly username: string | undefined
-  readonly departmentName: string
-  readonly rolesLabel: string
+  readonly name: string
   readonly statusLabel: string
+  readonly departmentName: string
+  readonly fields: readonly PersonFieldModel[]
 }
 
-/** 成员列表展示模型。 */
-export interface OrganizationMembersModel {
-  readonly state: SectionState
-  readonly keyword: string
-  readonly page: number
-  readonly pageSize: number
-  readonly total: number
-  readonly pageCount: number
-  readonly pages: readonly number[]
-  readonly rows: readonly MemberRowModel[]
-  readonly placeholder: FieldModel
+/** 选中未匹配到部门分组模型。 */
+export interface SelectedUnassignedModel {
+  readonly name: string
+  readonly memberCount: FieldModel
   readonly note: string
 }
 
+/** 右侧内容区选中模型。 */
+export type OrganizationSelectionModel =
+  | { readonly kind: 'none'; readonly placeholder: FieldModel }
+  | { readonly kind: 'department'; readonly department: SelectedDepartmentModel; readonly countsState: SectionState }
+  | { readonly kind: 'unassigned'; readonly group: SelectedUnassignedModel }
+  | { readonly kind: 'person'; readonly person: SelectedPersonModel }
+
 /** 组织架构完整视图模型。 */
 export interface OrganizationViewModel {
-  readonly departments: {
+  readonly tree: {
     readonly state: SectionState
-    readonly rows: readonly DepartmentRowModel[]
+    readonly directoryState: SectionState
+    readonly selectedKey: string | undefined
+    readonly keyword: string
+    readonly nodes: readonly OrganizationTreeNodeModel[]
     readonly placeholder: FieldModel
   }
-  readonly selected: {
-    readonly department: SelectedDepartmentModel | undefined
-    readonly countsState: SectionState
-    readonly placeholder: FieldModel
+  readonly selected: OrganizationSelectionModel
+  readonly stats: {
+    readonly departments: string
+    readonly members: string
+    readonly directMembers: string
+    readonly unassigned: string
   }
-  readonly members: OrganizationMembersModel
   readonly readOnlyNote: string
 }
 
-/** 把成员状态数值转为展示文本；未定义或未识别值保持占位。 */
-function statusLabel(status: number | undefined): string {
+const PLACEHOLDER = '— — —'
+
+/** 把成员状态数值转为展示文本。 */
+function statusValue(status: number | undefined): string | undefined {
   if (status === 1) return '启用'
   if (status === 0) return '停用'
-  return '— — —'
+  return undefined
 }
 
-/** 深度优先展开部门树，保留层级深度。 */
-function flattenDepartments(
-  nodes: readonly RawDepartment[],
-  depth = 0,
-): readonly { readonly node: RawDepartment; readonly depth: number }[] {
-  const rows: { readonly node: RawDepartment; readonly depth: number }[] = []
-  for (const node of nodes) {
-    rows.push({ node, depth })
-    rows.push(...flattenDepartments(node.children, depth + 1))
-  }
-  return rows
+/** 成员展示名称：昵称优先，其次账号，最后使用标识兜底。 */
+function memberName(member: RawOrganizationMember): string {
+  return member.nickname ?? member.username ?? `成员 #${member.id}`
 }
 
-/**
- * 计算分页组件展示的页码窗口：每次最多 10 个页码，随当前页按每 10 页一组切换。
- * @param page - 当前页（从 1 开始）。
- * @param pageCount - 总页数。
- * @returns 收敛后的当前页与可点击页码列表。
- */
-export function paginationWindow(page: number, pageCount: number): {
-  readonly page: number
-  readonly pages: readonly number[]
+/** 部门展示名称：名称为空时使用标识兜底。 */
+function departmentName(node: RawDepartment): string {
+  return node.name.trim() === '' ? `部门 #${node.id}` : node.name
+}
+
+/** 把部门树展开为节点与名称映射，保留嵌套关系。 */
+function flattenDepartments(nodes: readonly RawDepartment[]): {
+  readonly all: readonly RawDepartment[]
+  readonly names: ReadonlyMap<number, string>
+  readonly ids: ReadonlySet<number>
 } {
-  const count = Math.max(1, Number.isFinite(pageCount) ? Math.floor(pageCount) : 1)
-  const current = Math.min(Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1), count)
-  const start = Math.floor((current - 1) / MAX_VISIBLE_PAGES) * MAX_VISIBLE_PAGES + 1
-  const end = Math.min(start + MAX_VISIBLE_PAGES - 1, count)
-  const pages: number[] = []
-  for (let index = start; index <= end; index += 1) pages.push(index)
-  return { page: current, pages }
+  const all: RawDepartment[] = []
+  const names = new Map<number, string>()
+  const walk = (items: readonly RawDepartment[]): void => {
+    for (const node of items) {
+      all.push(node)
+      names.set(node.id, departmentName(node))
+      walk(node.children)
+    }
+  }
+  walk(nodes)
+  return { all, names, ids: new Set(all.map(node => node.id)) }
 }
 
-/** 按部门树汇总每个部门及其全部下级部门的成员数量。 */
-function subtreeMemberCounts(
+/** 成员目录汇总：按部门分组成员、未匹配到部门成员与部门直属人数。 */
+interface DirectorySummary {
+  readonly membersById: ReadonlyMap<number, RawOrganizationMember>
+  readonly byDepartment: ReadonlyMap<number, readonly RawOrganizationMember[]>
+  readonly unassigned: readonly RawOrganizationMember[]
+  readonly directCounts: ReadonlyMap<number, number>
+}
+
+/** 把部门 ID 为空、为 0 或无法在部门树中匹配的成员归入未匹配到部门。 */
+function summarizeDirectory(
+  directory: readonly RawOrganizationMember[] | undefined,
+  departmentIds: ReadonlySet<number>,
+): DirectorySummary | undefined {
+  if (directory === undefined) return undefined
+  const membersById = new Map<number, RawOrganizationMember>()
+  const byDepartment = new Map<number, RawOrganizationMember[]>()
+  const directCounts = new Map<number, number>()
+  const unassigned: RawOrganizationMember[] = []
+  for (const member of directory) {
+    membersById.set(member.id, member)
+    const departmentId = member.departmentId
+    if (departmentId !== undefined && departmentId > 0 && departmentIds.has(departmentId)) {
+      const list = byDepartment.get(departmentId)
+      if (list === undefined) byDepartment.set(departmentId, [member])
+      else list.push(member)
+      directCounts.set(departmentId, (directCounts.get(departmentId) ?? 0) + 1)
+    } else {
+      unassigned.push(member)
+    }
+  }
+  for (const list of byDepartment.values()) list.sort((left, right) => left.id - right.id)
+  unassigned.sort((left, right) => left.id - right.id)
+  return { membersById, byDepartment, unassigned, directCounts }
+}
+
+/** 自底向上汇总部门及其全部下级部门的成员数量。 */
+function subtreeCounts(
   nodes: readonly RawDepartment[],
-  counts: ReadonlyMap<number, number>,
+  directCounts: ReadonlyMap<number, number>,
 ): ReadonlyMap<number, number> {
   const totals = new Map<number, number>()
   const walk = (node: RawDepartment): number => {
-    const direct = counts.get(node.id) ?? 0
-    const total = direct + node.children.reduce((sum, child) => sum + walk(child), 0)
+    const total = (directCounts.get(node.id) ?? 0) + node.children.reduce((sum, child) => sum + walk(child), 0)
     totals.set(node.id, total)
     return total
   }
@@ -144,145 +187,214 @@ function subtreeMemberCounts(
   return totals
 }
 
-/** 构造部门树行与部门名称映射。 */
-function buildDepartments(
-  input: OrganizationViewModelInput,
-): {
-  readonly rows: readonly DepartmentRowModel[]
-  readonly names: ReadonlyMap<number, string>
-  readonly nodes: ReadonlyMap<number, RawDepartment>
-  readonly state: SectionState
-} {
-  const state = input.departments.state
-  if (input.departments.state !== 'ready') {
-    return { rows: [], names: new Map(), nodes: new Map(), state }
+/** 构造人员属性字段列表。 */
+function personFields(
+  member: RawOrganizationMember,
+  departmentNameText: string,
+): readonly PersonFieldModel[] {
+  const source = SOURCES.members
+  return [
+    { id: 'memberId', label: '成员编号', field: fieldOf(String(member.id), source) },
+    { id: 'username', label: '账号', field: fieldOf(member.username, source) },
+    { id: 'tenantUsername', label: '租户账号', field: fieldOf(member.tenantUsername, source) },
+    { id: 'department', label: '所属部门', field: fieldOf(departmentNameText, source) },
+    { id: 'roles', label: '角色', field: fieldOf(member.roles.length > 0 ? member.roles.join('、') : undefined, source) },
+    { id: 'status', label: '状态', field: fieldOf(statusValue(member.status), source) },
+    { id: 'email', label: '邮箱', field: fieldOf(member.email, source) },
+    { id: 'phone', label: '手机', field: fieldOf(member.phone, source) },
+    { id: 'createdAt', label: '账号创建时间', field: fieldOf(formatAccountTimeText(member.createdAt), source) },
+    { id: 'updatedAt', label: '账号更新时间', field: fieldOf(formatAccountTimeText(member.updatedAt), source) },
+  ]
+}
+
+/** 构造单个人员树节点。 */
+function buildMemberNode(
+  member: RawOrganizationMember,
+  depth: number,
+): OrganizationTreeNodeModel {
+  return {
+    key: `member:${String(member.id)}`,
+    kind: 'member',
+    name: memberName(member),
+    depth,
+    hasChildren: false,
+    meta: statusValue(member.status) ?? PLACEHOLDER,
+    selection: { kind: 'member', id: member.id },
+    children: [],
+    searchText: [memberName(member), member.username ?? '', ...member.roles].join(' ').toLocaleLowerCase(),
   }
-  const nameMap = new Map<number, string>()
-  const nodeMap = new Map<number, RawDepartment>()
-  const totals = input.counts.state === 'ready'
-    ? subtreeMemberCounts(input.departments.data, input.counts.data)
-    : undefined
-  const rows: DepartmentRowModel[] = []
-  for (const entry of flattenDepartments(input.departments.data)) {
-    const { node, depth } = entry
-    nameMap.set(node.id, node.name)
-    nodeMap.set(node.id, node)
-    const total = totals === undefined ? undefined : totals.get(node.id) ?? 0
-    rows.push({
-      id: node.id,
-      name: node.name.trim() === '' ? `部门 #${node.id}` : node.name,
-      depth,
-      parentId: node.parentId,
-      hasChildren: node.children.length > 0,
-      totalCount: total === undefined ? undefined : `${total} 人`,
+}
+
+/** 构造部门树节点及递归子节点（先下级部门后直属人员）。 */
+function buildDepartmentNode(
+  node: RawDepartment,
+  depth: number,
+  summary: DirectorySummary | undefined,
+  totals: ReadonlyMap<number, number> | undefined,
+): OrganizationTreeNodeModel {
+  const name = departmentName(node)
+  const childDepartments = node.children.map(child =>
+    buildDepartmentNode(child, depth + 1, summary, totals))
+  const directMembers = (summary?.byDepartment.get(node.id) ?? []).map(member =>
+    buildMemberNode(member, depth + 1))
+  const children = [...childDepartments, ...directMembers]
+  const total = totals?.get(node.id)
+  return {
+    key: `department:${String(node.id)}`,
+    kind: 'department',
+    name,
+    depth,
+    hasChildren: children.length > 0,
+    meta: total === undefined ? undefined : `${String(total)} 人`,
+    selection: { kind: 'department', id: node.id },
+    children,
+    searchText: [name, node.leader ?? ''].join(' ').toLocaleLowerCase(),
+  }
+}
+
+/** 构造组织树根节点，包含有未匹配成员时挂载的根分组。 */
+function buildTreeNodes(
+  departments: readonly RawDepartment[] | undefined,
+  summary: DirectorySummary | undefined,
+  totals: ReadonlyMap<number, number> | undefined,
+): readonly OrganizationTreeNodeModel[] {
+  if (departments === undefined) return []
+  const nodes = departments.map(node => buildDepartmentNode(node, 0, summary, totals))
+  if (summary !== undefined && summary.unassigned.length > 0) {
+    nodes.push({
+      key: 'unassigned',
+      kind: 'unassigned',
+      name: '未匹配到部门',
+      depth: 0,
+      hasChildren: true,
+      meta: `${String(summary.unassigned.length)} 人`,
+      selection: { kind: 'unassigned' },
+      children: summary.unassigned.map(member => buildMemberNode(member, 1)),
+      searchText: '未匹配到部门'.toLocaleLowerCase(),
     })
   }
-  return { rows, names: nameMap, nodes: nodeMap, state }
+  return nodes
 }
 
-/** 构造选中部门信息。 */
+/** 解析选中部门信息；选中标识失效时返回 undefined。 */
 function buildSelectedDepartment(
-  input: OrganizationViewModelInput,
-  departmentData: ReturnType<typeof buildDepartments>,
-): { readonly department: SelectedDepartmentModel | undefined; readonly countsState: SectionState } {
-  const countsState = input.counts.state
-  const targetId = input.selectedDepartmentId !== undefined && departmentData.nodes.has(input.selectedDepartmentId)
-    ? input.selectedDepartmentId
-    : departmentData.rows[0]?.id
-  if (targetId === undefined) return { department: undefined, countsState }
-  const node = departmentData.nodes.get(targetId)
-  if (node === undefined) return { department: undefined, countsState }
-  const count = input.counts.state === 'ready' ? input.counts.data.get(node.id) ?? 0 : undefined
-  const parentName = node.parentId > 0 ? departmentData.names.get(node.parentId) : undefined
+  selection: OrganizationSelection | undefined,
+  departments: readonly RawDepartment[] | undefined,
+  names: ReadonlyMap<number, string>,
+  summary: DirectorySummary | undefined,
+  totals: ReadonlyMap<number, number> | undefined,
+): SelectedDepartmentModel | undefined {
+  if (selection?.kind !== 'department' || departments === undefined) return undefined
+  const node = flattenDepartments(departments).all.find(item => item.id === selection.id)
+  if (node === undefined) return undefined
+  const direct = summary === undefined ? undefined : summary.directCounts.get(node.id) ?? 0
+  const total = totals?.get(node.id)
   return {
-    countsState,
-    department: {
-      id: node.id,
-      name: node.name.trim() === '' ? `部门 #${node.id}` : node.name,
-      parentName,
-      leader: fieldOf(node.leader, SOURCES.departments),
-      directMembers: fieldOf(count === undefined ? undefined : `${count} 人`, SOURCES.counts),
-    },
+    id: node.id,
+    name: departmentName(node),
+    parentName: node.parentId > 0 ? names.get(node.parentId) : undefined,
+    leader: fieldOf(node.leader, SOURCES.departments),
+    directMembers: fieldOf(direct === undefined ? undefined : `${String(direct)} 人`, SOURCES.members),
+    totalMembers: fieldOf(total === undefined ? undefined : `${String(total)} 人`, SOURCES.members),
   }
 }
 
-/** 构造单条成员展示模型。 */
-function buildMemberRow(
-  member: RawOrganizationMember,
-  departmentNames: ReadonlyMap<number, string>,
-): MemberRowModel {
-  const departmentName = member.departmentId === undefined || member.departmentId === 0
-    ? '未分配部门'
-    : departmentNames.get(member.departmentId) ?? `部门 #${member.departmentId}`
+/** 解析选中人员属性；目录未就绪或人员不存在时返回 undefined。 */
+function buildSelectedPerson(
+  selection: OrganizationSelection | undefined,
+  summary: DirectorySummary | undefined,
+  names: ReadonlyMap<number, string>,
+): SelectedPersonModel | undefined {
+  if (selection?.kind !== 'member' || summary === undefined) return undefined
+  const member = summary.membersById.get(selection.id)
+  if (member === undefined) return undefined
+  const departmentNameText = member.departmentId !== undefined && member.departmentId > 0
+    ? names.get(member.departmentId) ?? '未匹配到部门'
+    : '未匹配到部门'
   return {
     id: member.id,
-    displayName: member.nickname ?? member.username ?? `成员 #${member.id}`,
-    username: member.username,
-    departmentName,
-    rolesLabel: member.roles.length > 0 ? member.roles.join('、') : '— — —',
-    statusLabel: statusLabel(member.status),
+    name: memberName(member),
+    statusLabel: statusValue(member.status) ?? PLACEHOLDER,
+    departmentName: departmentNameText,
+    fields: personFields(member, departmentNameText),
   }
 }
 
-/** 构造成员分页展示模型。 */
-function buildMembers(
+/** 构造右侧详情区模型。 */
+function buildSelection(
   input: OrganizationViewModelInput,
-  departmentNames: ReadonlyMap<number, string>,
-): OrganizationMembersModel {
-  const state = input.members.state
-  const note = '成员列表按选中部门及其下级部门过滤后分页展示，关键词仍由后台检索。'
-  if (input.members.state !== 'ready') {
-    return {
-      state,
-      keyword: input.keyword,
-      page: 1,
-      pageSize: ORGANIZATION_PAGE_SIZE,
-      total: 0,
-      pageCount: 1,
-      pages: [],
-      rows: [],
-      placeholder: fieldOf(undefined, SOURCES.members),
-      note,
+  departments: readonly RawDepartment[] | undefined,
+  names: ReadonlyMap<number, string>,
+  summary: DirectorySummary | undefined,
+  totals: ReadonlyMap<number, number> | undefined,
+): OrganizationSelectionModel {
+  const placeholder = fieldOf(undefined, SOURCES.members)
+  if (input.selection?.kind === 'department') {
+    const department = buildSelectedDepartment(input.selection, departments, names, summary, totals)
+    if (department !== undefined) {
+      return { kind: 'department', department, countsState: input.directory.state }
     }
   }
-  const data = input.members.data
-  const pageSize = data.pageSize > 0 ? data.pageSize : ORGANIZATION_PAGE_SIZE
-  const pageCount = Math.max(1, Math.ceil(data.total / pageSize))
-  const window = paginationWindow(data.page, pageCount)
-  return {
-    state,
-    keyword: input.keyword,
-    page: window.page,
-    pageSize,
-    total: data.total,
-    pageCount,
-    pages: window.pages,
-    rows: data.list.map(member => buildMemberRow(member, departmentNames)),
-    placeholder: fieldOf(undefined, SOURCES.members),
-    note,
+  if (input.selection?.kind === 'member') {
+    const person = buildSelectedPerson(input.selection, summary, names)
+    if (person !== undefined) return { kind: 'person', person }
   }
+  if (input.selection?.kind === 'unassigned' && summary !== undefined && summary.unassigned.length > 0) {
+    return {
+      kind: 'unassigned',
+      group: {
+        name: '未匹配到部门',
+        memberCount: fieldOf(`${String(summary.unassigned.length)} 人`, SOURCES.members),
+        note: '这些成员在元枢后台未设置部门或所属部门不存在。',
+      },
+    }
+  }
+  return { kind: 'none', placeholder }
+}
+
+/** 把字段模型转为顶部统计文本，未就绪或缺失时返回占位符。 */
+function fieldStatText(field: FieldModel): string {
+  return field.tier === 'ready' && field.value !== undefined ? field.value : PLACEHOLDER
 }
 
 /**
  * 构造组织架构完整视图模型。
- * @param input - 各区域加载结果、选中部门标识与已提交关键词。
- * @returns 部门树、选中部门信息与成员分页展示模型。
+ * @param input - 部门树、成员目录加载结果与当前选中目标。
+ * @returns 组织树、选中详情与顶部统计模型。
  */
 export function buildOrganizationViewModel(input: OrganizationViewModelInput): OrganizationViewModel {
-  const departments = buildDepartments(input)
-  const selected = buildSelectedDepartment(input, departments)
+  const departments = input.departments.state === 'ready' ? input.departments.data : undefined
+  const directory = input.directory.state === 'ready' ? input.directory.data : undefined
+  const flattened = departments === undefined
+    ? { all: [], names: new Map<number, string>(), ids: new Set<number>() }
+    : flattenDepartments(departments)
+  const summary = summarizeDirectory(directory, flattened.ids)
+  const totals = summary === undefined ? undefined : subtreeCounts(departments ?? [], summary.directCounts)
+  const nodes = filterOrganizationTree(buildTreeNodes(departments, summary, totals), input.keyword)
+  const selected = buildSelection(input, departments, flattened.names, summary, totals)
+  const directText = selected.kind === 'department'
+    ? fieldStatText(selected.department.directMembers)
+    : PLACEHOLDER
   return {
-    departments: {
-      state: departments.state,
-      rows: departments.rows,
+    tree: {
+      state: input.departments.state,
+      directoryState: input.directory.state,
+      selectedKey: input.selection === undefined
+        ? undefined
+        : input.selection.kind === 'unassigned'
+          ? 'unassigned'
+          : `${input.selection.kind}:${String(input.selection.id)}`,
+      keyword: input.keyword,
+      nodes,
       placeholder: fieldOf(undefined, SOURCES.departments),
     },
-    selected: {
-      department: selected.department,
-      countsState: selected.countsState,
-      placeholder: fieldOf(undefined, SOURCES.departments),
+    selected,
+    stats: {
+      departments: departments === undefined ? PLACEHOLDER : `${String(flattened.all.length)} 个`,
+      members: directory === undefined ? PLACEHOLDER : `${String(directory.length)} 人`,
+      directMembers: directText,
+      unassigned: summary === undefined ? PLACEHOLDER : `${String(summary.unassigned.length)} 人`,
     },
-    members: buildMembers(input, departments.names),
-    readOnlyNote: '组织架构为只读视图，不提供成员编辑、启停、角色分配或删除操作；成员列表仅展示姓名、账号、部门、角色与状态，不展示手机号、邮箱等敏感字段。',
+    readOnlyNote: '组织架构为只读视图，不提供成员编辑、启停、角色分配或删除操作；人员属性来自组织成员查询接口，缺失字段显示占位。',
   }
 }

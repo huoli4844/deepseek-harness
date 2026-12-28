@@ -1,7 +1,7 @@
 /** 公共中心测试快照：仅用于单元与渲染测试，不代表真实业务数据。 */
 import type { LoadResult } from '../src/client/model.ts'
 import type { MyWorkSnapshot } from '../src/client/my-work-model.ts'
-import type { RawDepartment, RawMemberPage } from '../src/client/organization-model.ts'
+import type { RawDepartment, RawOrganizationMember } from '../src/client/organization-model.ts'
 import type { ProfileSnapshot } from '../src/client/profile-model.ts'
 
 /** 北京时间 2026-12-19 10:30:00 的 epoch 毫秒。 */
@@ -97,17 +97,17 @@ export function readyDepartments(): readonly RawDepartment[] {
   }]
 }
 
-/** 构造一页成员测试数据。 */
-export function readyMemberPage(total = 21, page = 1): RawMemberPage {
-  return {
-    list: [
-      { id: 52, username: 'zhouwei', nickname: '周伟', departmentId: 2, status: 1, roles: ['项目经理'] },
-      { id: 53, username: 'gaojing', nickname: '高静', departmentId: 2, status: 0, roles: [] },
-    ],
-    page,
-    pageSize: 10,
-    total,
-  }
+/** 构造完整组织成员目录测试数据，包含直属部门成员与未匹配到部门成员。 */
+export function readyDirectory(): readonly RawOrganizationMember[] {
+  return [
+    {
+      id: 52, username: 'zhouwei', nickname: '周伟', departmentId: 2, status: 1, roles: ['项目经理'],
+      email: 'zhou@example.com', phone: '13800000000', tenantUsername: 'sh_zhouwei',
+      createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-06-01T00:00:00Z',
+    },
+    { id: 53, username: 'gaojing', nickname: '高静', departmentId: 2, status: 0, roles: [] },
+    { id: 54, username: 'liuyang', nickname: '刘洋', departmentId: 0, status: 1, roles: ['质量专员'] },
+  ]
 }
 
 /** 构造员工权限接口的测试快照。 */

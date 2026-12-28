@@ -141,84 +141,64 @@ describe('组织架构数据层', () => {
     }
   })
 
-  it('成员列表按后台分页与关键词请求，并解析有效角色与状态', async () => {
+  it('成员目录按完整分页读取并解析人员属性字段', async () => {
     const { fetchImpl, calls } = fakeFetch(() => json({
       data: {
-        list: [{ id: 52, username: 'zhouwei', nickname: '周伟', department_id: 2, status: 1, effective_roles: [{ role_name: '项目经理' }], roles: [{ name: '旧角色' }] }],
-        page: 2,
-        page_size: 10,
-        total: 21,
+        list: [{
+          id: 52, username: 'zhouwei', nickname: '周伟', department_id: 2, status: 1,
+          effective_roles: [{ role_name: '项目经理' }], roles: [{ name: '旧角色' }],
+          email: 'zhou@example.com', phone: '13800000000', tenant_username: 'sh_zhouwei',
+          created_at: '2026-01-01T00:00:00Z', updated_at: '2026-06-01T00:00:00Z',
+        }],
+        page: 1,
+        page_size: 200,
+        total: 1,
       },
     }))
     const result = await createLiveOrganizationSource({ fetch: fetchImpl, storage: authStorage() })
-      .loadMembers({ page: 2, pageSize: 10, keyword: '周 伟' }, new AbortController().signal)
+      .loadDirectory(new AbortController().signal)
     const url = new URL(calls[0]?.url ?? '', 'http://localhost')
     expect(url.pathname).toBe('/yuanshu-workbench/organization/users')
-    expect(url.searchParams.get('page')).toBe('2')
-    expect(url.searchParams.get('page_size')).toBe('10')
-    expect(url.searchParams.get('keyword')).toBe('周 伟')
+    expect(url.searchParams.get('page')).toBe('1')
+    expect(url.searchParams.get('page_size')).toBe('200')
+    expect(url.searchParams.has('keyword')).toBe(false)
     expect(result.state).toBe('ready')
     if (result.state === 'ready') {
-      expect(result.data.total).toBe(21)
-      expect(result.data.list[0]?.roles).toEqual(['项目经理'])
-    }
-  })
-
-  it('选定部门时按该部门及全部下级部门本地过滤成员并分页', async () => {
-    const { fetchImpl, calls } = fakeFetch((url) => {
-      if (url === '/yuanshu-workbench/organization/departments/tree') {
-        return json({
-          data: [{
-            id: 1, name: '公司', parent_id: 0, children: [
-              { id: 2, name: '项目管理部', parent_id: 1, children: [{ id: 4, name: '交付组', parent_id: 2, children: [] }] },
-              { id: 3, name: '财务部', parent_id: 1, children: [] },
-            ],
-          }],
-        })
-      }
-      return json({
-        data: {
-          list: [
-            { id: 1, nickname: '甲', department_id: 2, status: 1, roles: [] },
-            { id: 2, nickname: '乙', department_id: 4, status: 1, roles: [] },
-            { id: 3, nickname: '丙', department_id: 3, status: 1, roles: [] },
-          ],
-          page: 1,
-          page_size: 200,
-          total: 3,
-        },
+      expect(result.data[0]).toMatchObject({
+        id: 52, nickname: '周伟', roles: ['项目经理'], departmentId: 2, status: 1,
+        email: 'zhou@example.com', phone: '13800000000', tenantUsername: 'sh_zhouwei',
+        createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-06-01T00:00:00Z',
       })
-    })
-    const source = createLiveOrganizationSource({ fetch: fetchImpl, storage: authStorage() })
-    const result = await source.loadMembers({ page: 1, pageSize: 10, keyword: '', departmentId: 2 }, new AbortController().signal)
-    expect(calls[0]?.url).toBe('/yuanshu-workbench/organization/departments/tree')
-    expect(calls[1]?.url).toContain('page_size=200')
-    expect(result.state).toBe('ready')
-    if (result.state === 'ready') {
-      expect(result.data.total).toBe(2)
-      expect(result.data.list.map(item => item.nickname)).toEqual(['甲', '乙'])
     }
   })
 
-  it('直属人数统计跨页累加，成员读取失败时整体降级不返回部分统计', async () => {
+  it('完整成员目录跨页读取，成员读取失败时整体降级不返回部分目录', async () => {
     const firstPage = Array.from({ length: 200 }, (_, index) => ({ id: index + 1, department_id: 2, status: 1 }))
     const { fetchImpl, calls } = fakeFetch((url) => {
       const page = Number(new URL(url, 'http://localhost').searchParams.get('page'))
       return json({ data: { list: page === 1 ? firstPage : [{ id: 999, department_id: 5 }], page, page_size: 200, total: 201 } })
     })
     const source = createLiveOrganizationSource({ fetch: fetchImpl, storage: authStorage() })
-    const result = await source.loadMemberCounts(new AbortController().signal)
+    const result = await source.loadDirectory(new AbortController().signal)
     expect(calls).toHaveLength(2)
     expect(result.state).toBe('ready')
     if (result.state === 'ready') {
-      expect(result.data.get(2)).toBe(200)
-      expect(result.data.get(5)).toBe(1)
+      expect(result.data).toHaveLength(201)
+      expect(result.data[200]?.id).toBe(999)
     }
 
     const failing = fakeFetch(url => json(url.includes('page=2') ? {} : { data: { list: firstPage, page: 1, page_size: 200, total: 201 } }))
     const failingSource = createLiveOrganizationSource({ fetch: failing.fetchImpl, storage: authStorage() })
-    const failed = await failingSource.loadMemberCounts(new AbortController().signal)
+    const failed = await failingSource.loadDirectory(new AbortController().signal)
     expect(failed).toEqual({ state: 'failure' })
+  })
+
+  it('未登录时不请求部门与成员目录并保持权限受限', async () => {
+    const { fetchImpl, calls } = fakeFetch(() => json({ data: [] }))
+    const source = createLiveOrganizationSource({ fetch: fetchImpl, storage: mutableStorage({}) })
+    await expect(source.loadDepartments(new AbortController().signal)).resolves.toEqual({ state: 'denied' })
+    await expect(source.loadDirectory(new AbortController().signal)).resolves.toEqual({ state: 'denied' })
+    expect(calls).toHaveLength(0)
   })
 })
 

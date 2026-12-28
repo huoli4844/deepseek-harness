@@ -1,15 +1,12 @@
-/** 公共中心视图模型纯函数测试：筛选、占位、分页窗口与任职生效判断。 */
+/** 公共中心视图模型纯函数测试：我的工作与个人中心的筛选、占位与任职生效判断。 */
 import { describe, expect, it } from 'vitest'
 import { buildMyWorkViewModel } from '../src/client/my-work-viewmodel.ts'
-import { buildOrganizationViewModel, paginationWindow } from '../src/client/organization-viewmodel.ts'
 import { buildProfileViewModel } from '../src/client/profile-viewmodel.ts'
 import {
   deniedMyWorkSnapshot,
   deniedProfileSnapshot,
   emptyMyWorkSnapshot,
   emptyProfileSnapshot,
-  readyDepartments,
-  readyMemberPage,
   readyMyWorkSnapshot,
   readyProfileSnapshot,
 } from './fixtures.client.ts'
@@ -84,108 +81,6 @@ describe('我的工作视图模型', () => {
     expect(denied.briefing.state).toBe('denied')
     expect(denied.items.state).toBe('denied')
     expect(denied.milestones.state).toBe('denied')
-  })
-})
-
-describe('组织架构视图模型', () => {
-  it('展开部门树、选中部门展示负责人与直属成员数', () => {
-    const base = {
-      departments: { state: 'ready' as const, data: readyDepartments() },
-      counts: { state: 'ready' as const, data: new Map([[2, 1]]) },
-      members: { state: 'ready' as const, data: readyMemberPage() },
-      selectedDepartmentId: undefined,
-      keyword: '',
-    }
-    const vm = buildOrganizationViewModel(base)
-    expect(vm.departments.rows.map(row => `${row.name}:${row.depth}`)).toEqual(['少仕制造有限公司:0', '项目管理部:1'])
-    expect(vm.departments.rows[0]?.totalCount).toBe('1 人')
-    expect(vm.departments.rows[1]?.totalCount).toBe('1 人')
-    expect(vm.departments.rows[0]).toMatchObject({ parentId: 0, hasChildren: true })
-    expect(vm.departments.rows[1]).toMatchObject({ parentId: 1, hasChildren: false })
-    expect(vm.selected.department?.name).toBe('少仕制造有限公司')
-    expect(vm.selected.department?.leader.value).toBe('张总')
-    expect(vm.selected.department?.directMembers.value).toBe('0 人')
-
-    const selected = buildOrganizationViewModel({ ...base, selectedDepartmentId: 2 })
-    expect(selected.selected.department?.name).toBe('项目管理部')
-    expect(selected.selected.department?.parentName).toBe('少仕制造有限公司')
-    expect(selected.selected.department?.leader.value).toBe('陈经理')
-    expect(selected.selected.department?.directMembers.value).toBe('1 人')
-    expect(selected.members.rows[0]).toMatchObject({
-      displayName: '周伟',
-      username: 'zhouwei',
-      departmentName: '项目管理部',
-      rolesLabel: '项目经理',
-      statusLabel: '启用',
-    })
-    expect(selected.members.rows[1]?.statusLabel).toBe('停用')
-    expect(selected.members.rows[1]?.rolesLabel).toBe('— — —')
-    expect(selected.members.pageCount).toBe(3)
-  })
-
-  it('父部门人数包含本级直属与全部下级部门，选中部门仍保留直属人数口径', () => {
-    const departments = [{
-      id: 1, name: '少仕科技总部', parentId: 0, children: [
-        { id: 2, name: '职能中心', parentId: 1, children: [] },
-        { id: 3, name: '审计审价组', parentId: 1, children: [] },
-      ],
-    }]
-    const vm = buildOrganizationViewModel({
-      departments: { state: 'ready', data: departments },
-      counts: { state: 'ready', data: new Map([[1, 2], [2, 0], [3, 1]]) },
-      members: { state: 'ready', data: readyMemberPage() },
-      selectedDepartmentId: 1,
-      keyword: '',
-    })
-    expect(vm.departments.rows.map(row => `${row.name}:${row.totalCount}`)).toEqual([
-      '少仕科技总部:3 人', '职能中心:0 人', '审计审价组:1 人',
-    ])
-    expect(vm.selected.department?.directMembers.value).toBe('2 人')
-  })
-
-  it('分页窗口每次最多 10 个页码并按每 10 页分组', () => {
-    expect(paginationWindow(1, 25)).toEqual({ page: 1, pages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] })
-    expect(paginationWindow(10, 25)).toEqual({ page: 10, pages: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] })
-    expect(paginationWindow(11, 25)).toEqual({ page: 11, pages: [11, 12, 13, 14, 15, 16, 17, 18, 19, 20] })
-    expect(paginationWindow(25, 25)).toEqual({ page: 25, pages: [21, 22, 23, 24, 25] })
-    expect(paginationWindow(0, 1)).toEqual({ page: 1, pages: [1] })
-  })
-
-  it('加载中、受限、失败与空列表分别标记状态，成员与展示不回填假值', () => {
-    const loading = buildOrganizationViewModel({
-      departments: { state: 'loading' },
-      counts: { state: 'loading' },
-      members: { state: 'loading' },
-      selectedDepartmentId: undefined,
-      keyword: '',
-    })
-    expect(loading.departments.state).toBe('loading')
-    expect(loading.members.state).toBe('loading')
-    expect(loading.departments.rows).toHaveLength(0)
-
-    const denied = buildOrganizationViewModel({
-      departments: { state: 'denied' },
-      counts: { state: 'denied' },
-      members: { state: 'denied' },
-      selectedDepartmentId: undefined,
-      keyword: '周',
-    })
-    expect(denied.departments.state).toBe('denied')
-    expect(denied.selected.department).toBeUndefined()
-    expect(denied.members.state).toBe('denied')
-    expect(denied.members.keyword).toBe('周')
-
-    const empty = buildOrganizationViewModel({
-      departments: { state: 'ready', data: [] },
-      counts: { state: 'ready', data: new Map() },
-      members: { state: 'ready', data: { list: [], page: 1, pageSize: 10, total: 0 } },
-      selectedDepartmentId: undefined,
-      keyword: '',
-    })
-    expect(empty.selected.department).toBeUndefined()
-    expect(empty.members.total).toBe(0)
-    expect(empty.members.pages).toEqual([1])
-    expect(empty.departments.placeholder.source).toBe('组织部门树')
   })
 })
 

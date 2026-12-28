@@ -11,7 +11,7 @@ import type {
   RawPositionAssignment,
   RawPositionDefinition,
 } from './profile-model.ts'
-import { fieldOf, formatLoadedAt, sectionOf } from './viewmodel-utils.ts'
+import { fieldOf, formatAccountTimeText, formatLoadedAt, sectionOf } from './viewmodel-utils.ts'
 
 /** 业务来源展示名，避免在页面暴露请求地址。 */
 const SOURCES = {
@@ -96,18 +96,6 @@ export interface BuildProfileViewModelOptions {
 /** 北京时间业务日期格式化器，仅用于比较任职生效日期。 */
 const beijingDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai', dateStyle: 'short' })
 
-/** 账号创建时间仅带时区时转北京时间；无时区值保留原文。 */
-function formatAccountTime(value: string | undefined): string | undefined {
-  if (value === undefined) return undefined
-  if (!/(?:Z|[+-]\d{2}:\d{2})$/iu.test(value)) return value
-  const timestamp = Date.parse(value)
-  if (!Number.isFinite(timestamp)) return undefined
-  return new Intl.DateTimeFormat('zh-CN', {
-    timeZone: 'Asia/Shanghai',
-    dateStyle: 'medium',
-  }).format(new Date(timestamp))
-}
-
 /** 把单个来源的非就绪状态加入说明列表。 */
 function collectNotice(
   notices: ProfileNoticeModel[],
@@ -158,7 +146,7 @@ function buildBasic(snapshot: ProfileSnapshot): BasicSectionModel {
     { id: 'supervisor', label: '直属上级', field: fieldOf(profile?.supervisor, SOURCES.profile) },
     { id: 'email', label: '邮箱', field: email },
     { id: 'phone', label: '手机', field: phone },
-    { id: 'accountCreated', label: '账号创建时间', field: fieldOf(formatAccountTime(me?.createdAt), SOURCES.me) },
+    { id: 'accountCreated', label: '账号创建时间', field: fieldOf(formatAccountTimeText(me?.createdAt), SOURCES.me) },
     { id: 'workbench', label: '默认工作台', field: fieldOf(profile?.workbenchName, SOURCES.profile) },
   ]
   return { state: combineStates(meState, profileState), fields, notices }

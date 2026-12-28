@@ -1,5 +1,5 @@
 /**
- * 组织架构页面容器：负责部门、直属人数与成员分页的独立加载状态，以及搜索与选择编排。
+ * 组织架构页面容器：负责部门树与完整成员目录的独立加载状态，以及组织树节点选择编排。
  *
  * 唯一持有状态与副作用的客户端模块；只调用只读数据源，不发送成员写请求。
  */
@@ -8,9 +8,10 @@ import type { SectionLoad } from './model.ts'
 import type {
   OrganizationSource,
   RawDepartment,
-  RawMemberPage,
+  RawOrganizationMember,
 } from './organization-model.ts'
-import { ORGANIZATION_PAGE_SIZE, buildOrganizationViewModel } from './organization-viewmodel.ts'
+import type { OrganizationSelection } from './organization-viewmodel.ts'
+import { buildOrganizationViewModel } from './organization-viewmodel.ts'
 import { createLiveOrganizationSource } from './organization-source.ts'
 import { OrganizationView } from './components/OrganizationView.tsx'
 import css from './public-center.module.css'
@@ -27,19 +28,15 @@ export interface OrganizationPanelProps {
  */
 export function OrganizationPanel({ source }: OrganizationPanelProps) {
   const [departments, setDepartments] = useState<SectionLoad<readonly RawDepartment[]>>({ state: 'loading' })
-  const [counts, setCounts] = useState<SectionLoad<ReadonlyMap<number, number>>>({ state: 'loading' })
-  const [members, setMembers] = useState<SectionLoad<RawMemberPage>>({ state: 'loading' })
-  const [selectedDepartmentId, setSelectedDepartmentId] = useState<number | undefined>(undefined)
-  const [draftKeyword, setDraftKeyword] = useState('')
+  const [directory, setDirectory] = useState<SectionLoad<readonly RawOrganizationMember[]>>({ state: 'loading' })
+  const [selection, setSelection] = useState<OrganizationSelection>()
   const [keyword, setKeyword] = useState('')
-  const [page, setPage] = useState(1)
-  const [reloadToken, setReloadToken] = useState(0)
 
   useEffect(() => {
     const controller = new AbortController()
     const runner = source ?? createLiveOrganizationSource()
     setDepartments({ state: 'loading' })
-    setCounts({ state: 'loading' })
+    setDirectory({ state: 'loading' })
     void runner.loadDepartments(controller.signal).then((result) => {
       if (!controller.signal.aborted) setDepartments(result)
     }, (error: unknown) => {
@@ -47,70 +44,26 @@ export function OrganizationPanel({ source }: OrganizationPanelProps) {
       console.error('[yuanshu] public center organization departments failed', error instanceof Error ? error.name : 'unknown error')
       setDepartments({ state: 'failure' })
     })
-    void runner.loadMemberCounts(controller.signal).then((result) => {
-      if (!controller.signal.aborted) setCounts(result)
+    void runner.loadDirectory(controller.signal).then((result) => {
+      if (!controller.signal.aborted) setDirectory(result)
     }, (error: unknown) => {
       if (controller.signal.aborted) return
-      console.error('[yuanshu] public center organization counts failed', error instanceof Error ? error.name : 'unknown error')
-      setCounts({ state: 'failure' })
+      console.error('[yuanshu] public center organization directory failed', error instanceof Error ? error.name : 'unknown error')
+      setDirectory({ state: 'failure' })
     })
     return () => { controller.abort() }
-  }, [source, reloadToken])
+  }, [source])
 
-  useEffect(() => {
-    const controller = new AbortController()
-    const runner = source ?? createLiveOrganizationSource()
-    setMembers({ state: 'loading' })
-    const query = {
-      page,
-      pageSize: ORGANIZATION_PAGE_SIZE,
-      keyword,
-      ...(selectedDepartmentId === undefined ? {} : { departmentId: selectedDepartmentId }),
-    }
-    void runner.loadMembers(query, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setMembers(result)
-    }, (error: unknown) => {
-      if (controller.signal.aborted) return
-      console.error('[yuanshu] public center organization members failed', error instanceof Error ? error.name : 'unknown error')
-      setMembers({ state: 'failure' })
-    })
-    return () => { controller.abort() }
-  }, [source, page, keyword, selectedDepartmentId, reloadToken])
-
-  const model = useMemo(() => buildOrganizationViewModel({
-    departments,
-    counts,
-    members,
-    selectedDepartmentId,
-    keyword,
-  }), [departments, counts, members, selectedDepartmentId, keyword])
-
-  const selectDepartment = useCallback((id: number) => {
-    setSelectedDepartmentId(id)
-    setPage(1)
-  }, [])
-
-  const search = useCallback(() => {
-    const next = draftKeyword.trim()
-    if (next === keyword && page === 1) {
-      setReloadToken(value => value + 1)
-      return
-    }
-    setKeyword(next)
-    setPage(1)
-  }, [draftKeyword, keyword, page])
+  const model = useMemo(
+    () => buildOrganizationViewModel({ departments, directory, selection, keyword }),
+    [departments, directory, selection, keyword],
+  )
+  const select = useCallback((next: OrganizationSelection) => { setSelection(next) }, [])
 
   return (
     <div className={css.root}>
       <div className={css.content}>
-        <OrganizationView
-          model={model}
-          draftKeyword={draftKeyword}
-          onDraftKeywordChange={setDraftKeyword}
-          onSearch={search}
-          onSelectDepartment={selectDepartment}
-          onPage={setPage}
-        />
+        <OrganizationView model={model} keyword={keyword} onKeywordChange={setKeyword} onSelect={select} />
       </div>
     </div>
   )
