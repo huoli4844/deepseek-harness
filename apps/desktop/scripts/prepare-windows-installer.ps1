@@ -12,6 +12,10 @@ if (-not (Test-Path -LiteralPath $vswhere)) { throw 'Windows installer preparati
 $visualStudio = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 if (-not $visualStudio) { throw 'Visual Studio C++ Build Tools are missing.' }
 $vcvars = Join-Path $visualStudio 'VC/Auxiliary/Build/vcvars32.bat'
+if ($env:DSH_SKIP_VCVARS32 -eq '1') {
+    $vcvars = Join-Path $output 'no-op-vcvars32.cmd'
+    @('@echo off', 'if defined DSH_INSTALLER_X86_PATH set "PATH=%DSH_INSTALLER_X86_PATH%;%PATH%"', 'if defined DSH_INSTALLER_X86_LIB set "LIB=%DSH_INSTALLER_X86_LIB%"', 'exit /b 0') | Set-Content -LiteralPath $vcvars -Encoding Default
+}
 $compileScript = Join-Path $output 'compile-frame.cmd'
 $compileLines = @('@echo off', ('call "{0}" >nul' -f $vcvars), 'if errorlevel 1 exit /b %errorlevel%', ('cl /nologo /utf-8 /LD /MT /O1 /W4 /WX /EHsc "{0}" /Fo"{1}" /link /OUT:"{2}" /IMPLIB:"{3}" user32.lib gdi32.lib comdlg32.lib comctl32.lib dwmapi.lib gdiplus.lib ole32.lib shell32.lib uuid.lib advapi32.lib' -f $source, (Join-Path $output 'window-frame.obj'), $library, (Join-Path $output 'window-frame.lib')))
 [IO.File]::WriteAllLines($compileScript, $compileLines, [Text.Encoding]::Default)
