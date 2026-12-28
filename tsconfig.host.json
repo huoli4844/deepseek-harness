@@ -536,6 +536,8 @@
     { "path": "./packages/experimental/yuanshu-avatar-proactive/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-avatar-3d/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-doclib/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-organization-center/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-profile-center/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-skills/tsconfig.host.json" },
     { "path": "./packages/yuanshu/yuanshu-login-server" },
     { "path": "./packages/host/directory-picker" },

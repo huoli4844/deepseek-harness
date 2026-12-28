@@ -45,6 +45,8 @@
   },
   "presetPlugins": [
     { "id": "yuanshu-doclib", "package": "@deepseek-ai/dsh-yuanshu-doclib", "enabled": true },
+    { "id": "yuanshu-organization-center", "package": "@deepseek-ai/dsh-yuanshu-organization-center", "enabled": true },
+    { "id": "yuanshu-profile-center", "package": "@deepseek-ai/dsh-yuanshu-profile-center", "enabled": true },
     { "id": "yuanshu-feedback", "package": "@deepseek-ai/dsh-yuanshu-feedback", "enabled": true },
     { "id": "yuanshu-ai-assistant", "package": "@deepseek-ai/dsh-yuanshu-ai-assistant", "enabled": true },
     { "id": "yuanshu-voice-runtime", "package": "@deepseek-ai/dsh-yuanshu-voice-runtime", "enabled": true },

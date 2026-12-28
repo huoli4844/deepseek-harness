@@ -109,7 +109,8 @@ build_workbench() {
       exit 1
     fi
   done
-  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$CLIENT_PKG" "$ROOT/packages/experimental/yuanshu-work-records" "$ROOT/packages/experimental/yuanshu-engineering-calendar" "$ROOT/packages/experimental/yuanshu-procurement-center" \
+  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-organization-center" "$ROOT/packages/experimental/yuanshu-profile-center" "$CLIENT_PKG" \
+    "$ROOT/packages/experimental/yuanshu-work-records" "$ROOT/packages/experimental/yuanshu-engineering-calendar" "$ROOT/packages/experimental/yuanshu-procurement-center" \
     "$ROOT/packages/experimental/yuanshu-project-management" "$ROOT/packages/experimental/yuanshu-material-center" \
     "$ROOT/packages/experimental/yuanshu-quality-center" "$ROOT/packages/experimental/yuanshu-finance-center" \
     "$ROOT/packages/experimental/yuanshu-human-center" "$ROOT/packages/experimental/yuanshu-executive-center" "$ROOT/packages/experimental/yuanshu-public-center" "$ROOT/packages/experimental/yuanshu-my-tasks" \

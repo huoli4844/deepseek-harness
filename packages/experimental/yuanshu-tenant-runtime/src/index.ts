@@ -63,6 +63,7 @@ export function apply(ctx: Context, config: Config): void {
       api,
       tenantsDir: dir,
       pluginsDir,
+      builtinPackages: yuanshuConfig.presetPlugins.map(plugin => plugin.package),
       workbenchVersion: getDshRuntimeVersion(),
       ...(runtimeModulesDir === undefined ? {} : { runtimeModulesDir }),
       pluginMeta,

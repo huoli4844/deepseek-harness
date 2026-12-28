@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-profile-center/README.md
+/:
+  en: 31ace000d89c66f3
+  zh: de3af85a5696eed7
+/profile-center-yuanshu-profile-center:
+  en: 477527bfcd74344d
+  zh: f6cb4eb6391a97b0
+/profile-center-yuanshu-profile-center/summary:
+  en: dd855e7e56ab799d
+  zh: 2aa08dd2bc45a370
+/profile-center-yuanshu-profile-center/table-of-contents:
+  en: 54d78f7be0a8152e
+  zh: 26bb9286c73740cb
+/profile-center-yuanshu-profile-center/use-this-package:
+  en: 4074af827e48cfd4
+  zh: 43e23637bf7a233c
+/profile-center-yuanshu-profile-center/http-methods-and-paths-host-proxy:
+  en: b1799562e49ca637
+  zh: d692fa72ef09bf7f
+/profile-center-yuanshu-profile-center/independent-plugin-operation:
+  en: 63a1eea20ef7f4a2
+  zh: cc7280054e4b6aa9
+/profile-center-yuanshu-profile-center/model-experience:
+  en: fd66117197ee5619
+  zh: 7ad980b1ee79213b
+/profile-center-yuanshu-profile-center/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 173d6d7020e6aae1
+/profile-center-yuanshu-profile-center/known-limitations-and-deferred-work:
+  en: f09ccd9539bccf8c
+  zh: d06e58ea390f077c
+/profile-center-yuanshu-profile-center/known-limitations-and-deferred-work/dev-note:
+  en: 9ed2514c010512cc
+  zh: bbc398b120791cdb

@@ -43,10 +43,14 @@ describe('dsh SOURCE launcher (node --import tsx/esm)', () => {
         env: { DSH_HOME: home },
         timeout: 25_000,
       })
-      expect(stdout).toMatch(/^- id: yuanshu-platform-core\n  name: '@deepseek-ai\/dsh-yuanshu-platform-core'\n(?:  .*\n)*?  disabled: true$/mu)
+      expect(stdout).toMatch(
+        /^- id: yuanshu-platform-core\n  name: '@deepseek-ai\/dsh-yuanshu-platform-core'\n(?:  .*\n)*?  disabled: true$/mu,
+      )
       expect(stdout).not.toContain("name: '@deepseek-ai/dsh-yuanshu-workbench'")
       expect(stdout).toMatch(/^- id: yuanshu-doclib\n  name: '@deepseek-ai\/dsh-yuanshu-doclib'$/mu)
       expect(stdout).toMatch(/^- id: yuanshu-skills\n  name: '@deepseek-ai\/dsh-yuanshu-skills'$/mu)
+      expect(stdout).toMatch(/^- id: yuanshu-organization-center\n  name: '@deepseek-ai\/dsh-yuanshu-organization-center'$/mu)
+      expect(stdout).toMatch(/^- id: yuanshu-profile-center\n  name: '@deepseek-ai\/dsh-yuanshu-profile-center'$/mu)
       expect(await readFile(join(dir, 'package.json'), 'utf8')).toBe(manifest)
       expect(await readFile(join(dir, 'cordis.patch.yml'), 'utf8')).toBe(patch)
     } finally {

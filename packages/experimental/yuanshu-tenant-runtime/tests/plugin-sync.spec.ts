@@ -286,3 +286,45 @@ it('本地开发插件版本高于后台版本时挂载本地条目且不下载�
   expect(loader.entries.has('yuanshu-demo')).toBe(false)
   expect(String(loader.entries.get('dsh-yuanshu-demo')?.name)).toContain('/plugins/14/9/lib/index.js')
 })
+
+it('后台返回安装包内置插件时不下载也不重复挂载', async () => {
+  const downloads = vi.fn()
+  const fetchMock = vi.fn<typeof fetch>(async (input: RequestInfo | URL) => {
+    const url = requestUrl(input)
+    if (url.endsWith('/user/me')) return Response.json({ data: { id: 8 } })
+    if (url.endsWith('/user/tenants')) return Response.json({ data: { current: { id: 5, code: 'hangyu' } } })
+    if (url.includes('/download')) {
+      downloads()
+      return new Response(null, { status: 500 })
+    }
+    if (url.includes('/me/workbench-plugins')) {
+      return Response.json({ code: 200, data: { list: [{
+        id: PLUGIN.id, plugin_key: PLUGIN.pluginKey, name: PLUGIN.name, description: PLUGIN.description,
+        versions: [{ id: 8, version: '0.4.0-rc.1', sha256: 'a'.repeat(64), size_bytes: 10 }],
+      }] } })
+    }
+    return new Response(null, { status: 404 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  const root = mkdtempSync(join(tmpdir(), 'yuanshu-runtime-builtin-'))
+  const pluginsDir = join(root, 'plugins')
+  const loader = new FakeLoader()
+  let handle: ((req: unknown, res: unknown) => Promise<void>) | undefined
+  const ctx = {
+    effect: (fn: () => void) => { fn() },
+    webServer: { register: (route: { handler: (req: unknown, res: unknown) => Promise<void> }) => { handle = route.handler } },
+    logger: { warn: vi.fn(), info: vi.fn() },
+  }
+  registerTenantRuntime(ctx as never, {
+    api: 'https://test.invalid', tenantsDir: '', pluginsDir, loader, fetchImpl: fetchMock,
+    builtinPackages: [PLUGIN.name],
+  })
+  const res = Object.assign(new (await import('node:events')).EventEmitter(), { writeHead: vi.fn(), end: vi.fn() })
+  await handle?.({
+    url: '/yuanshu-tenant/activate', method: 'POST',
+    headers: { authorization: 'Bearer t', 'x-active-tenant': '5', 'sec-fetch-site': 'same-origin' },
+  }, res)
+  expect(res.writeHead.mock.calls[0]?.[0]).toBe(200)
+  expect(loader.entries.size).toBe(0)
+  expect(downloads).not.toHaveBeenCalled()
+})

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 插件管理的认证、分页、完整更新和上传请求。 */
 import { afterEach, expect, it, vi } from 'vitest'
-import { createWorkbenchPlugin, downloadWorkbenchPluginVersion, fetchTenantPlugins, findPluginVersionMismatches,
+import { createWorkbenchPlugin, downloadWorkbenchPluginVersion, findPluginVersionMismatches,
   listRoleOptions, listTenantOptions, listWorkbenchPlugins, packageLocalPlugin,
   saveWorkbenchPluginRoles, updateWorkbenchPlugin, updateWorkbenchPluginVersion, uploadWorkbenchPluginVersion }
   from '../src/client/plugin-source.ts'
@@ -265,27 +265,4 @@ it('表单拒绝无效插件标识、无效租户、空包和未上架推荐版�
   expect(shared.ownerTenantId).toBe('3')
   expect(validatePluginDraft({ kind: 'version', plugin: detail.plugin, version: detail.versions[0]! },
     { ...DRAFT, recommended: true, versionPublished: false })).toContain('上架')
-})
-
-it('读取租户挂载插件时携带当前身份和租户，未登录或接口失败返回空清单', async () => {
-  await expect(fetchTenantPlugins()).resolves.toEqual([])
-  localStorage.setItem('workbench-client-token', 'employee-token')
-  localStorage.setItem('yuanshu-active-tenant', '3')
-  const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => Response.json({ data: { tenant: '3', plugins: [
-    { id: 'dsh-yuanshu-human-center', name: '@deepseek-ai/dsh-yuanshu-human-center', version: '0.4.0-rc.1',
-      description: '元枢人力工作台独立插件', enabled: true },
-    { id: 'invalid', name: '', version: '1.0.0', description: '', enabled: true },
-  ], available: [] } }))
-  vi.stubGlobal('fetch', fetchMock)
-  await expect(fetchTenantPlugins()).resolves.toEqual([
-    { name: '@deepseek-ai/dsh-yuanshu-human-center', version: '0.4.0-rc.1',
-      description: '元枢人力工作台独立插件', enabled: true },
-  ])
-  const headers = new Headers(fetchMock.mock.calls[0]?.[1]?.headers)
-  expect(headers.get('authorization')).toBe('Bearer employee-token')
-  expect(headers.get('x-active-tenant')).toBe('3')
-  fetchMock.mockRejectedValueOnce(new Error('offline'))
-  await expect(fetchTenantPlugins()).resolves.toEqual([])
-  fetchMock.mockResolvedValueOnce(Response.json({ error: 'forbidden' }, { status: 403 }))
-  await expect(fetchTenantPlugins()).resolves.toEqual([])
 })

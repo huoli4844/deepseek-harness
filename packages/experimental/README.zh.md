@@ -45,6 +45,8 @@ kind: "package-group"
 | [`yuanshu-avatar-proactive`](yuanshu-avatar-proactive/README.zh.md) | 支持免打扰时段的待办提醒 | — |
 | [`yuanshu-avatar-voice`](yuanshu-avatar-voice/README.zh.md) | 数字人唤醒词、语音提问与字幕 | — |
 | [`yuanshu-doclib`](yuanshu-doclib/README.zh.md) | 按权限浏览资料和网盘 | — |
+| [`yuanshu-organization-center`](yuanshu-organization-center/README.zh.md) | 组织架构树、人员属性与快速搜索 | — |
+| [`yuanshu-profile-center`](yuanshu-profile-center/README.zh.md) | 个人资料、岗位、租户与权限概览 | — |
 | [`yuanshu-feedback`](yuanshu-feedback/README.zh.md) | 问题反馈与附件上传 | — |
 | [`yuanshu-plugin-updater`](yuanshu-plugin-updater/README.zh.md) | 预制插件更新检查 | — |
 | [`yuanshu-skills`](yuanshu-skills/README.zh.md) | 技能、智能体与插件市场 | — |
