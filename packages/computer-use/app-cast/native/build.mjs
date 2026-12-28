@@ -10,7 +10,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-if (!['darwin', 'win32'].includes(process.platform)) {
+const targetPlatform = process.env.DSH_DESKTOP_TARGET_PLATFORM ?? process.platform
+if (!['darwin', 'win32'].includes(targetPlatform)) {
   console.log('app-cast: skipping native helper build (macOS and Windows only)')
   process.exit(0)
 }
@@ -20,7 +21,7 @@ if (arch !== 'arm64' && arch !== 'x64') throw new Error('app-cast: --arch must b
 const root = dirname(fileURLToPath(import.meta.url))
 const sdkRoot = dirname(fileURLToPath(import.meta.resolve('@deepseek-ai/libreoffice-kit/frame-forwarding/sdk')))
 const sdk = JSON.parse(readFileSync(resolve(sdkRoot, 'sdk.json'), 'utf8'))
-const library = resolve(sdkRoot, sdk.staticLibraries[process.platform + '-' + arch])
+const library = resolve(sdkRoot, sdk.staticLibraries[targetPlatform + '-' + arch])
 
 /** Run a build command, preserving compiler diagnostics and rejecting signal exits. */
 function run(command, commandArgs, cwd = root) {
@@ -29,9 +30,9 @@ function run(command, commandArgs, cwd = root) {
   if (result.status !== 0) throw new Error('app-cast: ' + command + ' failed (' + (result.signal ?? result.status) + ')')
 }
 
-const compileSdk = process.platform === 'win32' && arch === 'arm64'
+const compileSdk = targetPlatform === 'win32' && arch === 'arm64'
 if (!compileSdk && !existsSync(library)) throw new Error('app-cast: SDK static library is missing: ' + library)
-const target = process.platform + '-' + arch
+const target = targetPlatform + '-' + arch
 const bin = values['output-directory'] ?? resolve(root, 'bin', target)
 mkdirSync(bin, { recursive: true })
 
@@ -43,13 +44,13 @@ function record(output) {
 }
 /** Compile the Windows helper with MSVC and return its path. */
 function buildWindows() {
-  if (process.env.VSCMD_ARG_TGT_ARCH !== arch) throw new Error('app-cast: run in the MSVC developer environment for ' + arch)
+  if (process.platform === 'win32' && process.env.VSCMD_ARG_TGT_ARCH !== arch) throw new Error('app-cast: run in the MSVC developer environment for ' + arch)
   // The ARM64 prebuild references STL symbols absent from VS 2022. Compile its SDK sources with the helper.
   const inputs = compileSdk ? sdk.sources.map(source => resolve(sdkRoot, source)) : [library]
   const scratch = mkdtempSync(resolve(tmpdir(), 'dsh-app-cast-'))
   const output = resolve(bin, 'dsh-app-cast-helper.exe')
   run('cl', [
-    '/nologo', '/std:c++17', '/EHsc', '/MD', '/O2', '/utf-8', '/D_WIN32_WINNT=0x0A00',
+    '/nologo', process.platform === 'win32' ? '/std:c++17' : '/std:c++20', '/EHsc', '/MD', '/O2', '/utf-8', '/D_WIN32_WINNT=0x0A00',
     '/I' + dirname(resolve(sdkRoot, sdk.header)), resolve(root, 'windows/Main.cpp'),
     '/Fe' + output, ...inputs,
     '/link', 'windowsapp.lib', 'd3d11.lib', 'd3dcompiler.lib', 'dxgi.lib', 'user32.lib', 'advapi32.lib', 'bcrypt.lib',
@@ -74,6 +75,6 @@ function buildMacOS() {
   return output
 }
 
-const output = process.platform === 'win32' ? buildWindows() : buildMacOS()
+const output = targetPlatform === 'win32' ? buildWindows() : buildMacOS()
 record(output)
 console.log('app-cast: built ' + output)

@@ -192,8 +192,8 @@ export function resolveDesktopPackageTarget(
   if (target.platform === 'linux' && (hostPlatform !== 'linux' || hostArch !== 'x64')) {
     throw new Error('desktop package: linux-x64 requires a Linux x64 build host')
   }
-  if (target.platform === 'win32' && hostPlatform !== 'win32') {
-    throw new Error(`desktop package: ${name} requires a Windows build host`)
+  if (target.platform === 'win32' && hostPlatform !== 'win32' && !(hostPlatform === 'darwin' && target.arch === 'x64')) {
+    throw new Error(`desktop package: ${name} requires a Windows build host or macOS x64 cross-build host`)
   }
   if (target.platform === 'darwin' && hostPlatform !== 'darwin') {
     throw new Error(`desktop package: ${name} requires a macOS build host`)
@@ -449,14 +449,19 @@ export async function packageTarget(
     rmSync(`${releaseRecordPath}.tmp`, { force: true })
   }
   const artifactsRoot = desktopArtifactOutput(buildPaths, invocation).directory
-  const buildEnv = withoutWindowsSigningEnvironment(withoutDesktopUploadCredentials(
+  const baseBuildEnv = withoutWindowsSigningEnvironment(withoutDesktopUploadCredentials(
     desktopElectronBuilderEnvironment(environment, invocation.unsigned)))
-  const targetEnv: NodeJS.ProcessEnv = {
-    ...buildEnv,
+  const releaseTargetEnv: NodeJS.ProcessEnv = {
+    ...baseBuildEnv,
     DSH_DESKTOP_MACOS_SKIP_NOTARIZATION: invocation.skipNotarization ? '1' : '0',
     DSH_DESKTOP_TARGET_PLATFORM: target.platform,
     DSH_DESKTOP_TARGET_ARCH: target.arch,
   }
+  const crossBuildEnv = target.platform === 'win32' && process.platform === 'darwin'
+    ? nativeBuildEnvironment(target.arch, releaseTargetEnv)
+    : undefined
+  const buildEnv = crossBuildEnv ?? baseBuildEnv
+  const targetEnv = crossBuildEnv ?? releaseTargetEnv
   const downloadEnv = macOSDownloadEnvironment(targetEnv, mac?.downloadProxy)
   const electronBuilderEnv = desktopElectronBuilderEnvironment(downloadEnv, invocation.unsigned)
   if (target.platform === 'win32') {

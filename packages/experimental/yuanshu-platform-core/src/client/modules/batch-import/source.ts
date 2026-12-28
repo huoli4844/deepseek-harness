@@ -3,7 +3,7 @@ import { importSurface, type ImportView } from '../../../business-forms/batch-im
 import { field } from '../../../business-forms/model.ts'
 import { parseDynamicField } from '../../../business-forms/dynamic-record.ts'
 import { ImportError } from '../../../business-forms/batch-import.ts'
-import { ensureSessionBound } from '../business-forms/session-binding.ts'
+import { ensureSessionBound } from '../business-forms/session-bind-coordinator.ts'
 
 const base = '/yuanshu-workbench/batch-import'
 function headers(): Record<string, string> {

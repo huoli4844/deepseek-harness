@@ -28,8 +28,8 @@ export async function smokePreparedRuntime(
   try {
     const archive = runtimeArchivePath(root)
     if (archive !== undefined) await verifyRuntimeArchive(archive, descriptor)
-    if (process.platform === 'win32' && descriptor.platform === 'win32' && descriptor.arch !== process.arch) {
-      console.log('desktop runtime: Windows execution deferred to the ' + descriptor.arch + ' host')
+    if (descriptor.platform === 'win32' && (process.platform !== 'win32' || descriptor.arch !== process.arch)) {
+      console.log('desktop runtime: execution deferred to the ' + descriptor.platform + '-' + descriptor.arch + ' host')
       return
     }
     const { stdout } = await promisify(execFile)(node, [

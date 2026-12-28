@@ -651,9 +651,24 @@ importers:
       '@deepseek-ai/dsh-yuanshu-avatar-voice':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-avatar-voice
+      '@deepseek-ai/dsh-yuanshu-doclib':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-doclib
       '@deepseek-ai/dsh-yuanshu-feedback':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-feedback
+      '@deepseek-ai/dsh-yuanshu-organization-center':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-organization-center
+      '@deepseek-ai/dsh-yuanshu-platform-core':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-platform-core
+      '@deepseek-ai/dsh-yuanshu-profile-center':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-profile-center
+      '@deepseek-ai/dsh-yuanshu-skills':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-skills
       '@deepseek-ai/dsh-yuanshu-tenant-runtime':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-tenant-runtime
@@ -829,21 +844,6 @@ importers:
       '@deepseek-ai/dsh-webhook-github':
         specifier: workspace:*
         version: link:../../packages/experimental/webhook-github
-      '@deepseek-ai/dsh-yuanshu-doclib':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-doclib
-      '@deepseek-ai/dsh-yuanshu-organization-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-organization-center
-      '@deepseek-ai/dsh-yuanshu-platform-core':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-platform-core
-      '@deepseek-ai/dsh-yuanshu-profile-center':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-profile-center
-      '@deepseek-ai/dsh-yuanshu-skills':
-        specifier: workspace:*
-        version: link:../../packages/experimental/yuanshu-skills
       '@types/js-yaml':
         specifier: ^4.0.9
         version: 4.0.9

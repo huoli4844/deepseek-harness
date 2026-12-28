@@ -29,7 +29,7 @@ it('retains payload progress and termination details when the child fails', asyn
   const root = mkdtempSync(join(tmpdir(), 'prepared-runtime-failure-'))
   roots.push(root)
   const fixture = runtimeFixture(root)
-  const target = { platform: 'win32' as const, arch: process.arch }
+  const target = { platform: process.platform, arch: process.arch }
   writeDesktopRuntime(root, fixture.release, fixture.sharedPackages.map(entry => entry.name), target)
   const descriptor = await verifyDesktopRuntime(root, fixture.release.version, target)
   const failure = Object.assign(new Error('payload timed out'), {
@@ -50,6 +50,16 @@ it('skips running Windows ARM64 binaries on an x64 build host', async () => {
   roots.push(root)
   const descriptor = { ...runtimeFixture(root), platform: 'win32' as const, arch: 'arm64' }
   vi.stubGlobal('process', Object.create(process, { platform: { value: 'win32' }, arch: { value: 'x64' } }))
+  await smokePreparedRuntime(root, join(root, 'electron.exe'), root, descriptor)
+  expect(payload).not.toHaveBeenCalled()
+  expect(smokeDesktopRuntime).not.toHaveBeenCalled()
+})
+
+it('skips executing a cross-built Windows runtime on a non-Windows host', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'windows-cross-host-smoke-'))
+  roots.push(root)
+  const descriptor = { ...runtimeFixture(root), platform: 'win32' as const, arch: process.arch }
+  vi.stubGlobal('process', Object.create(process, { platform: { value: 'darwin' }, arch: { value: process.arch } }))
   await smokePreparedRuntime(root, join(root, 'electron.exe'), root, descriptor)
   expect(payload).not.toHaveBeenCalled()
   expect(smokeDesktopRuntime).not.toHaveBeenCalled()

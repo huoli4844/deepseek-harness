@@ -9,12 +9,12 @@
  */
 
 import { execFile } from 'node:child_process'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { promisify } from 'node:util'
 
-import { nativeBuildEnvironment } from './native-package-builds.mjs'
+import { matchingArchitecture, nativeBuildEnvironment } from './native-package-builds.mjs'
 import { scrubWindowsSigningEnvironment } from './windows-sign.mjs'
 
 const run = promisify(execFile)
@@ -87,6 +87,34 @@ async function probeWindowsInstallerToolchain(environment: NodeJS.ProcessEnv): P
   return failures
 }
 
+async function probeWindowsCrossToolchain(environment: NodeJS.ProcessEnv): Promise<DesktopToolchainProbeFailure[]> {
+  const failures: DesktopToolchainProbeFailure[] = []
+  const arch = environment.DSH_DESKTOP_TARGET_ARCH ?? process.arch
+  const directory = await mkdtemp(join(tmpdir(), 'dsh-win-cross-probe-'))
+  try {
+    const cross = nativeBuildEnvironment(arch, { ...environment, DSH_DESKTOP_TARGET_PLATFORM: 'win32' })
+    await writeFile(join(directory, 'probe.cpp'), 'extern "C" __declspec(dllexport) int dsh_probe() { return 1; }\n')
+    await run('cl', ['/nologo', '/LD', '/MT', '/EHsc', 'probe.cpp', '/Foprobe.obj', '/link', '/OUT:probe.dll'], {
+      cwd: directory, env: cross, windowsHide: true, timeout: 30_000,
+    })
+    const bytes = await readFile(join(directory, 'probe.dll'))
+    if (!matchingArchitecture(bytes, { platform: 'win32', arch })) {
+      throw new Error(`cross compiler emitted an unexpected PE binary for win32-${arch}`)
+    }
+  } catch (error) {
+    failures.push({ tool: 'windows-cross-toolchain', detail: error instanceof Error ? error.message : String(error) })
+  } finally {
+    await rm(directory, { recursive: true, force: true })
+  }
+  try {
+    const cross = nativeBuildEnvironment(arch, { ...environment, DSH_DESKTOP_TARGET_PLATFORM: 'win32' })
+    await run('dotnet', ['--version'], { env: cross, windowsHide: true, timeout: 20_000 })
+  } catch (error) {
+    failures.push({ tool: 'dotnet', detail: `the .NET SDK must be available for Windows .NET helpers: ${error instanceof Error ? error.message : String(error)}` })
+  }
+  return failures
+}
+
 /**
  * Probe every external tool one packaging run needs.
  * @param platform - Target platform; a Windows target already requires a Windows build host.
@@ -100,7 +128,11 @@ export async function probeDesktopToolchain(
   const failures: DesktopToolchainProbeFailure[] = []
   const tar = await probeTar()
   if (tar !== undefined) failures.push({ tool: 'tar', detail: tar })
-  if (platform === 'win32') failures.push(...await probeWindowsInstallerToolchain(environment))
+  if (platform === 'win32') {
+    if (process.platform === 'win32') failures.push(...await probeWindowsInstallerToolchain(environment))
+    else if (process.platform === 'darwin') failures.push(...await probeWindowsCrossToolchain(environment))
+    else failures.push({ tool: 'windows-cross-toolchain', detail: 'Windows packaging requires Windows or macOS' })
+  }
   return failures
 }
 

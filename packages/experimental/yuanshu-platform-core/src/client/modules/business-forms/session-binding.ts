@@ -1,76 +1,57 @@
-/** 会话绑定协调：同一会话的租约失效只触发一次绑定，所有等待请求共享结果。 */
+/** 工作台会话身份绑定：让活跃企业会话持续持有已验证的员工租约，供权限与后台查询工具使用。 */
+import { useEffect } from 'react'
+import { ACCESS_TOKEN_REFRESHED_EVENT } from '../../token-refresh.ts'
+import { bindAssistantSession } from './source.ts'
 
-/** 实际绑定实现；由数据层注入，避免协调器依赖具体请求实现。 */
-type SessionBinder = (session: string, signal: AbortSignal) => Promise<string | undefined>
-
-/** 绑定超时时间，避免共享绑定永久挂起。 */
-const BIND_TIMEOUT_MS = 8000
-
-let binder: SessionBinder | undefined
-const flights = new Map<string, Promise<string | undefined>>()
-
-/**
- * 注入底层绑定函数。
- * @param next - 调用宿主绑定接口并返回账号标识的函数。
- */
-export function configureSessionBinder(next: SessionBinder): void {
-  binder = next
-}
+/** 宿主持有长期租约；定时续租既刷新绑定信息，也让普通对话持续保持最新员工身份。 */
+const RENEW_INTERVAL_MS = 45_000
+/** 定时检查间隔；页面隐藏时也按已登录状态继续续租，回到前台或重新聚焦时立即补一次。 */
+const CHECK_INTERVAL_MS = 15_000
+/** 绑定失败后的重试间隔，避免对暂时不可用的后台反复请求。 */
+const RETRY_INTERVAL_MS = 30_000
 
 /**
- * 为会话发起或复用当前进行中的绑定。
- * @param session - 会话标识。
- * @param signal - 调用方的取消信号；只取消本次等待，不取消共享绑定。
- * @returns 绑定完成后的账号标识。
+ * 会话活跃且企业已登录时绑定并续租当前员工会话；不轮询日报表单，也不阻塞输入区。
+ * @param sessionId - 当前工作台会话标识。
+ * @param enabled - 会话活跃、属于企业工作台且存在企业登录态时为 true。
  */
-export function ensureSessionBound(session: string, signal?: AbortSignal): Promise<string | undefined> {
-  let flight = flights.get(session)
-  if (flight === undefined) {
-    const bind = binder
-    if (bind === undefined) return Promise.reject(new Error('Session binder unavailable'))
+export function useAssistantSessionBinding(sessionId: string, enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) return
     const controller = new AbortController()
-    const timer = setTimeout(() => { controller.abort() }, BIND_TIMEOUT_MS)
-    const operation = (() => {
-      try { return Promise.resolve(bind(session, controller.signal)) } catch (error) {
-        return Promise.reject(error instanceof Error ? error : new Error(String(error)))
+    let renewedAt = 0
+    let retryAt = 0
+    let pending = false
+    const renew = async (): Promise<void> => {
+      const now = Date.now()
+      if (pending || controller.signal.aborted || now < retryAt || now - renewedAt < RENEW_INTERVAL_MS) return
+      pending = true
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)])
+        await bindAssistantSession(sessionId, signal, undefined, true)
+        renewedAt = Date.now()
+        retryAt = 0
+      } catch (error) {
+        retryAt = Date.now() + RETRY_INTERVAL_MS
+        // 绑定失败保持未绑定，等待后续检查重试；需要租约的工具会按未绑定拒绝。
+        void error
+      } finally {
+        pending = false
       }
-    })()
-    flight = operation.finally(() => {
-      clearTimeout(timer)
-      if (flights.get(session) === flight) flights.delete(session)
-    })
-    flights.set(session, flight)
-  }
-  return waitFor(flight, signal)
-}
-
-/** 按调用方信号等待共享绑定结果；取消只影响当前等待者。 */
-function waitFor(flight: Promise<string | undefined>, signal?: AbortSignal): Promise<string | undefined> {
-  if (signal === undefined) return flight
-  if (signal.aborted) return Promise.reject(abortError())
-  return new Promise((resolve, reject) => {
-    const onAbort = (): void => {
-      signal.removeEventListener('abort', onAbort)
-      reject(abortError())
     }
-    signal.addEventListener('abort', onAbort, { once: true })
-    flight.then((value) => {
-      signal.removeEventListener('abort', onAbort)
-      resolve(value)
-    }, (error: unknown) => {
-      signal.removeEventListener('abort', onAbort)
-      reject(error instanceof Error ? error : new Error(String(error)))
-    })
-  })
-}
-
-function abortError(): Error {
-  const error = new Error('Aborted')
-  error.name = 'AbortError'
-  return error
-}
-
-/** 清除全部进行中的绑定记录；账号切换后由页面刷新自然重置，测试也可显式调用。 */
-export function resetSessionBindings(): void {
-  flights.clear()
+    const refresh = (): void => { renewedAt = 0; retryAt = 0; void renew() }
+    const check = (): void => { void renew() }
+    void renew()
+    const timer = setInterval(check, CHECK_INTERVAL_MS)
+    document.addEventListener('visibilitychange', refresh)
+    window.addEventListener('focus', refresh)
+    window.addEventListener(ACCESS_TOKEN_REFRESHED_EVENT, refresh)
+    return () => {
+      controller.abort()
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener(ACCESS_TOKEN_REFRESHED_EVENT, refresh)
+    }
+  }, [enabled, sessionId])
 }

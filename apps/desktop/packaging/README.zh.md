@@ -104,7 +104,7 @@ pnpm run package:desktop:win:x64
 pnpm run package:desktop:win:arm64
 ```
 
-macOS arm64 命令要求 Apple Silicon。macOS x64 命令可以在 Intel macOS 或带 Rosetta 的 Apple Silicon 上运行。Windows x64 和 ARM64 主机都能用对应的 MSVC 工具链构建两种 Windows 目标。交叉构建检查原生 helper 的 CPU 架构、运行时清单和打包归档，不运行目标架构的二进制文件。分发前须在目标架构上验证解释器、Host 启动、Office、安装和升级。COS 发布支持 macOS、Windows 和 Linux x64。
+macOS arm64 命令要求 Apple Silicon。macOS x64 命令可以在 Intel macOS 或带 Rosetta 的 Apple Silicon 上运行。Windows x64 和 ARM64 主机都能用对应的 MSVC 工具链构建两种 Windows 目标。macOS 主机也可以使用本地交叉工具链构建未签名 win-x64 目标；详见[未签名 Windows 测试安装包](#unsigned-windows-test-installer)。交叉构建检查原生 helper 的 CPU 架构、运行时清单和打包归档，不运行目标架构的二进制文件。分发前须在目标架构上验证解释器、Host 启动、Office、安装和升级。COS 发布支持 macOS、Windows 和 Linux x64。
 
 从仓库根目录运行 `./package-desktop.sh`，可选择一个平台或依次构建全部平台的本地测试安装包。安装包版本默认取桌面应用清单，可在菜单中输入版本。使用 `./package-desktop.sh --check` 仅检查打包配置和工具。
 
@@ -208,6 +208,8 @@ pnpm run package:desktop:win:arm64:unsigned
 该命令读取 `.env.windows`，要求设置 `DSH_DESKTOP_APP_ID` 和[强制更新策略配置](../README.zh.md#mandatory-update-policy)，包括真实的 HTTPS 服务 origin。本机验收和 CI 使用 Node 24；其他工具为根 `packageManager` 固定版本的 pnpm、Git、PowerShell 7（`pwsh`）、tar、Python、Visual C++ Build Tools、Windows SDK 和 .NET SDK。本机 SDK 缺失或不兼容时，打包会在构建 helper 时失败。Windows 打包在 `windows:cua-helper` 阶段构建 Computer Use helper，将整个发布目录放入 `app.asar.unpacked`，以便 exe 从同一目录加载配套文件。随后的 `windows:app-cast-helper` 阶段在目标架构的 MSVC 开发者环境中构建 [app-cast](../../../packages/computer-use/app-cast/README.zh.md) 的采集 helper，运行时准备阶段再将打包进去的 helper 与其构建记录、目标 CPU 以及运行时中的 LibreOffice Kit 版本核对。Python 不在 `PATH` 中时设置 `PYTHON`。命令将安装包写入 `.desktop-build/targets/win-<arch>/unsigned-artifacts/`，省略普通自动更新配置，清除签名凭据，且不生成发布完成记录。无需 EV 或上传凭据。签名打包和上传仍遵循正式发布要求。
 
 先运行 `pnpm install --frozen-lockfile`，再按目标架构运行 `pnpm run package:desktop:win:x64:unsigned --check` 或 `pnpm run package:desktop:win:arm64:unsigned --check`。预检会同时检查安装器辅助 DLL 所需的 x86 编译工具和目标应用的 MSVC 工具链。通过后执行上面的完整命令。打包自行执行完整构建和隔离的运行时 smoke，不调用在线模型。阶段日志保留在 `.desktop-build/packaging-runs/`；仅构建成功不代表安装包验证通过。依赖安装和运行时准备需要访问 npm、GitHub release 资源和 nodejs.org；网络需要时使用现有 registry 和代理配置。缓存与工具位置属于构建机器配置，不在跟踪文件中固定个人路径。
+
+在 macOS 上，`pnpm run package:desktop:win:x64:unsigned` 无需 Wine 或 Windows 主机即可交叉编译未签名的 win-x64 安装包。交叉工具链使用 Apple clang 的 clang-cl 模式配合 Rust 的 `rust-lld`、由 [xwin](https://github.com/Jake-Shadle/xwin) 解包出的 x86 与 x64 Windows SDK，以及用于 .NET helper 的本地 .NET SDK。默认读取 `~/.dsh-cross` 下的工具链：`xwin-sdk/` 为解包后的 Windows SDK，`dotnet/` 为 .NET SDK，`bin/` 存放生成的编译器包装脚本。可用 `DSH_WINDOWS_CROSS_ROOT` 覆盖根目录，或用 `DSH_WINDOWS_CROSS_XWIN_ROOT`、`DSH_WINDOWS_CROSS_DOTNET_ROOT`、`DSH_WINDOWS_CROSS_CLANG` 和 `DSH_WINDOWS_CROSS_RUST_LLD` 单独覆盖工具位置。使用 `xwin --accept-license --arch x86 --arch x86_64 splat --output ~/.dsh-cross/xwin-sdk` 准备 SDK。交叉构建不会在 macOS 上运行 Windows 运行时或安装包；分发前须在真实 Windows x64 主机上验证安装、启动、升级和 Office 集成。签名 win-x64 打包和 win-arm64 打包仍要求 Windows 主机。
 
 <a id="local-macos-dmg-without-release-signing"></a>
 

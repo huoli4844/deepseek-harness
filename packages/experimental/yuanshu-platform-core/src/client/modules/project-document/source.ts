@@ -1,7 +1,7 @@
 /** 项目文件界面唯一 I/O 入口；同源访问宿主与原生保存，不依赖 React。 */
 import { documentSurface, isDocumentView, selectionSurface, type DocumentSelection, type PendingDocument } from '../../../business-forms/project-document.ts'
 import { DocumentError, property, type DocumentView, type DocumentOption } from '../../../business-forms/project-document-model.ts'
-import { ensureSessionBound } from '../business-forms/session-binding.ts'
+import { ensureSessionBound } from '../business-forms/session-bind-coordinator.ts'
 
 const base = '/yuanshu-workbench/project-document'
 function headers(): Record<string, string> {

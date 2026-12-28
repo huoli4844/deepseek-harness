@@ -58,11 +58,20 @@ export function registerAssistantSessions(ctx: Context, api: string, business?: 
       const session = ctx.sessions.list().find(item => item.id === id)
       if (!session) { send(503); return }
       signal.throwIfAborted()
-      await bindOwner(ctx, session, identity)
-      await business?.journal.follow(session, identity)
-      signal.throwIfAborted()
-      business?.forms.bind({ session, identity, credential: { authorization, tenant }, verifiedAt: Date.now() })
-      bindTodoOwner(session, profile)
+      let ownerBound = true
+      try {
+        await bindOwner(ctx, session, identity)
+      } catch (error) {
+        if (!(error instanceof SessionOwnershipError)) throw error
+        if (url.searchParams.get('scope') !== 'query' || !error.queryable) { send(409, { code: 'new-session-required' }); return }
+        ownerBound = false
+      }
+      if (ownerBound) {
+        await business?.journal.follow(session, identity)
+        signal.throwIfAborted()
+        bindTodoOwner(session, profile)
+      }
+      business?.forms.bind({ session, identity, credential: { authorization, tenant }, verifiedAt: Date.now(), ownerBound })
       send(200, { bound: true, account })
     } catch (error) {
       if (res.destroyed) return

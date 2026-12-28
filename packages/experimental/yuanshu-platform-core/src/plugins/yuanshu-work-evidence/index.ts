@@ -48,7 +48,10 @@ export function currentOwner(events: readonly SessionEvent[]) {
 }
 
 /** 仅表示此会话必须另开；基础设施失败不应被误报为归属冲突。 */
-export class SessionOwnershipError extends Error {}
+export class SessionOwnershipError extends Error {
+  /** 无归属但有历史内容的旧会话可建立不登记日报归属的只读查询租约。 */
+  constructor(message: string, readonly queryable = false) { super(message) }
+}
 
 /** 把已验证的员工归属同步到本地 SQLite 会话库；未启用 SQLite 存储时跳过。 */
 async function recordSessionOwner(ctx: Context, session: Session, identity: DailyIdentity): Promise<void> {

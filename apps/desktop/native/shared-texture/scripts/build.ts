@@ -13,13 +13,14 @@ import { fileURLToPath } from 'node:url'
 import { nativeBuildEnvironment } from '../../../scripts/native-package-builds.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const targetPlatform = process.env.DSH_DESKTOP_TARGET_PLATFORM ?? process.platform
 const archIndex = process.argv.indexOf('--arch')
 const requestedArch = archIndex < 0 ? process.arch : process.argv[archIndex + 1]
-if ((requestedArch !== 'arm64' && requestedArch !== 'x64') || (process.platform !== 'darwin' && process.platform !== 'win32')) {
-  throw new Error(`shared-texture: unsupported build target ${process.platform}-${String(requestedArch)}`)
+if ((requestedArch !== 'arm64' && requestedArch !== 'x64') || (targetPlatform !== 'darwin' && targetPlatform !== 'win32')) {
+  throw new Error(`shared-texture: unsupported build target ${targetPlatform}-${String(requestedArch)}`)
 }
 const arch: 'arm64' | 'x64' = requestedArch
-const platform = `${process.platform}-${arch}`
+const platform = `${targetPlatform}-${arch}`
 const output = resolve(root, '..', '..', 'lib', 'native', platform)
 mkdirSync(output, { recursive: true })
 
@@ -47,14 +48,20 @@ function buildAddon(name: string, moduleName: string, sources: readonly string[]
   const addon = resolve(output, `${name}.node`)
   rmSync(resolve(output, `${name}.json`), { force: true })
   const defines = ['NAPI_VERSION=8', `NODE_GYP_MODULE_NAME=${moduleName}`]
-  if (process.platform === 'win32') {
+  if (targetPlatform === 'win32') {
     // Objects, the Node-API import library, and the addon's own import library stay out of the packaged directory.
     const scratch = mkdtempSync(join(tmpdir(), `dsh-${name}-`))
     try {
       const library = join(scratch, 'node.lib')
-      run('lib.exe', ['/nologo', `/def:${join(headers, 'def', 'node_api.def')}`, '/name:node.exe', `/machine:${arch}`, `/out:${library}`])
+      if (process.platform === 'win32') {
+        run('lib.exe', ['/nologo', `/def:${join(headers, 'def', 'node_api.def')}`, '/name:node.exe', `/machine:${arch}`, `/out:${library}`])
+      } else {
+        // lld-link produces an equivalent import library from the same DEF without needing lib.exe.
+        run('lld-link', ['/dll', '/noentry', `/def:${join(headers, 'def', 'node_api.def')}`,
+          `/out:${join(scratch, 'node.dll')}`, `/implib:${library}`, `/machine:${arch === 'x64' ? 'x64' : 'arm64'}`])
+      }
       run('cl.exe', ['/nologo', '/LD', '/O2', '/EHsc', '/MD', '/std:c++17', '/W4', ...windowsCompilerFlags, `/I${include}`,
-        ...defines.map(define => `/D${define}`), `/Fo${scratch}\\`, ...sources, 'win-delay-load.cc',
+        ...defines.map(define => `/D${define}`), `/Fo${scratch}/`, ...sources, 'win-delay-load.cc',
         '/link', '/DELAYLOAD:node.exe', 'delayimp.lib', library, ...libraries.win32, `/IMPLIB:${join(scratch, `${name}.lib`)}`, `/OUT:${addon}`])
     } finally {
       rmSync(scratch, { recursive: true, force: true })
@@ -75,8 +82,8 @@ function buildAddon(name: string, moduleName: string, sources: readonly string[]
   console.log(`shared-texture: built ${addon}`)
 }
 
-buildAddon('shared-texture-hop', 'dsh_shared_texture_hop', ['hop.cc', `hop-${process.platform}.cc`], { darwin: [], win32: [] })
-buildAddon('shared-texture-ingress', 'dsh_shared_texture_ingress', ['ingress.cc', `ingress-${process.platform}.cc`],
+buildAddon('shared-texture-hop', 'dsh_shared_texture_hop', ['hop.cc', `hop-${targetPlatform}.cc`], { darwin: [], win32: [] })
+buildAddon('shared-texture-ingress', 'dsh_shared_texture_ingress', ['ingress.cc', `ingress-${targetPlatform}.cc`],
   { darwin: ['-lbsm'], win32: ['bcrypt.lib', 'dxgi.lib'] })
 
 const receiver = resolve(root, '../../../../packages/shared-texture/frame-forwarding/native')
