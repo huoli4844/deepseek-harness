@@ -51,11 +51,3 @@ export function flowIconImage(name: string | undefined, color: string, fill: str
     + ` stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 }
-
-/** 构造 ECharts 富文本图标 token；每个图标独立背景图，尺寸按图表缩放比例计算。 */
-export function flowIconRich(iconScale: number, color: string, fill: string): Record<string, object> {
-  return Object.fromEntries(Object.keys(ICON_PATHS).map(key => [flowIconToken(key), {
-    width: 34 * iconScale, height: 34 * iconScale, align: 'center', verticalAlign: 'middle',
-    backgroundColor: { image: flowIconImage(key, color, fill) },
-  }]))
-}

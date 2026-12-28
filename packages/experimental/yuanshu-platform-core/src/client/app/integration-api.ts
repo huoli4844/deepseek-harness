@@ -2,7 +2,6 @@
 
 const STATUS_PATH = '/yuanshu-workbench/integration-status'
 const TEST_PATH = '/yuanshu-workbench/integration-status/test'
-const PROBE_PATH = '/yuanshu-workbench/integration-status/probe'
 
 /** 需要独立测试的接入项。 */
 export type IntegrationTarget = 'knowledge' | 'api'
@@ -59,11 +58,6 @@ export async function testIntegration(target: IntegrationTestTarget, sync = fals
   return readSnapshot(await fetch(sync ? STATUS_PATH + '/sync' : TEST_PATH, {
     method: 'POST', headers: headers(true), body: JSON.stringify({ target }),
   }))
-}
-
-/** 定时主动探测知识库目录与后台 HTTP 连通性。 */
-export async function probeIntegration(): Promise<IntegrationSnapshot> {
-  return readSnapshot(await fetch(PROBE_PATH, { method: 'POST', headers: headers(false) }))
 }
 
 /** 详情列表中的 MCP 工具或 HTTP 操作。 */
