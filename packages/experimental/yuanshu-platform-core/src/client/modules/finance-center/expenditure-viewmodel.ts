@@ -19,7 +19,7 @@ function salaryReference(evidence: ExpenditureEvidence | undefined, month: strin
     return { amount: undefined, note: sourceNote(evidence?.runs.state === 'ready' ? evidence.payroll : evidence?.runs) }
   }
   const value = payrollDecision({ runs: { state: 'ready', data: evidence.runs.rows },
-    payroll: { state: 'ready', data: evidence.payroll.rows }, people: { state: 'loading' }, projects: { state: 'loading' }, updated: '' }, month, mode)
+    payroll: { state: 'ready', data: evidence.payroll.rows } }, month, mode)
   return { amount: value.reviewed === undefined ? undefined : BigInt(value.reviewed),
     note: '已复核月度应发工资；含代扣项，非实发金额，尚未与付款凭证关联，不计入支出合计' }
 }

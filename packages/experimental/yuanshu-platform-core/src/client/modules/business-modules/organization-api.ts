@@ -42,6 +42,7 @@ function parseDepartment(value: unknown, depth: number): DepartmentNode {
   return {
     id,
     name: text(field(value, 'name')),
+    code: text(field(value, 'code')),
     parentId: integer(field(value, 'parent_id')) ?? 0,
     leader: text(field(value, 'leader')),
     status: integer(field(value, 'status')) ?? 0,
@@ -304,6 +305,20 @@ export async function updateOrganizationMember(id: number, draft: MemberDraft, s
 /** 透传成员启用状态；1 表示启用、0 表示停用。 */
 export async function updateOrganizationMemberStatus(id: number, status: number, signal: AbortSignal): Promise<void> {
   await writeRequest(`organization/users/${id}/status`, 'PUT', { status }, signal)
+}
+
+/**
+ * 透传成员所属部门调整；部门标识必须为正整数，只提交 department_id 字段。
+ * @param id - 成员标识。
+ * @param departmentId - 目标部门标识。
+ * @param signal - 请求取消信号。
+ */
+export async function updateOrganizationMemberDepartment(id: number, departmentId: number,
+  signal: AbortSignal): Promise<void> {
+  if (!Number.isSafeInteger(id) || id <= 0 || !Number.isSafeInteger(departmentId) || departmentId <= 0) {
+    throw new Error('Invalid organization department move request')
+  }
+  await writeRequest(`organization/users/${id}`, 'PUT', { department_id: departmentId }, signal)
 }
 
 /** 透传成员角色分配；空集合表示清空全部角色。 */

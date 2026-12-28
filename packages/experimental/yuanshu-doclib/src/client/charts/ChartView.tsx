@@ -1,6 +1,7 @@
 /** 图表容器只处理生命周期，重型图表引擎在首次显示时加载。 */
 import { memo, useEffect, useRef } from 'react'
 import type { ChartSpec } from './model.ts'
+import { FlowMapView } from './FlowMapView.tsx'
 import { OntologyGraph3DView } from './OntologyGraph3DView.tsx'
 import css from './chart.module.css'
 
@@ -49,8 +50,12 @@ function RuntimeChartView({ spec, onDataClick, onZoomStep, exportRequest }: Char
   return <div className={css.chart} ref={root} role="img" aria-label={spec.title} tabIndex={0} />
 }
 
-/** 受控图表展示组件；业务数据由外部投影后传入。 */
+/** 受控图表展示组件；业务流程图谱可按规格选择 SVG 渲染，其余图表进入 ECharts 容器。 */
 export const ChartView = memo(function ChartView(props: ChartViewProps) {
+  if (props.spec.kind === 'business-flow' && props.spec.render !== 'canvas') {
+    return <FlowMapView spec={props.spec} onDataClick={props.onDataClick}
+      onZoomStep={props.onZoomStep} exportRequest={props.exportRequest} />
+  }
   if (props.spec.kind === 'ontology-graph' && props.spec.mode === '3d') {
     return <OntologyGraph3DView spec={props.spec} onDataClick={props.onDataClick}
       onZoomStep={props.onZoomStep} hint={props.hint} hintTitle={props.hintTitle} />

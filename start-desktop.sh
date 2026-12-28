@@ -102,7 +102,7 @@ build_workbench() {
       exit 1
     fi
   done
-  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$CLIENT_PKG" \
+  for pkg in "$ROOT/packages/experimental/yuanshu-doclib" "$ROOT/packages/experimental/yuanshu-organization-center" "$ROOT/packages/experimental/yuanshu-profile-center" "$CLIENT_PKG" \
     "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-voice-runtime" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback" \
     "$ROOT/packages/experimental/yuanshu-skills"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"

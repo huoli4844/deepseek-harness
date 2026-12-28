@@ -64,6 +64,8 @@
     { "path": "./packages/experimental/yuanshu-avatar-proactive/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-avatar-3d/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-doclib/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-organization-center/tsconfig.client.json" },
+    { "path": "./packages/experimental/yuanshu-profile-center/tsconfig.client.json" },
     { "path": "./packages/experimental/yuanshu-skills/tsconfig.client.json" },
     { "path": "./packages/computer-use/app-cast/tsconfig.client.json" },
     { "path": "./packages/computer-use/cua-animations/tsconfig.client.json" },

@@ -303,3 +303,5 @@ export function apply(ctx: Context): void {
 }
 
 export * from './plugin-support.ts'
+
+export * from './public-center/index.ts'

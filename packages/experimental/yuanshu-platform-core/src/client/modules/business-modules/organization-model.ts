@@ -4,6 +4,7 @@
 export interface DepartmentNode {
   readonly id: number
   readonly name: string
+  readonly code: string
   readonly parentId: number
   readonly leader: string
   readonly status: number

@@ -45,6 +45,8 @@ The project registry for YuanShu business plugins is maintained in the [plugin p
 | [`yuanshu-avatar-proactive`](yuanshu-avatar-proactive/README.md) | Task reminders with quiet hours | — |
 | [`yuanshu-avatar-voice`](yuanshu-avatar-voice/README.md) | Avatar wake words, voice requests and captions | — |
 | [`yuanshu-doclib`](yuanshu-doclib/README.md) | Authorized document and drive browsing | — |
+| [`yuanshu-organization-center`](yuanshu-organization-center/README.md) | Organization tree, person attributes and quick search | — |
+| [`yuanshu-profile-center`](yuanshu-profile-center/README.md) | Personal profile, positions, tenant and access overview | — |
 | [`yuanshu-feedback`](yuanshu-feedback/README.md) | Issue reports and attachment uploads | — |
 | [`yuanshu-plugin-updater`](yuanshu-plugin-updater/README.md) | Update checks for preset plugins | — |
 | [`yuanshu-skills`](yuanshu-skills/README.md) | Skills, agents and plugins market | — |

@@ -58,6 +58,8 @@ export const EXPERIMENTAL_PACKAGE_NAME_EXCEPTIONS: Readonly<Record<string, strin
   'packages/experimental/client-ui-slot-inspector': '@deepseek-ai/dsh-client-ui-slot-inspector',
   'packages/experimental/llm-mock': '@deepseek-ai/dsh-llm-mock',
   'packages/experimental/yuanshu-doclib': '@deepseek-ai/dsh-yuanshu-doclib',
+  'packages/experimental/yuanshu-organization-center': '@deepseek-ai/dsh-yuanshu-organization-center',
+  'packages/experimental/yuanshu-profile-center': '@deepseek-ai/dsh-yuanshu-profile-center',
   'packages/experimental/yuanshu-skills': '@deepseek-ai/dsh-yuanshu-skills',
   'packages/experimental/yuanshu-platform-core': '@deepseek-ai/dsh-yuanshu-platform-core',
 } satisfies Record<`packages/experimental/${string}`, `@deepseek-ai/dsh-${string}`>

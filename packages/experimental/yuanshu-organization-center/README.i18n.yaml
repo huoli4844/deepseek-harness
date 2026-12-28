@@ -1,0 +1,37 @@
+# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
+# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
+# After editing either side, bring the other along and re-record with:
+#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-organization-center/README.md
+/:
+  en: e6478e3f56c5c307
+  zh: 82e380617c6f9c70
+/organization-center-yuanshu-organization-center:
+  en: 1c52dedd41fbcc10
+  zh: a62225de97e59b2c
+/organization-center-yuanshu-organization-center/summary:
+  en: 6c7a23c8eccac5b9
+  zh: 90681e52582bd2b3
+/organization-center-yuanshu-organization-center/table-of-contents:
+  en: 54d78f7be0a8152e
+  zh: 26bb9286c73740cb
+/organization-center-yuanshu-organization-center/use-this-package:
+  en: 5cff881407d22f0d
+  zh: bc688fba255d13ff
+/organization-center-yuanshu-organization-center/http-methods-and-paths-host-proxy:
+  en: b25095152ebbccf0
+  zh: ed1d9464f0413654
+/organization-center-yuanshu-organization-center/independent-plugin-operation:
+  en: 63a1eea20ef7f4a2
+  zh: cc7280054e4b6aa9
+/organization-center-yuanshu-organization-center/model-experience:
+  en: bacd913b0b03d8e7
+  zh: 10eb3901e82a4d6f
+/organization-center-yuanshu-organization-center/model-experience/kv-cache-effect:
+  en: 4f0eadf94828e66e
+  zh: 173d6d7020e6aae1
+/organization-center-yuanshu-organization-center/known-limitations-and-deferred-work:
+  en: 504a6ea89f24d99b
+  zh: 36bba1c875462f1c
+/organization-center-yuanshu-organization-center/known-limitations-and-deferred-work/dev-note:
+  en: 9ed2514c010512cc
+  zh: bbc398b120791cdb

@@ -60,6 +60,8 @@ const SENTENCE_MODEL_EXPERIENCE: Readonly<Record<string, SentenceContract>> = {
   'packages/experimental/yuanshu-plugin-updater': { kind: 'none', reason: 'Preset plugin update checks register no model-facing tools or Session events.' },
   'packages/experimental/yuanshu-skills': { kind: 'none', reason: 'The browser-only skills market renders Host data and forwards explicit user actions without contributing model input.' },
   'packages/experimental/yuanshu-doclib': { kind: 'none', reason: 'The browser-only library panel renders Host data and performs explicit user file actions without contributing model input.' },
+  'packages/experimental/yuanshu-organization-center': { kind: 'none', reason: 'The browser-only organization panel renders Host organization data without contributing model input.' },
+  'packages/experimental/yuanshu-profile-center': { kind: 'none', reason: 'The browser-only profile panel renders Host identity and access data without contributing model input.' },
   'packages/boot/remote-config': { kind: 'none', reason: 'Configuration retrieval contributes no model context or tools.' },
   'packages/experimental/im-bundle': { kind: 'indirect', reason: 'The application bundle delegates message context and tools to the IM packages.' },
   'packages/experimental/llm-mock': { kind: 'none', reason: 'The mock route answers every call with fixed text and sends no model request.' },
