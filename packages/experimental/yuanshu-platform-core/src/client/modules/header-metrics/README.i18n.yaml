@@ -1,7 +1,0 @@
-# Bilingual-pair consistency record for README.md (docs/i18n/README.md): per heading
-# section, a hash of its English and Chinese blocks outside code blocks and generated regions.
-# After editing either side, bring the other along and re-record with:
-#   pnpm run verify-translation-pairing --write packages/experimental/yuanshu-platform-core/src/client/modules/header-metrics/README.md
-/financial-metrics-in-the-workbench-header:
-  en: 39f6a5c50b8623a2
-  zh: 769fcf00a7abbffd

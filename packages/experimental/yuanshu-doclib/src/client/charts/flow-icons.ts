@@ -36,18 +36,3 @@ function canonicalIcon(name: string | undefined): string {
 export function flowIconBody(name: string | undefined): string {
   return ICON_PATHS[canonicalIcon(name)] ?? ICON_PATHS['file-text'] ?? ''
 }
-
-/** 返回节点图标对应的富文本 token 名，不同图标使用独立背景图。 */
-export function flowIconToken(name: string | undefined): string {
-  return `icon_${canonicalIcon(name).replaceAll(/[^a-z0-9]/gu, '')}`
-}
-
-/** 生成带主题底色和主题线色的 SVG 图标 data URL。 */
-export function flowIconImage(name: string | undefined, color: string, fill: string): string {
-  const paths = ICON_PATHS[canonicalIcon(name)] ?? ICON_PATHS['file-text']
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 34 34">'
-    + `<rect width="34" height="34" rx="7" fill="${fill}"/>`
-    + `<g transform="translate(7 7) scale(0.833333)" fill="none" stroke="${color}" stroke-width="2"`
-    + ` stroke-linecap="round" stroke-linejoin="round">${paths}</g></svg>`
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-}
