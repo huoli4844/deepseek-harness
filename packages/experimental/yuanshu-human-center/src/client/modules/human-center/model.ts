@@ -11,6 +11,8 @@ export interface HumanDistributionPoint {
 export interface HumanEvent {
   readonly id: number
   readonly employee: string
+  /** 员工主档标识；用于从生命周期事件打开员工 360。 */
+  readonly employeeKey?: string | undefined
   readonly status: string
   readonly date: string
 }

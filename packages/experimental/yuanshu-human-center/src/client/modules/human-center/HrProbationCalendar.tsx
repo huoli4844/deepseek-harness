@@ -26,19 +26,22 @@ function isOpen(status: string | undefined): boolean {
 
 /**
  * 展示试用期届满日历与待办超期列表；不自动给出转正结论。
- * @param props - 后台人力 schema 映射与可选的今天日期。
+ * @param props - 后台人力 schema 映射、可选的今天日期与风险卡初始筛选。
  * @returns 试用期届满日历视图。
  */
-export function HrProbationCalendar({ schemaMap, today }: {
+export function HrProbationCalendar({ schemaMap, today, initialFocus }: {
   readonly schemaMap: Readonly<Record<string, HrResourceSchema>>
   readonly today?: string | undefined
+  /** 从风险卡进入时的初始筛选标识。 */
+  readonly initialFocus?: string | undefined
 }) {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
   const todayText = today ?? localDateText()
   const [month, setMonth] = useState(() => todayText.slice(0, 7))
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<'all' | 'overdue' | 'month'>('all')
+  const [filter, setFilter] = useState<'all' | 'overdue' | 'month'>(() =>
+    initialFocus === 'focus:probation-overdue' ? 'overdue' : initialFocus === 'focus:probation-due' ? 'month' : 'all')
   const [page, setPage] = useState(1)
   const schema = schemaMap['probation-reviews']
   const model = useMemo(() => {
@@ -141,6 +144,9 @@ export function HrProbationCalendar({ schemaMap, today }: {
           <button type="button" className={css.actionButton} aria-pressed={filter === 'month'}
             onClick={() => { setFilter('month'); setPage(1) }}>本月待完成 {model.summary.thisMonth}</button>
           <span className={css.hint}>共 {visibleOpen.length} / {model.open.length} 条</span>
+          {filter !== 'all' && <span className={css.tag} data-tone="warn">
+            {`当前筛选：${filter === 'overdue' ? '已超期' : '本月待完成'}`}
+          </span>}
         </div>
         {model.open.length === 0 ? <p className={css.hint}>当前范围内没有未完成的试用评估。</p>
           : visibleOpen.length === 0 ? <p className={css.hint}>没有匹配的待办评估。</p> : <>

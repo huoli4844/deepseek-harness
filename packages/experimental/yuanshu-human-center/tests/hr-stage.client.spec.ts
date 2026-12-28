@@ -69,6 +69,25 @@ it('阶段没有最近事件时提供阶段汇总详情而不是编造员工', (
   expect(regular?.detail.timeline[2]?.state).toBe('current')
 })
 
+it('员工主档提供各阶段完整名单并保留员工 360 标识', () => {
+  const members = [
+    { id: 1025, nickname: '李四', lifecycle_status: 'PROBATION', department_name: '质量部', position_name: '检验员' },
+    { id: 1024, nickname: '张三', lifecycle_status: 'PROBATION', department_name: '质量部' },
+    { id: 871, nickname: '王五', lifecycle_status: 'RESIGNING', department_name: '生产部' },
+    { id: 900, nickname: '赵六', lifecycle_status: 'REGULAR', department_name: '研发部' },
+  ]
+  const board = hrStageBoard(humanBoard(raw), undefined, members)
+  const probation = board.stages.find(stage => stage.key === 'probation')
+  expect(probation?.people.map(person => person.title)).toEqual(['李四', '张三'])
+  expect(probation?.people[0]?.employeeKey).toBe('1025')
+  expect(probation?.people[0]?.detail.employeeKey).toBe('1025')
+  expect(board.stages.find(stage => stage.key === 'regular')?.people.map(person => person.title)).toEqual(['赵六'])
+  expect(board.stages.find(stage => stage.key === 'exit')?.people.map(person => person.title)).toEqual(['王五'])
+  expect(board.focuses.find(focus => focus.key === 'contract-due')?.target).toEqual({
+    tab: 'employee', view: 'view:contract-tracker', status: 'focus:contract-due',
+  })
+})
+
 it('同一员工跨多条变更只保留最新状态并优先展示成员姓名', () => {
   const board = humanBoard({
     lifecycle: {

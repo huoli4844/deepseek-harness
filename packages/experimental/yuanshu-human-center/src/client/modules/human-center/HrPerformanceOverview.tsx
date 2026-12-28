@@ -167,7 +167,7 @@ export function HrPerformanceOverview({ counts, schemaMap, today, cycleId, onOpe
           </ul>
           <div className={layout.cardGrid}>
             {HR_PERFORMANCE_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
-              <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
+              <span>{item.label} <span className={css.hrTag} data-tone="warn">暂未开放</span></span>
               <strong>— — —</strong>
               <small>{item.note}</small>
             </div>)}

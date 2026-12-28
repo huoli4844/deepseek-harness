@@ -41,7 +41,7 @@ import { HrPerformanceDomain } from './HrPerformanceDomain.tsx'
 import { HrRecordDetailModal } from './HrRecordDetailModal.tsx'
 import { useHrTabScroll } from './useHrTabScroll.ts'
 import { HR_RESOURCE_GROUPS } from './hr-resource-model.ts'
-import type { HrResourceSchema, HrTabId } from './hr-resource-model.ts'
+import type { HrRecordRow, HrResourceSchema, HrTabId } from './hr-resource-model.ts'
 import type { HrExitEmployeeStatus } from './hr-exit-employees-viewmodel.ts'
 import { fetchHrSchema } from './hr-resource-source.ts'
 import { parseHrSchemaMap } from './hr-resource-viewmodel.ts'
@@ -113,7 +113,7 @@ export function HumanCenter({ onAskAssistant }: {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [recordCounts, setRecordCounts] = useState<readonly HumanRecordCount[]>()
-  const [memberNames, setMemberNames] = useState<ReadonlyMap<number, string>>(() => new Map())
+  const [memberRows, setMemberRows] = useState<readonly HrRecordRow[] | undefined>(undefined)
   const [roleStats, setRoleStats] = useState<HumanRoleStats>()
   const [roleLoading, setRoleLoading] = useState(true)
   const [roleError, setRoleError] = useState(false)
@@ -121,13 +121,7 @@ export function HumanCenter({ onAskAssistant }: {
     const controller = new AbortController()
     void fetchAllHrRecords('members', controller.signal).then((rows) => {
       if (controller.signal.aborted) return
-      const names = new Map<number, string>()
-      for (const row of rows) {
-        const id = Number(row.id)
-        const nickname = typeof row.nickname === 'string' ? row.nickname.trim() : ''
-        if (Number.isSafeInteger(id) && id > 0 && nickname !== '') names.set(id, nickname)
-      }
-      setMemberNames(names)
+      setMemberRows(rows)
     }).catch((memberError: unknown) => {
       if (!controller.signal.aborted) console.warn('[yuanshu] human member directory failed', memberError)
     })
@@ -185,6 +179,15 @@ export function HumanCenter({ onAskAssistant }: {
     })
     return () => { controller.abort() }
   }, [])
+  const memberNames = useMemo<ReadonlyMap<number, string>>(() => {
+    const names = new Map<number, string>()
+    for (const row of memberRows ?? []) {
+      const id = Number(row.id)
+      const nickname = typeof row.nickname === 'string' ? row.nickname.trim() : ''
+      if (Number.isSafeInteger(id) && id > 0 && nickname !== '') names.set(id, nickname)
+    }
+    return names
+  }, [memberRows])
   const board = useMemo(() => humanBoard(overview, memberNames), [overview, memberNames])
   const decision = useMemo(() => humanDecisionBoard(board, decisionSnapshot, month, mode), [board, decisionSnapshot, month, mode])
   const updated = decisionSnapshot?.updated ? new Date(decisionSnapshot.updated).toLocaleTimeString('zh-CN', { timeZone: 'Asia/Shanghai' }) : undefined
@@ -258,8 +261,9 @@ export function HumanCenter({ onAskAssistant }: {
     setResourceByTab(previous => ({ ...previous, [view]: id }))
     setLedgerFocusByTab(previous => withoutLedgerFocus(previous, view))
   }, [view])
-  const stageOverview = <HrStageWorkbench board={board} counts={recordCounts} loading={loading} error={error}
-    onOpen={openResource} onOpenFlow={openFlow} onAskAssistant={onAskAssistant}
+  const stageOverview = <HrStageWorkbench board={board} counts={recordCounts} members={memberRows}
+    loading={loading} error={error} onOpen={openResource} onOpenView={openDomainView}
+    onOpenEmployee={openEmployeeProfile} onOpenFlow={openFlow} onAskAssistant={onAskAssistant}
     queue={<HrEmployeeTodoList schemaMap={schemaMap} onOpenEmployee={openEmployeeProfile} />} />
   const domainOverview: ReactNode = group?.tab === 'employee'
     ? stageOverview
@@ -274,9 +278,13 @@ export function HumanCenter({ onAskAssistant }: {
           key={`profile-${profileFocusKey ?? ''}-${viewFilterByTab.employee ?? ''}`} schemaMap={schemaMap}
           initialStatus={viewFilterByTab.employee} initialSelectedKey={profileFocusKey} /> },
         { id: 'view:onboarding-checklist', label: '入职办理清单', content: <HrOnboardingChecklist schemaMap={schemaMap} /> },
-        { id: 'view:contract-tracker', label: '合同到期跟踪', content: <HrContractTracker schemaMap={schemaMap} /> },
+        { id: 'view:contract-tracker', label: '合同到期跟踪', content: <HrContractTracker
+          key={`contract-tracker-${viewFilterByTab.employee ?? ''}`} schemaMap={schemaMap}
+          initialFocus={viewFilterByTab.employee} /> },
         { id: 'view:employee-changes', label: '员工变动对照', content: <HrEmployeeChanges schemaMap={schemaMap} /> },
-        { id: 'view:probation-calendar', label: '试用期届满日历', content: <HrProbationCalendar schemaMap={schemaMap} /> },
+        { id: 'view:probation-calendar', label: '试用期届满日历', content: <HrProbationCalendar
+          key={`probation-calendar-${viewFilterByTab.employee ?? ''}`} schemaMap={schemaMap}
+          initialFocus={viewFilterByTab.employee} /> },
       ]
       : group?.tab === 'exit'
         ? [

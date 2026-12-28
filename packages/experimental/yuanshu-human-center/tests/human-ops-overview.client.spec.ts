@@ -28,7 +28,7 @@ it('顶部指标只来自生命周期概览并保留缺数占位', () => {
   expect(kpis.find(kpi => kpi.id === 'departures-month')?.value).toBe('1')
   const empty = humanOpsKpis(humanBoard(undefined))
   expect(empty.every(kpi => kpi.value === undefined)).toBe(true)
-  expect(empty.every(kpi => kpi.missingNote.includes('来源：员工生命周期概览'))).toBe(true)
+  expect(empty.every(kpi => kpi.missingNote.includes('暂未获取到指标数据'))).toBe(true)
 })
 
 it('用工关注排除顶部已展示指标并补充试用期流失率', () => {

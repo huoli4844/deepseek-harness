@@ -12,11 +12,11 @@ import type {
   HrOrgSnapshot,
 } from './hr-org-model.ts'
 
-/** 尚无正式接口的组织编制能力；只作 C 类占位，不展示推算值。 */
+/** 尚无正式接口的组织编制能力；暂不展示推算值。 */
 export const HR_ORG_PENDING: readonly HrOrgPendingItem[] = [
-  { id: 'authorized-headcount', label: '核定编制', note: '来源：暂无正式接口' },
-  { id: 'vacant-headcount', label: '空缺编制', note: '来源：暂无正式接口' },
-  { id: 'org-change-version', label: '组织变更版本', note: '来源：暂无正式接口' },
+  { id: 'authorized-headcount', label: '核定编制', note: '待后台提供正式接口' },
+  { id: 'vacant-headcount', label: '空缺编制', note: '待后台提供正式接口' },
+  { id: 'org-change-version', label: '组织变更版本', note: '待后台提供正式接口' },
 ]
 
 /** 组织与编制视图的数据状态；由容器加载状态与数据块状态合并得到。 */

@@ -6,7 +6,7 @@ import type { HumanPeopleInvestment } from './decision-model.ts'
 import type { HumanBoard } from './model.ts'
 import type { HrTabId } from './hr-resource-model.ts'
 
-/** 异常池状态：需跟进、正常或指标待抓样。 */
+/** 异常池状态：需跟进、正常或指标待同步。 */
 export type HrExceptionState = 'warn' | 'ok' | 'pending'
 
 /** 异常池中的一条用工关注项。 */
@@ -166,7 +166,7 @@ export function humanExceptionPool(board: HumanBoard): readonly HrExceptionItem[
   return humanOpsFocuses(board).map((focus) => {
     if (focus.pending) {
       return {
-        key: focus.key, label: focus.label, value: focus.value, state: 'pending', stateLabel: '待抓样',
+        key: focus.key, label: focus.label, value: focus.value, state: 'pending', stateLabel: '数据待更新',
         hint: focus.note, tab: focus.tab, resource: focus.resource,
       }
     }

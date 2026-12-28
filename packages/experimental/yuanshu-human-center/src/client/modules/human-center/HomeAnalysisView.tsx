@@ -30,14 +30,14 @@ export function HomeAnalysisView({ board, loading, roleStats, roleLoading, roleE
       </section>)}
     </div>
     <HumanRoleStats stats={roleStats} loading={roleLoading} error={roleError} />
-    <section className={css.panel} aria-label="待接入分析指标">
+    <section className={css.panel} aria-label="更多分析指标">
       <header>
-        <h2>待接入分析指标</h2>
-        <span>缺少正式聚合口径时保留占位，不填 0</span>
+        <h2>更多分析指标</h2>
+        <span>以下指标待接入正式统计口径，暂不展示估算值</span>
       </header>
       <div className={css.hrIntroGrid}>
         {HUMAN_ANALYSIS_PENDING.map(item => <div className={css.hrIntroStat} key={item.label}>
-          <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
+          <span>{item.label} <span className={css.hrTag} data-tone="warn">暂未开放</span></span>
           <strong>— — —</strong>
           <small>{item.detail} · 来源：暂无正式聚合接口</small>
         </div>)}

@@ -71,7 +71,7 @@ function parseEvents(value: unknown, memberNames?: ReadonlyMap<number, string>):
     if (parsed.has(employeeId)) continue
     const name = memberNames?.get(employeeId)
     parsed.set(employeeId, { id, employee: name === undefined || name === '' ? `员工 #${employeeId}` : name,
-      status: statusLabels[status] ?? status, date: date.slice(0, 16) })
+      employeeKey: String(employeeId), status: statusLabels[status] ?? status, date: date.slice(0, 16) })
   }
   return [...parsed.values()].sort((left, right) => right.date.localeCompare(left.date))
 }

@@ -126,8 +126,8 @@ export function HrEmployeeTodoList({ schemaMap, today, onOpenEmployee }: {
               {visible.length === 0 ? <p className={derivedCss.message}>{emptyNote}</p> : renderTable(visible)}
             </div>
             <p className={wbCss.pendingNote}>
-              <span className={wbCss.tag} data-tone="warn">B · 字段待确认</span>
-              入职任务按后台 schema 的 owner_user_id（负责人）字段匹配当前员工；合同、试用评估与员工变动暂无负责人/审批人字段，继续作为岗位公共待办展示。
+              <span className={wbCss.tag}>归属说明</span>
+              入职任务已按负责人匹配当前员工；合同、试用评估与员工变动暂未提供负责人字段，当前统一在岗位公共待办中展示，请按业务分工及时认领处理。
             </p>
           </>}
     </section>

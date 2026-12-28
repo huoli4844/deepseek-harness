@@ -14,6 +14,8 @@ export function useHrIdentity(access?: (signal: AbortSignal) => Promise<Personal
     const controller = new AbortController()
     void readAccess(controller.signal).then((state) => {
       if (!controller.signal.aborted) setIdentity(state)
+    }).catch((error: unknown) => {
+      if (!controller.signal.aborted) console.warn('[yuanshu] human identity read failed', error)
     })
     return () => { controller.abort() }
   }, [readAccess])

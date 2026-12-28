@@ -50,6 +50,38 @@ it('阶段工作台支持焦点筛选、员工详情与对象助手', () => {
   expect(screen.getByRole('heading', { name: '在职合同阶段' })).toBeTruthy()
 })
 
+it('阶段工作台展示完整员工名单、支持打开员工 360，并将风险卡下钻到对应名单', () => {
+  const onOpen = vi.fn()
+  const onOpenView = vi.fn()
+  const onOpenEmployee = vi.fn()
+  const board = humanBoard({
+    ...raw,
+    stages: [{ status: 'PROBATION', count: 2 }, { status: 'REGULAR', count: 1 }],
+    lifecycle: { tenure: [], events: [] },
+  })
+  const members = [
+    { id: 101, nickname: '张三', lifecycle_status: 'PROBATION', department_name: '质量部', position_name: '检验员' },
+    { id: 102, nickname: '李四', lifecycle_status: 'PROBATION', department_name: '质量部' },
+    { id: 103, nickname: '王五', lifecycle_status: 'REGULAR', department_name: '研发部' },
+  ]
+  render(<HrStageWorkbench board={board} members={members} loading={false} error={false}
+    onOpen={onOpen} onOpenView={onOpenView} onOpenEmployee={onOpenEmployee} />)
+  expect(screen.getAllByText('张三').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('李四').length).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole('button', { name: /李四/ }))
+  fireEvent.click(screen.getByRole('button', { name: '查看员工 360' }))
+  expect(onOpenEmployee).toHaveBeenCalledWith('102')
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索阶段员工' }), { target: { value: '李四' } })
+  expect(screen.getByRole('button', { name: /李四/ })).toBeTruthy()
+  expect(screen.queryByText('张三')).toBeNull()
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索阶段员工' }), { target: { value: '查无此人' } })
+  expect(screen.getByText('没有匹配的阶段员工。')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /合同 60 天内到期/ }))
+  expect(onOpenView).toHaveBeenCalledWith('employee', 'view:contract-tracker', 'focus:contract-due')
+  fireEvent.click(screen.getByRole('button', { name: /试用期评估逾期/ }))
+  expect(onOpenView).toHaveBeenLastCalledWith('employee', 'view:probation-calendar', 'focus:probation-overdue')
+})
+
 it('传入初始关键字时按关键字读取单据', async () => {
   source.fetchHrRecordPage.mockResolvedValue({ items: [], total: 0 })
   render(<HrResourcePanel resources={[{ id: 'contracts', label: '劳动合同' }]} resource="contracts"

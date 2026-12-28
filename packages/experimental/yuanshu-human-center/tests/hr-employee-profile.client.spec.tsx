@@ -49,7 +49,8 @@ const rows = {
 
 it('按员工聚合生命周期、合同、试用、任职、变动与入职任务', () => {
   const model = hrEmployeeProfileView(rows, schemaMap, undefined)
-  expect(model.employees).toEqual([{ key: '8', name: '张三', department: '质量部', status: '正式在职', statusValue: 'REGULAR' }])
+  expect(model.employees).toEqual([{ key: '8', name: '张三', employeeNo: '0088', department: '质量部', position: '—',
+    status: '正式在职', statusValue: 'REGULAR' }])
   expect(model.detail?.basics).toContainEqual({ label: '当前部门', value: '质量部' })
   const sectionTitles = model.detail?.sections.map(section => section.title) ?? []
   expect(sectionTitles).toEqual([
@@ -69,9 +70,46 @@ it('渲染员工列表、详情分节并支持姓名搜索', async () => {
   await waitFor(() => {
     expect(screen.getByRole('region', { name: '员工劳动合同' }).textContent).toContain('HT-1')
   })
+  fireEvent.change(screen.getByRole('searchbox', { name: '搜索员工' }), { target: { value: '0088' } })
+  expect(screen.getByRole('button', { name: /张三/u })).toBeTruthy()
   fireEvent.change(screen.getByRole('searchbox', { name: '搜索员工' }), { target: { value: '李四' } })
   await waitFor(() => { expect(screen.queryByRole('button', { name: /张三/u })).toBeNull() })
   expect(screen.getByText('没有匹配的员工。')).toBeTruthy()
+})
+
+it('员工列表按工号与岗位筛选，并在超过一页时提供分页', async () => {
+  const pagedRows = {
+    ...rows,
+    members: Array.from({ length: 51 }, (_, index) => ({
+      id: index + 1,
+      nickname: `员工${String(index + 1).padStart(2, '0')}`,
+      employee_no: `E${String(index + 1).padStart(3, '0')}`,
+      department_name: '质量部',
+      position_name: index === 50 ? '质量主管' : '检验员',
+      lifecycle_status: 'REGULAR',
+    })),
+  }
+  const model = hrEmployeeProfileView(pagedRows, schemaMap, undefined)
+  expect(filterHrEmployees(model.employees, { keyword: 'E051', status: '', department: '' }).map(item => item.name))
+    .toEqual(['员工51'])
+  expect(filterHrEmployees(model.employees, { keyword: '质量主管', status: '', department: '' }).map(item => item.name))
+    .toEqual(['员工51'])
+  source.fetchAllHrRecords.mockImplementation(async (resource: string) =>
+    pagedRows[resource as keyof typeof pagedRows] ?? [])
+  render(<HrEmployeeProfileView schemaMap={schemaMap} />)
+  expect(await screen.findByRole('button', { name: /员工01/u })).toBeTruthy()
+  const pager = screen.getByRole('navigation', { name: '员工列表分页' })
+  expect(within(pager).getByText('第 1 / 2 页')).toBeTruthy()
+  expect(within(pager).getByRole('button', { name: '第 1 页' }).getAttribute('aria-current')).toBe('page')
+  expect(screen.queryByRole('button', { name: /员工51/u })).toBeNull()
+  fireEvent.change(within(pager).getByRole('spinbutton', { name: '跳转页码' }), { target: { value: '2' } })
+  fireEvent.click(within(pager).getByRole('button', { name: '跳转' }))
+  expect(await screen.findByRole('button', { name: /员工51/u })).toBeTruthy()
+  expect(within(pager).getByText('第 2 / 2 页')).toBeTruthy()
+  fireEvent.click(within(pager).getByRole('button', { name: '上一页' }))
+  expect(await screen.findByRole('button', { name: /员工01/u })).toBeTruthy()
+  fireEvent.click(within(pager).getByRole('button', { name: '第 2 页' }))
+  expect(await screen.findByRole('button', { name: /员工51/u })).toBeTruthy()
 })
 
 it('员工档案支持按状态与部门筛选，并生成对应下拉项', async () => {

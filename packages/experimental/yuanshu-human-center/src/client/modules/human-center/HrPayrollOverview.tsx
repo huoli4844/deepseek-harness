@@ -186,7 +186,7 @@ export function HrPayrollOverview({ schemaMap, today, period, onOpenRisk }: {
           </ul>
           <div className={layout.cardGrid}>
             {HR_PAYROLL_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
-              <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
+              <span>{item.label} <span className={css.hrTag} data-tone="warn">暂未开放</span></span>
               <strong>— — —</strong>
               <small>{item.note}</small>
             </div>)}

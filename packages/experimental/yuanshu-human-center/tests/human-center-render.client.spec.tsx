@@ -84,5 +84,5 @@ it('人力分析展示在职人员结构、司龄分布图表与待接入指标�
   expect(screen.queryByRole('img', { name: '近期人员变更趋势' })).toBeNull()
   expect(screen.queryByRole('img', { name: '人力业务单据分布' })).toBeNull()
   expect(screen.queryByRole('region', { name: '关键岗位人员核对' })).toBeNull()
-  expect(screen.getByRole('region', { name: '待接入分析指标' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '更多分析指标' })).toBeTruthy()
 })

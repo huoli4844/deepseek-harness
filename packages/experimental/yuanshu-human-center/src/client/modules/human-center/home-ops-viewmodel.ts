@@ -85,7 +85,7 @@ export function humanOpsKpis(board: HumanBoard): readonly HumanOpsKpi[] {
     label: definition.label,
     value: cardValue(board, definition.label),
     detail: definition.detail,
-    missingNote: '接口就绪 · 待抓样 · 来源：员工生命周期概览',
+    missingNote: '暂未获取到指标数据',
     tone: definition.tone,
     tab: definition.tab,
     resource: definition.resource,

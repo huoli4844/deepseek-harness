@@ -17,6 +17,9 @@ const RESOURCES = [
   'offboardings', 'offboarding-tasks', 'performance-results', 'training-records',
 ] as const
 
+/** 员工 360 列表分页大小，避免大租户一次性渲染全部员工。 */
+const EMPLOYEE_PAGE_SIZE = 50
+
 type ResourceLoadState = 'loading' | 'ready' | 'denied' | 'failure'
 type ResourceStatusMap = Readonly<Record<string, ResourceLoadState>>
 
@@ -65,6 +68,8 @@ export function HrEmployeeProfileView({ schemaMap, initialStatus = '', initialSe
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState(initialStatus)
   const [departmentFilter, setDepartmentFilter] = useState('')
+  const [page, setPage] = useState(1)
+  const [jumpPage, setJumpPage] = useState('')
   const today = useMemo(() => beijingDateText(), [])
   const openRecord = useHrOpenRecord()
   useEffect(() => {
@@ -97,7 +102,17 @@ export function HrEmployeeProfileView({ schemaMap, initialStatus = '', initialSe
   const filtered = useMemo(() => filterHrEmployees(base.employees, {
     keyword: query, status: statusFilter, department: departmentFilter,
   }), [base.employees, query, statusFilter, departmentFilter])
-  const activeKey = filtered.some(employee => employee.key === selectedKey) ? selectedKey : filtered[0]?.key
+  const totalPages = Math.max(1, Math.ceil(filtered.length / EMPLOYEE_PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pageGroupStart = Math.floor((currentPage - 1) / 10) * 10 + 1
+  const pageNumbers = Array.from({ length: Math.min(10, totalPages - pageGroupStart + 1) },
+    (_, index) => pageGroupStart + index)
+  const visibleEmployees = filtered.slice((currentPage - 1) * EMPLOYEE_PAGE_SIZE, currentPage * EMPLOYEE_PAGE_SIZE)
+  const activeKey = filtered.some(employee => employee.key === selectedKey) ? selectedKey : visibleEmployees[0]?.key
+  const changePage = useCallback((nextPage: number) => {
+    setPage(Math.min(Math.max(1, nextPage), totalPages))
+    setSelectedKey(undefined)
+  }, [totalPages])
   const detail = useMemo(() => activeKey === undefined ? undefined
     : hrEmployeeProfileView(rows, schemaMap, activeKey, today).detail, [rows, schemaMap, activeKey, today])
   const memberState = statuses.members ?? 'loading'
@@ -112,26 +127,28 @@ export function HrEmployeeProfileView({ schemaMap, initialStatus = '', initialSe
           ? <p className={css.empty}>暂无可展示的员工主档。</p>
           : <div className={css.layout}>
             <aside className={css.sidebar} aria-label="员工列表">
-              <input className={css.search} type="search" aria-label="搜索员工" placeholder="按姓名或部门搜索"
-                value={query} onChange={(event) => { setQuery(event.target.value) }} />
+              <input className={css.search} type="search" aria-label="搜索员工" placeholder="按姓名、工号、部门或岗位搜索"
+                value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); setSelectedKey(undefined) }} />
               <div className={css.filters}>
                 <select className={css.filterSelect} aria-label="员工状态筛选" value={statusFilter}
-                  onChange={(event) => { setStatusFilter(event.target.value); setSelectedKey(undefined) }}>
+                  onChange={(event) => { setStatusFilter(event.target.value); setPage(1); setSelectedKey(undefined) }}>
                   <option value="">全部状态</option>
                   {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
                 <select className={css.filterSelect} aria-label="员工部门筛选" value={departmentFilter}
-                  onChange={(event) => { setDepartmentFilter(event.target.value); setSelectedKey(undefined) }}>
+                  onChange={(event) => { setDepartmentFilter(event.target.value); setPage(1); setSelectedKey(undefined) }}>
                   <option value="">全部部门</option>
                   {departmentOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </div>
               <p className={css.filterCount}>
                 共 {base.employees.length} 人{filtered.length === base.employees.length ? '' : ` · 当前 ${filtered.length} 人`}
+                {totalPages > 1 ? ` · 第 ${currentPage} / ${totalPages} 页` : ''}
               </p>
               {filtered.length === 0 ? <p className={css.empty}>没有匹配的员工。</p> : <ul className={css.list}>
-                {filtered.map((employee) => {
-                  const meta = [employee.department, employee.status].filter(value => value !== '—').join(' · ')
+                {visibleEmployees.map((employee) => {
+                  const meta = [employee.employeeNo === '—' ? '' : employee.employeeNo, employee.department, employee.position, employee.status]
+                    .filter(value => value !== '' && value !== '—').join(' · ')
                   return <li key={employee.key}>
                     <button type="button" className={css.employee}
                       aria-current={detail?.key === employee.key ? 'true' : undefined}
@@ -142,6 +159,29 @@ export function HrEmployeeProfileView({ schemaMap, initialStatus = '', initialSe
                   </li>
                 })}
               </ul>}
+              {totalPages > 1 && <nav className={css.pager} aria-label="员工列表分页">
+                <button type="button" className={css.pagerButton} disabled={currentPage <= 1}
+                  onClick={() => { changePage(currentPage - 1) }}>上一页</button>
+                {pageNumbers.map(number => <button type="button" key={number} className={css.pagerButton}
+                  aria-label={`第 ${number} 页`} aria-current={number === currentPage ? 'page' : undefined}
+                  data-active={number === currentPage ? 'true' : undefined}
+                  onClick={() => { changePage(number) }}>{number}</button>)}
+                <span>第 {currentPage} / {totalPages} 页</span>
+                <button type="button" className={css.pagerButton} disabled={currentPage >= totalPages}
+                  onClick={() => { changePage(currentPage + 1) }}>下一页</button>
+                <span className={css.pagerJump}>
+                  <input className={css.pagerInput} type="number" min={1} max={totalPages}
+                    aria-label="跳转页码" placeholder="页码" value={jumpPage}
+                    onChange={(event) => { setJumpPage(event.target.value) }} />
+                  <button type="button" className={css.pagerButton} disabled={jumpPage.trim() === ''}
+                    onClick={() => {
+                      const target = Number(jumpPage)
+                      if (!Number.isSafeInteger(target)) return
+                      changePage(target)
+                      setJumpPage('')
+                    }}>跳转</button>
+                </span>
+              </nav>}
             </aside>
             <div className={css.detail}>
               {detail === undefined

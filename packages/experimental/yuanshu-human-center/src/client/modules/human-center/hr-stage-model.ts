@@ -7,7 +7,15 @@ export type HrStageKey = 'onboarding' | 'probation' | 'regular' | 'changing' | '
 /** 状态色语义。 */
 export type HrTone = 'warn' | 'accent' | 'ok' | 'neutral'
 
-/** 顶部焦点指标入口，点击筛选对应阶段。 */
+/** 焦点指标下钻目标；未配置视图时打开对应单据台账。 */
+export interface HrStageFocusTarget {
+  readonly tab: HrTabId
+  readonly resource?: string | undefined
+  readonly view?: string | undefined
+  readonly status?: string | undefined
+}
+
+/** 顶部焦点指标入口，点击打开对应名单或台账。 */
 export interface HrStageFocus {
   readonly key: string
   readonly label: string
@@ -15,6 +23,7 @@ export interface HrStageFocus {
   readonly note: string
   readonly tone: 'warn' | 'neutral'
   readonly stage: HrStageKey
+  readonly target: HrStageFocusTarget
 }
 
 /** 阶段中的员工/候选人对象及对应详情。 */
@@ -27,6 +36,8 @@ export interface HrStagePerson {
   readonly statusTone: HrTone
   readonly tags: readonly { readonly label: string; readonly tone: HrTone }[]
   readonly detail: HrObjectDetail
+  /** 员工主档标识；存在时可直达员工 360。 */
+  readonly employeeKey?: string | undefined
 }
 
 /** 详情字段。 */
@@ -71,6 +82,8 @@ export interface HrObjectDetail {
   readonly assistantContext: string
   readonly assistantPrompts: readonly string[]
   readonly actions: readonly HrDetailAction[]
+  /** 员工主档标识；存在时详情面板提供员工 360 入口。 */
+  readonly employeeKey?: string | undefined
 }
 
 /** 生命周期阶段列。 */

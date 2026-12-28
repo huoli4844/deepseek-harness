@@ -3,15 +3,19 @@ import type { HrObjectDetail } from './hr-stage-model.ts'
 import css from './human-center.module.css'
 
 /** 渲染当前员工或阶段的详情，不负责数据加载或选中状态。 */
-export function HrDetailPanel({ detail, question, onQuestionChange, onAsk, onAction }: {
+export function HrDetailPanel({ detail, question, onQuestionChange, onAsk, onAction, onOpenEmployee }: {
   readonly detail: HrObjectDetail
   readonly question: string
   readonly onQuestionChange: (value: string) => void
   readonly onAsk?: ((prompt: string) => void) | undefined
   readonly onAction?: ((tab: HrObjectDetail['actions'][number]['tab'], resource: string | undefined) => void) | undefined
+  readonly onOpenEmployee?: ((employeeKey: string) => void) | undefined
 }) {
   const assistantEnabled = onAsk !== undefined
   const ask = (prompt: string): void => { onAsk?.(prompt) }
+  const employeeKey = detail.employeeKey
+  const showEmployeeAction = employeeKey !== undefined && onOpenEmployee !== undefined
+  const showActions = detail.actions.length > 0 && onAction !== undefined
   return <aside className={css.hrDetailPanel} aria-label="人力对象详情">
     <header className={css.hrDetailHeader}>
       <div className={css.hrDetailTitleRow}>
@@ -42,10 +46,13 @@ export function HrDetailPanel({ detail, question, onQuestionChange, onAsk, onAct
         </article>)}
       </div>}
       <div className={css.hrNextBox}><strong>建议下一步</strong><p>{detail.nextStep}</p></div>
-      {detail.actions.length > 0 && onAction !== undefined && <div className={css.hrActionRow}>
+      {(showActions || showEmployeeAction) && <div className={css.hrActionRow}>
+        {showEmployeeAction && <button type="button" className={css.hrActionButton}
+          data-primary={showActions ? undefined : 'true'}
+          onClick={() => { onOpenEmployee(employeeKey) }}>查看员工 360</button>}
         {detail.actions.map((action, index) => <button type="button" key={`${action.tab}:${action.resource ?? ''}:${action.label}`}
-          className={css.hrActionButton} data-primary={index === 0 ? 'true' : undefined}
-          onClick={() => { onAction(action.tab, action.resource) }}>{action.label}</button>)}
+          className={css.hrActionButton} data-primary={!showEmployeeAction && index === 0 ? 'true' : undefined}
+          onClick={() => { onAction?.(action.tab, action.resource) }}>{action.label}</button>)}
       </div>}
       <section className={css.hrAssistant} aria-label="人力助手">
         <header className={css.hrAssistantHead}><strong>人力助手 · 已带入当前对象上下文</strong><span>员工 / 阶段与证据</span></header>

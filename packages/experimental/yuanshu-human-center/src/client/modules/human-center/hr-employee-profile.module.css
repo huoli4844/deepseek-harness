@@ -101,6 +101,55 @@
   overflow-wrap: anywhere;
 }
 
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+}
+
+.pagerButton {
+  padding: 4px 8px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.pagerButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pagerButton[data-active='true'] {
+  border-color: var(--dsw-alias-border-l4);
+  background: var(--hc-accent-soft);
+  font-weight: 600;
+}
+
+.pagerJump {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pagerInput {
+  width: 44px;
+  padding: 4px 6px;
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  border-radius: var(--dsw-radius-sm);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 11px;
+}
+
 .detail {
   display: grid;
   gap: 10px;

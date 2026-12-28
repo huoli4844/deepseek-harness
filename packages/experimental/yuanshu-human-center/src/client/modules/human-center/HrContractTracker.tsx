@@ -13,22 +13,24 @@ import css from './hr-derived-views.module.css'
 const RESOURCES = ['contracts'] as const
 const DUE_SOON_DAYS = 60
 
-type ContractFilter = 'all' | 'due' | 'expired' | 'missing'
+type ContractFilter = 'all' | 'attention' | 'due' | 'expired' | 'missing'
 
 /**
  * 展示劳动合同到期日、剩余天数与续签信息。
- * @param props - 后台人力 schema 映射与可选的今天日期。
+ * @param props - 后台人力 schema 映射、可选的今天日期与风险卡初始筛选。
  * @returns 合同到期跟踪视图。
  */
-export function HrContractTracker({ schemaMap, today }: {
+export function HrContractTracker({ schemaMap, today, initialFocus }: {
   readonly schemaMap: Readonly<Record<string, HrResourceSchema>>
   readonly today?: string | undefined
+  /** 从风险卡进入时的初始筛选标识。 */
+  readonly initialFocus?: string | undefined
 }) {
   const { state, rows, reload } = useHrDerivedRows(RESOURCES)
   const openRecord = useHrOpenRecord()
   const todayText = today ?? localDateText()
   const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<ContractFilter>('all')
+  const [filter, setFilter] = useState<ContractFilter>(() => initialFocus === 'focus:contract-due' ? 'attention' : 'all')
   const [page, setPage] = useState(1)
   const schema = schemaMap.contracts
   const model = useMemo(() => {
@@ -70,6 +72,7 @@ export function HrContractTracker({ schemaMap, today }: {
   }, [rows, schema, todayText])
   const keyword = query.trim().toLowerCase()
   const visibleItems = useMemo(() => model.items.filter((item) => {
+    if (filter === 'attention' && !item.dueSoon && !item.expired) return false
     if (filter === 'due' && !item.dueSoon) return false
     if (filter === 'expired' && !item.expired) return false
     if (filter === 'missing' && item.end !== undefined) return false
@@ -96,6 +99,8 @@ export function HrContractTracker({ schemaMap, today }: {
           value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} /></label>
         <button type="button" className={css.actionButton} aria-pressed={filter === 'all'}
           onClick={() => { setFilter('all'); setPage(1) }}>全部 {model.summary.total}</button>
+        <button type="button" className={css.actionButton} aria-pressed={filter === 'attention'}
+          onClick={() => { setFilter('attention'); setPage(1) }}>临期及已过期 {model.summary.dueSoon + model.summary.expired}</button>
         <button type="button" className={css.actionButton} aria-pressed={filter === 'due'}
           onClick={() => { setFilter('due'); setPage(1) }}>60 天内到期 {model.summary.dueSoon}</button>
         <button type="button" className={css.actionButton} aria-pressed={filter === 'expired'}
@@ -103,6 +108,7 @@ export function HrContractTracker({ schemaMap, today }: {
         <button type="button" className={css.actionButton} aria-pressed={filter === 'missing'}
           onClick={() => { setFilter('missing'); setPage(1) }}>未填写到期日 {model.summary.missingEnd}</button>
         <span className={css.hint}>共 {visibleItems.length} / {model.items.length} 条</span>
+        {filter === 'attention' && <span className={css.tag} data-tone="warn">当前筛选：60 天内到期或已过到期日</span>}
       </div>
       {model.items.length === 0 ? <p className={css.message}>暂无可展示的劳动合同。</p>
         : visibleItems.length === 0 ? <p className={css.hint}>没有匹配的劳动合同。</p> : <>

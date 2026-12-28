@@ -65,7 +65,7 @@ it('绩效运行总览展示周期节点、指标、风险与口径待接入', a
   expect(within(risks).getByText('改进计划待处理')).toBeTruthy()
   const rules = screen.getByRole('region', { name: '绩效口径与待接入' })
   expect(within(rules).getByText(/评分权重：调用人 60% · 直接上级 40%/u)).toBeTruthy()
-  expect(within(rules).getAllByText('C · 待接入')).toHaveLength(3)
+  expect(within(rules).getAllByText('暂未开放')).toHaveLength(3)
   const todos = screen.getByRole('region', { name: '绩效待办清单' })
   expect(within(todos).getByText('评分差异预警')).toBeTruthy()
   expect(within(todos).getByText('绩效申诉待处理')).toBeTruthy()
@@ -146,7 +146,7 @@ it('薪酬运行总览展示发薪前核对、批次节点、风险与口径待�
   expect(within(todos).getByText(/已超期/u)).toBeTruthy()
   const rules = screen.getByRole('region', { name: '薪酬口径与待接入' })
   expect(within(rules).getByText(/差异复核状态：待复核/u)).toBeTruthy()
-  expect(within(rules).getAllByText('C · 待接入')).toHaveLength(3)
+  expect(within(rules).getAllByText('暂未开放')).toHaveLength(3)
 })
 
 it('薪酬待办清单展示员工与差异任务并可进入对应单据台账', async () => {

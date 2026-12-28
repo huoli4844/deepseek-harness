@@ -40,7 +40,7 @@ it('异常池把生命周期指标标为需跟进、正常或待抓样', () => {
   expect(pool.map(item => item.label)).toEqual(['试用期评估逾期', '合同 60 天内到期', '本月待转正', '试用期流失率'])
   expect(pool[0]).toMatchObject({ state: 'warn', stateLabel: '需跟进' })
   expect(pool[1]).toMatchObject({ state: 'ok', stateLabel: '正常' })
-  expect(pool[2]).toMatchObject({ state: 'pending', stateLabel: '待抓样', value: '— — —' })
+  expect(pool[2]).toMatchObject({ state: 'pending', stateLabel: '数据待更新', value: '— — —' })
   expect(humanExceptionPool(humanBoard(undefined)).every(item => item.state === 'pending')).toBe(true)
 })
 

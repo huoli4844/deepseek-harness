@@ -9,7 +9,9 @@ import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
 export interface HrEmployeeSummary {
   readonly key: string
   readonly name: string
+  readonly employeeNo: string
   readonly department: string
+  readonly position: string
   readonly status: string
   /** 生命周期或主档状态原值，用于员工状态筛选。 */
   readonly statusValue: string
@@ -145,7 +147,7 @@ export function hrEmployeeDepartmentOptions(employees: readonly HrEmployeeSummar
 }
 
 /**
- * 按关键字、状态与部门筛选员工列表；关键字匹配姓名或部门。
+ * 按关键字、状态与部门筛选员工列表；关键字匹配姓名、工号、部门或岗位。
  * @param employees - 全部员工条目。
  * @param filter - 关键字、状态原值与部门名称筛选条件；空字符串表示不限。
  * @returns 符合条件的员工条目。
@@ -159,7 +161,9 @@ export function filterHrEmployees(employees: readonly HrEmployeeSummary[],
     } else if (filter.status !== '' && employee.statusValue !== filter.status) return false
     if (filter.department !== '' && employee.department !== filter.department) return false
     return keyword === '' || employee.name.toLowerCase().includes(keyword)
+      || employee.employeeNo.toLowerCase().includes(keyword)
       || employee.department.toLowerCase().includes(keyword)
+      || employee.position.toLowerCase().includes(keyword)
   })
 }
 
@@ -334,7 +338,9 @@ export function hrEmployeeProfileView(
     return [{
       key,
       name,
+      employeeNo: labelOf(memberSchema, row, 'employee_no'),
       department: labelOf(memberSchema, row, 'department_name'),
+      position: labelOf(memberSchema, row, 'position_name'),
       status: memberStatus(memberSchema, lifecycleSchema, row),
       statusValue: memberStatusValue(memberSchema, row),
     }]

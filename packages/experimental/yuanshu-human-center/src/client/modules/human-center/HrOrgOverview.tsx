@@ -87,18 +87,18 @@ export function HrOrgOverview({ model, loading, failed, onRetry, onOpenTarget, o
       <header className={derivedCss.header}>
         <div>
           <h2>编制与组织规划</h2>
-          <p>当前接口尚未提供核定编制、编制申请、组织变更与人力规划，先保留 C 类占位。</p>
+          <p>核定编制、编制申请、组织变更与人力规划将在后台接口就绪后开放，当前不展示估算值。</p>
         </div>
       </header>
       <div className={layout.cardGrid}>
         {HR_ORG_PENDING.map(item => <div key={item.id} className={css.hrIntroStat}>
-          <span>{item.label} <span className={css.hrTag} data-tone="warn">C · 待接入</span></span>
+          <span>{item.label} <span className={css.hrTag} data-tone="warn">暂未开放</span></span>
           <strong>— — —</strong>
           <small>{item.note}</small>
         </div>)}
       </div>
       <p className={derivedCss.hint}>
-        现有正式接口覆盖组织树、部门成员、岗位目录与职级目录；编制核定、组织变更版本与人力规划待后台提供正式字段契约后再接入。
+        现有数据覆盖组织树、部门成员、岗位目录与职级目录；编制核定、组织变更版本与人力规划将在后台统计口径就绪后开放。
       </p>
     </section>
   </div>

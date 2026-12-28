@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 人力专题视图回归：入职清单、试用日历、离职交接与发薪校验只展示真实字段状态。 */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { HrEmployeeChanges } from '../src/client/modules/human-center/HrEmployeeChanges.tsx'
 import { HrContractTracker } from '../src/client/modules/human-center/HrContractTracker.tsx'
@@ -162,6 +162,43 @@ it('合同到期跟踪提示临期与已过期合同', async () => {
   expect(screen.queryByText('HT-2')).toBeNull()
   fireEvent.change(screen.getByRole('searchbox', { name: '搜索合同' }), { target: { value: '查无此合同' } })
   expect(screen.getByText('没有匹配的劳动合同。')).toBeTruthy()
+})
+
+it('合同到期跟踪支持从风险卡进入时默认筛选临期与已过期合同', async () => {
+  mockResources({
+    contracts: [
+      { id: 1, contract_no: 'HT-SOON', employee_id: 8, start_date: '2026-01-01', end_date: '2026-12-31', status: 'ACTIVE',
+        _reference_labels: { employee_id: '张三' } },
+      { id: 2, contract_no: 'HT-EXPIRED', employee_id: 9, start_date: '2025-01-01', end_date: '2026-11-01', status: 'ACTIVE',
+        _reference_labels: { employee_id: '李四' } },
+      { id: 3, contract_no: 'HT-LATER', employee_id: 10, start_date: '2026-01-01', end_date: '2027-08-01', status: 'ACTIVE',
+        _reference_labels: { employee_id: '王五' } },
+    ],
+  })
+  const schema = schemaOf('劳动合同', 'status', { ACTIVE: '生效中' })
+  render(<HrContractTracker schemaMap={{ contracts: schema }} today="2026-12-21" initialFocus="focus:contract-due" />)
+  expect(await screen.findByText('HT-SOON')).toBeTruthy()
+  expect(screen.getByText('HT-EXPIRED')).toBeTruthy()
+  expect(screen.queryByText('HT-LATER')).toBeNull()
+  expect(screen.getByRole('button', { name: /临期及已过期 2/u }).getAttribute('aria-pressed')).toBe('true')
+})
+
+it('试用期届满日历支持从风险卡进入时默认只看已超期', async () => {
+  mockResources({
+    'probation-reviews': [
+      { id: 1, employee_id: 8, review_no: 'PR-OVERDUE', due_date: '2026-12-18', status: 'NOT_STARTED',
+        _reference_labels: { employee_id: '王五' } },
+      { id: 2, employee_id: 9, review_no: 'PR-OPEN', due_date: '2026-12-25', status: 'NOT_STARTED',
+        _reference_labels: { employee_id: '李四' } },
+    ],
+  })
+  const schema = schemaOf('试用评估', 'status', { NOT_STARTED: '未开始', PASSED: '已通过' })
+  render(<HrProbationCalendar schemaMap={{ 'probation-reviews': schema }} today="2026-12-21"
+    initialFocus="focus:probation-overdue" />)
+  const region = await screen.findByRole('region', { name: '试用期待办与超期' })
+  expect(within(region).getByText('王五')).toBeTruthy()
+  expect(within(region).queryByText('李四')).toBeNull()
+  expect(within(region).getByText('当前筛选：已超期')).toBeTruthy()
 })
 
 it('工资表明细展示已登记金额且不推算实发', async () => {

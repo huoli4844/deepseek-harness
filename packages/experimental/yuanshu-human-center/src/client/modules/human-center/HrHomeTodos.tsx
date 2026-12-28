@@ -251,9 +251,9 @@ export function HrHomeTodos({ groups, statuses, schemaPending = false, today, id
       </div>}
     </>}
     {loaded > 0 && !pending && <details className={wbCss.fieldNote}>
-      <summary><span className={wbCss.tag} data-tone="warn">B · 字段待确认</span>待办归属字段说明</summary>
+      <summary><span className={wbCss.tag}>归属说明</span>待办归属规则</summary>
       <p>
-        面试安排（面试官）、入职任务（负责人）、离职交接任务（负责人）与工资差异处理（负责人）已按后台 schema 字段匹配当前员工，未分配负责人的公共待办可直接认领；离职单、合同、试用评估与录用单暂无负责人/经办人/审批人字段，继续作为岗位公共待办展示。
+        面试安排（面试官）、入职任务（负责人）、离职交接任务（负责人）与工资差异处理（负责人）已按负责人匹配当前员工，未分配负责人的公共待办可直接认领；离职单、合同、试用评估与录用单暂未提供负责人字段，当前作为岗位公共待办展示。
       </p>
     </details>}
     {pending && loaded > 0 && <p className={css.todoFootnote}>部分待办队列仍在读取中…</p>}
