@@ -5,8 +5,10 @@
  * symbol lists); and the check that a binary's object header matches the packaged operating system and CPU.
  */
 import { spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
+import { homedir } from 'node:os'
+import { delimiter, dirname, join } from 'node:path'
 
 /** Separates `vcvarsall.bat` output from the environment it leaves. */
 const ENVIRONMENT_MARKER = '--- dsh native build environment ---'
@@ -77,7 +79,122 @@ export function parseDeveloperEnvironment(output) {
  */
 export function nativeBuildEnvironment(arch, environment = process.env) {
   const headers = dirname(createRequire(import.meta.url).resolve('node-api-headers/package.json'))
+  const targetPlatform = environment.DSH_DESKTOP_TARGET_PLATFORM ?? process.platform
+  if (process.platform === 'darwin' && targetPlatform === 'win32') {
+    return { ...windowsCrossCompilerEnvironment(arch, environment), DSH_NODE_API_HEADERS: headers }
+  }
   return { ...toolchainEnvironment(arch, environment), DSH_NODE_API_HEADERS: headers }
+}
+
+const WINDOWS_CROSS_ARCHES = {
+  x86: { xwin: 'x86', triple: 'i686-pc-windows-msvc', machine: 'x86' },
+  x64: { xwin: 'x86_64', triple: 'x86_64-pc-windows-msvc', machine: 'x64' },
+  arm64: { xwin: 'aarch64', triple: 'aarch64-pc-windows-msvc', machine: 'arm64' },
+}
+
+function writeIfChanged(path, content) {
+  const previous = existsSync(path) ? readFileSync(path, 'utf8') : undefined
+  if (previous === content) return
+  writeFileSync(path, content)
+  chmodSync(path, 0o755)
+}
+
+function resolveCrossClang(environment) {
+  if (environment.DSH_WINDOWS_CROSS_CLANG) return environment.DSH_WINDOWS_CROSS_CLANG
+  const located = spawnSync('xcrun', ['--find', 'clang'], { encoding: 'utf8', env: environment })
+  const clang = located.status === 0 ? located.stdout.trim() : ''
+  if (clang === '') throw new Error('windows cross build: run `xcode-select --install` so xcrun can find clang')
+  return clang
+}
+
+function resolveCrossRustLld(environment) {
+  if (environment.DSH_WINDOWS_CROSS_RUST_LLD) return environment.DSH_WINDOWS_CROSS_RUST_LLD
+  const version = spawnSync('rustc', ['-vV'], { encoding: 'utf8', env: environment })
+  const host = version.status === 0 ? /^host: (\S+)$/mu.exec(version.stdout)?.[1] : undefined
+  const sysroot = spawnSync('rustc', ['--print', 'sysroot'], { encoding: 'utf8', env: environment })
+  const root = sysroot.status === 0 ? sysroot.stdout.trim() : ''
+  const candidate = host === undefined || root === '' ? '' : join(root, 'lib', 'rustlib', host, 'bin', 'rust-lld')
+  if (candidate === '' || !existsSync(candidate)) {
+    throw new Error('windows cross build: rust-lld is unavailable; install Rust or set DSH_WINDOWS_CROSS_RUST_LLD')
+  }
+  return candidate
+}
+
+/**
+ * Environment for cross-compiling x86/x64 Windows C/C++ with Apple clang in clang-cl mode, lld, and the Windows SDK
+ * unpacked by xwin. Used on macOS hosts targeting win32.
+ * @param {string} arch - Compiler architecture: x86, x64, or arm64.
+ * @param {NodeJS.ProcessEnv} environment - Packaging environment.
+ * @returns {NodeJS.ProcessEnv} Environment with compiler and SDK paths.
+ */
+export function windowsCrossCompilerEnvironment(arch, environment = process.env) {
+  const target = WINDOWS_CROSS_ARCHES[arch]
+  if (target === undefined) throw new Error(`windows cross build: unsupported architecture ${arch}`)
+  const root = environment.DSH_WINDOWS_CROSS_ROOT ?? join(homedir(), '.dsh-cross')
+  const xwin = environment.DSH_WINDOWS_CROSS_XWIN_ROOT ?? join(root, 'xwin-sdk')
+  const includeDirs = [
+    join(xwin, 'crt', 'include'),
+    join(xwin, 'sdk', 'include', 'ucrt'),
+    join(xwin, 'sdk', 'include', 'shared'),
+    join(xwin, 'sdk', 'include', 'um'),
+    join(xwin, 'sdk', 'include', 'winrt'),
+    join(xwin, 'sdk', 'include', 'cppwinrt'),
+  ]
+  const libDirs = [
+    join(xwin, 'crt', 'lib', target.xwin),
+    join(xwin, 'sdk', 'lib', 'um', target.xwin),
+    join(xwin, 'sdk', 'lib', 'ucrt', target.xwin),
+  ]
+  const missing = [...includeDirs, ...libDirs].filter(directory => !existsSync(directory))
+  if (missing.length > 0) {
+    throw new Error(`windows cross build: missing Windows SDK paths under ${xwin}; install xwin output or set DSH_WINDOWS_CROSS_ROOT. Missing: ${missing.join(', ')}`)
+  }
+  const binDir = join(root, 'bin', `win-${arch}`)
+  mkdirSync(binDir, { recursive: true })
+  const clang = resolveCrossClang(environment)
+  const rustLld = resolveCrossRustLld(environment)
+  const clangWrapper = `import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { relative } from 'node:path'
+const clang = ${JSON.stringify(clang)}
+const target = ${JSON.stringify(target.triple)}
+const includes = ${JSON.stringify(includeDirs)}
+const args = process.argv.slice(2).map(argument => argument.startsWith('/') && existsSync(argument)
+  ? relative(process.cwd(), argument) : argument)
+const result = spawnSync(clang, ['--driver-mode=cl', \`--target=\${target}\`, '-fuse-ld=lld',
+  ...includes.map(directory => \`/imsvc\${directory}\`), ...args], { stdio: 'inherit', env: process.env })
+if (result.error) { console.error(result.error.message); process.exit(1) }
+process.exit(result.status ?? 1)
+`
+  const lldWrapper = `import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { relative } from 'node:path'
+const lld = ${JSON.stringify(rustLld)}
+const libraries = ${JSON.stringify(libDirs)}
+const args = process.argv.slice(2).map(argument => argument.startsWith('/') && existsSync(argument)
+  ? relative(process.cwd(), argument) : argument)
+const result = spawnSync(lld, ['-flavor', 'link', ...libraries.map(directory => \`/libpath:\${directory}\`), ...args],
+  { stdio: 'inherit', env: process.env })
+if (result.error) { console.error(result.error.message); process.exit(1) }
+process.exit(result.status ?? 1)
+`
+  writeIfChanged(join(binDir, 'clang-cl.mjs'), clangWrapper)
+  writeIfChanged(join(binDir, 'lld-link.mjs'), lldWrapper)
+  const shell = (file) => `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(binDir, file))} "$@"\n`
+  for (const name of ['cl', 'cl.exe', 'clang-cl']) writeIfChanged(join(binDir, name), shell('clang-cl.mjs'))
+  for (const name of ['lld-link', 'link.exe']) writeIfChanged(join(binDir, name), shell('lld-link.mjs'))
+  const dotnetRoot = environment.DSH_WINDOWS_CROSS_DOTNET_ROOT ?? join(root, 'dotnet')
+  return {
+    ...environment,
+    PATH: [binDir, dotnetRoot, environment.PATH].filter(Boolean).join(delimiter),
+    INCLUDE: includeDirs.join(delimiter),
+    LIB: libDirs.join(delimiter),
+    DOTNET_ROOT: dotnetRoot,
+    DOTNET_CLI_HOME: join(root, 'dotnet-home'),
+    NUGET_PACKAGES: join(root, 'nuget'),
+    DOTNET_NOLOGO: '1',
+    DOTNET_CLI_TELEMETRY_OPTOUT: '1',
+  }
 }
 
 /**

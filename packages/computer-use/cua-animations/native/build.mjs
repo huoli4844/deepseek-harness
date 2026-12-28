@@ -15,7 +15,8 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-if (!['darwin', 'win32'].includes(process.platform)) {
+const targetPlatform = process.env.DSH_DESKTOP_TARGET_PLATFORM ?? process.platform
+if (!['darwin', 'win32'].includes(targetPlatform)) {
   console.log('cua-animations: skipping the animator build (macOS and Windows only)')
   process.exit(0)
 }
@@ -38,14 +39,14 @@ function run(command, commandArgs, probe = false) {
 if (values['check-toolchain']) {
   // `dotnet --version` fails without an SDK. `xcode-select` reports a missing developer directory without the
   // installation dialog that `xcrun` opens on such a machine.
-  const installed = process.platform === 'win32'
+  const installed = targetPlatform === 'win32'
     ? run('dotnet', ['--version'], true)
     : run('/usr/bin/xcode-select', ['--print-path'], true) && run('/usr/bin/xcrun', ['--find', 'swift'], true)
-  if (!installed) console.error('cua-animations: ' + (process.platform === 'win32' ? 'the .NET SDK' : 'the Swift toolchain') + ' is not installed')
+  if (!installed) console.error('cua-animations: ' + (targetPlatform === 'win32' ? 'the .NET SDK' : 'the Swift toolchain') + ' is not installed')
   process.exit(installed ? 0 : 2)
 }
 
-const target = process.platform + '-' + arch
+const target = targetPlatform + '-' + arch
 const bin = values['output-directory'] ?? resolve(root, 'bin', target)
 mkdirSync(bin, { recursive: true })
 
@@ -76,14 +77,14 @@ function buildWindows(scratch) {
   // Select the PE architecture while restoring the same net48 packages as the solution build.
   run('dotnet', ['publish', resolve(root, 'windows/animator/CuaAnimator.csproj'), '--configuration', 'Release',
     '-p:PlatformTarget=' + arch, '-p:RuntimeIdentifier=', '--output', bin, '-p:EnableWindowsTargeting=true', '-p:RestoreLockedMode=true',
-    '-p:AnimatorBuildRoot=' + scratch + '\\'])
+    '-p:AnimatorBuildRoot=' + scratch + (process.platform === 'win32' ? '\\' : '/')])
   return resolve(bin, 'dsh-cua-animator.exe')
 }
 
 const scratch = mkdtempSync(resolve(tmpdir(), 'dsh-cua-animator-'))
 let output
 try {
-  output = process.platform === 'win32' ? buildWindows(scratch) : buildMacOS(scratch)
+  output = targetPlatform === 'win32' ? buildWindows(scratch) : buildMacOS(scratch)
 } finally {
   rmSync(scratch, { recursive: true, force: true })
 }

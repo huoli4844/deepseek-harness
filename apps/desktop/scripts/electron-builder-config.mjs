@@ -143,11 +143,20 @@ export function createElectronBuilderConfig(
     electronFuses: { runAsNode: true },
     beforeBuild: async () => {
       if (resolvedPlatform !== 'win32') return true
-      await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
-        fileURLToPath(new URL('./prepare-windows-installer.ps1', import.meta.url)),
-        '-OutputDirectory', join(buildPaths.root, 'installer-ui')], {
-        env: scrubWindowsSigningEnvironment(env), windowsHide: true,
-      })
+      if (process.platform === 'win32') {
+        await promisify(execFile)('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File',
+          fileURLToPath(new URL('./prepare-windows-installer.ps1', import.meta.url)),
+          '-OutputDirectory', join(buildPaths.root, 'installer-ui')], {
+          env: scrubWindowsSigningEnvironment(env), windowsHide: true,
+        })
+      } else {
+        await promisify(execFile)(process.execPath, [
+          fileURLToPath(new URL('./prepare-windows-installer-cross.mjs', import.meta.url)),
+          '--output', join(buildPaths.root, 'installer-ui'),
+        ], {
+          env: scrubWindowsSigningEnvironment(env), windowsHide: true,
+        })
+      }
       await writeFile(join(buildPaths.root, 'installer-ui', 'strings.nsh'), renderInstallerStrings(readInstallerLocales()), 'utf8')
       if (windowsSigner !== undefined) {
         await windowsSigner({ path: join(buildPaths.root, 'installer-ui', 'window-frame.dll'), hash: 'sha256', isNest: false })
