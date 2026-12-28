@@ -6,14 +6,11 @@ import { batchImportEn, batchImportZh } from '../../modules/batch-import/batch-i
 import { projectDocumentEn, projectDocumentZh } from '../../modules/project-document/project-document-locales.ts'
 /** Typed workbench copy; Chinese and English share one key set. */
 /** 文案按模块拆分：本文件只聚合各模块 locale 文件，不再存放内联键。 */
-import { identityEn, identityZh } from '../../identity/identity-locales.ts'
 import { liveEn, liveZh } from './live-locales.ts'
 import { shellEn, shellZh } from './shell-locales.ts'
-import { chartEn, chartZh } from './chart-locales.ts'
 import { calendarEn, calendarZh } from '../../modules/calendar/calendar-locales.ts'
 import { assistantEn, assistantZh } from './assistant-locales.ts'
 import { projectSopEn, projectSopZh } from '../../modules/project-sop/project-sop-locales.ts'
-import { managementEn, managementZh } from './management-locales.ts'
 import { customerResourcesEn, customerResourcesZh } from '../../modules/business-modules/customer-resources-locales.ts'
 import { recordListEn, recordListZh } from '../../modules/business-modules/record-list-locales.ts'
 import { equipmentEn, equipmentZh } from '../../modules/business-modules/equipment-locales.ts'
@@ -45,11 +42,9 @@ export const en = {
   ...businessFormsEn,
   ...liveEn,
   ...shellEn,
-  ...chartEn,
   ...calendarEn,
   ...assistantEn,
   ...projectSopEn,
-  ...managementEn,
   ...customerResourcesEn,
   ...recordListEn,
   ...equipmentEn,
@@ -59,7 +54,6 @@ export const en = {
   ...weeklyItemsEn,
   ...organizationEn,
   ...meetingEn,
-  ...identityEn,
 } as const
 
 /** Chinese copy; the key set mirrors `en` exactly. */
@@ -77,11 +71,9 @@ export const zh: Record<keyof typeof en, string> = {
   ...businessFormsZh,
   ...liveZh,
   ...shellZh,
-  ...chartZh,
   ...calendarZh,
   ...assistantZh,
   ...projectSopZh,
-  ...managementZh,
   ...customerResourcesZh,
   ...recordListZh,
   ...equipmentZh,
@@ -91,7 +83,6 @@ export const zh: Record<keyof typeof en, string> = {
   ...weeklyItemsZh,
   ...organizationZh,
   ...meetingZh,
-  ...identityZh,
 }
 
 /** Localized label workbench keys. */

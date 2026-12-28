@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   AVATAR_SELECTION_CUSTOM, blinkProgress, DEFAULT_AVATAR_SELECTION, idleBreathOffset, idleSwayAngle,
   isClickMovement, isSupportedImageFile, mouthOpenFromRms, nextBlinkDelayMs, normalizeAvatarSelection,
-  petTodoBubbleItems, readAvatarSelection,
+  readAvatarSelection,
 } from '../src/client/avatar-model.ts'
 
 describe('口型开合映射', () => {
@@ -70,33 +70,6 @@ describe('点击与拖动阈值判定', () => {
   it('任一方向超出阈值即视为拖动', () => {
     expect(isClickMovement(5, 0)).toBe(false)
     expect(isClickMovement(0, -5)).toBe(false)
-  })
-})
-
-describe('桌宠待办气泡筛选', () => {
-  const now = Date.parse('2026-12-12T12:00:00+08:00')
-  const items = [
-    { id: 'a', title: '已完成事项', dueAt: '2026-12-10T09:00:00+08:00', done: true },
-    { id: 'b', title: '逾期事项', dueAt: '2026-12-11T09:00:00+08:00', done: false },
-    { id: 'c', title: '今日到期', dueAt: '2026-12-12T18:00:00+08:00', done: false },
-    { id: 'd', title: '远期事项', dueAt: '2026-12-30T09:00:00+08:00', done: false },
-    { id: 'e', title: '无期限事项', dueAt: null, done: false },
-  ]
-  it('已完成的与远期的不进气泡，无期限的保留', () => {
-    const entries = petTodoBubbleItems(items, now)
-    expect(entries.map(entry => entry.id)).toEqual(['b', 'c', 'e'])
-  })
-  it('逾期条目排在最前并带逾期标记', () => {
-    const entries = petTodoBubbleItems(items, now)
-    expect(entries[0]?.id).toBe('b')
-    expect(entries[0]?.overdue).toBe(true)
-    expect(entries[1]?.overdue).toBe(false)
-  })
-  it('条目数不超过气泡上限', () => {
-    const many = Array.from({ length: 10 }, (_, index) => ({
-      id: String(index), title: `待办 ${index}`, dueAt: '2026-12-12T13:00:00+08:00', done: false,
-    }))
-    expect(petTodoBubbleItems(many, now).length).toBeLessThanOrEqual(6)
   })
 })
 

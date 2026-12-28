@@ -85,25 +85,6 @@ export function isPetWindowMode(): boolean {
   try { return new URLSearchParams(window.location.search).get('dsh-window-mode') === 'pet' } catch { return false }
 }
 
-/** 待办气泡展示的最大条数：桌宠窗口高度有限，超出部分由计数徽标兜底。 */
-export const PET_TODO_BUBBLE_LIMIT = 6
-
-/** 待办气泡条目：容器已标记逾期。 */
-export interface PetTodoBubbleEntry {
-  readonly id: string
-  readonly title: string
-  readonly dueAt: string | null
-  readonly overdue: boolean
-}
-
-/** 待办筛选输入所需的最小字段（与元枢待办模型结构对齐）。 */
-export interface PetTodoInputItem {
-  readonly id: string
-  readonly title: string
-  readonly dueAt: string | null
-  readonly done: boolean
-}
-
 /** 当前形象选择存储键：内置形象 id 或 custom（使用本机导入文件）。 */
 export const AVATAR_SELECTION_KEY = 'dsh-avatar3d.selection'
 
@@ -132,14 +113,3 @@ export function readAvatarSelection(storage: Pick<Storage, 'getItem'> = window.l
 
 /** 形象切换通知事件名：设置分区保存后广播，浮层与桌宠即时换装。 */
 export const AVATAR_SELECTION_EVENT = 'dsh-avatar3d-selection-changed'
-
-/** 从真实待办中筛选气泡可见条目：未完成优先，逾期在前，其后按到期时间升序。 */
-export function petTodoBubbleItems(items: readonly PetTodoInputItem[], now: number): readonly PetTodoBubbleEntry[] {
-  const visible = items.filter(item => !item.done).flatMap((item) => {
-    const time = item.dueAt === null ? NaN : Date.parse(item.dueAt)
-    const overdue = Number.isFinite(time) && time < now
-    const soon = Number.isNaN(time) || time <= now + 86_400_000
-    return soon ? [{ id: item.id, title: item.title, dueAt: item.dueAt, overdue }] : []
-  })
-  return visible.sort((a, b) => Number(b.overdue) - Number(a.overdue)).slice(0, PET_TODO_BUBBLE_LIMIT)
-}
