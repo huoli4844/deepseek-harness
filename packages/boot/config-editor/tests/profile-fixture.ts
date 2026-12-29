@@ -60,7 +60,7 @@ export async function editorProfile(options: { bundle?: EntryOptions[]; launchOn
   const starts: ProbeConfig[] = []
   ctx.baseUrl = pathToFileURL(home).href + '/'
   ctx.provide('profileContext', profile)
-  await ctx.plugin(Loader)
+  await ctx.use(Loader)
   ctx.loader.builtins.probe = {
     name: 'probe',
     Config: { '~standard': {
@@ -74,7 +74,7 @@ export async function editorProfile(options: { bundle?: EntryOptions[]; launchOn
     },
   }
   ctx.loader.builtins.waiting = { name: 'waiting', inject: ['absentService'], apply() {} }
-  await ctx.plugin(ConfigEditor)
+  await ctx.use(ConfigEditor)
   await mountRootInclude(ctx, join(dir, 'cordis.yml'), readProfilePatches('test', profile))
   await ctx.loader.await()
   return {

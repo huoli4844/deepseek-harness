@@ -56,9 +56,9 @@ declare module '@deepseek-ai/cordis' {
 export async function apply(ctx: Context, config: Config): Promise<void> {
   let service!: Fiber
   ctx.effect(function* () {
-    const resources = ctx.plugin({ name: 'session-segment-resources', apply() {} })
+    const resources = ctx.use({ name: 'session-segment-resources', apply() {} })
     yield resources.dispose
-    service = ctx.plugin({
+    service = ctx.use({
       name: 'session-persistence-sqlite-service',
       apply(serviceCtx: Context) {
         const legacy = new JsonlSessionPersistence(serviceCtx.isolate('sessionPersistence'), config)
