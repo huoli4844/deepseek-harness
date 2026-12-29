@@ -1,9 +1,9 @@
 /** 项目管理工作台的页签与展示类型；不依赖 React、网络或平台凭据。 */
 
 /** 顶部一级页签。 */
-export type WorkbenchTab = 'home' | 'overview' | 'tasks' | 'risks' | 'delivery' | 'docs'
+export type WorkbenchTab = 'home' | 'overview' | 'tasks' | 'risks' | 'delivery' | 'docs' | 'equipment'
 /** 工作台视图子页签。 */
-export type HomeView = 'mine' | 'analysis'
+export type HomeView = 'mine' | 'analysis' | 'flow'
 /** 项目总览子页签。 */
 export type OverviewView = 'projects' | 'milestones'
 /** 任务与执行子页签。 */
@@ -15,7 +15,7 @@ export type DeliveryView = 'deliveries' | 'acceptances'
 /** 文档与流程子页签。 */
 export type DocsView = 'documents' | 'controlled' | 'sop'
 
-/** 数据成熟度：A 接口就绪待抓样、B 字段待定、C 待接入。 */
+/** 数据状态：ready 数据已接入但暂无记录、pending 明细暂未提供、not-connected 暂未开放。 */
 export type DataStatus = 'ready' | 'pending' | 'not-connected'
 
 /** 指标卡展示值；缺失值保持 undefined，由展示层按占位规则呈现。 */
@@ -44,12 +44,13 @@ export interface PersonalField {
   readonly value?: string | undefined
 }
 
-/** 个人事项行，context 为带入项目助手的对象描述。 */
+/** 个人事项行，context 为带入项目助手的对象描述，projectName 用于下钻时匹配项目上下文。 */
 export interface PersonalRow {
   readonly key: string
   readonly title: string
   readonly fields: readonly PersonalField[]
   readonly context: string
+  readonly projectName?: string | undefined
 }
 
 /** 个人待办分组；state 区分宿主返回了数组与未返回该字段。 */
@@ -72,6 +73,14 @@ export interface PersonalWorkbenchView {
   readonly statsAvailable: boolean
   readonly sections: readonly PersonalSection[]
   readonly hasPersonalField: boolean
+}
+
+/** 我的工作台各分组数量文案，未返回字段时标注暂未提供。 */
+export interface PersonalCounts {
+  readonly tasks: string
+  readonly risks: string
+  readonly gates: string
+  readonly milestones: string
 }
 
 /** 受控文档行：字段对齐 doclib 已核实的 controlled-documents 响应（id、code、name）。 */

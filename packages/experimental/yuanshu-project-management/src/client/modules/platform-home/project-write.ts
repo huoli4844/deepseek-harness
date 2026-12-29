@@ -136,7 +136,7 @@ function buildBody(values: BusinessWriteValues, required: readonly RequiredRule[
 function taskAvailability(projectCode: string, id: string, record: ProjectRecord,
   dictionaries: ProjectDictionaries): ProjectWriteAvailability {
   const name = text(record, 'name')
-  if (name === undefined) return { reason: '任务记录缺少任务名称，无法满足更新必填字段。' }
+  if (name === undefined) return { reason: '任务记录缺少任务名称，暂不能提交更新。' }
   const status = text(record, 'status')
   const riskLevel = text(record, 'risk_level')
   return { action: {
@@ -145,7 +145,7 @@ function taskAvailability(projectCode: string, id: string, record: ProjectRecord
     description: '更新任务名称、状态、进度与说明；提交后由后台更新任务记录。',
     submitLabel: '确认更新任务',
     successText: '任务已更新，正在重新读取当前项目数据。',
-    note: '仅提交已填写的字段；任务名称与选项来自后台任务更新接口契约和状态字典。',
+    note: '仅提交已填写的字段；任务名称必填，状态选项来自后台状态字典。',
     permission: PROJECT_WRITE_PERMISSIONS.tasks,
     path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/tasks/${id}`,
     method: 'PUT',
@@ -171,7 +171,7 @@ function taskAvailability(projectCode: string, id: string, record: ProjectRecord
 function riskAvailability(projectCode: string, id: string, record: ProjectRecord,
   dictionaries: ProjectDictionaries): ProjectWriteAvailability {
   const title = text(record, 'title')
-  if (title === undefined) return { reason: '风险记录缺少标题，无法满足更新必填字段。' }
+  if (title === undefined) return { reason: '风险记录缺少风险事项标题，暂不能提交更新。' }
   const status = text(record, 'status')
   const riskLevel = text(record, 'risk_level')
   return { action: {
@@ -180,7 +180,7 @@ function riskAvailability(projectCode: string, id: string, record: ProjectRecord
     description: '更新风险标题、状态、等级、应对措施与处理期限；提交后由后台更新风险记录。',
     submitLabel: '确认更新风险',
     successText: '风险信息已更新，正在重新读取当前项目数据。',
-    note: '仅提交已填写的字段；标题与选项来自后台风险更新接口契约和状态字典。',
+    note: '仅提交已填写的字段；风险事项标题必填，状态与等级选项来自后台状态字典。',
     permission: PROJECT_WRITE_PERMISSIONS.risks,
     path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/risks/${id}`,
     method: 'PUT',
@@ -205,7 +205,7 @@ function riskAvailability(projectCode: string, id: string, record: ProjectRecord
 function changeAvailability(projectCode: string, id: string, record: ProjectRecord,
   dictionaries: ProjectDictionaries): ProjectWriteAvailability {
   const title = text(record, 'title')
-  if (title === undefined) return { reason: '变更记录缺少标题，无法满足更新必填字段。' }
+  if (title === undefined) return { reason: '变更记录缺少变更事项标题，暂不能提交更新。' }
   const status = text(record, 'status')
   return { action: {
     id: `project-change:${projectCode}:${id}`,
@@ -213,7 +213,7 @@ function changeAvailability(projectCode: string, id: string, record: ProjectReco
     description: '更新项目变更标题、状态、原因与影响范围；提交后由后台更新变更记录。',
     submitLabel: '确认变更处理',
     successText: '项目变更已更新，正在重新读取当前项目数据。',
-    note: '仅提交已填写的字段；标题与选项来自后台项目变更更新接口契约和状态字典。',
+    note: '仅提交已填写的字段；变更事项标题必填，状态选项来自后台状态字典。',
     permission: PROJECT_WRITE_PERMISSIONS.changes,
     path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/changes/${id}`,
     method: 'PUT',
@@ -241,7 +241,7 @@ function gateAvailability(projectCode: string, id: string, record: ProjectRecord
   const gateName = text(record, 'gate_name', 'name')
   const gateSeq = integerText(record.gate_seq)
   if (gateCode === undefined || gateName === undefined || gateSeq === undefined) {
-    return { reason: '门禁记录缺少 gate_code、gate_name 或 gate_seq，无法满足更新必填字段。' }
+    return { reason: '门禁记录缺少门禁编码、门禁名称或门禁序号，暂不能提交更新。' }
   }
   const gateStatus = text(record, 'gate_status', 'status')
   return { action: {
@@ -250,7 +250,7 @@ function gateAvailability(projectCode: string, id: string, record: ProjectRecord
     description: '更新门禁状态、评审决策与评审纪要；提交后由后台更新门禁记录。',
     submitLabel: '确认更新门禁',
     successText: '门禁信息已更新，正在重新读取当前项目数据。',
-    note: '仅提交已填写的字段；门禁编码、名称与序号为后台必填项，已按当前记录预填。',
+    note: '仅提交已填写的字段；门禁编码、名称与序号为必填项，已按当前记录预填。',
     permission: PROJECT_WRITE_PERMISSIONS.gates,
     path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/gates/${id}`,
     method: 'PUT',
@@ -378,14 +378,14 @@ function buildDeliveryBody(values: BusinessWriteValues): Readonly<Record<string,
 function milestoneAvailability(projectCode: string, id: string, record: ProjectRecord,
   dictionaries: ProjectDictionaries): ProjectWriteAvailability {
   const name = text(record, 'name')
-  if (name === undefined || name.trim() === '') return { reason: '里程碑记录缺少名称，无法满足更新必填字段。' }
+  if (name === undefined || name.trim() === '') return { reason: '里程碑记录缺少里程碑名称，暂不能提交更新。' }
   return { action: {
     id: `project-milestone:${projectCode}:${id}`,
     title: `更新里程碑 · ${name}`,
     description: '更新里程碑名称、状态、计划与实际日期、进度与负责人；提交后由后台更新里程碑记录。',
     submitLabel: '确认更新里程碑',
     successText: '里程碑已更新，正在重新读取当前项目数据。',
-    note: '仅提交已填写的字段；里程碑名称必填，状态选项来自后台字典。',
+    note: '仅提交已填写的字段；里程碑名称必填，状态选项来自后台状态字典。',
     permission: PROJECT_WRITE_PERMISSIONS.milestones,
     path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/milestones/${id}`,
     method: 'PUT',
@@ -401,7 +401,7 @@ function deliveryAvailability(projectCode: string, id: string, record: ProjectRe
   const receiver = text(record, 'customer_receiver')
   if (deliverables === undefined || deliverables.trim() === ''
     || receiver === undefined || receiver.trim() === '') {
-    return { reason: '交付记录缺少交付物或客户接收人，无法满足更新必填字段。' }
+    return { reason: '交付记录缺少交付物或客户接收人，暂不能提交更新。' }
   }
   return { action: {
     id: `project-delivery:${projectCode}:${id}`,
@@ -409,7 +409,7 @@ function deliveryAvailability(projectCode: string, id: string, record: ProjectRe
     description: '更新交付物、客户接收人、状态、交付日期与关联标识；提交后由后台更新交付记录。',
     submitLabel: '确认更新交付',
     successText: '交付记录已更新，正在重新读取当前项目数据。',
-    note: '仅提交已填写的字段；交付物与客户接收人必填，状态选项来自后台字典。',
+    note: '仅提交已填写的字段；交付物与客户接收人必填，状态选项来自后台状态字典。',
     permission: PROJECT_WRITE_PERMISSIONS.deliveries,
     path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/deliveries/${id}`,
     method: 'PUT',
@@ -430,10 +430,10 @@ function deliveryAvailability(projectCode: string, id: string, record: ProjectRe
 export function projectWriteAvailability(resource: ManagementResource, projectCode: string,
   record: ProjectRecord | undefined, dictionaries: ProjectDictionaries): ProjectWriteAvailability | undefined {
   if (!isProjectWriteResource(resource)) return undefined
-  if (!PROJECT_CODE_PATTERN.test(projectCode)) return { reason: '项目编码不符合后台写接口要求，未提供写入口。' }
-  if (record === undefined) return { reason: '记录缺少原始字段，无法核对更新必填项。' }
+  if (!PROJECT_CODE_PATTERN.test(projectCode)) return { reason: '项目编码格式不符合要求，暂不能提交更新。' }
+  if (record === undefined) return { reason: '记录缺少必要信息，暂不能提交更新。' }
   const id = positiveId(record.id)
-  if (id === undefined) return { reason: '记录缺少有效标识，无法对应后台更新接口。' }
+  if (id === undefined) return { reason: '记录缺少有效编号，暂不能提交更新。' }
   if (resource === 'tasks') return taskAvailability(projectCode, id, record, dictionaries)
   if (resource === 'risks') return riskAvailability(projectCode, id, record, dictionaries)
   if (resource === 'changes') return changeAvailability(projectCode, id, record, dictionaries)
@@ -451,7 +451,7 @@ export function projectWriteAvailability(resource: ManagementResource, projectCo
  */
 export function projectCreateAvailability(resource: ProjectCreateResource, projectCode: string,
   dictionaries: ProjectDictionaries): ProjectWriteAvailability {
-  if (!PROJECT_CODE_PATTERN.test(projectCode)) return { reason: '项目编码不符合后台写接口要求，未提供新增入口。' }
+  if (!PROJECT_CODE_PATTERN.test(projectCode)) return { reason: '项目编码格式不符合要求，暂不能新增记录。' }
   if (resource === 'milestones') {
     return { action: {
       id: `project-milestone-create:${projectCode}`,
@@ -459,7 +459,7 @@ export function projectCreateAvailability(resource: ProjectCreateResource, proje
       description: '填写里程碑名称、计划日期、状态与负责人；提交后由后台创建里程碑记录。',
       submitLabel: '确认创建里程碑',
       successText: '里程碑已创建，正在重新读取当前项目数据。',
-      note: '仅提交已填写的字段；里程碑名称必填，状态选项来自后台字典。',
+      note: '仅提交已填写的字段；里程碑名称必填，状态选项来自后台状态字典。',
       permission: PROJECT_CREATE_PERMISSIONS.milestones,
       path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/milestones`,
       method: 'POST',
@@ -473,7 +473,7 @@ export function projectCreateAvailability(resource: ProjectCreateResource, proje
     description: '填写交付物、客户接收人、计划日期与状态；提交后由后台创建交付记录。',
     submitLabel: '确认创建交付',
     successText: '交付记录已创建，正在重新读取当前项目数据。',
-    note: '仅提交已填写的字段；交付物与客户接收人必填，状态选项来自后台字典。',
+    note: '仅提交已填写的字段；交付物与客户接收人必填，状态选项来自后台状态字典。',
     permission: PROJECT_CREATE_PERMISSIONS.deliveries,
     path: `/api/v1/apps/shaoshi/projects/${encodeURIComponent(projectCode)}/deliveries`,
     method: 'POST',

@@ -1,4 +1,4 @@
-/** 项目组合总览：以真实项目卡与聚合指标组成卡片式首页，缺失字段保持占位并标注来源。 */
+/** 项目组合总览：以真实项目卡与聚合指标组成卡片式首页，指标与关注项可下钻项目列表筛选。 */
 import type { ReactNode } from 'react'
 import {
   IconCheckCircleOutlineRegular,
@@ -15,8 +15,10 @@ import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ProjectHome } from './project-home-model.ts'
 import type { PortfolioProject } from './project-portfolio-viewmodel.ts'
 import { projectPortfolioView } from './project-portfolio-viewmodel.ts'
+import { effectiveProjectMetrics } from './project-metrics.ts'
 import { MissingValue } from './ProjectWorkbenchParts.tsx'
-import type { WorkbenchTab } from './project-workbench-model.ts'
+import type { ProjectNavigationTarget } from './project-navigation.ts'
+import { attentionNavigation, metricNavigation, nextNodeNavigation } from './project-navigation.ts'
 import css from './project-workbench.module.css'
 
 const KPI_ICONS: Readonly<Record<string, ReactNode>> = {
@@ -69,7 +71,7 @@ function ProjectTile({ t, project, onOpen }: {
         {' · '}风险 {translated(t, RISK_KEYS, project.riskLevel)}
       </small>
       {project.progressPercent === undefined
-        ? <span className={css.portfolioProjectMissing}><MissingValue status="pending" source="项目数据" /></span>
+        ? <span className={css.portfolioProjectMissing}><MissingValue status="pending" source="项目档案" /></span>
         : <span className={css.portfolioProgress}>
           <span className={css.portfolioProgressTrack}>
             <span style={{ width: `${clampPercent(project.progressPercent)}%` }} />
@@ -77,7 +79,7 @@ function ProjectTile({ t, project, onOpen }: {
           <small>{project.progressPercent}%</small>
         </span>}
       <span className={css.portfolioProjectFoot}>
-        <span>下一节点：{project.nextMilestone ?? <MissingValue status="pending" source="项目数据" />}</span>
+        <span>下一节点：{project.nextMilestone ?? <MissingValue status="pending" source="项目档案" />}</span>
         {project.overdueMilestones !== undefined && project.overdueMilestones > 0 && (
           <em className={css.portfolioOverdue}>逾期 {project.overdueMilestones} 项</em>
         )}
@@ -88,21 +90,21 @@ function ProjectTile({ t, project, onOpen }: {
 
 /**
  * 渲染项目组合总览卡片网格。
- * @param props - 本地化函数、首页数据、页签与项目选择回调。
+ * @param props - 本地化函数、首页数据、页签下钻与项目分析切换回调。
  * @returns 项目组合总览元素。
  */
-export function ProjectPortfolioOverview({ t, home, onOpenTab, onSelectProject, onOpenAnalysis }: {
+export function ProjectPortfolioOverview({ t, home, onNavigate, onOpenAnalysis }: {
   readonly t: WorkbenchT
   readonly home: ProjectHome
-  readonly onOpenTab?: ((tab: WorkbenchTab) => void) | undefined
-  readonly onSelectProject?: ((code: string) => void) | undefined
+  readonly onNavigate?: ((target: ProjectNavigationTarget) => void) | undefined
   readonly onOpenAnalysis?: (() => void) | undefined
 }) {
   const view = projectPortfolioView(home)
-  const openProject = (code: string) => {
-    onSelectProject?.(code)
-    onOpenTab?.('overview')
-  }
+  const projects = home.projects ?? []
+  const openProject = (code: string) => { onNavigate?.({ tab: 'overview', projectFilter: 'all', projectCode: code }) }
+  const attentionTarget = (key: string): ProjectNavigationTarget | undefined => key === 'nextNode'
+    ? nextNodeNavigation(effectiveProjectMetrics(home.metrics, home.projects)?.nextNode?.project, projects)
+    : attentionNavigation(key)
   return <section className={css.portfolio} aria-label="项目组合总览">
     <header className={css.portfolioHead}>
       <div>
@@ -114,42 +116,62 @@ export function ProjectPortfolioOverview({ t, home, onOpenTab, onSelectProject, 
             项目分析<IconChevronRightOutlineRegular size={14} aria-hidden />
           </button>
         )}
-        {onOpenTab !== undefined && (
-          <button type="button" className={css.portfolioAction} onClick={() => { onOpenTab('overview') }}>
+        {onNavigate !== undefined && (
+          <button type="button" className={css.portfolioAction}
+            onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all' }) }}>
             项目总览<IconChevronRightOutlineRegular size={14} aria-hidden />
           </button>
         )}
       </div>
     </header>
     <div className={css.portfolioKpis} aria-label="项目关键指标">
-      {view.metrics.map(metric => <article key={metric.key} className={css.portfolioKpi} data-tone={metric.tone}>
-        <span className={css.portfolioKpiIcon} aria-hidden>
-          {KPI_ICONS[metric.key] ?? <IconFilesDiffOutlineRegular size={18} aria-hidden />}
-        </span>
-        <div className={css.portfolioKpiBody}>
-          <span>{metric.label}</span>
-          {metric.value === undefined
-            ? <MissingValue status={metric.status} source={metric.source} />
-            : <strong>{metric.value}</strong>}
-          {metric.hint !== undefined && <small>{metric.hint}</small>}
-        </div>
-      </article>)}
+      {view.metrics.map((metric) => {
+        const target = metricNavigation(metric.key)
+        const content = <>
+          <span className={css.portfolioKpiIcon} aria-hidden>
+            {KPI_ICONS[metric.key] ?? <IconFilesDiffOutlineRegular size={18} aria-hidden />}
+          </span>
+          <div className={css.portfolioKpiBody}>
+            <span>{metric.label}</span>
+            {metric.value === undefined
+              ? <MissingValue status={metric.status} source={metric.source} />
+              : <strong>{metric.value}</strong>}
+            {metric.hint !== undefined && <small>{metric.hint}</small>}
+          </div>
+        </>
+        return target !== undefined && onNavigate !== undefined
+          ? <button type="button" key={metric.key} className={`${css.portfolioKpi} ${css.portfolioKpiButton}`}
+            data-tone={metric.tone} title={`查看${metric.label}对应项目`}
+            onClick={() => { onNavigate(target) }}>{content}</button>
+          : <article key={metric.key} className={css.portfolioKpi} data-tone={metric.tone}>{content}</article>
+      })}
     </div>
     <div className={css.portfolioGrid}>
       <section className={css.portfolioCard} aria-label="项目进度">
-        <header className={css.portfolioCardHead}>
-          <div><h3>项目进度</h3></div>
+        <header className={`${css.portfolioCardHead} ${css.portfolioCardHeadRow}`}>
+          <div>
+            <h3>项目进度</h3>
+            {view.projectsAvailable && view.projectTotal > 0 && (
+              <span>按风险与逾期优先展示 {view.projects.length} / {view.projectTotal} 个项目</span>
+            )}
+          </div>
+          {view.hiddenProjectCount > 0 && onNavigate !== undefined && (
+            <button type="button" className={css.attentionLink}
+              onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all' }) }}>
+              查看全部 {view.projectTotal} 个项目 →
+            </button>
+          )}
         </header>
         {!view.projectsAvailable
           ? <div className={css.missingBlock}>
-            <MissingValue status="pending" source="项目数据" />
-            <p className={css.muted}>当前未返回项目列表，暂不能展示项目进度。</p>
+            <MissingValue status="pending" source="项目档案" />
+            <p className={css.muted}>当前工作台暂未返回项目列表，暂不能展示项目进度。</p>
           </div>
           : view.projects.length === 0
             ? <p className={css.muted}>当前项目列表为空。</p>
             : <ul className={css.portfolioProjects} aria-label="项目进度列表">
               {view.projects.map(project => <ProjectTile key={project.code} t={t} project={project}
-                onOpen={onSelectProject === undefined ? undefined : openProject} />)}
+                onOpen={onNavigate === undefined ? undefined : openProject} />)}
             </ul>}
       </section>
       <div className={css.portfolioSide}>
@@ -157,19 +179,24 @@ export function ProjectPortfolioOverview({ t, home, onOpenTab, onSelectProject, 
           <header className={css.portfolioCardHead}>
             <div><h3>需要关注</h3></div>
           </header>
-          <ul className={css.portfolioAttention}>
-            {view.attention.map(item => <li key={item.key} className={css.portfolioAttentionRow} data-tone={item.tone}>
-              <div>
-                <strong>{item.label}</strong>
-                {item.hint !== undefined && <small>{item.hint}</small>}
+          <div className={css.portfolioAttention}>
+            {view.attention.map((item) => {
+              const target = attentionTarget(item.key)
+              return <div key={item.key} className={css.portfolioAttentionRow} data-tone={item.tone}>
+                <div>
+                  <strong>{item.label}</strong>
+                  {item.hint !== undefined && <small>{item.hint}</small>}
+                </div>
+                <div className={css.portfolioAttentionValue}>
+                  {item.value === undefined
+                    ? <MissingValue status={item.status} source={item.source} />
+                    : <b>{item.value}</b>}
+                  {target !== undefined && onNavigate !== undefined && <button type="button" className={css.attentionLink}
+                    aria-label={`查看${item.label}`} onClick={() => { onNavigate(target) }}>查看项目 →</button>}
+                </div>
               </div>
-              <div className={css.portfolioAttentionValue}>
-                {item.value === undefined
-                  ? <MissingValue status={item.status} source={item.source} />
-                  : <b>{item.value}</b>}
-              </div>
-            </li>)}
-          </ul>
+            })}
+          </div>
         </section>
         <section className={css.portfolioCard} aria-label="项目资金与成本">
           <header className={css.portfolioCardHead}>

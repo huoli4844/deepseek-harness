@@ -16,10 +16,10 @@ export function ProjectOverviewScreen({ view, onTabChange }: {
   return <div className={css.overview}>
     <div className={css.metrics}>{view.metrics.map(item => <div key={item.label}>
       <span>{item.label}</span><strong>{item.value ?? '— — —'}</strong>
-      {item.value === undefined && <small>待提供数据</small>}
+      {item.value === undefined && <small>暂无数据</small>}
     </div>)}</div>
     <dl className={css.facts}>{view.facts.map(item => <div key={item.label}>
-      <dt>{item.label}</dt><dd>{item.value ?? '— — —（待提供）'}</dd>
+      <dt>{item.label}</dt><dd>{item.value ?? '— — —'}</dd>
     </div>)}</dl>
     <div className={css.columns}>
       <section className={css.section}><h3>目标与范围</h3>
@@ -28,8 +28,8 @@ export function ProjectOverviewScreen({ view, onTabChange }: {
         </div>)}
       </section>
       <section className={css.section}><h3>执行关注</h3>
-        <p>下一里程碑：{view.next?.name ?? '待提供'}{view.next?.planDate ? ` · ${view.next.planDate}` : ''}</p>
-        <p>逾期里程碑：{view.overdue ?? '— — —（待提供）'}</p>
+        <p>下一里程碑：{view.next?.name ?? '暂无数据'}{view.next?.planDate ? ` · ${view.next.planDate}` : ''}</p>
+        <p>逾期里程碑：{view.overdue ?? '— — —'}</p>
         <div className={css.links}>
           <button type="button" onClick={() => { onTabChange('tasks') }}>检查任务与交付物</button>
           <button type="button" onClick={() => { onTabChange('governance') }}>检查风险与变更影响</button>
@@ -41,9 +41,10 @@ export function ProjectOverviewScreen({ view, onTabChange }: {
   </div>
 }
 
-/** 专题记录表：局部排序、完整值提示、列宽调整和分页共用平台组件。 */
+/** 专题记录表：局部排序、完整值提示、列宽调整、关键词筛选和分页共用平台组件。 */
 export function ProjectManagementTable({ columns, rows, total, loaded, page, pageCount, canGoNext,
-  sortKey, descending, onSort, onPage, t, toolbar, actionsLabel, renderActions, notice }: {
+  sortKey, descending, onSort, onPage, t, toolbar, actionsLabel, renderActions, notice,
+  query, onQueryChange, filterHint, filterSummary, emptyText, emptyAction }: {
   readonly columns: readonly ManagementColumn[]
   readonly rows: readonly ManagementRow[]
   readonly total: number | undefined
@@ -62,23 +63,46 @@ export function ProjectManagementTable({ columns, rows, total, loaded, page, pag
   readonly actionsLabel?: string | undefined
   /** 为指定行渲染操作控件。 */
   readonly renderActions?: ((key: number | string) => ReactNode) | undefined
-  /** 表格上方的字段边界提示。 */
+  /** 表格上方的办理说明或信息不完整提示。 */
   readonly notice?: string | undefined
+  /** 当前筛选关键词；传入 onQueryChange 时展示筛选输入框。 */
+  readonly query?: string | undefined
+  /** 筛选关键词变化回调。 */
+  readonly onQueryChange?: ((value: string) => void) | undefined
+  /** 筛选范围说明。 */
+  readonly filterHint?: string | undefined
+  /** 筛选结果统计。 */
+  readonly filterSummary?: string | undefined
+  /** 空列表时的业务说明。 */
+  readonly emptyText?: string | undefined
+  /** 空列表时的补充操作，例如清除筛选。 */
+  readonly emptyAction?: ReactNode | undefined
 }) {
+  const table = rows.length === 0
+    ? <div className={css.empty}>
+      <p>{emptyText ?? '暂无记录'}</p>
+      {emptyAction}
+    </div>
+    : actionsLabel !== undefined && renderActions !== undefined
+      ? <ArchiveTable columns={columns} rows={rows}
+        sort={{ key: sortKey, direction: descending ? 'desc' : 'asc' }} onSort={onSort} stickyHeader
+        actionsLabel={actionsLabel} renderActions={renderActions} />
+      : <ArchiveTable columns={columns} rows={rows}
+        sort={{ key: sortKey, direction: descending ? 'desc' : 'asc' }} onSort={onSort} stickyHeader />
   return <div className={css.records}>
     <div className={css.tableTools}>
-      <span className={css.hint}>表头排序仅作用于当前加载的数据。</span>
+      {onQueryChange !== undefined && <label className={css.tableSearch}>
+        <span>筛选</span>
+        <input type="search" aria-label="筛选当前记录" placeholder="输入关键词筛选当前记录"
+          value={query ?? ''} onChange={(event) => { onQueryChange(event.target.value) }} />
+      </label>}
+      {filterSummary !== undefined && <span className={css.filterSummary}>{filterSummary}</span>}
+      <span className={css.hint}>{filterHint ?? '表头排序仅作用于当前加载的数据。'}</span>
       {toolbar}
     </div>
     {notice !== undefined && <p className={css.noticeLine}>{notice}</p>}
-    {rows.length === 0 ? <p className={css.empty}>暂无记录</p>
-      : actionsLabel !== undefined && renderActions !== undefined
-        ? <ArchiveTable columns={columns} rows={rows}
-          sort={{ key: sortKey, direction: descending ? 'desc' : 'asc' }} onSort={onSort} stickyHeader
-          actionsLabel={actionsLabel} renderActions={renderActions} />
-        : <ArchiveTable columns={columns} rows={rows}
-          sort={{ key: sortKey, direction: descending ? 'desc' : 'asc' }} onSort={onSort} stickyHeader />}
-    <footer className={css.footer}><span>{total === undefined ? `已加载 ${loaded} 条，总数待提供` : `共 ${total} 条`}</span>
+    {table}
+    <footer className={css.footer}><span>{total === undefined ? `已加载 ${loaded} 条` : `共 ${total} 条`}</span>
       <RecordPagination page={page} pageCount={pageCount} canGoNext={canGoNext} resource="record" t={t} onPage={onPage} />
     </footer>
   </div>

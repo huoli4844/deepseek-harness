@@ -150,3 +150,14 @@
 .metrics > div, .section { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
 .metrics > div strong { font-size: 16px; font-weight: 650; }
 .section h3 { font-size: 14px; }
+
+/* 项目专题表筛选与空态：关键词筛选当前已加载记录，空态提供清除筛选入口。 */
+.tableSearch { display: inline-flex; align-items: center; gap: 6px; flex: 1 1 220px; min-width: 0; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.tableSearch input { flex: 1 1 auto; min-width: 0; height: 28px; padding: 0 8px; border: 0.5px solid var(--dsw-alias-border-l3); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; }
+.tableSearch input:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+.filterSummary { font-size: 11px; color: var(--dsw-alias-label-secondary); white-space: nowrap; }
+.empty { display: grid; gap: 8px; justify-items: center; }
+.empty p { margin: 0; }
+@media (max-width: 680px) {
+  .tableSearch { flex-basis: 100%; }
+}

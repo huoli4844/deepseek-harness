@@ -1,9 +1,9 @@
-/** 项目详情读取契约；只描述后台响应，不依赖 React 或展示文案。 */
+/** 项目详情读取结构；只描述后台响应，不依赖 React 或展示文案。 */
 
 /** 可按项目编码读取的详情资源。 */
 export type ProjectDetailResource = 'budgets' | 'finance-summary' | 'purchase-orders' | 'milestones' | 'gates' | 'stakeholders' | 'documents' | 'reports'
 
-/** 后台列表项的字段契约尚未细化，保留原始字段供视图模型严格提取。 */
+/** 后台列表项的字段定义尚未细化，保留原始字段供视图模型严格提取。 */
 export type ProjectRecord = Readonly<Record<string, unknown>>
 
 /** 单项资源读取结果。 */

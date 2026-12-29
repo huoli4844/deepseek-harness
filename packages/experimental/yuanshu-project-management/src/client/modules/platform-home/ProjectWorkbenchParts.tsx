@@ -3,12 +3,12 @@ import type { DataStatus } from './project-workbench-model.ts'
 import css from './project-workbench.module.css'
 
 /**
- * 将视图模型给出的数据状态映射为界面标签。
- * @param status - 视图模型判定的 A/B/C 档位。
- * @returns 对应的中文状态标签。
+ * 将视图模型给出的数据状态映射为业务化标签，不暴露研发术语。
+ * @param status - 视图模型判定的数据状态。
+ * @returns 对应的中文业务状态标签。
  */
 export function dataStatusText(status: DataStatus): string {
-  return status === 'ready' ? '接口就绪 · 待抓样' : status === 'pending' ? '字段待定' : '待接入'
+  return status === 'ready' ? '数据已接入 · 暂无记录' : status === 'pending' ? '明细暂未提供' : '暂未开放'
 }
 
 /**

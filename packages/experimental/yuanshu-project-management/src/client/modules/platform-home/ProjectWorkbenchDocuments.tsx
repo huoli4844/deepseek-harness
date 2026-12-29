@@ -10,7 +10,7 @@ import { ProjectManagementTable } from './ProjectManagementScreens.tsx'
 import {
   CONTROLLED_DOCUMENTS_PAGE_SIZE, loadControlledDocuments,
 } from './project-workbench-source.ts'
-import type { ControlledDocumentsResult } from './project-workbench-model.ts'
+import type { ControlledDocumentsResult, DocsView } from './project-workbench-model.ts'
 import {
   controlledDocumentColumns, controlledDocumentPageCount, controlledDocumentRows,
 } from './project-workbench-viewmodel.ts'
@@ -30,6 +30,8 @@ interface DocsProps {
   readonly project?: ProjectCardData | undefined
   readonly onSelectProject: (code: string) => void
   readonly onTemplateDraft?: StageTemplateDraft | undefined
+  readonly view: DocsView
+  readonly onViewChange: (view: DocsView) => void
 }
 
 /** 阶段取项目已有枚举翻译，未知阶段保留正式原值。 */
@@ -57,7 +59,7 @@ function ProjectDocumentsPanel({ t, project, onTemplateDraft }: {
   readonly onTemplateDraft?: StageTemplateDraft | undefined
 }) {
   if (project === undefined) {
-    return <NoProjectNotice label="当前岗位投影未返回项目卡，无法选择项目查看项目文档模板。" />
+    return <NoProjectNotice label="当前工作台暂未返回项目列表，无法选择项目查看项目文档模板。" />
   }
   return <ProjectTemplateBrowser key={project.code}
     project={{ code: project.code, name: project.name, stage: stageLabel(project, t) }}
@@ -105,7 +107,7 @@ function ControlledDocumentsPanel({ t }: { readonly t: WorkbenchT }) {
       <input aria-label="受控文档关键字" placeholder="按文档编号或名称搜索…" value={keyword}
         onChange={(event) => { setKeyword(event.target.value) }} />
       <button type="submit">查询</button>
-      <span className={css.muted}>仅展示已核实的文档编号与名称；版本与状态字段待确认。</span>
+      <span className={css.muted}>当前展示文档编号与名称；版本与状态信息暂未开放。</span>
     </form>
     {result === undefined
       ? <p role="status" className={css.muted}>正在加载受控文档…</p>
@@ -115,7 +117,7 @@ function ControlledDocumentsPanel({ t }: { readonly t: WorkbenchT }) {
           <button type="button" className={css.assistantSend} onClick={() => { setReload(value => value + 1) }}>重试</button>
         </div>
         : <ProjectManagementTable columns={controlledDocumentColumns} rows={rows} total={total}
-          loaded={rows.length} page={page} pageCount={pageCount}
+          loaded={rows.length} page={page} pageCount={pageCount} emptyText="当前没有符合条件的受控文档。"
           canGoNext={pageCount === undefined ? rows.length === CONTROLLED_DOCUMENTS_PAGE_SIZE : page < pageCount}
           onPage={changePage} sortKey={sort.key} descending={sort.descending} onSort={sortBy} t={t} />}
   </div>
@@ -126,16 +128,15 @@ function ControlledDocumentsPanel({ t }: { readonly t: WorkbenchT }) {
  * @param props - 本地化函数、项目列表、当前项目与阶段草稿回调。
  * @returns 文档与流程页签内容。
  */
-export function ProjectDocsPanel({ t, projects, project, onSelectProject, onTemplateDraft }: DocsProps) {
-  const [view, setView] = useState<'documents' | 'controlled' | 'sop'>('documents')
+export function ProjectDocsPanel({ t, projects, project, onSelectProject, onTemplateDraft, view, onViewChange }: DocsProps) {
   const changeView = useCallback((value: string) => {
-    if (value === 'documents' || value === 'controlled' || value === 'sop') setView(value)
-  }, [])
+    if (value === 'documents' || value === 'controlled' || value === 'sop') onViewChange(value)
+  }, [onViewChange])
   return <>
     <div className={css.subTabsRow}>
       <ManagementTabs label="文档与流程视图" value={view} variant="segmented"
         onChange={changeView} items={VIEWS} />
-      {view === 'documents' && <ProjectPicker projects={projects} selectedCode={project?.code ?? ''} onChange={onSelectProject} />}
+      {view !== 'controlled' && <ProjectPicker projects={projects} selectedCode={project?.code ?? ''} onChange={onSelectProject} />}
     </div>
     {view === 'documents' && <div className={css.stack}>
       <ProjectDocumentsPanel t={t} project={project} onTemplateDraft={onTemplateDraft} />

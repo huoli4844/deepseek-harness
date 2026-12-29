@@ -1,4 +1,4 @@
-/** 项目管理 SOP 的静态阶段契约；只描述流程，不代表具体项目的实际状态。 */
+/** 项目管理 SOP 的静态阶段定义；只描述流程，不代表具体项目的实际状态。 */
 
 /** 流程节点标识。 */
 export type ProjectSopStage = 'requirements' | 'initiation' | 'design' | 'procurement' | 'production'

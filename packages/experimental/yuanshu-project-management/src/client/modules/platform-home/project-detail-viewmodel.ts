@@ -3,6 +3,7 @@ import type { ProjectDetailData, ProjectRecord, ProjectResourceData } from './pr
 import { formatBeijingDateTime } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ProjectCardData } from './ProjectCardList.tsx'
 import type { WorkbenchKey } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import type { DataStatus } from './project-workbench-model.ts'
 
 /** 可显示的表格单元格。 */
 export interface DetailCell { readonly value: string | number | undefined }
@@ -34,8 +35,12 @@ export interface ProjectDetailView {
   readonly documents: { readonly total: number | undefined; readonly rows: readonly DetailTableRow[] }
 }
 
-/** 按已确认的字段契约确定缺值状态；页面不得自行把未知值当零。 */
-export function detailMissingKey(key: WorkbenchKey): WorkbenchKey {
+/**
+ * 按已确认的字段定义确定缺值状态；页面不得自行把未知值当零。
+ * @param key - 详情指标文案键。
+ * @returns 数据状态：已确认口径缺值、明细暂未提供或暂未开放。
+ */
+export function detailMissingStatus(key: WorkbenchKey): DataStatus {
   const known = new Set<WorkbenchKey>([
     'prj.detail.contract', 'prj.detail.budget', 'prj.detail.actual', 'prj.detail.margin',
     'prj.detail.purchaseCount', 'prj.detail.documentCount',
@@ -44,7 +49,7 @@ export function detailMissingKey(key: WorkbenchKey): WorkbenchKey {
     'prj.detail.inTransit', 'prj.detail.savings', 'prj.detail.satisfaction',
     'prj.detail.received', 'prj.detail.receivable', 'prj.detail.overdue',
   ])
-  return known.has(key) ? 'prj.detail.ready' : absent.has(key) ? 'prj.detail.notConnected' : 'prj.detail.pending'
+  return known.has(key) ? 'ready' : absent.has(key) ? 'not-connected' : 'pending'
 }
 
 /** 将读取失败分为权限不足与服务失败，供界面显示业务提示。 */

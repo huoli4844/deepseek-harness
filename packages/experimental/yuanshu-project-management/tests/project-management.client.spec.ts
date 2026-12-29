@@ -2,7 +2,9 @@
 /** 项目经理专题验证正式字段、分页请求、中文字典及局部失败，不连接真实后台。 */
 import { afterEach, expect, it, vi } from 'vitest'
 import { loadProjectManagement, projectDictionary } from '../src/client/modules/platform-home/project-management-source.ts'
-import { managementNumber, managementOverview, managementRows, managementSort, managementTotal } from '../src/client/modules/platform-home/project-management-viewmodel.ts'
+import {
+  managementFilter, managementNumber, managementOverview, managementRows, managementSort, managementTotal,
+} from '../src/client/modules/platform-home/project-management-viewmodel.ts'
 
 afterEach(() => { localStorage.clear(); vi.unstubAllGlobals() })
 
@@ -79,4 +81,15 @@ it('数值排序不改动原有记录顺序', () => {
   const rows = [{ key: 'a', cells: { hours: 10 } }, { key: 'b', cells: { hours: 2 } }]
   expect(managementSort(rows, 'hours', false).map(row => row.key)).toEqual(['b', 'a'])
   expect(rows[0]?.key).toBe('a')
+})
+
+it('关键词筛选只匹配当前已加载记录的展示列，空白关键词返回全部记录', () => {
+  const rows = [
+    { key: '1', cells: { name: '电机装配', status: '进行中' } },
+    { key: '2', cells: { name: '样件评审', status: '待评审' } },
+  ]
+  expect(managementFilter(rows, '  ').map(row => row.key)).toEqual(['1', '2'])
+  expect(managementFilter(rows, ' 电机 ').map(row => row.key)).toEqual(['1'])
+  expect(managementFilter(rows, '待评审').map(row => row.key)).toEqual(['2'])
+  expect(managementFilter(rows, '不存在')).toEqual([])
 })

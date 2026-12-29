@@ -3,10 +3,12 @@ import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { WorkbenchKey } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { LegacyProjectDetailTab } from './project-selection-viewmodel.ts'
 import type { DetailTableRow, ProjectDetailView } from './project-detail-viewmodel.ts'
-import { detailMissingKey, sortDetailRows } from './project-detail-viewmodel.ts'
+import { detailMissingStatus, sortDetailRows } from './project-detail-viewmodel.ts'
+import { dataStatusText } from './ProjectWorkbenchParts.tsx'
 import css from './project-detail.module.css'
 
 type TableKey = Extract<WorkbenchKey, `prj.detail.${string}`>
+const DETAIL_SOURCE = '项目档案'
 
 const columns: Record<LegacyProjectDetailTab, readonly TableKey[]> = {
   cost: ['prj.detail.costItem', 'prj.detail.budgetColumn', 'prj.detail.actualColumn', 'prj.detail.committedColumn', 'prj.detail.forecastColumn'],
@@ -26,7 +28,7 @@ function Metrics({ t, values }: {
 }) {
   return <div className={css.metrics}>{values.map(item => <div className={css.metric} key={item.label}>
     <small>{t(item.label)}</small><strong>{item.value ?? '— — —'}</strong>
-    {item.value === undefined && <small>{t(detailMissingKey(item.label))} · {t('prj.detail.source')}</small>}
+    {item.value === undefined && <small>{dataStatusText(detailMissingStatus(item.label))} · {DETAIL_SOURCE}</small>}
   </div>)}</div>
 }
 
@@ -45,7 +47,9 @@ function Records({ t, tab, rows, sortColumn, descending, onSort, widths, onResiz
     : tab === 'progress' ? 'prj.detail.emptyProgress'
       : tab === 'relations' ? 'prj.detail.emptyRelations'
         : tab === 'documents' ? 'prj.detail.emptyDocuments' : 'prj.detail.empty'
-  if (rows.length === 0) return <p className={css.empty}>{t(emptyKey)}</p>
+  if (rows.length === 0) {
+    return <p className={css.empty}>{tab === 'documents' ? '当前项目暂无文档或报告记录。' : t(emptyKey)}</p>
+  }
   return <div className={css.tableScroll}><table className={css.table}
     style={{ width: widths.reduce((sum, width) => sum + width, 0) }}>
     <colgroup>{columns[tab].map((key, index) => <col key={key} style={{ width: widths[index] }} />)}</colgroup>
@@ -60,7 +64,7 @@ function Records({ t, tab, rows, sortColumn, descending, onSort, widths, onResiz
       </th>)}
     </tr></thead><tbody>{sortDetailRows(rows, sortColumn, descending).map(row => <tr key={row.id}>
       {row.cells.map((cell, index) => <td key={index} title={cell.value === undefined ? undefined : String(cell.value)}>
-        {cell.value ?? <span className={css.missing}>— — —<small>{t('prj.detail.pending')} · {t('prj.detail.source')}</small></span>}</td>)}
+        {cell.value ?? <span className={css.missing}>— — —<small>{dataStatusText('pending')} · {DETAIL_SOURCE}</small></span>}</td>)}
     </tr>)}</tbody></table></div>
 }
 
@@ -99,7 +103,7 @@ export function ProjectDetailScreens({ t, tab, view, sortColumn, descending, onS
     {tab === 'progress' && view.progress.stages.length > 0 && <ol className={css.stages}>
       {view.progress.stages.map((stage, index) => <li key={`${stage.name}-${index}`}>
         <small>{String(index + 1).padStart(2, '0')}</small><strong>{stage.name}</strong>
-        <span>{stage.status || <span className={css.missing}>— — —<small>{t('prj.detail.pending')} · {t('prj.detail.source')}</small></span>}</span>
+        <span>{stage.status || <span className={css.missing}>— — —<small>{dataStatusText('pending')} · {DETAIL_SOURCE}</small></span>}</span>
       </li>)}
     </ol>}
     <Records t={t} tab={tab} rows={rows} sortColumn={sortColumn} descending={descending} onSort={onSort}

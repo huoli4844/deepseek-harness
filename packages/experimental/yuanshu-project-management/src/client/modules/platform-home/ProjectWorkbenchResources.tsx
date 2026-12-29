@@ -33,7 +33,7 @@ export function ProjectPicker({ projects, selectedCode, onChange }: {
  */
 export function NoProjectNotice({ label }: { readonly label: string }) {
   return <div className={css.notice}>
-    <div className={css.missingBlock}><MissingValue status="pending" source="岗位工作台投影" /></div>
+    <div className={css.missingBlock}><MissingValue status="pending" source="岗位工作台" /></div>
     <p className={css.noticeText}>{label}</p>
   </div>
 }
@@ -55,18 +55,18 @@ export function ProjectResourceContent({ t, project, tab, onProjectTabChange, em
 }
 
 /**
- * 工程变更子页：接口目录未给出响应字段契约，按 B 类展示说明，不伪造变更行。
- * @returns 工程变更能力边界说明。
+ * 工程变更子页：当前尚未开放变更明细，以业务说明展示，不伪造变更行。
+ * @returns 工程变更暂未开放说明。
  */
 export function ProjectEngineeringBoundary() {
   return <section className={css.notice} aria-label="工程变更">
-    <header className={css.noticeHead}><h2>工程变更</h2><span className={css.badge} data-status="pending">B 类 · 字段待确认</span></header>
-    <p className={css.noticeLead}>工程变更接口路径存在，但逐行响应字段契约尚未确认</p>
-    <p className={css.noticeText}>接口目录中已列出项目工程变更及其影响、验证子资源路径，但未提供响应字段定义；页面在字段确认前不展示虚构变更行，也不提供写入口。</p>
+    <header className={css.noticeHead}><h2>工程变更</h2><span className={css.badge} data-status="not-connected">暂未开放</span></header>
+    <p className={css.noticeLead}>工程变更记录暂未开放线上查看</p>
+    <p className={css.noticeText}>当前尚未开放项目工程变更的明细数据，因此不展示工程变更记录，也不提供线上办理入口。</p>
     <ul className={css.boundaryList}>
-      <li>待确认字段：工程变更编号、项目、变更名称、变更类型、状态、影响项、验证项、关闭日期与验证结论；名称以正式接口契约为准。</li>
-      <li>工程变更影响与验证明细子资源路径同样待确认响应字段，暂不读取或拼接为汇总行。</li>
-      <li>项目风险与项目变更请在各自子页签查看；工程变更写操作未纳入宿主白名单。</li>
+      <li>后续可查看的信息：工程变更编号、所属项目、变更名称、变更类型、状态、影响项、验证项、关闭日期与验证结论。</li>
+      <li>工程变更的影响项与验证项明细暂未开放，暂不汇总展示。</li>
+      <li>项目风险与项目变更请在各自页签查看和办理。</li>
     </ul>
   </section>
 }
@@ -83,11 +83,11 @@ export function ProjectSopPanel({ t, project }: {
   return <div className={css.stack}>
     <ProjectSop t={t} project={project} />
     <section className={css.notice} aria-label="SOP 与流程说明">
-      <header className={css.noticeHead}><h2>SOP 与流程</h2><span className={css.badge} data-status="ready">复用现有能力</span></header>
-      <p className={css.noticeText}>项目标准流程沿用现有 SOP 展示；业务流程与证据通过既有业务流程入口查看，项目相关流程标识以实际返回为准，不按中文名称猜测 key。</p>
+      <header className={css.noticeHead}><h2>SOP 与流程</h2><span className={css.badge} data-status="ready">沿用项目标准流程</span></header>
+      <p className={css.noticeText}>项目标准流程沿用现有 SOP 展示；涉及跨部门审批的业务流程可在「工作台 · 业务流程」中查看。</p>
       <ul className={css.boundaryList}>
-        <li>项目 SOP 与文档模板沿用现有能力，不新增写操作入口。</li>
-        <li>流程可见不等于可写；审批与写入仍需在对应业务单据中按权限办理。</li>
+        <li>项目 SOP 与阶段文档模板用于查阅和阶段文档准备，当前不提供线上修改入口。</li>
+        <li>审批与修改仍需在对应业务单据中按权限办理。</li>
       </ul>
     </section>
   </div>

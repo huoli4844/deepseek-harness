@@ -134,12 +134,14 @@ it('缺少记录标识、项目编码或必填字段时不提供动作，只返�
   expect(reasonOf(projectWriteAvailability('deliveries', 'P001', { id: 1 }, {}))).toContain('交付物')
   expect(reasonOf(projectWriteAvailability('milestones', 'P001', { id: 1 }, {}))).toContain('名称')
   expect(reasonOf(projectWriteAvailability('tasks', 'bad/code', { id: 1, name: '任务' }, {}))).toContain('项目编码')
-  expect(reasonOf(projectWriteAvailability('tasks', 'P001', { name: '缺少标识' }, {}))).toContain('有效标识')
+  expect(reasonOf(projectWriteAvailability('tasks', 'P001', { name: '缺少标识' }, {}))).toContain('有效编号')
   expect(reasonOf(projectWriteAvailability('tasks', 'P001', { id: 1 }, {}))).toContain('任务名称')
   expect(reasonOf(projectWriteAvailability('risks', 'P001', { id: 1 }, {}))).toContain('标题')
   expect(reasonOf(projectWriteAvailability('changes', 'P001', { id: 1 }, {}))).toContain('标题')
   expect(reasonOf(projectWriteAvailability('gates', 'P001', { id: 1, gate_code: 'G-03', gate_name: '门禁' }, {})))
-    .toContain('gate_seq')
+    .toContain('门禁序号')
+  expect(actionOf(projectWriteAvailability('tasks', 'P001', { id: 1, name: '任务' }, {}))
+    .note).not.toContain('契约')
 })
 
 it('里程碑与交付支持更新和新建，字段来自契约并校验必填与数值', () => {

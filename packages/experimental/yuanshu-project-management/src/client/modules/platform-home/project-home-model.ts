@@ -1,4 +1,4 @@
-/** 工作台首页投影的数据契约与加载状态；只描述宿主返回字段，不访问网络或依赖 React。 */
+/** 工作台首页投影的数据结构与加载状态；只描述宿主返回字段，不访问网络或依赖 React。 */
 import type { ProjectCardData } from './ProjectCardList.tsx'
 
 /** 工作台首页返回的风险或任务条目。 */

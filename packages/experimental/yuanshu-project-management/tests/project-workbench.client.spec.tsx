@@ -91,7 +91,8 @@ it('渲染七个一级页签，工作台缺失个人字段时说明，项目分�
   expect(screen.getAllByText('2 个').length).toBeGreaterThan(0)
   expect(screen.getByText('1 / 2 项')).toBeDefined()
   expect(screen.getByText('项目健康度/毛利')).toBeDefined()
-  expect(screen.getAllByText(/待接入/).length).toBeGreaterThan(0)
+  expect(screen.getAllByText(/暂未开放/).length).toBeGreaterThan(0)
+  expect(document.body.textContent).not.toMatch(/B 类|C 类|字段待定|待抓样|待接入|接口契约|字段契约|Schema/)
   fireEvent.click(screen.getByText('项目助手', { selector: 'summary' }))
   fireEvent.click(screen.getByRole('button', { name: '解读当前项目分析指标' }))
   expect(ask).toHaveBeenCalledWith(expect.stringContaining('在管项目：2 个'))
@@ -148,7 +149,9 @@ it('项目总览、任务门禁、工程变更边界、受控文档与 SOP 页�
 
   fireEvent.click(within(nav).getByRole('tab', { name: '风险与变更' }))
   fireEvent.click(screen.getByRole('tab', { name: '工程变更' }))
-  expect(screen.getByText('工程变更接口路径存在，但逐行响应字段契约尚未确认')).toBeDefined()
+  const engineering = screen.getByRole('region', { name: '工程变更' })
+  expect(within(engineering).getByText('工程变更记录暂未开放线上查看')).toBeDefined()
+  expect(engineering.textContent).not.toMatch(/契约|字段待定|B 类/)
   expect(screen.queryByText('ECR-2026-007')).toBeNull()
 
   fireEvent.click(within(nav).getByRole('tab', { name: '文档与流程' }))
@@ -166,7 +169,8 @@ it('项目总览、任务门禁、工程变更边界、受控文档与 SOP 页�
 
   fireEvent.click(within(nav).getByRole('tab', { name: '设备工时' }))
   const equipment = screen.getByRole('region', { name: '设备工时' })
-  expect(within(equipment).getByText('B · 字段待确认')).toBeDefined()
-  expect(equipment.textContent).toContain('宿主代理尚未开放该路径的安全读取')
+  expect(within(equipment).getByText('暂未开放')).toBeDefined()
+  expect(equipment.textContent).toContain('设备工时数据暂未开放')
   expect(equipment.textContent).toContain('— — —')
+  expect(equipment.textContent).not.toMatch(/契约|字段待定|B 类|projects\//)
 })

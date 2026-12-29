@@ -50,7 +50,7 @@ export function projectDictionary(data: unknown): Readonly<Record<string, string
       ? [[String(entry.value), entry.label]] : []))
 }
 
-/** 分页资源由后台分页；无分页契约的任务和风险列表由客户端分页。 */
+/** 分页资源由后台分页；无分页参数的任务和风险列表由客户端分页。 */
 export function managementResourcePaged(resource: ManagementResource): boolean {
   return resource === 'changes' || resource === 'deliveries' || resource === 'acceptances'
 }

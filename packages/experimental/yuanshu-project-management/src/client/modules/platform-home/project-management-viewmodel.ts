@@ -72,6 +72,19 @@ export function managementSort(rows: readonly ManagementRow[], key: string, desc
     String(b.cells[key] ?? ''), 'zh-CN', { numeric: true }))
 }
 
+/**
+ * 在当前已加载的记录中按关键词筛选，匹配任意已展示列。
+ * @param rows - 当前已加载的表格行。
+ * @param query - 关键词，空白时返回全部记录。
+ * @returns 筛选后的记录行。
+ */
+export function managementFilter(rows: readonly ManagementRow[], query: string): readonly ManagementRow[] {
+  const needle = query.trim().toLocaleLowerCase('zh-CN')
+  if (needle === '') return rows
+  return rows.filter(row => Object.values(row.cells)
+    .some(value => value !== undefined && String(value).toLocaleLowerCase('zh-CN').includes(needle)))
+}
+
 /** 项目概览只展示可追溯的档案、里程碑和财务指标，不推断任务完成率。 */
 export function managementOverview(card: ProjectCardData, result: ManagementResult) {
   const project = nested(result.data, 'project')

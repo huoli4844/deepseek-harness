@@ -1,6 +1,6 @@
 /** 五页详情的字段映射与排序，使用明确的后台响应形状验证。 */
 import { expect, it } from 'vitest'
-import { detailMissingKey, projectDetailView, projectResourceErrorKey, sortDetailRows } from '../src/client/modules/platform-home/project-detail-viewmodel.ts'
+import { detailMissingStatus, projectDetailView, projectResourceErrorKey, sortDetailRows } from '../src/client/modules/platform-home/project-detail-viewmodel.ts'
 import type { ProjectDetailData } from '../src/client/modules/platform-home/project-detail-model.ts'
 
 it('各资源只映射当前项目记录，缺失字段保留空值', () => {
@@ -33,10 +33,10 @@ it('各资源只映射当前项目记录，缺失字段保留空值', () => {
   expect(view.cost.committed).toBeUndefined()
 })
 
-it('缺值档位由视图模型区分已有接口与待接入能力', () => {
-  expect(detailMissingKey('prj.detail.contract')).toBe('prj.detail.ready')
-  expect(detailMissingKey('prj.detail.inTransit')).toBe('prj.detail.notConnected')
-  expect(detailMissingKey('prj.detail.orderContent')).toBe('prj.detail.pending')
+it('缺值状态由视图模型区分已确认口径、明细未提供与暂未开放', () => {
+  expect(detailMissingStatus('prj.detail.contract')).toBe('ready')
+  expect(detailMissingStatus('prj.detail.inTransit')).toBe('not-connected')
+  expect(detailMissingStatus('prj.detail.orderContent')).toBe('pending')
   expect(projectResourceErrorKey({ failed: true, status: 403 })).toBe('prj.detail.denied')
   expect(projectResourceErrorKey({ failed: true, status: 502 })).toBe('prj.detail.unavailable')
 })

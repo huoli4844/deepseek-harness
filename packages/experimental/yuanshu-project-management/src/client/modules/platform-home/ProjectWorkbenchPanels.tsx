@@ -1,9 +1,10 @@
-/** 任务与执行、风险与变更、交付与验收页签：复用按项目读取的资源表与 B 类边界说明。 */
-import { useCallback, useState } from 'react'
+/** 任务与执行、风险与变更、交付与验收页签：按受控子页签读取所选项目资源，并保留暂未开放能力的业务说明。 */
+import { useCallback } from 'react'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { ManagementTabs } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ProjectCardData } from './ProjectCardList.tsx'
 import type { ProjectDetailTab } from './project-selection-viewmodel.ts'
+import type { DeliveryView, RisksView, TasksView } from './project-workbench-model.ts'
 import { ProjectEngineeringBoundary, ProjectPicker, ProjectResourceContent } from './ProjectWorkbenchResources.tsx'
 import css from './project-workbench.module.css'
 
@@ -26,12 +27,16 @@ function isOneOf<T extends string>(value: string, items: readonly { readonly id:
 
 /**
  * 渲染任务与执行页签：项目任务与项目门禁按所选项目读取。
- * @param props - 本地化函数、项目列表与当前项目。
+ * @param props - 页签共用属性、当前子页签与子页签切换回调。
  * @returns 任务与执行页签内容。
  */
-export function ProjectTasksPanel({ t, projects, project, onSelectProject, onProjectTabChange }: ScopedProps) {
-  const [view, setView] = useState<'tasks' | 'gates'>('tasks')
-  const changeView = useCallback((value: string) => { if (isOneOf(value, TASK_VIEWS)) setView(value) }, [])
+export function ProjectTasksPanel({ t, projects, project, onSelectProject, onProjectTabChange, view, onViewChange }: ScopedProps & {
+  readonly view: TasksView
+  readonly onViewChange: (view: TasksView) => void
+}) {
+  const changeView = useCallback((value: string) => {
+    if (isOneOf(value, TASK_VIEWS)) onViewChange(value)
+  }, [onViewChange])
   return <>
     <div className={css.subTabsRow}>
       <ManagementTabs label="任务与执行视图" value={view} variant="segmented"
@@ -40,19 +45,23 @@ export function ProjectTasksPanel({ t, projects, project, onSelectProject, onPro
     </div>
     <div className={css.stack}>
       <ProjectResourceContent t={t} project={project} tab={view} onProjectTabChange={onProjectTabChange}
-        emptyLabel={`当前岗位投影未返回项目卡，无法选择项目查看${view === 'tasks' ? '任务' : '门禁'}。`} />
+        emptyLabel={`当前工作台暂未返回项目列表，无法选择项目查看${view === 'tasks' ? '任务' : '门禁'}。`} />
     </div>
   </>
 }
 
 /**
- * 渲染风险与变更页签：项目风险、项目变更按项目读取，工程变更按 B 类字段待确认说明。
- * @param props - 本地化函数、项目列表与当前项目。
+ * 渲染风险与变更页签：项目风险、项目变更按项目读取，工程变更以业务说明展示暂未开放。
+ * @param props - 页签共用属性、当前子页签与子页签切换回调。
  * @returns 风险与变更页签内容。
  */
-export function ProjectRisksPanel({ t, projects, project, onSelectProject, onProjectTabChange }: ScopedProps) {
-  const [view, setView] = useState<'risks' | 'changes' | 'engineering'>('risks')
-  const changeView = useCallback((value: string) => { if (isOneOf(value, RISK_VIEWS)) setView(value) }, [])
+export function ProjectRisksPanel({ t, projects, project, onSelectProject, onProjectTabChange, view, onViewChange }: ScopedProps & {
+  readonly view: RisksView
+  readonly onViewChange: (view: RisksView) => void
+}) {
+  const changeView = useCallback((value: string) => {
+    if (isOneOf(value, RISK_VIEWS)) onViewChange(value)
+  }, [onViewChange])
   return <>
     <div className={css.subTabsRow}>
       <ManagementTabs label="风险与变更视图" value={view} variant="segmented"
@@ -63,19 +72,23 @@ export function ProjectRisksPanel({ t, projects, project, onSelectProject, onPro
       {view === 'engineering'
         ? <ProjectEngineeringBoundary />
         : <ProjectResourceContent t={t} project={project} tab={view} onProjectTabChange={onProjectTabChange}
-          emptyLabel={`当前岗位投影未返回项目卡，无法选择项目查看${view === 'risks' ? '风险' : '变更'}。`} />}
+          emptyLabel={`当前工作台暂未返回项目列表，无法选择项目查看${view === 'risks' ? '风险' : '变更'}。`} />}
     </div>
   </>
 }
 
 /**
  * 渲染交付与验收页签：项目交付与验收记录按所选项目读取。
- * @param props - 本地化函数、项目列表与当前项目。
+ * @param props - 页签共用属性、当前子页签与子页签切换回调。
  * @returns 交付与验收页签内容。
  */
-export function ProjectDeliveryPanel({ t, projects, project, onSelectProject, onProjectTabChange }: ScopedProps) {
-  const [view, setView] = useState<'deliveries' | 'acceptances'>('deliveries')
-  const changeView = useCallback((value: string) => { if (isOneOf(value, DELIVERY_VIEWS)) setView(value) }, [])
+export function ProjectDeliveryPanel({ t, projects, project, onSelectProject, onProjectTabChange, view, onViewChange }: ScopedProps & {
+  readonly view: DeliveryView
+  readonly onViewChange: (view: DeliveryView) => void
+}) {
+  const changeView = useCallback((value: string) => {
+    if (isOneOf(value, DELIVERY_VIEWS)) onViewChange(value)
+  }, [onViewChange])
   return <>
     <div className={css.subTabsRow}>
       <ManagementTabs label="交付与验收视图" value={view} variant="segmented"
@@ -84,7 +97,7 @@ export function ProjectDeliveryPanel({ t, projects, project, onSelectProject, on
     </div>
     <div className={css.stack}>
       <ProjectResourceContent t={t} project={project} tab={view} onProjectTabChange={onProjectTabChange}
-        emptyLabel={`当前岗位投影未返回项目卡，无法选择项目查看${view === 'deliveries' ? '交付' : '验收'}。`} />
+        emptyLabel={`当前工作台暂未返回项目列表，无法选择项目查看${view === 'deliveries' ? '交付' : '验收'}。`} />
     </div>
   </>
 }

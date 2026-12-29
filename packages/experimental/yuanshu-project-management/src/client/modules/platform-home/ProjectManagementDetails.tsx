@@ -8,7 +8,9 @@ import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ManagementResource, ManagementResult, ManagementTab } from './project-management-model.ts'
 import type { ProjectDetailTab } from './project-selection-viewmodel.ts'
 import { loadProjectManagement, managementResourcePaged } from './project-management-source.ts'
-import { managementColumns, managementOverview, managementRows, managementSort, managementTotal } from './project-management-viewmodel.ts'
+import {
+  managementColumns, managementFilter, managementOverview, managementRows, managementSort, managementTotal,
+} from './project-management-viewmodel.ts'
 import { isProjectCreateResource, isProjectWriteResource, PROJECT_CREATE_LABELS, PROJECT_WRITE_LABELS,
   projectCreateAvailability, projectWriteAvailability, type ProjectWriteAvailability } from './project-write.ts'
 import { ProjectManagementTable, ProjectOverviewScreen } from './ProjectManagementScreens.tsx'
@@ -22,6 +24,9 @@ const resources: Readonly<Record<ManagementTab, readonly ManagementResource[]>> 
 const labels: Readonly<Record<ManagementResource, string>> = {
   overview: '项目概览', tasks: '任务执行', risks: '风险台账', changes: '项目变更', deliveries: '交付记录', acceptances: '验收记录',
   milestones: '项目里程碑', gates: '项目门禁',
+}
+const emptyLabels: Readonly<Record<Exclude<ManagementResource, 'overview'>, string>> = {
+  tasks: '任务', risks: '风险', changes: '变更', deliveries: '交付', acceptances: '验收', milestones: '里程碑', gates: '门禁',
 }
 
 /** 每个项目专题单独实例化，旧项目数据不会闪回覆盖当前项目。 */
@@ -97,8 +102,11 @@ function ManagementTableContainer({ resource, projectCode, result, page, onPage,
   readonly onRequestWrite: (action: BusinessWriteAction) => void
 }) {
   const [localPage, setLocalPage] = useState(1)
+  const [query, setQuery] = useState('')
   const paged = managementResourcePaged(resource)
-  const rows = managementSort(managementRows(resource, result), sortKey, descending)
+  const allRows = managementRows(resource, result)
+  const filtered = managementFilter(allRows, query)
+  const rows = managementSort(filtered, sortKey, descending)
   const total = managementTotal(result.data)
   const currentPage = paged ? page : localPage
   const count = paged
@@ -109,6 +117,11 @@ function ManagementTableContainer({ resource, projectCode, result, page, onPage,
     if (paged) onPage(next)
     else setLocalPage(next)
   }, [paged, onPage, count])
+  const changeQuery = useCallback((value: string) => {
+    setQuery(value)
+    if (paged) onPage(1)
+    else setLocalPage(1)
+  }, [paged, onPage])
   const availability = new Map<string, ProjectWriteAvailability>()
   if (isProjectWriteResource(resource)) {
     for (const row of rows) {
@@ -122,8 +135,9 @@ function ManagementTableContainer({ resource, projectCode, result, page, onPage,
     const label = PROJECT_WRITE_LABELS[resource]
     renderActions = (key) => {
       const entry = availability.get(String(key))
-      if (entry === undefined) return <span className={css.actionUnavailable}>缺少字段</span>
-      if ('reason' in entry) return <span className={css.actionUnavailable} title={entry.reason}>缺少字段</span>
+      if (entry === undefined) return <span className={css.actionUnavailable}>暂不可办理</span>
+      if ('reason' in entry) return <span className={css.actionUnavailable} title={entry.reason}
+        aria-label={`暂不可办理：${entry.reason}`}>暂不可办理</span>
       return <button type="button" className={css.rowAction} title={entry.action.title}
         onClick={() => { onRequestWrite(entry.action) }}>{label}</button>
     }
@@ -135,13 +149,31 @@ function ManagementTableContainer({ resource, projectCode, result, page, onPage,
       ? <button type="button" className={css.primaryAction} onClick={() => { onRequestWrite(entry.action) }}>
         {PROJECT_CREATE_LABELS[resource]}
       </button>
-      : <span className={css.actionUnavailable} title={entry.reason}>{PROJECT_CREATE_LABELS[resource]}不可用</span>
+      : <span className={css.actionUnavailable} title={entry.reason}>{PROJECT_CREATE_LABELS[resource]}暂不可用</span>
   }
+  const trimmedQuery = query.trim()
+  const emptyText = trimmedQuery === ''
+    ? `当前项目暂无${emptyLabels[resource]}记录。`
+    : '没有符合当前筛选条件的记录。'
+  const emptyAction = trimmedQuery === ''
+    ? undefined
+    : <button type="button" className={css.rowAction} onClick={() => { changeQuery('') }}>清除筛选</button>
+  const filterSummary = trimmedQuery === ''
+    ? undefined
+    : paged ? `当前页筛选后 ${rows.length} 条` : `筛选后 ${rows.length} / ${allRows.length} 条`
+  const notices: string[] = []
+  if (isProjectWriteResource(resource)) {
+    notices.push(`可在此办理：${PROJECT_WRITE_LABELS[resource]}（编辑后需二次确认，成功回执后自动刷新当前项目数据；提交权限由后台校验）。`)
+  }
+  if (hasUnavailable) notices.push('部分记录信息不完整，暂不能办理更新；将鼠标悬停在“暂不可办理”上可查看原因。')
   return <ProjectManagementTable columns={managementColumns[resource]}
     rows={paged ? rows : rows.slice((localPage - 1) * 20, localPage * 20)}
     total={total} loaded={rows.length} page={currentPage} pageCount={count}
     canGoNext={count === undefined ? rows.length === 20 : currentPage < count} onPage={changePage}
     sortKey={sortKey} descending={descending} onSort={onSort} t={t} toolbar={toolbar}
     actionsLabel={renderActions === undefined ? undefined : '操作'} renderActions={renderActions}
-    notice={hasUnavailable ? '部分记录缺少更新所需的记录标识或必填字段，未提供写入口；悬停“缺少字段”可查看原因。' : undefined} />
+    query={query} onQueryChange={changeQuery}
+    filterHint={paged ? '当前按页加载，关键词仅在当前页记录中筛选。' : '关键词在已加载的记录中筛选，表头排序作用于当前筛选结果。'}
+    filterSummary={filterSummary} emptyText={emptyText} emptyAction={emptyAction}
+    notice={notices.length === 0 ? undefined : notices.join(' ')} />
 }
