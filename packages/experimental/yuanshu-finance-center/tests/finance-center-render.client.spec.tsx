@@ -79,7 +79,7 @@ function renderFinance() {
 }
 
 describe('财务中心页面', () => {
-  it('未接入公司级口径时在财务分析展示 C 类占位，不伪造财务金额', () => {
+  it('公司级指标暂未提供时在财务分析展示明确占位，不伪造财务金额', () => {
     render(<FinanceScreen board={financeBoard(undefined, new Date())} loading={false} onDetails={() => {}} />)
     expect(screen.getByRole('tab', { name: '我的工作台' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: '财务分析' })).toBeTruthy()
@@ -89,8 +89,10 @@ describe('财务中心页面', () => {
     expect(screen.getByText('公司营业收入')).toBeTruthy()
     expect(screen.getByText('公司利润')).toBeTruthy()
     expect(screen.getByText('应收账款账龄')).toBeTruthy()
-    expect(screen.getAllByText('C 类待接入').length).toBeGreaterThanOrEqual(5)
+    expect(screen.getAllByText('暂未提供').length).toBeGreaterThanOrEqual(5)
     expect(screen.getAllByText('— — —').length).toBeGreaterThan(0)
+    expect(document.body.textContent).not.toMatch(/B 类|C 类|待接入|字段待确认|契约/u)
+    expect(screen.queryByRole('button', { name: /应收账龄.*查看明细/u })).toBeNull()
   })
 
   it('财务工作台提供业务流程视图并加载对应岗位图谱', () => {
@@ -116,8 +118,9 @@ describe('财务中心页面', () => {
     expect(screen.queryByRole('button', { name: /^合同 CT-1/ })).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: '费用报销' }))
     expect(screen.getByRole('region', { name: '费用报销' })).toBeTruthy()
-    expect(screen.getByText('B 类 · 字段待确认')).toBeTruthy()
+    expect(screen.getByText('暂未开放')).toBeTruthy()
     expect(screen.queryByRole('button', { name: /报销单/ })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/B 类|C 类|字段待确认|待接入|契约/u)
     fireEvent.click(screen.getByRole('tab', { name: '发票转让' }))
     expect(screen.getByRole('region', { name: '发票转让' })).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: '项目预算与成本' }))
@@ -126,7 +129,7 @@ describe('财务中心页面', () => {
     expect(screen.getByRole('region', { name: '项目预算与成本' })).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: '成本过账' }))
     expect(screen.getByRole('region', { name: '成本过账' })).toBeTruthy()
-    expect(screen.getByText('B 类 · 字段待确认')).toBeTruthy()
+    expect(screen.getByText('暂未开放')).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: '支出与工资' }))
     expect(screen.getByRole('tab', { name: '支出统计' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: '工资批次' })).toBeTruthy()
@@ -217,7 +220,7 @@ describe('财务中心页面', () => {
     expect(onAskAssistant).toHaveBeenLastCalledWith(expect.stringContaining('帮我生成核对摘要'))
     fireEvent.click(screen.getByRole('button', { name: '查看付款申请明细' }))
     expect(onDetails).toHaveBeenCalledWith('requests')
-    fireEvent.click(screen.getByRole('button', { name: /工资 \(1\)/ }))
+    fireEvent.click(screen.getByRole('button', { name: /工资批次 \(1\)/ }))
     expect(screen.getByRole('button', { name: /^工资批次 PAY-202612/ })).toBeTruthy()
   })
 
@@ -263,5 +266,32 @@ describe('财务中心页面', () => {
     fireEvent.click(screen.getByRole('button', { name: '只看逾期与临期' }))
     expect(screen.getByRole('button', { name: /付款申请 PR-1/ })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /工资批次 PAY-1/ })).toBeNull()
+  })
+
+  it('概览卡下钻到对应风险子集，切换业务域筛选可恢复', () => {
+    renderFinance()
+    fireEvent.click(screen.getByRole('button', { name: /^已审批待付款/u }))
+    expect(screen.getByRole('button', { name: /^付款申请 PR-2/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^付款申请 PR-1/ })).toBeNull()
+    expect(screen.getByText('当前筛选：已审批待付款')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /付款申请 \(2\)/ }))
+    expect(screen.getByRole('button', { name: /^付款申请 PR-1/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^付款申请 PR-2/ })).toBeTruthy()
+    expect(screen.queryByText(/当前筛选：/u)).toBeNull()
+  })
+
+  it('财务关注项可下钻到待办筛选或项目预算筛选', () => {
+    renderFinance()
+    fireEvent.click(screen.getByRole('tab', { name: '财务分析' }))
+    fireEvent.click(screen.getByRole('button', { name: /^待审批付款申请/u }))
+    expect(screen.getByRole('tab', { name: '我的工作台', selected: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /^付款申请 PR-1/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^付款申请 PR-2/ })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: '财务分析' }))
+    fireEvent.click(screen.getByRole('button', { name: /^成本超预算项目/u }))
+    expect(screen.getByRole('tab', { name: '项目预算与成本', selected: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /项目 项目甲/ })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /项目 项目乙/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /超预算 \(1\)/ }).getAttribute('aria-pressed')).toBe('true')
   })
 })

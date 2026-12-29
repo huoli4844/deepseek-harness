@@ -1,13 +1,15 @@
 /** 项目预算与成本页面：按项目对象查看预算、成本、分类证据，并提供预算新增与逐项更新入口。 */
 import { useCallback, useMemo, useState } from 'react'
 import { FinanceDetailPanel } from './FinanceDetailPanel.tsx'
+import { FinanceEmptyState } from './FinanceEmptyState.tsx'
+import { FinancePagination } from './FinancePagination.tsx'
 import type { FinanceProjectFilter } from './finance-projects-model.ts'
 import { financeProjectsPrompt } from './finance-projects-viewmodel.ts'
 import type { FinanceProjectsBoard } from './finance-projects-model.ts'
 import { financeBudgetCreateView, financeBudgetEditView } from './finance-write.ts'
 import type { BusinessWriteAction } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { PersonalAccess } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import css from './finance-center.module.css'
 
 function entryText(entry: Readonly<Record<string, unknown>>, key: string): string {
@@ -28,32 +30,44 @@ function budgetSummary(entry: Readonly<Record<string, unknown>>): string {
 const FILTERS: readonly { readonly key: FinanceProjectFilter; readonly label: string }[] = [
   { key: 'all', label: '全部' },
   { key: 'over', label: '超预算' },
-  { key: 'incomplete', label: '口径待补齐' },
+  { key: 'incomplete', label: '预算或成本缺失' },
   { key: 'healthy', label: '预算正常' },
 ]
 
 /** 展示项目预算与成本对象列表、选中项目详情与对象级助手入口。 */
-export function FinanceProjectsView({ board, loading, onAskAssistant, access, onRequestWrite }: {
+export function FinanceProjectsView({ board, loading, initialFilter = 'all',
+  onAskAssistant, access, onRequestWrite }: {
   readonly board: FinanceProjectsBoard
   readonly loading: boolean
+  readonly initialFilter?: FinanceProjectFilter | undefined
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly access?: PersonalAccess | undefined
   readonly onRequestWrite?: ((action: BusinessWriteAction) => void) | undefined
 }) {
-  const [filter, setFilter] = useState<FinanceProjectFilter>('all')
+  const [filter, setFilter] = useState<FinanceProjectFilter>(initialFilter)
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
   const keyword = query.trim().toLowerCase()
+  const hasFilter = filter !== 'all' || query.trim() !== ''
   const visible = useMemo(() => board.items.filter(item => (filter === 'all' || item.filter === filter)
-    && (keyword === '' || `${item.title} ${item.status} ${item.summary} ${item.meta}`.toLowerCase().includes(keyword))),
+    && (keyword === '' || [item.title, item.status, item.summary, item.meta,
+      ...item.fields.map(field => `${field.label} ${field.value}`)]
+      .join(' ').toLowerCase().includes(keyword))),
   [board.items, filter, keyword])
   const range = pageWindow(visible.length, page)
   const pageItems = visible.slice(range.start, range.end)
   const selected = pageItems.find(item => item.id === selectedId) ?? pageItems[0]
   const createBudget = financeBudgetCreateView(selected?.projectCode, access)
   const budgetEntries = selected?.budgetEntries ?? []
+  const clearFilters = (): void => {
+    setFilter('all')
+    setQuery('')
+    setPage(1)
+    setSelectedId('')
+    setQuestion('')
+  }
   const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
   const ask = (prompt: string): void => {
     if (selected === undefined) return
@@ -76,9 +90,12 @@ export function FinanceProjectsView({ board, loading, onAskAssistant, access, on
           <input className={css.ledgerSearch} aria-label="搜索项目" placeholder="搜索项目名称、编码或负责人…"
             value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); setSelectedId('') }} />
           <span>{visible.length} 个匹配</span>
+          {hasFilter && <button type="button" className={css.auxButton} onClick={clearFilters}>清除筛选</button>}
         </div>
-        {loading && board.items.length === 0 ? <p className={css.queueEmpty}>正在加载项目预算与成本…</p>
-          : visible.length === 0 ? <p className={css.queueEmpty}>当前筛选下没有匹配的项目。</p>
+        {loading && board.items.length === 0 ? <FinanceEmptyState message="正在加载项目预算与成本…" />
+          : visible.length === 0 ? <FinanceEmptyState
+            message={board.items.length === 0 ? '当前暂无项目预算与成本数据。' : '没有符合当前筛选或搜索条件的项目。'}
+            actionLabel={hasFilter ? '清除筛选' : undefined} onAction={hasFilter ? clearFilters : undefined} />
             : <div className={css.queueGroups}>
               {pageItems.map(item => <button type="button" key={item.id} className={css.queueItem}
                 aria-current={selected?.id === item.id ? 'true' : undefined}
@@ -97,14 +114,14 @@ export function FinanceProjectsView({ board, loading, onAskAssistant, access, on
                 </span>
               </button>)}
             </div>}
-        {visible.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
+        {visible.length > 0 && <FinancePagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="项目预算与成本分页" />}
       </section>
       {selected !== undefined ? <FinanceDetailPanel
         title={selected.title} status={selected.status} statusTone={selected.statusTone} meta={selected.meta}
         amount={selected.amount} amountLabel={selected.amountLabel} summary={selected.summary}
         fields={selected.fields} evidence={selected.evidence} nextStep={selected.nextStep}
-        note="预算差额不等于利润；分类与成本构成来自当前项目快照；预算新增与更新需二次确认，提交成功后自动重新读取财务数据。"
+        note="预算差额不等于利润；分类与成本构成来自当前项目数据；预算新增与更新需二次确认，提交成功后自动重新读取财务数据。"
         actions={onRequestWrite === undefined ? undefined : [{ label: '新增预算', primary: true,
           disabled: createBudget.action === undefined, title: createBudget.hint,
           onClick: () => { if (createBudget.action !== undefined) onRequestWrite(createBudget.action) } }]}

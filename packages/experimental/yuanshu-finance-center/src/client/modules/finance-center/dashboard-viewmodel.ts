@@ -2,6 +2,7 @@
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { FinanceAttention, FinanceBucket, FinanceRead, FinanceSeries, FinanceSnapshot, FinanceState } from './model.ts'
 import { financeMonth } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { projectBudgetState } from './finance-queue-helpers.ts'
 
 function state(read: FinanceRead<unknown> | undefined): FinanceState { return read?.state ?? 'loading' }
 function amount(value: unknown): number | undefined {
@@ -36,9 +37,9 @@ function attention(snapshot: FinanceSnapshot | undefined): readonly FinanceAtten
   const requests = snapshot?.requests, projects = snapshot?.projects
   const pending = requests?.state === 'ready' ? requests.rows.filter(row => text(row.status) === 'pending').length : undefined
   const missingProjectAmount = projects?.state === 'ready' && projects.rows.some(row =>
-    row.budget?.amount == null || row.cost?.amount == null)
+    projectBudgetState(row) === 'incomplete')
   const exceeded = projects?.state === 'ready' && !missingProjectAmount ? projects.rows.filter(row =>
-    (row.cost?.amount ?? 0n) > (row.budget?.amount ?? 0n)).length : undefined
+    projectBudgetState(row) === 'over').length : undefined
   return [
     { id: 'pendingRequests', state: state(requests), unit: 'records', ...(pending === undefined ? {} : { value: pending }) },
     { id: 'overBudget', state: missingProjectAmount ? 'missing' : state(projects), unit: 'records',

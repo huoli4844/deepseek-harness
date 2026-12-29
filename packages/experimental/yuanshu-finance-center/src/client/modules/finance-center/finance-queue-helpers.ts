@@ -1,7 +1,7 @@
 /** 财务队列投影的格式化、日期与关联证据辅助函数，不访问网络或界面。 */
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { FinancePaymentTarget, FinanceQueueEvidence, FinanceQueueField, FinanceQueueGroupKey, FinanceQueueStep } from './finance-queue-model.ts'
-import type { FinanceBoard, FinanceState } from './model.ts'
+import type { FinanceBoard, FinanceProject, FinanceState } from './model.ts'
 import { financeLabel, financeMoney } from './presentation.ts'
 
 /** 队列时间分组标签。 */
@@ -13,11 +13,23 @@ export const GROUP_ORDER: readonly FinanceQueueGroupKey[] = ['overdue', 'today',
 /** 财务数据源状态中文标签。 */
 export const STATE_TEXT: Readonly<Record<FinanceState, string>> = {
   loading: '正在加载', ready: '已就绪', denied: '权限受限', failure: '读取失败',
-  missing: '数据待补齐', unsupported: '口径待接入',
+  missing: '数据不完整', unsupported: '暂未提供',
 }
 /** 工资批次状态中文标签。 */
 export const PAYROLL_STATUS: Readonly<Record<string, string>> = {
   DRAFT: '草稿', CALCULATING: '计算中', PENDING_CONFIRM: '待确认', CONFIRMED: '已确认', PAID: '已发放', CLOSED: '已归档',
+}
+
+/**
+ * 判断项目预算的完成状态；预算未设置或成本缺失都归为不完整，避免零预算被误判为预算正常。
+ * @param row - 项目预算与成本记录。
+ * @returns `over` 超预算、`incomplete` 预算或成本未齐备、`healthy` 预算正常。
+ */
+export function projectBudgetState(row: FinanceProject): 'over' | 'incomplete' | 'healthy' {
+  const budget = row.budget?.amount
+  const cost = row.cost?.amount
+  if (budget == null || budget <= 0n || cost == null) return 'incomplete'
+  return cost > budget ? 'over' : 'healthy'
 }
 
 /** 将未知值转为非空文本或数字字符串。 */

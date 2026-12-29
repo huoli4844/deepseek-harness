@@ -2,6 +2,7 @@
 import type { FinanceBoard, FinanceMetric, FinanceRead, FinanceSeries, FinanceSnapshot, FinanceState } from './model.ts'
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { financeDashboard } from './dashboard-viewmodel.ts'
+import { projectBudgetState } from './finance-queue-helpers.ts'
 import { financeMonth, financeMonths } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
 function state(read: FinanceRead<unknown> | undefined): FinanceState { return read?.state ?? 'loading' }
@@ -34,7 +35,7 @@ function invoiceSeries(read: FinanceRead<BusinessRecord> | undefined, labels: re
 function projectSeries(read: FinanceSnapshot['projects'] | undefined): FinanceSeries {
   const base = { id: 'projectComparison', labels: [], series: [] } as const
   if (read?.state !== 'ready') return { ...base, state: state(read) }
-  if (read.rows.some(row => row.budget?.amount == null || row.cost?.amount == null)) return { ...base, state: 'missing' }
+  if (read.rows.some(row => projectBudgetState(row) === 'incomplete')) return { ...base, state: 'missing' }
   const rows = [...read.rows].sort((a, b) => {
     const left = a.budget?.amount ?? 0n, right = b.budget?.amount ?? 0n
     return left === right ? 0 : left > right ? -1 : 1

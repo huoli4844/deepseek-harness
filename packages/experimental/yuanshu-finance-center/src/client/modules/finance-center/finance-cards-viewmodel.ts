@@ -2,6 +2,7 @@
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { FinanceBoard, FinanceDetailId } from './model.ts'
 import { financeLabel, financeMoney } from './presentation.ts'
+import { projectBudgetState } from './finance-queue-helpers.ts'
 
 /** 卡片内的一项字段。 */
 export interface FinanceCardField {
@@ -48,10 +49,12 @@ function projectCards(board: FinanceBoard): readonly FinanceDetailCard[] {
   return board.projects.map((row) => {
     const budget = row.budget?.amount
     const cost = row.cost?.amount
-    const known = budget != null && cost != null
-    const variance = known ? cost - budget : undefined
-    const utilization = known && budget > 0n ? `${(Number(cost * 10000n / budget) / 100).toFixed(1)}%` : undefined
-    const status = !known ? '数据待补齐' : cost > budget ? '成本已超预算' : '未超预算'
+    const filter = projectBudgetState(row)
+    const known = filter !== 'incomplete'
+    const variance = known && budget != null && cost != null ? cost - budget : undefined
+    const utilization = known && budget != null && cost != null && budget > 0n
+      ? `${(Number(cost * 10000n / budget) / 100).toFixed(1)}%` : undefined
+    const status = !known ? '数据待补齐' : filter === 'over' ? '成本已超预算' : '未超预算'
     return {
       key: row.code,
       heading: row.name,

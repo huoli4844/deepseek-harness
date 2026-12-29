@@ -68,7 +68,7 @@ export function FinanceCenter({ source = createFinanceSource(), onAskAssistant, 
     return () => { controller.abort() }
   }, [read, readAccess, reloadKey])
   const submitWrite = useCallback(async (values: BusinessWriteValues): Promise<string> => {
-    if (writeAction === undefined) throw new Error('没有可执行的写操作。')
+    if (writeAction === undefined) throw new Error('没有可执行的办理动作。')
     await writeResource(writeAction.path, writeAction.method, writeAction.buildBody(values))
     setReloadKey(key => key + 1)
     return writeAction.successText

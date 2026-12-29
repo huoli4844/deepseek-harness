@@ -1,7 +1,7 @@
 /** 财务工作台队列聚合：从已授权快照生成工作项、分组、概览与数据状态提示。 */
 import type { ManagementPeriod } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { FinanceQueue, FinanceQueueFilter, FinanceQueueKpi, FinanceQueueNotice, FinanceWorkItem } from './finance-queue-model.ts'
-import { dateKey, GROUP_LABELS, GROUP_ORDER, money, rowNumber, STATE_TEXT, sumApprovedPending, sumCny, text } from './finance-queue-helpers.ts'
+import { dateKey, GROUP_LABELS, GROUP_ORDER, money, projectBudgetState, rowNumber, STATE_TEXT, sumApprovedPending, sumCny, text } from './finance-queue-helpers.ts'
 import { invoiceItem, paymentItem, payrollItems, projectItem } from './finance-queue-items.ts'
 import type { FinanceBoard, FinanceSnapshot, FinanceState } from './model.ts'
 
@@ -33,10 +33,10 @@ export function financeQueue(input: {
     }
   }
   for (const row of board.projects) {
-    const budget = row.budget?.amount, cost = row.cost?.amount
-    if (budget != null && cost != null) {
-      if (cost > budget) items.push(projectItem(row, true))
-    } else if (budget == null || cost == null) {
+    const state = projectBudgetState(row)
+    if (state === 'over') items.push(projectItem(row, true))
+    else if (state === 'incomplete'
+      && (row.cost?.amount == null || row.budget?.amount == null || row.cost.amount > 0n)) {
       items.push(projectItem(row, false))
     }
   }
@@ -55,8 +55,8 @@ export function financeQueue(input: {
   const invoiceState = metricState('invoices')
   const pending = board.requests.filter(row => text(row.status) === 'pending')
   const approved = board.requests.filter(row => text(row.status) === 'approved')
-  const over = board.projects.filter(row => row.budget?.amount != null && row.cost?.amount != null && row.cost.amount > row.budget.amount)
-  const incomplete = board.projects.filter(row => row.budget?.amount == null || row.cost?.amount == null)
+  const over = board.projects.filter(row => projectBudgetState(row) === 'over')
+  const incomplete = board.projects.filter(row => projectBudgetState(row) === 'incomplete')
   const unpaid = board.invoices.filter((row) => {
     const status = text(row.payment_status), remaining = rowNumber(row, 'remaining_amount')
     return status === 'unpaid' || (remaining !== undefined && remaining > 0 && status !== 'paid')
@@ -64,29 +64,44 @@ export function financeQueue(input: {
   const pendingAmount = requestState === 'ready' ? sumCny(pending, ['apply_amount']) : undefined
   const approvedPending = requestState === 'ready' ? sumApprovedPending(approved) : undefined
   const unpaidAmount = invoiceState === 'ready' ? sumCny(unpaid, ['invoice_amount', 'total_amount']) : undefined
+  const runsState = snapshot?.expenditure?.runs.state ?? 'loading'
+  const payrollItemsState = snapshot?.expenditure?.payroll.state ?? 'loading'
+  const payrollReady = runsState === 'ready' && payrollItemsState === 'ready'
+  const payrollPending = items.filter(item => item.kind === 'payroll-pending').length
   const kpis: FinanceQueueKpi[] = [
     {
-      key: 'pending', label: '待审批付款申请', filter: 'payments', tone: pending.length > 0 ? 'hot' : 'neutral',
+      key: 'pending', label: '待审批付款申请', filter: 'payments', focus: 'payment-pending',
+      tone: pending.length > 0 ? 'hot' : 'neutral',
       value: requestState === 'ready' ? `${pending.length} 笔` : '— — —',
       detail: requestState !== 'ready' ? STATE_TEXT[requestState]
-        : pendingAmount === undefined ? '金额口径待核实' : money(pendingAmount) ?? '— — —',
+        : pendingAmount === undefined ? '金额待核实' : money(pendingAmount) ?? '— — —',
     },
     {
-      key: 'approved', label: '已审批待付款', filter: 'payments',
+      key: 'approved', label: '已审批待付款', filter: 'payments', focus: 'payment-approved',
       tone: approvedPending !== undefined && approvedPending > 0 ? 'hot' : 'neutral',
       value: requestState === 'ready' && approvedPending !== undefined ? money(approvedPending) ?? '— — —' : '— — —',
       detail: requestState !== 'ready' ? STATE_TEXT[requestState] : `${approved.length} 笔已审批申请`,
     },
     {
-      key: 'overBudget', label: '成本超预算项目', filter: 'projects', tone: over.length > 0 ? 'hot' : 'neutral',
+      key: 'overBudget', label: '成本超预算项目', filter: 'projects', focus: 'project-over',
+      tone: over.length > 0 ? 'hot' : 'neutral',
       value: board.projectReadState === 'ready' ? `${over.length} 个` : '— — —',
-      detail: board.projectReadState !== 'ready' ? STATE_TEXT[board.projectReadState] : `另有 ${incomplete.length} 个口径待补齐`,
+      detail: board.projectReadState !== 'ready' ? STATE_TEXT[board.projectReadState]
+        : incomplete.length > 0 ? `另有 ${incomplete.length} 个项目预算或成本缺失` : '项目预算与累计成本齐备',
     },
     {
-      key: 'unpaidInvoices', label: '未付款发票', filter: 'invoices', tone: unpaid.length > 0 ? 'hot' : 'neutral',
+      key: 'unpaidInvoices', label: '未付款发票', filter: 'invoices', focus: 'invoice-unpaid',
+      tone: unpaid.length > 0 ? 'hot' : 'neutral',
       value: invoiceState === 'ready' ? `${unpaid.length} 张` : '— — —',
       detail: invoiceState !== 'ready' ? STATE_TEXT[invoiceState]
-        : unpaidAmount === undefined ? '金额口径待核实' : money(unpaidAmount) ?? '— — —',
+        : unpaidAmount === undefined ? '金额待核实' : money(unpaidAmount) ?? '— — —',
+    },
+    {
+      key: 'payroll', label: '工资待复核', filter: 'payroll', focus: 'payroll-pending',
+      tone: payrollPending > 0 ? 'hot' : 'neutral',
+      value: payrollReady ? `${payrollPending} 个` : '— — —',
+      detail: !payrollReady ? STATE_TEXT[runsState === 'ready' ? payrollItemsState : runsState]
+        : payrollPending > 0 ? '当前期间待复核或待确认批次' : '当前期间暂无待复核批次',
     },
   ]
   const notices: FinanceQueueNotice[] = []

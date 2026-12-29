@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createFinanceSource } from '../src/client/modules/finance-center/source.ts'
 import { financeBoard } from '../src/client/modules/finance-center/viewmodel.ts'
+import { financeProjectsView } from '../src/client/modules/finance-center/finance-projects-viewmodel.ts'
 import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
 
 const project = { code: 'P001', name: '项目一', managerName: '甲', startDate: '', endDate: '',
@@ -96,5 +97,19 @@ describe('财务中心', () => {
       requests: { state: 'ready', rows: [{ id: 1, status: 'paid', paid_amount: 30 }] } },
     new Date('2026-12-05T00:00:00Z'))
     expect(board.charts.find(item => item.id === 'paymentTrend')?.state).toBe('missing')
+  })
+
+  it('预算为零且没有预算分项的项目归为预算或成本缺失，不标记预算正常', () => {
+    const zeroBudget = { ...project, code: 'P003', name: '项目三',
+      budget: { ...project.budget, amount: 0n },
+      cost: { ...project.cost, amount: 0n, costs: [] } }
+    const board = financeBoard({ projects: { state: 'ready', rows: [zeroBudget] },
+      contracts: { state: 'ready', rows: [] }, invoices: { state: 'ready', rows: [] },
+      requests: { state: 'ready', rows: [] } }, new Date('2026-12-05T00:00:00Z'))
+    const view = financeProjectsView(board)
+    expect(view.items[0]).toMatchObject({ filter: 'incomplete', status: '预算或成本缺失' })
+    expect(view.items[0]?.amount).toBeUndefined()
+    expect(view.items[0]?.fields.some(field => field.label === '执行率')).toBe(false)
+    expect(view.counts).toEqual({ all: 1, over: 0, incomplete: 1, healthy: 0 })
   })
 })

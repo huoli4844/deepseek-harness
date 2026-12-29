@@ -122,7 +122,7 @@ export function invoiceItem(row: BusinessRecord, board: FinanceBoard, today: str
     description: formatSummary([dateKey(row.invoice_date ?? row.created_at) === undefined ? undefined
       : `开票 ${dateKey(row.invoice_date ?? row.created_at)}`,
     text(row.invoice_type) === undefined ? undefined : financeLabel(text(row.invoice_type) ?? ''),
-    text(row.project_name ?? row.project_code)]) || '发票状态与金额来自当前快照',
+    text(row.project_name ?? row.project_code)]) || '发票状态与金额来自当前财务数据',
   })
   const projectName = text(row.project_name ?? row.project_code)
   return {
@@ -159,7 +159,7 @@ export function projectEvidence(row: FinanceProject): readonly FinanceQueueEvide
   const budget = row.budget?.amount
   const cost = row.cost?.amount
   const evidence: FinanceQueueEvidence[] = []
-  if (budget != null && cost != null) {
+  if (budget != null && budget > 0n && cost != null) {
     const variance = cost - budget
     const utilization = budget > 0n ? `${(Number(cost * 10000n / budget) / 100).toFixed(1)}%` : undefined
     evidence.push({
@@ -169,8 +169,8 @@ export function projectEvidence(row: FinanceProject): readonly FinanceQueueEvide
     })
   } else {
     evidence.push({
-      key: 'project-missing', title: '口径待补齐',
-      description: `预算金额${budget == null ? '缺失' : '已提供'}，累计成本${cost == null ? '缺失' : '已提供'}；不按零预算判断超支`,
+      key: 'project-missing', title: '预算或成本缺失',
+      description: `预算金额${budget == null ? '缺失' : budget <= 0n ? '尚未设置' : '已提供'}，累计成本${cost == null ? '缺失' : '已提供'}；不按零预算判断超支`,
     })
   }
   const categories = row.budget?.categories
@@ -192,24 +192,25 @@ export function projectEvidence(row: FinanceProject): readonly FinanceQueueEvide
   return evidence
 }
 
-/** 生成项目成本超预算或口径待补齐工作项。 */
+/** 生成项目成本超预算或预算/成本缺失工作项。 */
 export function projectItem(row: FinanceProject, over: boolean): FinanceWorkItem {
   const budget = row.budget?.amount
   const cost = row.cost?.amount
-  const known = budget != null && cost != null
-  const variance = known ? cost - budget : undefined
-  const utilization = known && budget > 0n ? `${(Number(cost * 10000n / budget) / 100).toFixed(1)}%` : undefined
+  const known = over || (budget != null && budget > 0n && cost != null)
+  const variance = over && budget != null && cost != null ? cost - budget : undefined
+  const utilization = known && budget != null && cost != null && budget > 0n
+    ? `${(Number(cost * 10000n / budget) / 100).toFixed(1)}%` : undefined
   const code = row.code || '未登记编码'
   const name = row.name || code
   return {
     id: `${over ? 'project-over' : 'project-incomplete'}:${code}`,
     kind: over ? 'project-over' : 'project-incomplete', filter: 'projects', group: 'follow-up',
-    title: over ? `项目 ${name}` : `项目 ${name} 口径待补齐`,
-    status: over ? '成本超预算' : '口径待补齐', statusTone: over ? 'warn' : 'neutral',
+    title: `项目 ${name}`,
+    status: over ? '成本超预算' : '预算或成本缺失', statusTone: over ? 'warn' : 'neutral',
     ...(over && variance !== undefined ? { amount: money(variance), amountLabel: '超预算' } : {}),
-    summary: known ? `负责人 ${row.managerName || '未登记'} · 执行率 ${utilization ?? '待核实'}` : '缺少预算或累计成本，不参与超预算判断',
+    summary: known ? `负责人 ${row.managerName || '未登记'} · 执行率 ${utilization ?? '待核实'}` : '预算尚未设置或缺少累计成本，不参与超预算判断',
     meta: `项目编码 ${code}${row.startDate || row.endDate ? ` · ${row.startDate || '—'} ~ ${row.endDate || '—'}` : ''}`,
-    tags: over ? ['成本超预算'] : ['口径待补齐'],
+    tags: over ? ['成本超预算'] : ['预算或成本缺失'],
     fields: fieldsOf([
       ['项目编码', code],
       ['负责人', row.managerName || undefined],
@@ -221,14 +222,14 @@ export function projectItem(row: FinanceProject, over: boolean): FinanceWorkItem
     ]),
     steps: [], evidence: projectEvidence(row),
     nextStep: over ? '复核超支科目与原因，确认剩余完工投入；预算结余不等于利润。' : '补齐项目预算或累计成本后再判断超支风险，不用缺失值代替零。',
-    assistantContext: `当前对象：项目 ${name}（${code}，${over ? '成本超预算' : '预算或成本口径待补齐'}）；负责人 ${row.managerName || '未登记'}；`
+    assistantContext: `当前对象：项目 ${name}（${code}，${over ? '成本超预算' : '预算或成本缺失'}）；负责人 ${row.managerName || '未登记'}；`
       + `预算 ${money(budget ?? undefined) ?? '待核实'}，累计成本 ${money(cost ?? undefined) ?? '待核实'}，执行率 ${utilization ?? '待核实'}。`,
-    assistantPrompts: over ? ['为什么这个项目超预算？', '生成项目成本复核摘要'] : ['这个项目缺少哪些财务口径？'],
+    assistantPrompts: over ? ['为什么这个项目超预算？', '生成项目成本复核摘要'] : ['这个项目缺少哪些预算或成本信息？'],
     detailId: 'projectComparison', detailLabel: '查看项目预算与成本明细', tab: 'budget',
   }
 }
 
-/** 生成当前期间工资批次待复核工作项；缺少写入契约时只提供查看与助手上下文。 */
+/** 生成当前期间工资批次待复核工作项；工资复核动作未开放时只提供查看与助手上下文。 */
 export function payrollItems(snapshot: FinanceSnapshot | undefined, month: string, mode: ManagementPeriod): readonly FinanceWorkItem[] {
   const runsRead = snapshot?.expenditure?.runs, payrollRead = snapshot?.expenditure?.payroll
   if (runsRead?.state !== 'ready' || payrollRead?.state !== 'ready') return []

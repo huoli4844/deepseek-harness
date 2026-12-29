@@ -71,19 +71,23 @@ describe('财务工作台队列', () => {
     expect(payroll?.summary).toContain('1 条草稿明细待复核')
   })
 
-  it('顶部概览只汇总可核实的人民币金额，并给出分组与筛选', () => {
+  it('顶部概览只汇总可核实的人民币金额，并给出分组与下钻筛选', () => {
     const queue = queueFor()
     expect(queue.kpis).toEqual([
-      expect.objectContaining({ key: 'pending', value: '2 笔', detail: '¥58,000.00' }),
-      expect.objectContaining({ key: 'approved', value: '¥15,000.00', detail: '1 笔已审批申请' }),
-      expect.objectContaining({ key: 'overBudget', value: '1 个', detail: '另有 1 个口径待补齐' }),
-      expect.objectContaining({ key: 'unpaidInvoices', value: '1 张', detail: '¥50,000.00' }),
+      expect.objectContaining({ key: 'pending', value: '2 笔', detail: '¥58,000.00', filter: 'payments', focus: 'payment-pending' }),
+      expect.objectContaining({ key: 'approved', value: '¥15,000.00', detail: '1 笔已审批申请', filter: 'payments', focus: 'payment-approved' }),
+      expect.objectContaining({ key: 'overBudget', value: '1 个', detail: '另有 1 个项目预算或成本缺失', filter: 'projects', focus: 'project-over' }),
+      expect.objectContaining({ key: 'unpaidInvoices', value: '1 张', detail: '¥50,000.00', filter: 'invoices', focus: 'invoice-unpaid' }),
+      expect.objectContaining({ key: 'payroll', value: '1 个', detail: '当前期间待复核或待确认批次', filter: 'payroll', focus: 'payroll-pending' }),
     ])
     expect(queue.groups.map(group => group.key)).toEqual(['overdue', 'today', 'week', 'follow-up'])
     const week = queue.groups.find(group => group.key === 'week')
     expect(week?.items.map(item => item.title)).toEqual(['付款申请 PR-3'])
     const followUp = queue.groups.find(group => group.key === 'follow-up')
     expect(followUp?.items.map(item => item.kind)).toEqual(['project-over', 'project-incomplete', 'payroll-pending'])
+    expect(followUp?.items.find(item => item.kind === 'project-incomplete')).toMatchObject({
+      title: '项目 项目乙', status: '预算或成本缺失',
+    })
   })
 
   it('数据受限或失败时保留状态提示，不伪造零值', () => {
@@ -99,6 +103,7 @@ describe('财务工作台队列', () => {
     const board = financeBoard(data, new Date('2026-12-18T02:00:00+08:00'))
     const queue = financeQueue({ board, snapshot: data, month: '2026-12', mode: 'month', now: new Date('2026-12-18T02:00:00+08:00') })
     expect(queue.kpis.find(kpi => kpi.key === 'unpaidInvoices')).toMatchObject({ value: '— — —', detail: '权限受限' })
+    expect(queue.kpis.find(kpi => kpi.key === 'payroll')).toMatchObject({ value: '— — —', detail: '读取失败' })
     expect(queue.notices.map(notice => notice.key)).toEqual(expect.arrayContaining(['invoices', 'payroll']))
     expect(queue.notices.find(notice => notice.key === 'payroll')?.state).toBe('failure')
   })
@@ -111,5 +116,25 @@ describe('财务工作台队列', () => {
     expect(prompt).toContain('付款申请 PR-1')
     expect(prompt).toContain('合同 CT-1')
     expect(prompt).toContain('核对合同与发票')
+  })
+
+  it('零预算且零成本项目不进入日常待办，但概览仍提示预算或成本缺失', () => {
+    const zero = { code: 'P3', name: '项目丙', managerName: '', startDate: '', endDate: '',
+      budget: { amount: 0n, categories: undefined, committed: null, forecast: null },
+      cost: { amount: 0n, costs: [] } }
+    const data: FinanceSnapshot = { projects: { state: 'ready', rows: [zero] },
+      contracts: { state: 'ready', rows: [] }, invoices: { state: 'ready', rows: [] }, requests: { state: 'ready', rows: [] } }
+    const board = financeBoard(data, new Date('2026-12-18T02:00:00+08:00'))
+    const queue = financeQueue({ board, snapshot: data, month: '2026-12', mode: 'month', now: new Date('2026-12-18T02:00:00+08:00') })
+    expect(queue.items).toEqual([])
+    expect(queue.kpis.find(kpi => kpi.key === 'overBudget')).toMatchObject({
+      value: '0 个', detail: '另有 1 个项目预算或成本缺失',
+    })
+    const spent = { ...zero, cost: { amount: 500n, costs: [] } }
+    const spentData: FinanceSnapshot = { ...data, projects: { state: 'ready', rows: [spent] } }
+    const spentBoard = financeBoard(spentData, new Date('2026-12-18T02:00:00+08:00'))
+    const spentQueue = financeQueue({ board: spentBoard, snapshot: spentData, month: '2026-12', mode: 'month',
+      now: new Date('2026-12-18T02:00:00+08:00') })
+    expect(spentQueue.items.map(item => item.kind)).toEqual(['project-incomplete'])
   })
 })

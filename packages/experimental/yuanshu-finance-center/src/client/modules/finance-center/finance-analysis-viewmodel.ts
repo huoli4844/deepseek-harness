@@ -1,7 +1,7 @@
-/** 财务分析投影：复用财务看板指标与图表，公司级指标恒显示 C 类待接入占位。 */
+/** 财务分析投影：复用财务看板指标与图表，公司级指标暂未提供时显示占位与说明。 */
 import type { FinanceAnalysisAttention, FinanceAnalysisBoard, FinanceAnalysisChart, FinanceAnalysisDistribution,
   FinanceAnalysisGrade, FinanceAnalysisMetric } from './finance-analysis-model.ts'
-import { STATE_TEXT } from './finance-queue-helpers.ts'
+import { projectBudgetState, STATE_TEXT } from './finance-queue-helpers.ts'
 import type { FinanceBucket, FinanceBoard, FinanceDetailId, FinanceMetric, FinanceSeries, FinanceState } from './model.ts'
 import { financeLabel, financeMoney } from './presentation.ts'
 
@@ -18,16 +18,16 @@ const METRIC_META: Readonly<Record<FinanceMetric['id'], MetricMeta>> = {
   contracts: { label: '合同份数', source: '合同台账', recordsUnit: '份' },
   invoices: { label: '发票单数', source: '发票台账', recordsUnit: '张' },
   requests: { label: '付款申请单数', source: '付款申请台账', recordsUnit: '笔' },
-  revenue: { label: '公司营业收入', source: '公司级财务汇总（待接入）' },
-  cash: { label: '公司现金流', source: '公司级财务汇总（待接入）' },
-  profit: { label: '公司利润', source: '公司级财务汇总（待接入）' },
+  revenue: { label: '公司营业收入', source: '公司级财务汇总（暂未提供）' },
+  cash: { label: '公司现金流', source: '公司级财务汇总（暂未提供）' },
+  profit: { label: '公司利润', source: '公司级财务汇总（暂未提供）' },
 }
 
 const C_METRICS: readonly FinanceAnalysisMetric[] = [
   { id: 'receivableAging', label: '应收账款账龄', value: '— — —', grade: 'C', state: 'unsupported',
-    stateLabel: 'C 类待接入', sourceLabel: '公司级财务汇总（待接入）', hint: '需后台提供应收账龄统计口径' },
+    stateLabel: '暂未提供', sourceLabel: '公司级财务汇总（暂未提供）', hint: '后台暂未提供应收账龄统计，不由单据金额推算' },
   { id: 'collectionRate', label: '回款率', value: '— — —', grade: 'C', state: 'unsupported',
-    stateLabel: 'C 类待接入', sourceLabel: '公司级财务汇总（待接入）', hint: '需后台提供回款率统计口径' },
+    stateLabel: '暂未提供', sourceLabel: '公司级财务汇总（暂未提供）', hint: '后台暂未提供回款率统计，不由单据金额推算' },
 ]
 
 interface ChartMeta {
@@ -48,7 +48,7 @@ const CHART_META: Readonly<Record<FinanceSeries['id'], ChartMeta>> = {
 }
 
 function stateLabel(grade: FinanceAnalysisGrade, state: FinanceState): string {
-  return grade === 'C' ? 'C 类待接入' : `${grade} 类 · ${STATE_TEXT[state]}`
+  return grade === 'C' ? '暂未提供' : STATE_TEXT[state]
 }
 
 function metricState(board: FinanceBoard, id: FinanceMetric['id']): FinanceState {
@@ -72,7 +72,7 @@ function metricView(metric: FinanceMetric): FinanceAnalysisMetric {
     stateLabel: stateLabel(grade, metric.state),
     sourceLabel: meta.source,
     ...(grade === 'C' ? {} : { detailId: metric.id }),
-    ...(grade === 'C' ? { hint: '需后台提供公司级统计口径，不由单据金额推算' } : {}),
+    ...(grade === 'C' ? { hint: '后台暂未提供公司级统计，不由单据金额推算' } : {}),
   }
 }
 
@@ -118,22 +118,23 @@ function attentionView(board: FinanceBoard): readonly FinanceAnalysisAttention[]
   const overBudget = board.attention.find(item => item.id === 'overBudget')
   const projectReady = board.projectReadState === 'ready'
   const incomplete = projectReady
-    ? board.projects.filter(row => row.budget?.amount == null || row.cost?.amount == null).length
+    ? board.projects.filter(row => projectBudgetState(row) === 'incomplete').length
     : undefined
   const pendingState = pending?.state ?? 'loading'
   const overState = overBudget?.state ?? 'loading'
   return [
     { id: 'pendingRequests', label: '待审批付款申请', value: countText(pending?.value, pendingState, '笔'),
-      grade: 'A', stateLabel: stateLabel('A', pendingState), sourceLabel: '付款申请台账',
-      hint: '当前可见付款申请中状态为待审批的数量' },
+      grade: 'A', state: pendingState, stateLabel: stateLabel('A', pendingState), sourceLabel: '付款申请台账',
+      hint: '当前可见付款申请中状态为待审批的数量', drill: 'pending-payments' },
     { id: 'overBudget', label: '成本超预算项目', value: countText(overBudget?.value, overState, '个'),
-      grade: 'A', stateLabel: stateLabel('A', overState), sourceLabel: '项目预算与成本',
-      hint: '仅统计预算和累计成本均存在的项目' },
-    { id: 'incompleteProjects', label: '预算/成本字段不完整项目', value: countText(incomplete, board.projectReadState, '个'),
-      grade: 'A', stateLabel: stateLabel('A', board.projectReadState), sourceLabel: '项目预算与成本',
-      hint: '缺少预算或累计成本的项目不计算执行率' },
-    { id: 'aging', label: '应收账龄 / 回款率', value: '— — —', grade: 'C', stateLabel: 'C 类待接入',
-      sourceLabel: '公司级财务汇总（待接入）', hint: '需后台正式统计口径，不根据单据金额推算' },
+      grade: 'A', state: overState, stateLabel: stateLabel('A', overState), sourceLabel: '项目预算与成本',
+      hint: '仅统计预算和累计成本均存在的项目', drill: 'over-budget' },
+    { id: 'incompleteProjects', label: '预算或成本不完整项目', value: countText(incomplete, board.projectReadState, '个'),
+      grade: 'A', state: board.projectReadState, stateLabel: stateLabel('A', board.projectReadState),
+      sourceLabel: '项目预算与成本',
+      hint: '缺少预算或累计成本的项目不计算执行率', drill: 'incomplete-projects' },
+    { id: 'aging', label: '应收账龄 / 回款率', value: '— — —', grade: 'C', state: 'unsupported', stateLabel: '暂未提供',
+      sourceLabel: '公司级财务汇总（暂未提供）', hint: '后台暂未提供正式统计，不根据单据金额推算' },
   ]
 }
 
@@ -162,6 +163,6 @@ export function financeAnalysisView(board: FinanceBoard): FinanceAnalysisBoard {
         invoiceState, board.invoiceStatuses),
     ],
     attention: attentionView(board),
-    note: '口径：应发工资不等于实发；待付款不推断为已到期应付款；公司级营收、利润、现金流、应收账龄与回款率不填零。',
+    note: '统计说明：应发工资不等于实发；待付款不推断为已到期应付款；公司级营收、利润、现金流、应收账龄与回款率暂未提供，不填零也不由单据金额推算。',
   }
 }

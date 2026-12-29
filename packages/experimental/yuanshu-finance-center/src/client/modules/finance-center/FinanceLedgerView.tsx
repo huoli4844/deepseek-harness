@@ -1,12 +1,14 @@
 /** 单据台账容器：按类别和关键字检索合同、发票、付款申请，并展示选中对象详情。 */
 import { useCallback, useMemo, useState } from 'react'
 import { FinanceDetailPanel } from './FinanceDetailPanel.tsx'
+import { FinanceEmptyState } from './FinanceEmptyState.tsx'
+import { FinancePagination } from './FinancePagination.tsx'
 import type { FinanceLedger, FinanceLedgerFilter, FinanceLedgerKind } from './finance-ledger-model.ts'
 import { financeLedgerPrompt } from './finance-ledger-viewmodel.ts'
 import { financeInvoiceActionView, financeInvoiceCreateView, financePaymentActionView } from './finance-write.ts'
 import type { BusinessWriteAction } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { PersonalAccess } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import css from './finance-center.module.css'
 
 const FILTERS: readonly { readonly key: FinanceLedgerFilter; readonly label: string }[] = [
@@ -35,10 +37,14 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
   const keyword = query.trim().toLowerCase()
+  const hasFilter = query.trim() !== '' || (kind === undefined && filter !== 'all')
   const scoped = useMemo(() => kind === undefined ? ledger.items
     : ledger.items.filter(item => item.kind === kind), [ledger.items, kind])
   const visible = useMemo(() => scoped.filter(item => (kind !== undefined || filter === 'all' || item.kind === filter)
-    && (keyword === '' || `${item.title} ${item.status} ${item.summary} ${item.meta}`.toLowerCase().includes(keyword))),
+    && (keyword === '' || [item.title, item.status, item.summary, item.meta, item.amount ?? '', item.amountLabel ?? '',
+      ...item.fields.map(field => `${field.label} ${field.value}`),
+      ...item.evidence.map(evidence => `${evidence.title} ${evidence.description}`)]
+      .join(' ').toLowerCase().includes(keyword))),
   [scoped, kind, filter, keyword])
   const range = pageWindow(visible.length, page)
   const pageItems = visible.slice(range.start, range.end)
@@ -49,6 +55,13 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
   const writeAction = onRequestWrite === undefined ? undefined : actionView?.action
   const actionLabel = selected?.invoice === undefined ? '登记付款' : '更新发票'
   const invoiceCreate = kind === 'invoice' ? financeInvoiceCreateView(access) : undefined
+  const clearFilters = (): void => {
+    setFilter('all')
+    setQuery('')
+    setPage(1)
+    setSelectedId('')
+    setQuestion('')
+  }
   const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
   const ask = (prompt: string): void => {
     if (selected === undefined) return
@@ -59,7 +72,7 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
       <section className={css.queuePanel} aria-label="财务单据台账">
         <header className={css.queueHeader}>
           <div><h2>{kind === undefined ? '单据台账' : KIND_TITLES[kind]}</h2>
-            <span>{loading ? '正在读取财务快照…' : `共 ${scoped.length} 条记录`}</span></div>
+            <span>{loading ? '正在读取财务数据…' : `共 ${scoped.length} 条记录`}</span></div>
           {kind === undefined && <div className={css.queueFilters} role="group" aria-label="单据类别筛选">
             {FILTERS.map(item => <button type="button" key={item.key} className={css.queueFilter}
               aria-pressed={filter === item.key}
@@ -69,9 +82,10 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
           </div>}
         </header>
         <div className={css.ledgerTools}>
-          <input className={css.ledgerSearch} aria-label="搜索单据" placeholder="搜索单号、状态或关联对象…"
+          <input className={css.ledgerSearch} aria-label="搜索单据" placeholder="搜索单号、状态、关联对象或金额…"
             value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); setSelectedId('') }} />
           <span>{visible.length} 条匹配</span>
+          {hasFilter && <button type="button" className={css.auxButton} onClick={clearFilters}>清除筛选</button>}
           {kind === 'invoice' && onRequestWrite !== undefined && invoiceCreate !== undefined && (
             <button type="button" className={css.ledgerAction} disabled={invoiceCreate.action === undefined}
               title={invoiceCreate.action === undefined ? invoiceCreate.hint : undefined}
@@ -80,8 +94,10 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
             </button>
           )}
         </div>
-        {loading && scoped.length === 0 ? <p className={css.queueEmpty}>正在加载单据台账…</p>
-          : visible.length === 0 ? <p className={css.queueEmpty}>当前筛选下没有匹配的单据。</p>
+        {loading && scoped.length === 0 ? <FinanceEmptyState message="正在加载单据台账…" />
+          : visible.length === 0 ? <FinanceEmptyState
+            message={scoped.length === 0 ? '当前台账暂无记录。' : '没有符合当前筛选或搜索条件的单据。'}
+            actionLabel={hasFilter ? '清除筛选' : undefined} onAction={hasFilter ? clearFilters : undefined} />
             : <div className={css.queueGroups}>
               {pageItems.map(item => <button type="button" key={item.id} className={css.queueItem}
                 aria-current={selected?.id === item.id ? 'true' : undefined}
@@ -100,7 +116,7 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
                 </span>
               </button>)}
             </div>}
-        {visible.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
+        {visible.length > 0 && <FinancePagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="单据台账分页" />}
       </section>
       {selected !== undefined ? <FinanceDetailPanel
@@ -110,8 +126,8 @@ export function FinanceLedgerView({ ledger, loading, onAskAssistant, kind, acces
         note={onRequestWrite === undefined
           ? '只读台账：用于单据检索与关联核对；处理动作请回到财务工作台。'
           : kind === 'invoice'
-            ? '发票台账支持新建发票与更新发票基础字段；写操作需二次确认，成功回执后自动刷新财务数据。'
-            : '付款申请台账仅对已审批且具真实编号的记录提供登记付款；写操作需二次确认，成功回执后自动刷新财务数据。'}
+            ? '发票台账支持新建发票与更新基础信息；提交前需二次确认，成功回执后自动刷新财务数据。'
+            : '付款申请台账仅对已审批且单号有效的记录提供登记付款；提交前需二次确认，成功回执后自动刷新财务数据。'}
         actionHint={actionView?.hint}
         actions={writeAction !== undefined && onRequestWrite !== undefined ? [{ label: actionLabel, primary: true,
           onClick: () => { onRequestWrite(writeAction) } }] : undefined}

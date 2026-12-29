@@ -1,23 +1,37 @@
-/** 财务工作台容器：维护队列筛选、选中工作项与对象级助手输入，组合队列和详情。 */
+/** 财务工作台容器：维护待办筛选、快捷办理、选中工作项与对象级助手输入，组合队列和详情。 */
 import { useCallback, useMemo, useState } from 'react'
 import { FinanceDetailPanel } from './FinanceDetailPanel.tsx'
 import type { FinanceDetailAction } from './FinanceDetailPanel.tsx'
-import type { FinanceQueue, FinanceQueueFilter, FinanceTabId, FinanceWorkItem } from './finance-queue-model.ts'
+import { FinanceEmptyState } from './FinanceEmptyState.tsx'
+import { FinancePagination } from './FinancePagination.tsx'
+import { FinanceQuickActions } from './FinanceQuickActions.tsx'
+import type { FinanceQuickFilter } from './finance-quick-model.ts'
+import { financeQuickActions } from './finance-quick-viewmodel.ts'
+import type { FinanceQueue, FinanceQueueFilter, FinanceQueueKpi, FinanceTabId, FinanceWorkItem } from './finance-queue-model.ts'
 import { financeAssistantPrompt, financeQueueStateLabel } from './finance-queue-viewmodel.ts'
 import { financePaymentActionView } from './finance-write.ts'
 import type { FinanceDetailId } from './model.ts'
 import type { BusinessWriteAction } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { PersonalAccess } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import css from './finance-center.module.css'
 
 const FILTERS: readonly { readonly key: FinanceQueueFilter; readonly label: string }[] = [
   { key: 'all', label: '全部' },
-  { key: 'payments', label: '付款' },
+  { key: 'payments', label: '付款申请' },
   { key: 'invoices', label: '发票' },
-  { key: 'projects', label: '项目' },
-  { key: 'payroll', label: '工资' },
+  { key: 'projects', label: '项目预算' },
+  { key: 'payroll', label: '工资批次' },
 ]
+
+const FOCUS_LABELS: Readonly<Record<FinanceWorkItem['kind'], string>> = {
+  'payment-pending': '待审批付款申请',
+  'payment-approved': '已审批待付款',
+  'invoice-unpaid': '未付款发票',
+  'project-over': '成本超预算项目',
+  'project-incomplete': '预算或成本缺失项目',
+  'payroll-pending': '工资待复核',
+}
 
 function matchesQuery(item: FinanceWorkItem, query: string): boolean {
   const needle = query.trim().toLowerCase()
@@ -27,27 +41,33 @@ function matchesQuery(item: FinanceWorkItem, query: string): boolean {
     .some(text => text.toLowerCase().includes(needle))
 }
 
-/** 展示财务待办队列、选中项详情与对象级助手入口。 */
-export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAssistant, access, onRequestWrite }: {
+/** 展示快捷办理、岗位概览、待办队列、选中项详情与对象级助手入口。 */
+export function FinanceWorkbench({ queue, loading, initialFilter = 'all', initialFocus = 'all',
+  onDetails, onOpenTab, onAskAssistant, access, onRequestWrite }: {
   readonly queue: FinanceQueue
   readonly loading: boolean
+  readonly initialFilter?: FinanceQueueFilter | undefined
+  readonly initialFocus?: FinanceWorkItem['kind'] | 'all' | undefined
   readonly onDetails?: ((detailId: FinanceDetailId) => void) | undefined
   readonly onOpenTab?: ((tab: FinanceTabId) => void) | undefined
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly access?: PersonalAccess | undefined
   readonly onRequestWrite?: ((action: BusinessWriteAction) => void) | undefined
 }) {
-  const [filter, setFilter] = useState<FinanceQueueFilter>('all')
+  const [filter, setFilter] = useState<FinanceQueueFilter>(initialFilter)
+  const [focus, setFocus] = useState<FinanceWorkItem['kind'] | 'all'>(initialFocus)
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
   const [query, setQuery] = useState('')
   const [priorityOnly, setPriorityOnly] = useState(false)
+  const quick = useMemo(() => financeQuickActions({ queue, access }), [queue, access])
   const groups = useMemo(() => queue.groups.map(group => ({
     ...group,
     items: group.items.filter(item => (filter === 'all' || item.filter === filter)
+      && (focus === 'all' || item.kind === focus)
       && (!priorityOnly || item.group !== 'follow-up') && matchesQuery(item, query)),
-  })).filter(group => group.items.length > 0), [queue.groups, filter, priorityOnly, query])
+  })).filter(group => group.items.length > 0), [queue.groups, filter, focus, priorityOnly, query])
   const flat = useMemo(() => groups.flatMap(group => group.items.map(item => ({ group, item }))), [groups])
   const range = pageWindow(flat.length, page)
   const pageEntries = flat.slice(range.start, range.end)
@@ -60,12 +80,34 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
   const selected = pageEntries.find(entry => entry.item.id === selectedId)?.item ?? pageEntries[0]?.item
   const paymentAction = selected?.payment === undefined ? undefined : financePaymentActionView(selected.payment, access)
   const writeAction = onRequestWrite === undefined ? undefined : paymentAction?.action
-  const changeFilter = (next: FinanceQueueFilter): void => {
-    setFilter(next)
+  const hasFilter = filter !== 'all' || focus !== 'all' || priorityOnly || query.trim() !== ''
+  const resetPage = useCallback((): void => {
     setPage(1)
     setSelectedId('')
     setQuestion('')
+  }, [])
+  const changeFilter = (next: FinanceQueueFilter): void => {
+    setFilter(next)
+    setFocus('all')
+    resetPage()
   }
+  const applyKpi = (kpi: FinanceQueueKpi): void => {
+    setFilter(kpi.filter ?? 'all')
+    setFocus(kpi.focus ?? 'all')
+    resetPage()
+  }
+  const applyQuickFilter = useCallback((target: FinanceQuickFilter): void => {
+    setFilter(target.filter)
+    setFocus(target.focus ?? 'all')
+    resetPage()
+  }, [resetPage])
+  const clearFilters = useCallback((): void => {
+    setFilter('all')
+    setFocus('all')
+    setPriorityOnly(false)
+    setQuery('')
+    resetPage()
+  }, [resetPage])
   const changePage = useCallback((next: number): void => {
     setPage(next)
     setSelectedId('')
@@ -73,15 +115,11 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
   }, [])
   const changeQuery = (next: string): void => {
     setQuery(next)
-    setPage(1)
-    setSelectedId('')
-    setQuestion('')
+    resetPage()
   }
   const togglePriority = (): void => {
     setPriorityOnly(value => !value)
-    setPage(1)
-    setSelectedId('')
-    setQuestion('')
+    resetPage()
   }
   const selectItem = (id: string): void => {
     setSelectedId(id)
@@ -92,10 +130,11 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
     onAskAssistant?.(financeAssistantPrompt(selected, prompt))
   }
   return <div className={css.workbench}>
+    <FinanceQuickActions actions={quick} onRequestWrite={onRequestWrite} onFilter={applyQuickFilter} />
     <div className={css.queueKpis} aria-label="财务概览">
       {queue.kpis.map(kpi => <button type="button" key={kpi.key} className={css.queueKpi} data-tone={kpi.tone}
-        aria-pressed={kpi.filter !== undefined && filter === kpi.filter}
-        onClick={() => { changeFilter(kpi.filter ?? 'all') }}>
+        aria-pressed={kpi.focus === undefined ? filter === kpi.filter : focus === kpi.focus}
+        onClick={() => { applyKpi(kpi) }}>
         <span>{kpi.label}</span><strong>{kpi.value}</strong><small>{kpi.detail}</small>
       </button>)}
     </div>
@@ -107,10 +146,11 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
     <div className={css.queueLayout}>
       <section className={css.queuePanel} aria-label="财务待办队列">
         <header className={css.queueHeader}>
-          <div><h2>待办队列</h2><span>{loading ? '正在读取财务快照…' : `共 ${queue.items.length} 项${flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}`}</span></div>
+          <div><h2>待办队列</h2><span>{loading ? '正在读取财务数据…'
+            : `共 ${queue.items.length} 项${flat.length !== queue.items.length ? ` · 当前筛选 ${flat.length} 项` : ''}`}</span></div>
           <div className={css.queueFilters} role="group" aria-label="工作项筛选">
             {FILTERS.map(item => <button type="button" key={item.key} className={css.queueFilter}
-              aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
+              aria-pressed={filter === item.key && focus === 'all'} onClick={() => { changeFilter(item.key) }}>
               {item.label} ({queue.counts[item.key]})
             </button>)}
           </div>
@@ -125,9 +165,13 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
           <button type="button" className={css.priorityToggle} aria-pressed={priorityOnly} onClick={togglePriority}>
             只看逾期与临期
           </button>
+          {focus !== 'all' && <span className={css.focusFilter} role="status">当前筛选：{FOCUS_LABELS[focus]}</span>}
+          {hasFilter && <button type="button" className={css.auxButton} onClick={clearFilters}>清除筛选</button>}
         </div>
-        {loading && queue.items.length === 0 ? <p className={css.queueEmpty}>正在加载财务工作项…</p>
-          : groups.length === 0 ? <p className={css.queueEmpty}>当前筛选下没有待处理工作项。</p>
+        {loading && queue.items.length === 0 ? <FinanceEmptyState message="正在加载财务工作项…" />
+          : groups.length === 0 ? <FinanceEmptyState
+            message={queue.items.length === 0 ? '当前期间暂无待处理的财务事项。' : '没有符合当前筛选的待办事项。'}
+            actionLabel={hasFilter ? '清除筛选' : undefined} onAction={hasFilter ? clearFilters : undefined} />
             : <div className={css.queueGroups}>
               {pageGroups.map(group => <section key={group.key} className={css.queueGroup}>
                 <h3 className={css.queueGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>
@@ -154,14 +198,14 @@ export function FinanceWorkbench({ queue, loading, onDetails, onOpenTab, onAskAs
                 </button>)}
               </section>)}
             </div>}
-        {flat.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
+        {flat.length > 0 && <FinancePagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="待办队列分页" />}
       </section>
       {selected !== undefined ? <FinanceDetailPanel
         title={selected.title} status={selected.status} statusTone={selected.statusTone} meta={selected.meta}
         amount={selected.amount} amountLabel={selected.amountLabel} summary={selected.summary}
         steps={selected.steps} fields={selected.fields} evidence={selected.evidence} nextStep={selected.nextStep}
-        note={onRequestWrite === undefined ? undefined : '写操作仅覆盖已审批且具真实编号的付款申请；登记付款需二次确认，成功回执后自动刷新财务数据。'}
+        note={onRequestWrite === undefined ? undefined : '登记付款仅适用于已审批且单号有效的付款申请；提交前需二次确认，成功回执后自动刷新财务数据。'}
         actionHint={paymentAction?.hint}
         assistantPrompts={selected.assistantPrompts} question={question} onQuestionChange={setQuestion}
         onAsk={onAskAssistant === undefined ? undefined : ask}

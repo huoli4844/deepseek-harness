@@ -2,7 +2,8 @@
 import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { useCallback } from 'react'
 import { ChartView } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import type { FinanceAnalysisBoard, FinanceAnalysisChart, FinanceAnalysisDistribution, FinanceAnalysisMetric } from './finance-analysis-model.ts'
+import type { FinanceAnalysisBoard, FinanceAnalysisChart, FinanceAnalysisDistribution, FinanceAnalysisDrill,
+  FinanceAnalysisMetric } from './finance-analysis-model.ts'
 import { financeAnalysisChartSpec, financeAnalysisDonutSpec } from './finance-chart-spec.ts'
 import type { FinanceDetailId } from './model.ts'
 import css from './finance-center.module.css'
@@ -76,9 +77,10 @@ function DistributionCard({ item, onDetails }: {
 }
 
 /** 展示财务分析指标、趋势与分布图表、关注项及下钻入口。 */
-export function FinanceAnalysisView({ model, onDetails }: {
+export function FinanceAnalysisView({ model, onDetails, onDrill }: {
   readonly model: FinanceAnalysisBoard
   readonly onDetails: (id: FinanceDetailId) => void
+  readonly onDrill?: ((target: FinanceAnalysisDrill) => void) | undefined
 }) {
   return <div className={css.workbench}>
     <div className={css.analysisMetrics} aria-label="财务分析指标">
@@ -91,11 +93,20 @@ export function FinanceAnalysisView({ model, onDetails }: {
     <section className={css.card} aria-label="财务关注项">
       <header><h2>需要关注</h2><span>按当前可见数据统计</span></header>
       <div className={css.attention}>
-        {model.attention.map(item => <div key={item.id} className={css.attentionRow}>
-          <span>{item.label}</span>
-          <strong>{item.value}</strong>
-          <small>{item.stateLabel} · {item.sourceLabel} · {item.hint}</small>
-        </div>)}
+        {model.attention.map((item) => {
+          const drill = item.drill
+          const canDrill = drill !== undefined && item.state === 'ready' && onDrill !== undefined
+          const body = <>
+            <span>{item.label}</span>
+            <strong>{item.value}</strong>
+            <small>{item.stateLabel} · {item.sourceLabel} · {item.hint}
+              {canDrill && <span className={css.attentionLink}>查看明细</span>}</small>
+          </>
+          return canDrill
+            ? <button type="button" key={item.id} className={css.attentionRow} title="查看对应明细"
+              onClick={() => { onDrill(drill) }}>{body}</button>
+            : <div key={item.id} className={css.attentionRow}>{body}</div>
+        })}
       </div>
     </section>
     <p className={css.scope}>{model.note}</p>

@@ -1,9 +1,11 @@
 /** 工资批次只读容器：搜索、分页查看批次安全字段与对象级财务助手。 */
 import { useCallback, useMemo, useState } from 'react'
 import { FinanceDetailPanel } from './FinanceDetailPanel.tsx'
+import { FinanceEmptyState } from './FinanceEmptyState.tsx'
+import { FinancePagination } from './FinancePagination.tsx'
 import type { FinancePayrollBoard } from './finance-payroll-model.ts'
 import { financePayrollPrompt } from './finance-payroll-viewmodel.ts'
-import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import css from './finance-center.module.css'
 
 /** 展示工资批次列表、选中批次详情与对象级助手入口；薪酬敏感字段不在此展开。 */
@@ -16,11 +18,14 @@ export function FinancePayrollPanel({ board, onAskAssistant }: {
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
   const keyword = query.trim().toLowerCase()
+  const hasQuery = query.trim() !== ''
   const visible = useMemo(() => board.items.filter(item => keyword === ''
-    || `${item.title} ${item.status} ${item.summary} ${item.meta}`.toLowerCase().includes(keyword)), [board.items, keyword])
+    || [item.title, item.status, item.summary, item.meta, ...item.fields.map(field => `${field.label} ${field.value}`)]
+      .join(' ').toLowerCase().includes(keyword)), [board.items, keyword])
   const range = pageWindow(visible.length, page)
   const pageItems = visible.slice(range.start, range.end)
   const selected = pageItems.find(item => item.id === selectedId) ?? pageItems[0]
+  const clearQuery = (): void => { setQuery(''); setPage(1); setSelectedId(''); setQuestion('') }
   const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
   const ask = (prompt: string): void => {
     if (selected === undefined) return
@@ -37,13 +42,13 @@ export function FinancePayrollPanel({ board, onAskAssistant }: {
           <input className={css.ledgerSearch} aria-label="搜索工资批次" placeholder="搜索批次号、期间、状态或类型…"
             value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); setSelectedId('') }} />
           <span>{ready ? `${visible.length} 个匹配` : ''}</span>
+          {hasQuery && <button type="button" className={css.auxButton} onClick={clearQuery}>清除搜索</button>}
         </div>
-        {!ready ? <p className={css.queueEmpty} role={board.state === 'failure' || board.state === 'denied' ? 'alert' : 'status'}>
-          {board.note}
-        </p>
-          : visible.length === 0 ? <p className={css.queueEmpty} role="status">
-            {board.items.length === 0 ? board.note : '当前搜索下没有匹配的工资批次。'}
-          </p>
+        {!ready ? <FinanceEmptyState message={board.note}
+          tone={board.state === 'failure' || board.state === 'denied' ? 'alert' : 'status'} />
+          : visible.length === 0 ? <FinanceEmptyState
+            message={board.items.length === 0 ? board.note : '没有符合搜索条件的工资批次。'}
+            actionLabel={hasQuery ? '清除搜索' : undefined} onAction={hasQuery ? clearQuery : undefined} />
             : <div className={css.queueGroups}>
               {pageItems.map(item => <button type="button" key={item.id} className={css.queueItem}
                 aria-current={selected?.id === item.id ? 'true' : undefined}
@@ -62,7 +67,7 @@ export function FinancePayrollPanel({ board, onAskAssistant }: {
                 </span>
               </button>)}
             </div>}
-        {visible.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
+        {visible.length > 0 && <FinancePagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="工资批次分页" />}
       </section>
       {selected !== undefined ? <FinanceDetailPanel

@@ -28,10 +28,10 @@ export function ExpenditurePanel({ board }: { readonly board: ExpenditureBoard }
     <section className={css.card} aria-label="支出分类与经营覆盖">
       <header><h2>{board.title}</h2><span>按付款申请归集 · 不等于银行现金流</span></header>
       {chart && <div className={css.chart}><ChartView spec={chart} /></div>}
-      <p className={css.scope}>当前按付款申请归集；分次付款流水尚未完整接入，不等同于银行现金流。</p>
+      <p className={css.scope}>当前按付款申请归集；分次付款流水尚未完整提供，不等同于银行现金流。</p>
       <div className={css.expenditureCoverage}>
         <article data-tone="info"><header><strong>工资</strong><span>{financeMoney(board.salary.amount)} 元</span></header><small>{board.salary.note}</small></article>
-        <article data-tone="neutral"><header><strong>社保／公积金</strong><span>— — —</span></header><small>公司承担金额、所属月份及缴费回执待接入</small></article>
+        <article data-tone="neutral"><header><strong>社保／公积金</strong><span>— — —</span></header><small>公司承担金额、所属月份及缴费回执暂未提供</small></article>
         <article data-tone="neutral"><header><strong>项目请购与采购</strong></header><small>已关联采购订单的付款计入采购付款；请购、订单金额不直接计入支出</small></article>
         <article data-tone="neutral"><header><strong>出差／报销及其他费用</strong></header><small>已登记付款包含在支出中；缺少费用分类与报销凭证关联，暂不单列金额</small></article>
       </div>

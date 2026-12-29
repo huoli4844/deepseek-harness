@@ -5,6 +5,7 @@ import { ExpenditurePanel } from './ExpenditurePanel.tsx'
 import type { ExpenditureBoard } from './expenditure-model.ts'
 import { FinanceAnalysisView } from './FinanceAnalysisView.tsx'
 import { financeAnalysisView } from './finance-analysis-viewmodel.ts'
+import type { FinanceAnalysisDrill } from './finance-analysis-model.ts'
 import { FinanceLedgerView } from './FinanceLedgerView.tsx'
 import { financeLedger } from './finance-ledger-viewmodel.ts'
 import { FinancePendingPanel } from './FinancePendingPanel.tsx'
@@ -12,9 +13,10 @@ import { FinancePayrollPanel } from './FinancePayrollPanel.tsx'
 import type { FinancePayrollBoard } from './finance-payroll-model.ts'
 import { FinanceProjectsView } from './FinanceProjectsView.tsx'
 import { financeProjectsView } from './finance-projects-viewmodel.ts'
+import type { FinanceProjectFilter } from './finance-projects-model.ts'
 import { FinanceWorkbench } from './FinanceWorkbench.tsx'
 import { financeQueue } from './finance-queue-viewmodel.ts'
-import type { FinanceQueue, FinanceTabId } from './finance-queue-model.ts'
+import type { FinanceQueue, FinanceTabId, FinanceWorkItem } from './finance-queue-model.ts'
 import type { FinanceBoard, FinanceDetailId } from './model.ts'
 import { financeMonths } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { BusinessWriteAction } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
@@ -50,9 +52,9 @@ const EXPENDITURE_VIEWS = [{ id: 'expenditure', label: '支出统计' }, { id: '
 type ExpenditureView = typeof EXPENDITURE_VIEWS[number]['id']
 
 const SCOPES: Readonly<Record<FinanceTabId, string>> = {
-  home: '个人待办按经办/审批/复核归属；公司级财务指标见财务分析（C 类待接入）。',
-  documents: '合同台账为只读；发票台账支持新建发票与更新基础字段；付款申请台账仅对已审批记录提供登记付款；费用报销与发票转让字段契约待确认，暂不读取记录。',
-  budget: '按项目查看预算、累计成本、执行率与分类结构；预算支持新增与逐项更新；成本过账字段契约待确认。',
+  home: '待办按经办、审批与复核归属汇总；公司级营收、利润、现金流等指标暂未提供，详见财务分析说明。',
+  documents: '合同台账只读核对；发票台账可新建和更新基础信息；付款申请仅对已审批记录提供登记付款；费用报销与发票转让暂未开放记录列表。',
+  budget: '按项目查看预算、累计成本、执行率与分类结构；预算支持新增与逐项更新；成本过账明细暂未开放。',
   expenditure: '按所选期间统计已登记支出与已批准待支出；工资批次仅展示安全字段与汇总参考。',
 }
 
@@ -79,6 +81,9 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
   const [documentView, setDocumentView] = useState<DocumentView>('contracts')
   const [budgetView, setBudgetView] = useState<BudgetView>('budget')
   const [expenditureView, setExpenditureView] = useState<ExpenditureView>('expenditure')
+  const [queueFocus, setQueueFocus] = useState<FinanceWorkItem['kind'] | 'all'>('all')
+  const [projectFilter, setProjectFilter] = useState<FinanceProjectFilter>('all')
+  const [drillSeq, setDrillSeq] = useState(0)
   const queue = useMemo(() => queueProp ?? financeQueue({
     board, month: financeMonths(new Date()).at(-1) ?? '', mode: 'month', now: new Date(),
   }), [queueProp, board])
@@ -87,7 +92,24 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
   const analysis = useMemo(() => financeAnalysisView(board), [board])
   const openTab = useCallback((next: FinanceTabId) => { setTab(next) }, [])
   const changeTab = useCallback((value: string) => {
-    if (isFinanceTabId(value)) setTab(value)
+    if (!isFinanceTabId(value)) return
+    setTab(value)
+    setQueueFocus('all')
+    setProjectFilter('all')
+  }, [])
+  const drill = useCallback((target: FinanceAnalysisDrill) => {
+    if (target === 'pending-payments') {
+      setTab('home')
+      setHomeView('mine')
+      setProjectFilter('all')
+      setQueueFocus('payment-pending')
+    } else {
+      setTab('budget')
+      setBudgetView('budget')
+      setQueueFocus('all')
+      setProjectFilter(target === 'over-budget' ? 'over' : 'incomplete')
+    }
+    setDrillSeq(value => value + 1)
   }, [])
   const changeHomeView = useCallback((value: string) => {
     if (value === 'mine' || value === 'analysis' || value === 'flow') setHomeView(value)
@@ -109,7 +131,7 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
   const scope = tab === 'home' && homeView === 'flow'
     ? '业务流程只读展示后台已发布图谱，用于理解财务上下游单据关系。'
     : tab === 'home' && homeView === 'analysis'
-      ? '合同、发票、付款申请与项目预算成本可下钻明细；公司级营收、利润、现金流、应收账龄与回款率为 C 类待接入。'
+      ? '合同、发票、付款申请与项目预算成本可下钻明细；公司级营收、利润、现金流、应收账龄与回款率暂未提供。'
       : SCOPES[tab]
   return <>
     <div className={css.heading}>
@@ -130,10 +152,11 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
           onChange={changeExpenditureView} items={EXPENDITURE_VIEWS} />}
       </div>
       <p className={css.scope}>{scope}</p>
-      {tab === 'home' && homeView === 'mine' && <FinanceWorkbench queue={queue} loading={loading}
-        onDetails={onDetails} onOpenTab={openTab} onAskAssistant={onAskAssistant}
-        access={access} onRequestWrite={onRequestWrite} />}
-      {tab === 'home' && homeView === 'analysis' && <FinanceAnalysisView model={analysis} onDetails={onDetails} />}
+      {tab === 'home' && homeView === 'mine' && <FinanceWorkbench key={`queue-${drillSeq}`} queue={queue}
+        loading={loading} initialFocus={queueFocus} onDetails={onDetails} onOpenTab={openTab}
+        onAskAssistant={onAskAssistant} access={access} onRequestWrite={onRequestWrite} />}
+      {tab === 'home' && homeView === 'analysis' && <FinanceAnalysisView model={analysis}
+        onDetails={onDetails} onDrill={drill} />}
       {tab === 'home' && homeView === 'flow' && <RoleBusinessFlow role="finance" />}
       {tab === 'documents' && documentView === 'contracts' && <FinanceLedgerView key="contracts" kind="contract"
         ledger={ledger} loading={loading} onAskAssistant={onAskAssistant} />}
@@ -143,20 +166,21 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
       {tab === 'documents' && documentView === 'payments' && <FinanceLedgerView key="payments" kind="request"
         ledger={ledger} loading={loading} onAskAssistant={onAskAssistant}
         access={access} onRequestWrite={onRequestWrite} />}
-      {tab === 'documents' && documentView === 'expenses' && <FinancePendingPanel title="费用报销" grade="B"
-        statusLabel="字段待确认" sourceLabel="费用报销接口（字段契约待确认）"
-        description="只读接口目录已登记费用报销列表路径，但返回记录字段契约尚未确认，列表也未声明分页参数；当前不读取、不展示报销记录，也不伪造单据。"
-        points={['报销单号、申请人、金额、科目与关联项目需以后台正式字段契约为准。', '报销提交、财务决策与付款写接口未纳入宿主写白名单，暂不提供操作入口。']} />}
-      {tab === 'documents' && documentView === 'transfers' && <FinancePendingPanel title="发票转让" grade="B"
-        statusLabel="字段待确认" sourceLabel="发票转让接口（字段契约待确认）"
-        description="只读接口目录已登记发票转让列表路径，但返回条目未声明字段契约，转让状态含义与权限规则待核对；当前不展示转让记录。"
-        points={['转出方、关联发票、金额与处理状态需以后台正式字段契约为准。', '转让登记与修改写接口未纳入宿主写白名单，暂不提供操作入口。']} />}
-      {tab === 'budget' && budgetView === 'budget' && <FinanceProjectsView board={projects} loading={loading}
+      {tab === 'documents' && documentView === 'expenses' && <FinancePendingPanel title="费用报销"
+        sourceLabel="费用报销（后台暂未提供明细）"
+        description="费用报销明细暂未开放：后台尚未提供可展示的报销记录字段与筛选条件，本页不展示报销记录，也不以推测数据代替。"
+        points={['报销单号、申请人、金额、科目与关联项目待后台提供后展示。', '报销提交、财务复核与付款操作暂未开放，当前不提供入口。']} />}
+      {tab === 'documents' && documentView === 'transfers' && <FinancePendingPanel title="发票转让"
+        sourceLabel="发票转让（后台暂未提供明细）"
+        description="发票转让明细暂未开放：后台尚未提供可展示的转让记录字段、状态含义与权限规则，本页不展示转让记录。"
+        points={['转出方、关联发票、金额与处理状态待后台提供后展示。', '转让登记与修改操作暂未开放，当前不提供入口。']} />}
+      {tab === 'budget' && budgetView === 'budget' && <FinanceProjectsView key={`projects-${drillSeq}`}
+        initialFilter={projectFilter} board={projects} loading={loading}
         onAskAssistant={onAskAssistant} access={access} onRequestWrite={onRequestWrite} />}
-      {tab === 'budget' && budgetView === 'postings' && <FinancePendingPanel title="成本过账" grade="B"
-        statusLabel="字段待确认" sourceLabel="项目成本过账接口（按项目查询，字段待确认）"
-        description="成本过账接口按单个项目查询，返回记录字段未在只读接口目录中声明，跨项目汇总口径待后台提供；当前不展示过账列表，也不伪造过账记录。"
-        points={['过账编号、类别、金额、日期与更正状态需以后台正式字段契约为准。', '跨项目过账汇总为 B/C 类能力，项目成本请先在「项目预算」查看。']} />}
+      {tab === 'budget' && budgetView === 'postings' && <FinancePendingPanel title="成本过账"
+        sourceLabel="项目成本过账（后台暂未提供明细）"
+        description="成本过账明细暂未开放：按项目查询的成本过账记录尚未提供可展示字段，跨项目汇总也暂未提供；项目成本请先在「项目预算」查看。"
+        points={['过账编号、类别、金额、日期与更正状态待后台提供后展示。', '跨项目过账汇总暂未提供，累计成本可在「项目预算」查看。']} />}
       {tab === 'expenditure' && expenditureView === 'expenditure' && (expenditure ? <ExpenditurePanel board={expenditure} />
         : <div className={css.state} role="status">支出数据尚未就绪</div>)}
       {tab === 'expenditure' && expenditureView === 'payroll' && (payroll ? <FinancePayrollPanel board={payroll}

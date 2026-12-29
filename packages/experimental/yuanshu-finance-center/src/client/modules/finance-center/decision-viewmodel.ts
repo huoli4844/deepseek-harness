@@ -8,6 +8,7 @@ import type { FinanceBoard } from './model.ts'
 import type { FinanceDecisionBoard } from './decision-model.ts'
 import type { DecisionIssue } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { financeMoney } from './presentation.ts'
+import { projectBudgetState } from './finance-queue-helpers.ts'
 
 const paymentStatuses: Readonly<Record<string, string>> = {
   pending: '待审批', approved: '已审批', paid: '已付款', rejected: '已驳回', draft: '草稿', cancelled: '已取消',
@@ -24,14 +25,16 @@ function paymentTotal(rows: readonly BusinessRecord[]): bigint | undefined {
 function projectRows(board: FinanceBoard): readonly ArchiveRow[] {
   return board.projects.map((row) => {
     const budget = row.budget?.amount, cost = row.cost?.amount
-    const known = budget != null && cost != null
-    const variance = known ? cost - budget : undefined
-    const utilization = known && budget > 0n ? Number(cost * 10000n / budget) / 100 : undefined
+    const filter = projectBudgetState(row)
+    const known = filter !== 'incomplete'
+    const variance = known && budget != null && cost != null ? cost - budget : undefined
+    const utilization = known && budget != null && cost != null && budget > 0n
+      ? Number(cost * 10000n / budget) / 100 : undefined
     return { key: row.code, cells: { code: row.code, name: row.name, manager: row.managerName || '未登记负责人',
       budget: budget == null ? undefined : Number(budget) / 100, cost: cost == null ? undefined : Number(cost) / 100,
       variance: variance === undefined ? undefined : Number(variance) / 100, utilization,
-      issue: !known ? '预算或成本待补齐' : cost > budget ? '成本已超预算' : '当前未超预算（非利润判断）',
-      action: !known ? '补齐预算及成本核算' : cost > budget ? '复核超支原因与剩余完工投入' : '核对剩余工作与后续投入',
+      issue: !known ? '预算或成本待补齐' : filter === 'over' ? '成本已超预算' : '当前未超预算（非利润判断）',
+      action: !known ? '补齐预算及成本核算' : filter === 'over' ? '复核超支原因与剩余完工投入' : '核对剩余工作与后续投入',
     } }
   })
 }
@@ -51,8 +54,8 @@ export function financeDecisionBoard(board: FinanceBoard, month: string, mode: M
   const requestsReady = board.metrics.find(row => row.id === 'requests')?.state === 'ready'
   const pending = board.requests.filter(row => row.status === 'pending')
   const approved = board.requests.filter(row => row.status === 'approved')
-  const over = board.projects.filter(row => row.budget?.amount != null && row.cost?.amount != null && row.cost.amount > row.budget.amount)
-  const incomplete = board.projects.filter(row => row.budget?.amount == null || row.cost?.amount == null)
+  const over = board.projects.filter(row => projectBudgetState(row) === 'over')
+  const incomplete = board.projects.filter(row => projectBudgetState(row) === 'incomplete')
   const pendingAmount = requestsReady ? paymentTotal(pending) : undefined
   const approvedAmount = requestsReady ? paymentTotal(approved) : undefined
   const metrics = [

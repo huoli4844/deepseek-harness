@@ -37,7 +37,7 @@ function contractItem(row: BusinessRecord, board: FinanceBoard): FinanceLedgerIt
     status: status === undefined ? '状态待核实' : financeLabel(status), statusTone: statusTone(status),
     ...(amount === undefined ? {} : { amount: money(amount, currencyOf(row)), amountLabel: '合同金额' }),
     summary: [type === undefined ? undefined : financeLabel(type), dateKey(row.sign_date) === undefined ? undefined : `签订 ${dateKey(row.sign_date)}`]
-      .filter((item): item is string => item !== undefined).join(' · ') || '合同基本信息来自当前快照',
+      .filter((item): item is string => item !== undefined).join(' · ') || '合同基本信息来自当前财务数据',
     meta: `合同编号 ${code} · 关联发票 ${invoices.length} 张 · 付款申请 ${requests.length} 笔`,
     fields: fieldsOf([
       ['合同编号', code],
@@ -76,7 +76,7 @@ function invoiceItem(row: BusinessRecord, board: FinanceBoard): FinanceLedgerIte
     ...(amountValue === undefined ? {} : { amount: money(amountValue, currency) }),
     amountLabel: remaining !== undefined && remaining > 0 ? '剩余未付' : '发票金额',
     summary: [dateKey(row.invoice_date ?? row.created_at) === undefined ? undefined : `开票 ${dateKey(row.invoice_date ?? row.created_at)}`,
-      projectName].filter((item): item is string => item !== undefined).join(' · ') || '发票信息来自当前快照',
+      projectName].filter((item): item is string => item !== undefined).join(' · ') || '发票信息来自当前财务数据',
     meta: `发票号 ${code} · 关联合同 ${contract === undefined ? '未匹配' : text(contract.code ?? contract.contract_no ?? contract.id) ?? '已匹配'}`
       + ` · 关联付款申请 ${request === undefined ? '未匹配' : requestCode(request)}`,
     fields: fieldsOf([
@@ -118,7 +118,7 @@ function requestItem(row: BusinessRecord, board: FinanceBoard): FinanceLedgerIte
     status: status === undefined ? '状态待核实' : financeLabel(status), statusTone: statusTone(status),
     ...(apply === undefined ? {} : { amount: money(apply, currency) }), amountLabel: '申请金额',
     summary: [type === undefined ? undefined : financeLabel(type), dateKey(row.payment_date) === undefined ? undefined : `计划付款 ${dateKey(row.payment_date)}`]
-      .filter((item): item is string => item !== undefined).join(' · ') || '付款申请信息来自当前快照',
+      .filter((item): item is string => item !== undefined).join(' · ') || '付款申请信息来自当前财务数据',
     meta: `申请单号 ${code} · 申请人 ${text(row.applicant_user_id) === undefined ? '未登记' : `#${text(row.applicant_user_id)}`}`
       + ` · 关联合同 ${contract === undefined ? '未匹配' : text(contract.code ?? contract.contract_no ?? contract.id) ?? '已匹配'}`,
     fields: fieldsOf([

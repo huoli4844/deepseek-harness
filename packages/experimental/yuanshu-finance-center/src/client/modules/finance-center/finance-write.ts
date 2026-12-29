@@ -64,7 +64,7 @@ export function recordPaymentReceiptAction(target: FinancePaymentTarget): Busine
     description: '登记实际付款金额、付款日期、银行回单号与依据备注；提交后由后台写入付款回执并更新付款申请。',
     submitLabel: '确认登记付款',
     successText: '付款回执已登记，正在重新读取财务数据。',
-    note: '字段来自付款回执接口契约：金额必填且须为大于 0 的数值，其余字段留空时不提交；核销分配明细暂不提供编辑。',
+    note: '请填写付款金额（须大于 0），并按实际付款核对日期、银行回单号与依据备注；留空的字段不会提交，核销分配明细暂不在此登记。',
     permission: FINANCE_WRITE_PERMISSIONS.recordPaymentReceipt,
     path: `/api/v1/apps/shaoshi/payment-requests/${id}/receipts`,
     method: 'POST',
@@ -210,7 +210,7 @@ function invoiceInitialValues(row: BusinessRecord): BusinessWriteValues {
 }
 
 /**
- * 构造新建发票动作；字段来自发票请求体契约，编号与金额必填。
+ * 构造新建发票动作；编号与金额为必填项，其余字段留空时不提交。
  * @returns 可交给通用写弹窗执行的发票新建动作。
  */
 export function invoiceCreateAction(): BusinessWriteAction {
@@ -220,7 +220,7 @@ export function invoiceCreateAction(): BusinessWriteAction {
     description: '填写发票编号、发票金额、日期与关联单据；提交后由后台创建发票记录。',
     submitLabel: '确认创建发票',
     successText: '发票已创建，正在重新读取财务数据。',
-    note: '字段来自发票请求体契约（invoicePayload）；发票编号与金额必填，其他字段留空则不提交。',
+    note: '发票编号与发票金额为必填项；其余字段按实际票据填写，留空不会提交。',
     permission: FINANCE_WRITE_PERMISSIONS.invoiceCreate,
     path: '/api/v1/apps/shaoshi/invoices',
     method: 'POST',
@@ -243,7 +243,7 @@ export function invoiceUpdateAction(id: number, row: BusinessRecord): BusinessWr
     description: '修改发票编号、发票金额、税额、日期及关联单据；提交后由后台更新发票记录。',
     submitLabel: '确认更新发票',
     successText: '发票已更新，正在重新读取财务数据。',
-    note: '更新接口未声明固定字段，表单复用发票请求体字段（invoicePayload）；发票编号与金额必填，其他字段留空则不提交。',
+    note: '发票编号与发票金额为必填项；其余字段按实际票据填写，未填写的字段不会提交。',
     permission: FINANCE_WRITE_PERMISSIONS.invoiceUpdate,
     path: `/api/v1/apps/shaoshi/invoices/${id}`,
     method: 'PUT',
@@ -329,7 +329,7 @@ function financeBudgetAction(projectCode: string, row?: BusinessRecord): Busines
       : '修改预算分类、预算金额、已承诺金额、预测金额与备注；提交后由后台更新预算记录。',
     submitLabel: row === undefined ? '确认新增预算' : '确认更新预算',
     successText: row === undefined ? '项目预算已创建，正在重新读取财务数据。' : '项目预算已更新，正在重新读取财务数据。',
-    note: '字段来自预算请求体契约（budgetPayload）；金额需为非负数值，未填写字段不提交。',
+    note: '金额需为非负数值；未填写的字段不会提交，请按实际预算核对后确认。',
     permission: row === undefined ? FINANCE_WRITE_PERMISSIONS.budgetCreate : FINANCE_WRITE_PERMISSIONS.budgetUpdate,
     path: id === undefined ? base : `${base}/${id}`,
     method: row === undefined ? 'POST' : 'PUT',

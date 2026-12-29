@@ -25,13 +25,14 @@ function snapshot(): FinanceSnapshot {
 }
 
 describe('财务分析视图模型', () => {
-  it('公司级营收、利润、现金流、应收账龄与回款率恒为 C 类待接入占位', () => {
+  it('公司级营收、利润、现金流、应收账龄与回款率暂未提供，保持占位不填零', () => {
     const view = financeAnalysisView(financeBoard(snapshot(), new Date('2026-12-18T02:00:00+08:00')))
     for (const id of ['revenue', 'cash', 'profit', 'receivableAging', 'collectionRate']) {
       const metric = view.metrics.find(item => item.id === id)
-      expect(metric).toMatchObject({ grade: 'C', stateLabel: 'C 类待接入', value: '— — —' })
+      expect(metric).toMatchObject({ grade: 'C', stateLabel: '暂未提供', value: '— — —' })
       expect(metric?.detailId).toBeUndefined()
       expect(metric?.sourceLabel).toContain('公司级财务汇总')
+      expect(metric?.stateLabel).not.toMatch(/[ABC] 类|待接入/u)
     }
   })
 
@@ -39,7 +40,7 @@ describe('财务分析视图模型', () => {
     const view = financeAnalysisView(financeBoard(snapshot(), new Date('2026-12-18T02:00:00+08:00')))
     const contractAmount = view.metrics.find(item => item.id === 'contractAmount')
     expect(contractAmount).toMatchObject({ grade: 'A', value: '100,000.00', unit: '元', detailId: 'contractAmount' })
-    expect(contractAmount?.stateLabel).toBe('A 类 · 已就绪')
+    expect(contractAmount?.stateLabel).toBe('已就绪')
     const contracts = view.metrics.find(item => item.id === 'contracts')
     expect(contracts).toMatchObject({ value: '1', unit: '份', detailId: 'contracts' })
     const trend = view.charts.find(item => item.id === 'contractTrend')
@@ -63,21 +64,29 @@ describe('财务分析视图模型', () => {
     const view = financeAnalysisView(financeBoard(data, new Date('2026-12-18T02:00:00+08:00')))
     const budget = view.metrics.find(item => item.id === 'budget')
     expect(budget?.value).toBe('— — —')
-    expect(budget?.stateLabel).toBe('A 类 · 数据待补齐')
+    expect(budget?.stateLabel).toBe('数据不完整')
     const invoices = view.metrics.find(item => item.id === 'invoices')
-    expect(invoices).toMatchObject({ value: '— — —', stateLabel: 'A 类 · 权限受限' })
+    expect(invoices).toMatchObject({ value: '— — —', stateLabel: '权限受限' })
     const requests = view.metrics.find(item => item.id === 'requests')
-    expect(requests).toMatchObject({ value: '— — —', stateLabel: 'A 类 · 读取失败' })
+    expect(requests).toMatchObject({ value: '— — —', stateLabel: '读取失败' })
     const attention = view.attention.find(item => item.id === 'incompleteProjects')
-    expect(attention).toMatchObject({ value: '1 个', stateLabel: 'A 类 · 已就绪' })
-    expect(view.charts.find(item => item.id === 'contractTrend')?.stateLabel).toBe('A 类 · 已就绪')
+    expect(attention).toMatchObject({ value: '1 个', stateLabel: '已就绪' })
+    expect(view.charts.find(item => item.id === 'contractTrend')?.stateLabel).toBe('已就绪')
   })
 
   it('快照未加载时所有图表与指标保持加载占位', () => {
     const view = financeAnalysisView(financeBoard(undefined, new Date('2026-12-18T02:00:00+08:00')))
     expect(view.metrics.filter(item => item.grade === 'A').every(item =>
-      item.value === '— — —' && item.stateLabel === 'A 类 · 正在加载')).toBe(true)
+      item.value === '— — —' && item.stateLabel === '正在加载')).toBe(true)
     expect(view.charts.every(item => item.state === 'loading')).toBe(true)
     expect(view.distributions.every(item => item.groups.length === 0 && item.state === 'loading')).toBe(true)
+  })
+
+  it('关注项携带下钻目标，公司级暂未提供项不提供下钻', () => {
+    const view = financeAnalysisView(financeBoard(snapshot(), new Date('2026-12-18T02:00:00+08:00')))
+    expect(view.attention.find(item => item.id === 'pendingRequests')?.drill).toBe('pending-payments')
+    expect(view.attention.find(item => item.id === 'overBudget')?.drill).toBe('over-budget')
+    expect(view.attention.find(item => item.id === 'incompleteProjects')?.drill).toBe('incomplete-projects')
+    expect(view.attention.find(item => item.id === 'aging')?.drill).toBeUndefined()
   })
 })

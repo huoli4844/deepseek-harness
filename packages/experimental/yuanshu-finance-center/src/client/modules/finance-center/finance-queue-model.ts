@@ -68,7 +68,7 @@ export interface FinanceWorkItem {
   readonly payment?: FinancePaymentTarget | undefined
 }
 
-/** 顶部概览指标，点击可切换队列筛选。 */
+/** 顶部概览指标，点击可切换到对应业务域与风险类型的工作项。 */
 export interface FinanceQueueKpi {
   readonly key: string
   readonly label: string
@@ -76,6 +76,7 @@ export interface FinanceQueueKpi {
   readonly detail: string
   readonly tone: 'hot' | 'neutral'
   readonly filter?: FinanceQueueFilter | undefined
+  readonly focus?: FinanceWorkItem['kind'] | undefined
 }
 
 /** 按时间分组的队列段。 */

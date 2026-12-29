@@ -85,6 +85,14 @@ it('登记付款经二次确认提交白名单写接口，失败保留输入、�
   await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
 })
 
+it('首页快捷办理前置待登记付款入口，点击后进入编辑确认弹窗', async () => {
+  render(<FinanceCenter t={t} source={async () => snapshot()} access={async () => FULL_ACCESS} write={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: '登记付款 · 付款申请 PR-2' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /登记付款/ }))
+  expect(dialog.getByLabelText(/付款金额/)).toHaveProperty('value', '20000')
+  expect(dialog.getByRole('button', { name: '下一步：确认提交' })).toBeTruthy()
+})
+
 it('权限不足或状态不合适时不显示写按钮并说明边界', async () => {
   render(<FinanceCenter t={t} source={async () => snapshot()} access={async () => DENIED_ACCESS} write={vi.fn()} />)
   fireEvent.click(await screen.findByRole('button', { name: /^付款申请 PR-2/ }))
