@@ -1,4 +1,5 @@
 /** 采购负责人概览展示：消费已验证快照，不请求接口、不持有业务状态。 */
+import { useCallback } from 'react'
 import { ChartHover } from '../../shared/ChartHover.tsx'
 import { Button } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ProcurementT } from './model.ts'
@@ -48,15 +49,17 @@ export function ProcurementInsights({ items, loading, result, t, onFocus }: {
 }) {
   const risk = items === undefined ? undefined : orderRiskCounts(items)
   const suppliers = items === undefined ? undefined : supplierExposure(items)
+  const focusOverdue = useCallback(() => { onFocus('overdue') }, [onFocus])
+  const focusUndated = useCallback(() => { onFocus('undated') }, [onFocus])
   return <ChartHover><div className={css.insights}>
     <section className={css.panel}>
       <h2>{t('purchase.risks')}</h2>
       <p className={css.hint}>{t('purchase.scopeFiltered')}</p>
       <div className={css.focusCards}>
-        <Button variant="outline" onClick={() => { onFocus('overdue') }} disabled={!items}>
+        <Button variant="outline" onClick={focusOverdue} disabled={!items}>
           {t('purchase.overdue')}<strong>{procurementNumber(risk?.overdue)}</strong>
         </Button>
-        <Button variant="outline" onClick={() => { onFocus('undated') }} disabled={!items}>
+        <Button variant="outline" onClick={focusUndated} disabled={!items}>
           {t('purchase.undated')}<strong>{procurementNumber(risk?.undated)}</strong>
         </Button>
       </div>

@@ -1,4 +1,5 @@
 /** 采购图表纯展示：ECharts 趋势、SVG 环图和可点击排名，不请求数据。 */
+import { useCallback } from 'react'
 import { ChartHover } from '../../shared/ChartHover.tsx'
 import { ChartView } from '../../charts/ChartView.tsx'
 import type { ChartSpec } from '../../charts/ChartView.tsx'
@@ -23,9 +24,12 @@ export function MonthlyChart({ metric, t, onPoint }: ChartProps) {
       series: [{ name: title, values: points.map(point => point.value) }] } }
     : { kind: 'bar', title, unit: '单', stacked: false, data: { labels: points.map(point => point.label),
       series: [{ name: title, values: points.map(point => point.value) }] } } : undefined
+  const openPoint = useCallback((index: number) => {
+    const point = points[index]
+    if (point) onPoint(point)
+  }, [points, onPoint])
   return <div className={css.trend}>
-    {spec && <div className={css.trendChart}><ChartView spec={spec}
-      onDataClick={(index) => { const point = points[index]; if (point) onPoint(point) }} /></div>}
+    {spec && <div className={css.trendChart}><ChartView spec={spec} onDataClick={openPoint} /></div>}
   </div>
 }
 

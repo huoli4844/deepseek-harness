@@ -54,6 +54,12 @@ export interface ProcurementPersonalNotice {
   readonly state: 'loading' | 'denied' | 'failure'
 }
 
+/** 交付风险分组的数量；来源未全部就绪时界面不提供风险筛选入口。 */
+export interface ProcurementPersonalRiskCounts {
+  readonly overdue: number
+  readonly due: number
+}
+
 /** 个人采购工作台完整投影；公共队列待转订单请购单独列出，不计入个人待办与计数。 */
 export interface ProcurementPersonalWorkbench {
   readonly state: PersonalAccess['state']
@@ -62,6 +68,7 @@ export interface ProcurementPersonalWorkbench {
   readonly groups: readonly ProcurementPersonalGroup[]
   readonly kpis: readonly ProcurementPersonalKpi[]
   readonly counts: Readonly<Record<ProcurementPersonalFilter, number>>
+  readonly riskCounts: ProcurementPersonalRiskCounts
   readonly notices: readonly ProcurementPersonalNotice[]
   readonly queueNote: string
 }
@@ -137,9 +144,10 @@ export function personalProcurementWorkbench(data: ProcurementDashboardData | un
   access: PersonalAccess | undefined, t: ProcurementT, now = new Date()): ProcurementPersonalWorkbench {
   const identity = access ?? { state: 'loading' as const }
   const emptyCounts: Record<ProcurementPersonalFilter, number> = { all: 0, order: 0, requisition: 0, supplier: 0 }
-  const queueNote = '已批准待转订单的请购属于公共队列，尚未分配负责人，不计入个人待办；需订单与请购数据均就绪后单独列出。'
+  const queueNote = '已批准待转订单的请购属于公共队列，尚未分配负责人，不计入个人待办；订单与请购读取完成后单独列出。'
   if (identity.state !== 'ready') {
-    return { state: identity.state, items: [], publicItems: [], groups: [], kpis: [], counts: emptyCounts, notices: [], queueNote }
+    return { state: identity.state, items: [], publicItems: [], groups: [], kpis: [],
+      counts: emptyCounts, riskCounts: { overdue: 0, due: 0 }, notices: [], queueNote }
   }
   const me = identity.userId
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(now)
@@ -239,7 +247,7 @@ export function personalProcurementWorkbench(data: ProcurementDashboardData | un
   for (const [key, label, state] of labels) {
     if (state !== 'ready') notices.push({ key, label, state })
   }
-  return { state: 'ready', items, publicItems, groups, kpis, counts, notices, queueNote }
+  return { state: 'ready', items, publicItems, groups, kpis, counts, riskCounts: { overdue, due }, notices, queueNote }
 }
 
 /** 将当前个人待办对象与用户问题合并，供采购助手会话使用。 */

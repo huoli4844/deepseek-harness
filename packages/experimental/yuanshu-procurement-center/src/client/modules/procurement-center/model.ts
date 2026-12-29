@@ -62,3 +62,17 @@ export interface SupplierExposure {
   readonly count: number
   readonly share: number
 }
+
+/** 跨页签定位台账的路由：一级页签、子页签以及可选的搜索和状态筛选。 */
+export interface ProcurementLedgerRoute {
+  readonly tab: 'sourcing' | 'orders' | 'suppliers'
+  readonly sub: string
+  readonly query?: string
+  readonly status?: string
+  readonly statusLabel?: string
+}
+
+/** 带自增序号的台账定位目标；序号变化时目标台账按新条件重新定位。 */
+export interface ProcurementLedgerTarget extends ProcurementLedgerRoute {
+  readonly nonce: number
+}

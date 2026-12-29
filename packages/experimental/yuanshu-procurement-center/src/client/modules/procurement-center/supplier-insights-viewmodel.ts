@@ -41,7 +41,7 @@ export function supplierInsights(read: SupplierInsightsRead | undefined,
     categories.set(name, (categories.get(name) ?? 0) + 1)
   }
   const sorted = [...categories].map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .sort((a, b) => b.count - a.count || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
   const visibleCategories = sorted.length > 120 ? [...sorted.slice(0, 119), {
     name: `其他分类（${sorted.length - 119}类）`, count: sorted.slice(119).reduce((sum, row) => sum + row.count, 0),
   }] : sorted

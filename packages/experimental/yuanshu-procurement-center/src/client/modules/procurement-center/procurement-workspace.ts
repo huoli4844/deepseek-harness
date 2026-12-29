@@ -46,6 +46,11 @@ function textOrDash(value: unknown): string {
   return result === '' ? '—' : result
 }
 
+function personOrUnassigned(value: unknown): string {
+  const result = text(value)
+  return result === '' || result === '0' ? '未分配' : `账号 #${result}`
+}
+
 function dateOrDash(value: unknown): string {
   const result = text(value)
   return result === '' ? '—' : procurementDate(result)
@@ -130,14 +135,14 @@ function requisitionItems(data: ProcurementDashboardData | undefined, t: Procure
     return buildItem({
       id, title: code, statusRaw, status, tone: toneOf(statusRaw),
       summary: `用途：${textOrDash(row.purpose)} · 紧急程度：${urgencyLabel(row.urgency)} · 需求日期：${requiredDate}`,
-      meta: `申请人：${textOrDash(row.applicant_user_id)} · 审批人：${textOrDash(row.approver_user_id)} · 创建：${dateOrDash(row.created_at)}`,
+      meta: `申请人：${personOrUnassigned(row.applicant_user_id)} · 审批人：${personOrUnassigned(row.approver_user_id)} · 创建：${dateOrDash(row.created_at)}`,
       side: requiredDate !== '—' ? requiredDate : undefined,
       fields: [
         { label: '请购单号', value: code }, { label: '状态', value: status }, { label: '请购用途', value: textOrDash(row.purpose) },
         { label: '紧急程度', value: urgencyLabel(row.urgency) }, { label: '需求日期', value: requiredDate },
         { label: '预算可用', value: amountText(row, 'budget_available') }, { label: '预估总额', value: amountText(row, 'total_amount') },
-        { label: '申请部门', value: textOrDash(row.department_id) }, { label: '申请人', value: textOrDash(row.applicant_user_id) },
-        { label: '审批人', value: textOrDash(row.approver_user_id) }, { label: '审批时间', value: dateOrDash(row.approved_at) },
+        { label: '申请部门', value: textOrDash(row.department_id) }, { label: '申请人', value: personOrUnassigned(row.applicant_user_id) },
+        { label: '审批人', value: personOrUnassigned(row.approver_user_id) }, { label: '审批时间', value: dateOrDash(row.approved_at) },
         { label: '创建时间', value: dateOrDash(row.created_at) }, { label: '备注', value: textOrDash(row.remark) },
       ],
       record: row,
@@ -165,18 +170,18 @@ function comparisonItems(data: ProcurementDashboardData | undefined, t: Procurem
   })
 }
 
-// 报价单列表接口仅声明 items/total，逐行字段未发布 Schema；只展示已核对的记录标识，不推断金额、供应商或状态。
+// 报价单列表仅返回记录标识，逐行明细字段尚未提供；只展示已核对的记录标识，不推断金额、供应商或状态。
 function quotationItems(data: ProcurementDashboardData | undefined): readonly ProcurementListItem[] {
   return rows(data?.quotations).map((row) => {
     const id = text(row.id)
     const title = `报价单 #${id}`
     return buildItem({
       id, title, statusRaw: '', status: '', tone: 'neutral',
-      summary: '报价单逐行字段待后台补充 Schema，暂不展示报价金额、供应商或状态。',
-      meta: `数据来源：quotations 只读集合 · 记录标识 ${textOrDash(row.id)}`,
+      summary: '报价明细暂未提供，当前仅显示记录标识，不展示报价金额、供应商或状态。',
+      meta: `记录编号：${textOrDash(row.id)}`,
       fields: [
-        { label: '报价单标识', value: textOrDash(row.id) },
-        { label: '逐行字段', value: '待后台补充 Schema' },
+        { label: '报价单编号', value: textOrDash(row.id) },
+        { label: '明细信息', value: '暂未提供，暂不展示' },
       ],
       record: row,
     })
@@ -194,14 +199,14 @@ function supplierItems(data: ProcurementDashboardData | undefined): readonly Pro
     return buildItem({
       id, title: name, statusRaw: admissionRaw, status: admission, tone,
       summary: `编码：${textOrDash(row.code)} · 类型：${supplierTypeLabel(row.supplier_type)} · 综合评分：${rating('total_score')}`,
-      meta: `负责人：${textOrDash(row.owner_user_id)} · 分类：${textOrDash(row.category)} · 联系人：${textOrDash(row.contact_person)}`,
+      meta: `负责人：${personOrUnassigned(row.owner_user_id)} · 分类：${textOrDash(row.category)} · 联系人：${textOrDash(row.contact_person)}`,
       fields: [
         { label: '供应商名称', value: name }, { label: '编码', value: textOrDash(row.code) }, { label: '简称', value: textOrDash(row.short_name) },
         { label: '准入状态', value: admission }, { label: '综合评分', value: rating('total_score') },
         { label: '质量评分', value: rating('quality_rating') }, { label: '交付评分', value: rating('delivery_rating') },
         { label: '价格评分', value: rating('price_rating') }, { label: '服务评分', value: rating('service_rating') },
         { label: '供应商类型', value: supplierTypeLabel(row.supplier_type) }, { label: '分类', value: textOrDash(row.category) },
-        { label: '负责人', value: textOrDash(row.owner_user_id) }, { label: '联系人', value: textOrDash(row.contact_person) },
+        { label: '负责人', value: personOrUnassigned(row.owner_user_id) }, { label: '联系人', value: textOrDash(row.contact_person) },
         { label: '联系电话', value: textOrDash(row.contact_phone) }, { label: '联系邮箱', value: textOrDash(row.contact_email) },
         { label: '地址', value: textOrDash(row.address) }, { label: '付款条件', value: textOrDash(row.payment_terms) },
         { label: '状态', value: text(row.status) === '1' ? '有效' : text(row.status) === '0' ? '停用' : textOrDash(row.status) },
@@ -227,11 +232,11 @@ function orderItems(data: ProcurementDashboardData | undefined, t: ProcurementT)
     return buildItem({
       id, title: code, statusRaw, status, tone,
       summary: `供应商：${textOrDash(row.supplier_name ?? row.supplier_id)} · 含税金额：${grossText(row)}${items === undefined ? '' : ` · 明细 ${items} 项`}`,
-      meta: `下单：${dateOrDash(row.order_date)} · 承诺交期：${promised} · 买手：${textOrDash(row.buyer_user_id)}${overdue ? ' · 已逾期' : ''}`,
+      meta: `下单：${dateOrDash(row.order_date)} · 承诺交期：${promised} · 买手：${personOrUnassigned(row.buyer_user_id)}${overdue ? ' · 已逾期' : ''}`,
       side: promised !== '—' ? promised : undefined,
       fields: [
         { label: '订单编码', value: code }, { label: '状态', value: status }, { label: '供应商', value: textOrDash(row.supplier_name ?? row.supplier_id) },
-        { label: '买手', value: textOrDash(row.buyer_user_id) }, { label: '下单日期', value: dateOrDash(row.order_date) },
+        { label: '买手', value: personOrUnassigned(row.buyer_user_id) }, { label: '下单日期', value: dateOrDash(row.order_date) },
         { label: '承诺交期', value: promised }, { label: '确认交期', value: dateOrDash(row.confirmed_delivery_date) },
         { label: '实际到货', value: dateOrDash(row.actual_delivery_date) }, { label: '含税金额', value: grossText(row) },
         { label: '未税金额', value: amountText(row, 'total_amount') }, { label: '税额', value: amountText(row, 'tax_amount') },

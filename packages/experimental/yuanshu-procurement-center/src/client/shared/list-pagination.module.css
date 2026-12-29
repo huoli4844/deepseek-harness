@@ -1,8 +1,13 @@
 /** 列表分页条：与业务面板的紧凑边框和字号保持一致。 */
 .pagination { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; border-top: 0.5px solid var(--dsw-alias-border-l4); color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .pagination > span { margin-right: auto; font-variant-numeric: tabular-nums; }
-.pagination button { padding: 3px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer; }
+.pageControls { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.pageNumbers { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.pagination button { padding: 3px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pagination button[aria-current='page'] { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); font-weight: 600; background: color-mix(in srgb, var(--dsw-alias-brand-primary) 8%, var(--dsw-alias-bg-primary)); }
 .pagination button:disabled { opacity: 0.5; cursor: default; }
 .pagination form { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
 .pagination input { width: 52px; padding: 3px 6px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; }
 .pagination button:focus-visible, .pagination input:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+@media (hover: hover) { .pagination button:hover:not(:disabled):not([aria-current='page']) { border-color: var(--dsw-alias-brand-primary); } }
+@media (max-width: 560px) { .pagination > span { flex: 1 1 100%; } }

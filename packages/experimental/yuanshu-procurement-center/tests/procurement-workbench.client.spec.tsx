@@ -84,7 +84,7 @@ it('已批准且未转订单的请购单独列入公共队列，不占用个人�
   expect(screen.queryByText(/PR-LINKED/)).toBeNull()
 })
 
-it('我的采购待办支持关键词搜索与只看逾期和临期', async () => {
+it('我的采购待办支持关键词搜索与按风险分组筛选', async () => {
   const rows: readonly ProcurementRecord[] = [
     { id: 501, code: 'PO-OVER', supplier_name: '供应商甲', buyer_user_id: 7, status: 'confirmed', promised_date: '2000-01-01' },
     { id: 502, code: 'PO-LATER', supplier_name: '供应商乙', buyer_user_id: 7, status: 'confirmed', promised_date: '2099-01-01' },
@@ -100,9 +100,11 @@ it('我的采购待办支持关键词搜索与只看逾期和临期', async () =
   expect(screen.getByRole('button', { name: /PO-LATER/ })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /PO-OVER/ })).toBeNull()
   fireEvent.change(screen.getByLabelText('搜索我的采购待办'), { target: { value: '' } })
-  fireEvent.click(screen.getByRole('button', { name: '只看逾期与临期' }))
+  fireEvent.click(screen.getByRole('button', { name: '已逾期 1 项' }))
   expect(screen.getByRole('button', { name: /PO-OVER/ })).toBeTruthy()
   expect(screen.queryByRole('button', { name: /PO-LATER/ })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: '已逾期 1 项' }))
+  expect(screen.getByRole('button', { name: /PO-LATER/ })).toBeTruthy()
 })
 
 it('交付确认经二次确认后提交真实写接口并重新读取数据，失败时保留弹窗', async () => {
@@ -197,22 +199,37 @@ it('请购新建、订单跟进与供应商档案分析页签可用，只读台�
   expect(await screen.findByRole('region', { name: '供应商分析' })).toBeTruthy()
 })
 
-it('报价单台账仅展示已确认的记录标识，交付跟进展示 B 类说明并保留订单新增跟进入口', async () => {
+it('报价单台账仅展示已确认的记录标识，交付跟进说明不虚构记录并保留订单新增跟进入口', async () => {
   render(<ProcurementCenter t={t} source={source} dashboardSource={dashboardSource()} access={async () => access} />)
   fireEvent.click(await screen.findByRole('tab', { name: '请购与寻源' }))
   fireEvent.click(await screen.findByRole('tab', { name: '报价单' }))
   expect(await screen.findByRole('heading', { name: '报价单' })).toBeTruthy()
   expect(screen.getAllByText(/报价单 #401/).length).toBeGreaterThan(0)
-  expect(screen.getByText(/逐行字段 Schema 尚未确认（B 类）/)).toBeTruthy()
-  expect(screen.getByText('报价单标识')).toBeTruthy()
+  expect(screen.getAllByText(/报价明细暂未提供/).length).toBeGreaterThan(0)
+  expect(screen.getByText('报价单编号')).toBeTruthy()
   expect(screen.queryByText('未确认字段')).toBeNull()
   expect(screen.queryByText('submitted')).toBeNull()
   fireEvent.click(screen.getByRole('tab', { name: '订单与交付' }))
   fireEvent.click(await screen.findByRole('tab', { name: '交付跟进' }))
   expect(await screen.findByRole('heading', { name: '交付跟进记录' })).toBeTruthy()
-  expect(screen.getByText(/逐行字段 Schema 尚未确认（B 类）/)).toBeTruthy()
+  expect(screen.getByText(/交付跟进明细暂未提供/)).toBeTruthy()
   expect(screen.queryByText(/PO-MINE/)).toBeNull()
   fireEvent.click(screen.getByRole('tab', { name: '采购订单' }))
   fireEvent.click(await screen.findByRole('button', { name: /PO-MINE/ }))
   expect(await screen.findByRole('button', { name: '新增跟进' })).toBeTruthy()
+})
+
+it('我的工作台快捷办理可发起新建请购，并可从待办定位到对应业务台账', async () => {
+  const write = vi.fn(async () => undefined)
+  render(<ProcurementCenter t={t} source={source} dashboardSource={dashboardSource()} access={async () => access} write={write} />)
+  expect(await screen.findByRole('region', { name: '快捷办理' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /^新建请购/ }))
+  const dialog = within(await screen.findByRole('dialog', { name: /新建请购/ }))
+  fireEvent.click(dialog.getByRole('button', { name: '取消' }))
+  await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
+  fireEvent.click(await screen.findByRole('button', { name: /PO-MINE/ }))
+  fireEvent.click(await screen.findByRole('button', { name: '在采购订单台账中查看' }))
+  expect((await screen.findByRole('tab', { name: '订单与交付' })).getAttribute('aria-selected')).toBe('true')
+  expect(await screen.findByLabelText('搜索采购订单')).toHaveProperty('value', 'PO-MINE')
+  expect(await screen.findByRole('button', { name: /PO-MINE/ })).toBeTruthy()
 })

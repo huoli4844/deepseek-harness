@@ -1,13 +1,13 @@
-/** 个人采购工作台：按当前员工汇总订单交付、请购推进与供应商准入事项，提供详情和写操作入口。 */
+/** 个人采购工作台：按当前员工汇总订单交付、请购推进与供应商准入事项，提供快捷办理、台账衔接和写操作入口。 */
 import { useCallback, useMemo, useState } from 'react'
 import type { BusinessWriteAction } from '../../shared/business-write.ts'
-import type { PersonalAccess } from '../../shared/personal-identity.ts'
+import { accessAllows, type PersonalAccess } from '../../shared/personal-identity.ts'
 import { ListPagination, pageWindow } from '../../shared/ListPagination.tsx'
 import type { ProcurementDashboardData } from './dashboard-model.ts'
-import type { ProcurementT } from './model.ts'
+import type { ProcurementLedgerRoute, ProcurementT } from './model.ts'
 import type { ProcurementPersonalFilter, ProcurementPersonalItem } from './procurement-personal.ts'
 import { personalProcurementAssistantPrompt, personalProcurementWorkbench } from './procurement-personal.ts'
-import { procurementActionView } from './procurement-write.ts'
+import { PROCUREMENT_WRITE_PERMISSIONS, procurementActionView, requisitionCreateAction } from './procurement-write.ts'
 import css from './procurement-workspace.module.css'
 
 const FILTERS: readonly { readonly key: ProcurementPersonalFilter; readonly label: string }[] = [
@@ -16,6 +16,15 @@ const FILTERS: readonly { readonly key: ProcurementPersonalFilter; readonly labe
 ]
 const FILTER_SOURCE: Readonly<Record<Exclude<ProcurementPersonalFilter, 'all'>, string>> = {
   order: 'orders', requisition: 'requisitions', supplier: 'suppliers',
+}
+type PriorityFilter = 'all' | 'overdue' | 'due'
+const LEDGER_ROUTE: Readonly<Record<ProcurementPersonalItem['kind'], ProcurementLedgerRoute>> = {
+  order: { tab: 'orders', sub: 'orders' },
+  requisition: { tab: 'sourcing', sub: 'requisitions' },
+  supplier: { tab: 'suppliers', sub: 'records' },
+}
+const LEDGER_LABEL: Readonly<Record<ProcurementPersonalItem['kind'], string>> = {
+  order: '采购订单台账', requisition: '请购单台账', supplier: '供应商档案',
 }
 
 function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
@@ -31,25 +40,29 @@ function matchesQuery(item: ProcurementPersonalItem, query: string): boolean {
     .some(text => text.toLowerCase().includes(needle))
 }
 
-/** 渲染个人采购工作台：概览、筛选、分页队列、详情与写操作入口。 */
-export function ProcurementWorkbench({ data, access, t, onAskAssistant, onRequestWrite, embedded = false }: {
+/** 渲染个人采购工作台：快捷办理、风险筛选、分页队列、详情与写操作入口。 */
+export function ProcurementWorkbench({ data, access, t, onAskAssistant, onRequestWrite, onOpenLedger, embedded = false }: {
   readonly data: ProcurementDashboardData | undefined
   readonly access: PersonalAccess | undefined
   readonly t: ProcurementT
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly onRequestWrite?: (action: BusinessWriteAction) => void
+  /** 打开对应业务台账并带入检索条件。 */
+  readonly onOpenLedger?: ((route: ProcurementLedgerRoute) => void) | undefined
   /** 运营总览页嵌入时不再占满整页高度，由外层滚动承载。 */
   readonly embedded?: boolean | undefined
 }) {
   const queue = useMemo(() => personalProcurementWorkbench(data, access, t), [data, access, t])
+  const createAction = useMemo(() => requisitionCreateAction(), [])
   const [filter, setFilter] = useState<ProcurementPersonalFilter>('all')
+  const [priority, setPriority] = useState<PriorityFilter>('all')
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
   const [query, setQuery] = useState('')
-  const [priorityOnly, setPriorityOnly] = useState(false)
   const noticeStates = useMemo(() => new Map(queue.notices.map(notice => [notice.key, notice.state])), [queue.notices])
   const changePage = useCallback((next: number) => { setPage(next); setSelectedId(''); setQuestion('') }, [])
+  const canCreate = accessAllows(access, PROCUREMENT_WRITE_PERMISSIONS.requisitionCreate)
   if (queue.state !== 'ready') {
     return <section className={css.personalState} role={queue.state === 'failure' || queue.state === 'denied' ? 'alert' : 'status'}>
       <h2>我的采购工作台</h2>
@@ -60,7 +73,7 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
   const filteredGroups = queue.groups.map(group => ({
     ...group,
     items: group.items.filter(item => (filter === 'all' || item.filter === filter)
-      && (!priorityOnly || item.group !== 'open') && matchesQuery(item, query)),
+      && (priority === 'all' || item.group === priority) && matchesQuery(item, query)),
   })).filter(group => group.items.length > 0)
   const flat = filteredGroups.flatMap(group => group.items.map(item => ({ group, item })))
   const range = pageWindow(flat.length, page)
@@ -79,8 +92,9 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
   const changeQuery = (next: string): void => {
     setQuery(next); setPage(1); setSelectedId(''); setQuestion('')
   }
-  const togglePriority = (): void => {
-    setPriorityOnly(value => !value); setPage(1); setSelectedId(''); setQuestion('')
+  const selectPriority = (next: Exclude<PriorityFilter, 'all'>): void => {
+    setPriority(current => current === next ? 'all' : next)
+    setPage(1); setSelectedId(''); setQuestion('')
   }
   const ask = (prompt: string): void => {
     if (selected === undefined || onAskAssistant === undefined) return
@@ -90,7 +104,35 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
     if (key === 'all') return String(queue.items.length)
     return noticeStates.has(FILTER_SOURCE[key]) ? '—' : String(queue.counts[key])
   }
+  const showRisk = queue.notices.length === 0 && (queue.riskCounts.overdue > 0 || queue.riskCounts.due > 0)
   return <div className={`${css.personalWorkbench}${embedded ? ` ${css.personalWorkbenchEmbedded}` : ''}`}>
+    <section className={css.quickActions} aria-label="快捷办理">
+      <header className={css.quickActionsHead}>
+        <strong>快捷办理</strong>
+        <span>采购日常操作与常用台账入口；写操作提交前需二次确认。</span>
+      </header>
+      <div className={css.quickActionsGrid}>
+        <button type="button" className={css.quickAction} data-primary="true"
+          disabled={!canCreate || onRequestWrite === undefined}
+          title={onRequestWrite === undefined ? '当前环境未提供写操作入口。'
+            : !canCreate ? '当前账号未授予请购新建操作权限。' : undefined}
+          onClick={() => { if (onRequestWrite !== undefined && canCreate) onRequestWrite(createAction) }}>
+          <strong>新建请购</strong><small>登记请购用途、紧急程度与需求日期</small>
+        </button>
+        <button type="button" className={css.quickAction} disabled={onOpenLedger === undefined}
+          onClick={() => { onOpenLedger?.({ tab: 'sourcing', sub: 'requisitions' }) }}>
+          <strong>请购单台账</strong><small>核对全部请购的审批与推进状态</small>
+        </button>
+        <button type="button" className={css.quickAction} disabled={onOpenLedger === undefined}
+          onClick={() => { onOpenLedger?.({ tab: 'orders', sub: 'orders' }) }}>
+          <strong>采购订单台账</strong><small>查看订单交付、金额与跟进记录</small>
+        </button>
+        <button type="button" className={css.quickAction} disabled={onOpenLedger === undefined}
+          onClick={() => { onOpenLedger?.({ tab: 'suppliers', sub: 'records', status: 'pending', statusLabel: '待准入' }) }}>
+          <strong>待准入供应商</strong><small>查看准入状态为待准入的供应商</small>
+        </button>
+      </div>
+    </section>
     <div className={css.personalKpis} aria-label="我的采购待办概览">
       {queue.kpis.map(kpi => <button type="button" key={kpi.key} className={css.personalKpi} data-tone={kpi.tone}
         aria-pressed={filter === kpi.key} onClick={() => { changeFilter(kpi.key) }}>
@@ -99,6 +141,19 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
     </div>
     {queue.notices.length > 0 && <div className={css.personalNotices} role="status">
       {queue.notices.map(notice => <span key={notice.key}>{notice.label}：{notice.state === 'denied' ? '权限受限' : notice.state === 'failure' ? '读取失败' : '正在读取'}</span>)}
+    </div>}
+    {showRisk && <div className={css.riskStrip} role="group" aria-label="风险事项筛选">
+      <span className={css.riskLabel}>风险提示</span>
+      {queue.riskCounts.overdue > 0 && <button type="button" className={css.riskChip} data-tone="danger"
+        aria-pressed={priority === 'overdue'} onClick={() => { selectPriority('overdue') }}>
+        已逾期 {queue.riskCounts.overdue} 项
+      </button>}
+      {queue.riskCounts.due > 0 && <button type="button" className={css.riskChip} data-tone="warn"
+        aria-pressed={priority === 'due'} onClick={() => { selectPriority('due') }}>
+        七日内到期 {queue.riskCounts.due} 项
+      </button>}
+      {priority !== 'all' && <span className={css.riskActive}>
+        已按{priority === 'overdue' ? '已逾期' : '七日内到期'}筛选，再次点击取消</span>}
     </div>}
     <p className={css.riskNote}>{queue.queueNote}</p>
     {queue.publicItems.length > 0 && <section className={css.publicQueue} aria-label="公共队列 · 已批准待转订单请购">
@@ -114,6 +169,12 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
           </div>
           <div className={css.rowSummary}>{item.summary}</div>
           <div className={css.rowMeta}>{item.meta}</div>
+          {onOpenLedger !== undefined && <div className={css.publicQueueActions}>
+            <button type="button" className={css.ledgerLink}
+              onClick={() => { onOpenLedger({ tab: 'sourcing', sub: 'requisitions', query: item.title }) }}>
+              在请购台账中查看
+            </button>
+          </div>}
         </article>)}
       </div>
     </section>}
@@ -133,11 +194,9 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
               placeholder="按标题、编号、状态或负责人搜索" value={query}
               onChange={(event) => { changeQuery(event.target.value) }} />
           </label>
-          <button type="button" className={css.priorityToggle} aria-pressed={priorityOnly} onClick={togglePriority}>
-            只看逾期与临期
-          </button>
         </div>
-        {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的采购待办事项。' : '当前筛选下没有待处理事项。'}</p>
+        {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的采购待办事项。'
+          : '当前筛选下没有待处理事项，可清空搜索或取消风险筛选后查看。'}</p>
           : <div className={css.listRows}>
             {pageGroups.map(group => <section key={group.key} className={css.personalGroup}>
               <h3 className={css.personalGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>{group.label} · {group.total}</h3>
@@ -169,6 +228,12 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
             <p className={css.detailMeta}>{selected.meta}</p>
           </header>
           <div className={css.detailBody}>
+            {onOpenLedger !== undefined && <div className={css.detailLinks}>
+              <button type="button" className={css.ledgerLink}
+                onClick={() => { onOpenLedger({ ...LEDGER_ROUTE[selected.kind], query: selected.title }) }}>
+                在{LEDGER_LABEL[selected.kind]}中查看
+              </button>
+            </div>}
             <dl className={css.fields}>{selected.fields.map(field =>
               <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
             {onRequestWrite !== undefined && actions !== undefined && (actions.actions.length > 0 || actions.hint !== undefined) &&

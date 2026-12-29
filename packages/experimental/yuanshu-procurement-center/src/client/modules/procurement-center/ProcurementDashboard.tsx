@@ -1,7 +1,7 @@
 /** 全局采购面板展示：独立图表与风险卡，状态由模型决定，不发起网络请求。 */
 import { useCallback } from 'react'
 import { Button, IconChevronRightOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ProcurementT } from './model.ts'
+import type { ProcurementLedgerRoute, ProcurementT } from './model.ts'
 import type { DashboardMetric, DashboardModel, DashboardPoint, ProcurementRecord, ProcurementPeriod } from './dashboard-model.ts'
 import { DASHBOARD_TITLES, dashboardLabel } from './dashboard-labels.ts'
 import { procurementNumber } from './viewmodel.ts'
@@ -21,12 +21,23 @@ interface Props {
   readonly model: DashboardModel
   readonly t: ProcurementT
   readonly onDetails: (title: string, rows: readonly ProcurementRecord[]) => void
+  /** 风险项可跳转到对应业务台账继续筛选。 */
+  readonly onOpenLedger?: ((route: ProcurementLedgerRoute) => void) | undefined
 }
 
 interface CardProps {
   readonly metric: DashboardMetric
   readonly t: ProcurementT
   readonly onDetails: (title: string, rows: readonly ProcurementRecord[]) => void
+}
+
+const RISK_ROUTES: Readonly<Record<string, ProcurementLedgerRoute>> = {
+  approvalAging: { tab: 'sourcing', sub: 'requisitions', status: 'pending', statusLabel: '待审批' },
+  draftAging: { tab: 'sourcing', sub: 'requisitions', status: 'draft', statusLabel: '草稿' },
+  dueSoon: { tab: 'orders', sub: 'orders' },
+  overdueRisk: { tab: 'orders', sub: 'orders' },
+  pendingSupplier: { tab: 'suppliers', sub: 'records', status: 'pending', statusLabel: '待准入' },
+  unawarded: { tab: 'sourcing', sub: 'comparisons' },
 }
 
 const KPI_NOTES: Readonly<Record<string, string>> = {
@@ -87,12 +98,18 @@ function MetricCard({ metric, title, t, onDetails }: CardProps & { readonly titl
   </section>
 }
 
-function RiskRow({ metric, t, onDetails }: CardProps) {
+function RiskRow({ metric, t, onDetails, onOpenLedger }: CardProps & {
+  readonly onOpenLedger?: ((route: ProcurementLedgerRoute) => void) | undefined
+}) {
   const title = t(DASHBOARD_TITLES[metric.id] ?? 'purchaseBoard.unknown')
+  const route = RISK_ROUTES[metric.id]
   const open = useCallback(() => { onDetails(title, metric.rows) }, [onDetails, title, metric.rows])
+  const openLedger = useCallback(() => { if (route !== undefined) onOpenLedger?.(route) }, [onOpenLedger, route])
   return <div className={css.risk}>
     <div><span>{title}</span><DashboardState metric={metric} t={t} /></div>
     <strong>{metric.state === 'ready' ? procurementNumber(metric.value) : '— — —'}</strong>
+    {route !== undefined && onOpenLedger !== undefined && <button type="button" className={css.riskLedger}
+      aria-label={`${title} · 去台账`} title="在对应业务台账中查看" onClick={openLedger}>去台账</button>}
     <Button size="sm" variant="toolbar" disabled={metric.state !== 'ready'}
       aria-label={`${title} · ${t('purchaseBoard.detail')}`} title={t('purchaseBoard.detail')}
       icon={<IconChevronRightOutlineRegular size={14} />} onClick={open} />
@@ -100,7 +117,7 @@ function RiskRow({ metric, t, onDetails }: CardProps) {
 }
 
 /** 仅描述正式统计口径，避免以示意漏斗或无样本百分比误导领导判断。 */
-export function ProcurementDashboard({ model, t, onDetails, period = 'six-months' }: Props) {
+export function ProcurementDashboard({ model, t, onDetails, onOpenLedger, period = 'six-months' }: Props) {
   return <div className={css.dashboard}>
     <section className={css.kpis} aria-label={t('purchaseBoard.kpis')}>
       {model.kpis.map(kpi => <KpiCard key={kpi.id} metric={kpi} t={t} onDetails={onDetails} />)}
@@ -114,7 +131,8 @@ export function ProcurementDashboard({ model, t, onDetails, period = 'six-months
       })}
       <section className={`${css.card} ${css.wide}`}>
         <header><h2>{t('purchaseBoard.risks')}</h2></header><p>{t('purchaseBoard.riskNote')}</p>
-        {model.risks.map(metric => <RiskRow key={metric.id} metric={metric} t={t} onDetails={onDetails} />)}
+        {model.risks.map(metric => <RiskRow key={metric.id} metric={metric} t={t} onDetails={onDetails}
+          onOpenLedger={onOpenLedger} />)}
       </section>
     </div>
     <p className={css.scope}>{t('purchaseBoard.unit')}</p>

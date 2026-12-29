@@ -5,7 +5,7 @@ import { BusinessWriteModal } from '../../shared/BusinessWriteModal.tsx'
 import { writeBusinessResource, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
 import { createAccessRead, type PersonalAccess } from '../../shared/personal-identity.ts'
 import { SegmentedTabs } from '../../shared/SegmentedTabs.tsx'
-import type { ProcurementT, ProcurementSnapshot } from './model.ts'
+import type { ProcurementLedgerRoute, ProcurementLedgerTarget, ProcurementT, ProcurementSnapshot } from './model.ts'
 import { createProcurementSource } from './source.ts'
 import { ProcurementOverview } from './ProcurementOverview.tsx'
 import { createDashboardSource } from './dashboard-source.ts'
@@ -53,14 +53,33 @@ export function ProcurementCenter({ t, source = createProcurementSource(), dashb
   const [reloadKey, setReloadKey] = useState(0)
   const [tab, setTab] = useState<ProcurementTab>('workbench')
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('mine')
+  const [ledgerRoute, setLedgerRoute] = useState<ProcurementLedgerRoute>()
+  const [ledgerNonce, setLedgerNonce] = useState(0)
   const [drill, setDrill] = useState<{ readonly title: string; readonly rows: readonly ProcurementRecord[] }>()
   const [writeAction, setWriteAction] = useState<BusinessWriteAction>()
+  const target = useMemo<ProcurementLedgerTarget | undefined>(() =>
+    ledgerRoute === undefined ? undefined : { ...ledgerRoute, nonce: ledgerNonce }, [ledgerRoute, ledgerNonce])
   const closeDrill = useCallback(() => { setDrill(undefined) }, [])
+  const openLedger = useCallback((route: ProcurementLedgerRoute) => {
+    setDrill(undefined)
+    setLedgerRoute(route)
+    setLedgerNonce(value => value + 1)
+    setTab(route.tab)
+  }, [])
+  const clearLedgerTarget = useCallback(() => { setLedgerRoute(undefined) }, [])
   const changeTab = useCallback((value: string) => {
-    if (TABS.some(item => item.id === value)) { setTab(value as ProcurementTab); setDrill(undefined) }
+    if (TABS.some(item => item.id === value)) {
+      setTab(value as ProcurementTab)
+      setDrill(undefined)
+      setLedgerRoute(undefined)
+    }
   }, [])
   const changeWorkbenchView = useCallback((value: string) => {
-    if (WORKBENCH_VIEWS.some(item => item.id === value)) { setWorkbenchView(value as WorkbenchView); setDrill(undefined) }
+    if (WORKBENCH_VIEWS.some(item => item.id === value)) {
+      setWorkbenchView(value as WorkbenchView)
+      setDrill(undefined)
+      setLedgerRoute(undefined)
+    }
   }, [])
   useEffect(() => {
     const controller = new AbortController()
@@ -94,12 +113,13 @@ export function ProcurementCenter({ t, source = createProcurementSource(), dashb
         </div>
         {workbenchView === 'mine' && <div className={wcss.overviewScroll}>
           <ProcurementWorkbench data={board} access={accessState} t={t} embedded
-            onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+            onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} onOpenLedger={openLedger} />
         </div>}
         {workbenchView === 'analysis' && <>
           <ProcurementOverview ledger={ledger} loading={!ledger} t={t} />
           <div className={css.boardScroll}>
-            <ProcurementDashboard model={dashboard} period="year" t={t} onDetails={openDetails} />
+            <ProcurementDashboard model={dashboard} period="year" t={t} onDetails={openDetails}
+              onOpenLedger={openLedger} />
           </div>
         </>}
         {workbenchView === 'flow' && <div className={wcss.overviewScroll}>
@@ -108,15 +128,18 @@ export function ProcurementCenter({ t, source = createProcurementSource(), dashb
       </>}
       {tab === 'sourcing' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
         <ProcurementSourcingTab data={board} workspace={workspace} access={accessState}
-          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction}
+          target={target?.tab === 'sourcing' ? target : undefined} onClearTarget={clearLedgerTarget} />
       </div>}
       {tab === 'orders' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
         <ProcurementOrdersTab data={board} workspace={workspace} access={accessState}
-          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction}
+          target={target?.tab === 'orders' ? target : undefined} onClearTarget={clearLedgerTarget} />
       </div>}
       {tab === 'suppliers' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
         <ProcurementSuppliersTab data={board} workspace={workspace} access={accessState}
-          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+          onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction}
+          target={target?.tab === 'suppliers' ? target : undefined} onClearTarget={clearLedgerTarget} />
       </div>}
     </div>
     {drill && <DashboardDetails title={drill.title} records={drill.rows} t={t} onClose={closeDrill} />}

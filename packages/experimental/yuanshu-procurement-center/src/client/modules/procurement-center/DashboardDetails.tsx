@@ -1,5 +1,5 @@
 /** 看板下钻容器：对同一统计集合排序分页，复用冻结操作列，无网络和写操作。 */
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { WorkbenchModal as Modal } from '../../shared/BusinessFormModal.tsx'
 import type { ProcurementT } from './model.ts'
@@ -37,6 +37,10 @@ export function DashboardDetails({ title, records, t, onClose }: {
 }) {
   const [page, setPage] = useState(1)
   const [sort, setSort] = useState({ key: 'code', direction: 'asc' as 'asc' | 'desc' })
+  const changeSort = useCallback((key: string) => {
+    setPage(1)
+    setSort(previous => ({ key, direction: previous.key === key && previous.direction === 'asc' ? 'desc' : 'asc' }))
+  }, [])
   const all = dashboardDetailRows(records, t).sort((a, b) => {
     if (sort.key === 'amount') {
       if (a.amount === undefined) return b.amount === undefined ? 0 : 1
@@ -56,7 +60,7 @@ export function DashboardDetails({ title, records, t, onClose }: {
   return <Modal open title={title} closeLabel={t('purchase.close')} onClose={onClose} className={css.dialog ?? ''}>
     <div className={css.body}>
       <div className={css.table}><ArchiveTable columns={columns} rows={all.slice((current - 1) * 20, current * 20)} sort={sort}
-        onSort={(key) => { setPage(1); setSort(previous => ({ key, direction: previous.key === key && previous.direction === 'asc' ? 'desc' : 'asc' })) }} /></div>
+        onSort={changeSort} /></div>
       {all.length === 0 && <p>{t('purchaseBoard.empty')}</p>}
       <div className={css.total}>{t('purchaseBoard.total')}<strong>{all.length}</strong></div>
       <RecordPagination page={current} pageCount={pages} canGoNext={current < pages} resource="record" ariaLabel={title} t={t} onPage={setPage} />

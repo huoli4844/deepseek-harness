@@ -60,7 +60,7 @@ export function requisitionCreateAction(): BusinessWriteAction {
     description: '填写请购基本信息；如已明确物料，可同时填写一行请购明细。',
     submitLabel: '确认创建请购',
     successText: '请购单已创建，正在重新读取采购数据。',
-    note: '状态与审批由后台流程处理；明细行字段对应当前请购请求体 items 数组。',
+    note: '状态与审批由现有审批流程处理；如需登记物料明细，可填写明细字段。',
     permission: PROCUREMENT_WRITE_PERMISSIONS.requisitionCreate,
     path: '/api/v1/apps/shaoshi/requisitions',
     method: 'POST',
@@ -98,7 +98,7 @@ export function requisitionEditAction(item: ProcurementListItem): BusinessWriteA
   return {
     id: `requisition-edit:${id}`,
     title: `编辑请购 · ${item.title}`,
-    description: '修改请购用途、紧急程度、需求日期、预算可用金额与备注；提交后由后台校验当前状态。',
+    description: '修改请购用途、紧急程度、需求日期、预算可用金额与备注；提交后按当前状态校验。',
     submitLabel: '确认保存请购',
     successText: '请购单已更新，正在重新读取采购数据。',
     note: '仅草稿或待审批状态提供编辑入口；状态与明细不在本表单中修改。',
@@ -128,16 +128,16 @@ export function orderDeliveryAction(item: ProcurementListItem): BusinessWriteAct
   return {
     id: `order-delivery:${id}`,
     title: `交付确认 · ${item.title}`,
-    description: '确认供应商交期与风险等级；提交后由后台重算是否逾期与延期天数。',
+    description: '确认供应商交期与风险等级；提交后按最新交期重新判断是否逾期与延期天数。',
     submitLabel: '确认交付信息',
     successText: '交付信息已提交，正在重新读取采购订单。',
-    note: '字段对应后台交付确认接口；交期填写日期，风险等级按后台原值填写。',
+    note: '交期填写日期，风险等级沿用现有订单的风险等级口径填写。',
     permission: PROCUREMENT_WRITE_PERMISSIONS.orderUpdate,
     path: `/api/v1/apps/shaoshi/purchase-orders/${id}/delivery`,
     method: 'PUT',
     fields: [
       { name: 'confirmed_delivery_date', label: '确认交期', type: 'date' },
-      { name: 'risk_level', label: '风险等级', type: 'text', placeholder: '按后台风险等级原值填写' },
+      { name: 'risk_level', label: '风险等级', type: 'text', placeholder: '沿用现有订单的风险等级' },
       { name: 'remark', label: '备注', type: 'textarea' },
     ],
     initialValues: {
@@ -170,14 +170,14 @@ export function orderFollowupAction(item: ProcurementListItem): BusinessWriteAct
       { name: 'contact_name', label: '供应商联系人', type: 'text' },
       { name: 'supplier_response', label: '供应商回复', type: 'text' },
       { name: 'new_risk_level', label: '更新后风险等级', type: 'text' },
-      { name: 'confirmed_delivery', label: '供应商确认交期', type: 'text', placeholder: '按后台原值填写，例如 2026-01-01' },
+      { name: 'confirmed_delivery', label: '供应商确认交期', type: 'text', placeholder: '填写供应商确认的交期日期' },
     ],
     buildBody: values => compactWriteBody(values),
   }
 }
 
 /**
- * 构造供应商编辑动作；字段来自供应商更新接口契约，编码与名称必填。
+ * 构造供应商编辑动作；编码与名称为必填项，其他字段留空不提交。
  * @param item - 当前选中的供应商台账条目。
  * @returns 可交给通用写弹窗执行的供应商更新动作。
  */
@@ -188,10 +188,10 @@ export function supplierEditAction(item: ProcurementListItem): BusinessWriteActi
   return {
     id: `supplier-edit:${id}`,
     title: `编辑供应商 · ${item.title}`,
-    description: '修改供应商名称、编码、分类、联系人、付款条件与准入状态；提交后由后台校验并更新供应商档案。',
+    description: '修改供应商名称、编码、分类、联系人、付款条件与准入状态；提交后由系统校验并更新供应商档案。',
     submitLabel: '确认保存供应商',
     successText: '供应商档案已更新，正在重新读取采购数据。',
-    note: '字段来自供应商更新接口契约（supplierPayload）；编码与名称必填，其他字段留空则不提交。',
+    note: '编码与名称必填，其他字段留空则不提交。',
     permission: PROCUREMENT_WRITE_PERMISSIONS.supplierUpdate,
     path: `/api/v1/apps/shaoshi/suppliers/${id}`,
     method: 'PUT',
@@ -199,17 +199,17 @@ export function supplierEditAction(item: ProcurementListItem): BusinessWriteActi
       { name: 'code', label: '供应商编码', type: 'text', required: true, placeholder: '最多 50 个字符' },
       { name: 'name', label: '供应商名称', type: 'text', required: true, placeholder: '最多 200 个字符' },
       { name: 'short_name', label: '简称', type: 'text' },
-      { name: 'category', label: '分类', type: 'text', placeholder: '按后台分类字典原值填写' },
-      { name: 'supplier_type', label: '供应商类型', type: 'text', placeholder: '按后台供应商类型字典原值填写' },
-      { name: 'admission_status', label: '准入状态', type: 'text', placeholder: '按后台准入状态字典原值填写' },
+      { name: 'category', label: '分类', type: 'text', placeholder: '沿用现有供应商分类填写' },
+      { name: 'supplier_type', label: '供应商类型', type: 'text', placeholder: '沿用现有供应商类型填写' },
+      { name: 'admission_status', label: '准入状态', type: 'text', placeholder: '沿用现有准入状态填写' },
       { name: 'contact_person', label: '联系人', type: 'text' },
       { name: 'contact_phone', label: '联系电话', type: 'text' },
       { name: 'contact_email', label: '联系邮箱', type: 'text' },
       { name: 'address', label: '地址', type: 'textarea' },
       { name: 'payment_terms', label: '付款条款', type: 'text' },
       { name: 'bank_info', label: '银行信息', type: 'text' },
-      { name: 'owner_user_id', label: '负责人用户标识', type: 'number', min: 1, step: '1' },
-      { name: 'status', label: '状态', type: 'number', step: '1', placeholder: '按后台状态字典原值填写，例如 1 或 0' },
+      { name: 'owner_user_id', label: '负责人员工编号', type: 'number', min: 1, step: '1' },
+      { name: 'status', label: '状态', type: 'number', step: '1', placeholder: '有效填 1，停用填 0' },
       { name: 'legacy_number', label: '旧版编号', type: 'text' },
       { name: 'remark', label: '备注', type: 'textarea' },
     ],
@@ -239,7 +239,7 @@ export function supplierEditAction(item: ProcurementListItem): BusinessWriteActi
       if (name === '') throw new Error('供应商名称不能为空。')
       if (name.length > 200) throw new Error('供应商名称不能超过 200 个字符。')
       const body = compactWriteBody(values, ['owner_user_id', 'status'])
-      for (const [key, label] of [['owner_user_id', '负责人用户标识'], ['status', '状态']] as const) {
+      for (const [key, label] of [['owner_user_id', '负责人员工编号'], ['status', '状态']] as const) {
         const value = body[key]
         if (value !== undefined && (typeof value !== 'number' || !Number.isInteger(value))) {
           throw new Error(`${label}需填写整数。`)

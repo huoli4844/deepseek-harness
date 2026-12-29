@@ -63,7 +63,7 @@ it('采购分析使用全局数据且可下钻，详情关闭后保留面板', a
   expect(await screen.findByText('本年度采购金额')).toBeTruthy()
   expect(screen.getByText('本年度采购金额')).toBeTruthy()
   expect(await screen.findByText('暂无符合口径的样本')).toBeTruthy()
-  expect(screen.getByText('尚无全租户资质到期汇总能力，暂不展示数量。')).toBeTruthy()
+  expect(screen.getByText('供应商资质到期汇总暂未开放，暂不展示数量。')).toBeTruthy()
   expect(screen.queryByLabelText('订单关键词')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: /待审批 1/u }))
   expect(await screen.findByRole('dialog')).toBeTruthy()
@@ -71,4 +71,25 @@ it('采购分析使用全局数据且可下钻，详情关闭后保留面板', a
   fireEvent.click(screen.getByRole('button', { name: '关闭' }))
   await waitFor(() => { expect(screen.queryByRole('dialog')).toBeNull() })
   expect(screen.getByText('物料采购金额 TOP6')).toBeTruthy()
+})
+
+it('采购分析的风险项可跳到对应业务台账并按状态定位记录', async () => {
+  render(<ProcurementCenter t={t} source={source()} access={access} dashboardSource={async (_signal, publish) => {
+    publish({ orders: { state: 'ready', data: [] }, details: { state: 'ready', data: [] },
+      requisitions: { state: 'ready', data: [{ id: 1, code: 'PR-AGING', status: 'pending', urgency: 'high',
+        created_at: '2026-11-01T00:00:00Z' }] }, comparisons: { state: 'ready', data: [] },
+      arrivals: { state: 'ready', data: [] },
+      suppliers: { state: 'ready', data: [{ id: 11, name: '待准入供应商甲', code: 'SUP-A', admission_status: 'pending', status: 1 }] } })
+  }} />)
+  fireEvent.click(screen.getByRole('tab', { name: '采购分析' }))
+  fireEvent.click(await screen.findByRole('button', { name: '供应商待准入 · 去台账' }))
+  expect((await screen.findByRole('tab', { name: '供应商' })).getAttribute('aria-selected')).toBe('true')
+  expect(await screen.findByLabelText('供应商档案状态筛选')).toHaveProperty('value', 'pending')
+  expect(await screen.findByRole('button', { name: /待准入供应商甲/ })).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: '采购工作台' }))
+  fireEvent.click(await screen.findByRole('tab', { name: '采购分析' }))
+  fireEvent.click(await screen.findByRole('button', { name: '创建超三天仍待审批 · 去台账' }))
+  expect((await screen.findByRole('tab', { name: '请购与寻源' })).getAttribute('aria-selected')).toBe('true')
+  expect(await screen.findByLabelText('请购单状态筛选')).toHaveProperty('value', 'pending')
+  expect(await screen.findByRole('button', { name: /PR-AGING/ })).toBeTruthy()
 })
