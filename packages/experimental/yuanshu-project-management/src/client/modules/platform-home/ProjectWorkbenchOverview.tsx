@@ -1,5 +1,5 @@
 /** 项目总览页签：项目卡搜索、业务筛选、分页、项目助手与所选项目详情入口。 */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { StageTemplateDraft } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { RecordPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
@@ -40,7 +40,16 @@ export function ProjectOverviewPanel({
   const projects = home.projects ?? []
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
+  const detailRef = useRef<HTMLDivElement>(null)
   useEffect(() => { setPage(1) }, [projectFilter, query])
+  const selectAndReveal = useCallback((code: string) => {
+    onSelectProject(code)
+    // 项目卡与详情在长页面中可能相隔一屏，选中后直接滚动到详情便于立即查看。
+    const node = detailRef.current
+    if (node !== null && typeof node.scrollIntoView === 'function') {
+      node.scrollIntoView({ block: 'start' })
+    }
+  }, [onSelectProject])
   const counts = useMemo(() => projectFilterCounts(projects), [projects])
   const filtered = useMemo(() => filterProjects(projects, projectFilter, query), [projects, projectFilter, query])
   const range = pageWindow(filtered.length, page)
@@ -72,7 +81,7 @@ export function ProjectOverviewPanel({
             <button type="button" className={css.portfolioAction} onClick={clearFilter}>清除筛选</button>
           </div>
           : <>
-            <ProjectCardList t={t} cards={visibleCards} selectedCode={project?.code ?? ''} onSelect={onSelectProject} />
+            <ProjectCardList t={t} cards={visibleCards} selectedCode={project?.code ?? ''} onSelect={selectAndReveal} />
             <div className={css.paginationRow}>
               <span className={css.muted}>筛选结果 {filtered.length} 个项目</span>
               {range.pageCount > 1 && <RecordPagination page={range.page} pageCount={range.pageCount}
@@ -91,11 +100,11 @@ export function ProjectOverviewPanel({
           <MissingValue status="pending" source="岗位工作台" />
           <p className={css.muted}>当前工作台暂未返回项目列表。</p>
         </div>}
-    {project !== undefined && <>
+    {project !== undefined && <div ref={detailRef} className={css.detailSection}>
       <ProjectAssistant title={`当前项目 ${project.code}`} prompts={PROJECT_PROMPTS}
         context={projectAssistantContext(project)} onAskAssistant={onAskAssistant} />
       <ProjectSelectionDetails t={t} card={project} tab={projectTab} onTabChange={onProjectTabChange}
         onTemplateDraft={onTemplateDraft} />
-    </>}
+    </div>}
   </div>
 }

@@ -12,29 +12,25 @@
   max-width: 100%;
   min-width: 0;
 }
-/* 线上项目管理卡片横向排列，选中卡片驱动上方指标和下方详情。 */
+/* 线上项目管理卡片按可用宽度自动换行，当前页项目全部可见，选中卡片驱动下方详情。 */
 .homeProjectCards {
-  display: flex;
-  flex: none;
-  gap: var(--dsw-space-3, 12px);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: var(--dsw-space-2, 8px);
   margin-block: 0;
   padding: 0;
   list-style: none;
-  overflow-x: auto;
   min-width: 0;
   max-width: 100%;
-  scroll-snap-type: x proximity;
 }
 .homeProjectCard {
   display: grid;
   gap: 6px;
-  flex: 0 0 clamp(216px, 26%, 288px);
-  min-width: 216px;
+  min-width: 0;
   padding: 0;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
-  scroll-snap-align: start;
 }
 .homeProjectCard:has(.homeProjectCardSelect[aria-pressed='true']) {
   border-color: var(--dsw-alias-brand-primary);
@@ -171,6 +167,5 @@
 .homeProjectCardFields dd { color: var(--dsw-alias-label-primary); font-weight: 500; font-variant-numeric: tabular-nums; }
 @media (max-width: 680px) {
   .homeProjectCards { gap: var(--dsw-space-2, 8px); }
-  .homeProjectCard { flex-basis: min(86%, 288px); min-width: 240px; }
   .homeProjectCardSelect { padding: var(--dsw-space-2, 8px); }
 }

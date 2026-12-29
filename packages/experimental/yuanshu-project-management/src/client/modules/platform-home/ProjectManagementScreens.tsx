@@ -16,7 +16,7 @@ export function ProjectOverviewScreen({ view, onTabChange }: {
   return <div className={css.overview}>
     <div className={css.metrics}>{view.metrics.map(item => <div key={item.label}>
       <span>{item.label}</span><strong>{item.value ?? '— — —'}</strong>
-      {item.value === undefined && <small>暂无数据</small>}
+      {item.value === undefined && <small>明细暂未提供 · 项目档案</small>}
     </div>)}</div>
     <dl className={css.facts}>{view.facts.map(item => <div key={item.label}>
       <dt>{item.label}</dt><dd>{item.value ?? '— — —'}</dd>
@@ -28,8 +28,10 @@ export function ProjectOverviewScreen({ view, onTabChange }: {
         </div>)}
       </section>
       <section className={css.section}><h3>执行关注</h3>
-        <p>下一里程碑：{view.next?.name ?? '暂无数据'}{view.next?.planDate ? ` · ${view.next.planDate}` : ''}</p>
-        <p>逾期里程碑：{view.overdue ?? '— — —'}</p>
+        <p>下一里程碑：{view.next === undefined
+          ? '— — — 明细暂未提供 · 项目档案'
+          : `${view.next.name}${view.next.planDate === undefined ? '' : ` · ${view.next.planDate}`}`}</p>
+        <p>逾期里程碑：{view.overdue === undefined ? '— — — 明细暂未提供 · 项目档案' : view.overdue}</p>
         <div className={css.links}>
           <button type="button" onClick={() => { onTabChange('tasks') }}>检查任务与交付物</button>
           <button type="button" onClick={() => { onTabChange('governance') }}>检查风险与变更影响</button>

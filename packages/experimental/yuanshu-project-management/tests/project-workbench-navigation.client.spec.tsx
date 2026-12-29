@@ -172,6 +172,25 @@ it('我的里程碑快捷入口进入项目总览里程碑，切换项目卡后�
   expect(within(details).getByText('项目乙')).toBeTruthy()
 })
 
+it('项目分析进度一览按关注优先级展示前六个并提供查看全部入口', async () => {
+  seedSession()
+  const many = Array.from({ length: 8 }, (_, index) => ({
+    code: `P${index + 1}`, name: `项目${index + 1}`, stage: 'execution', status: 'active',
+    ...(index === 7 ? { riskLevel: 'high' } : { riskLevel: 'low' }),
+  }))
+  mockFetch({ ...baseHome, projects: many, metrics: { total: 8, active: 8 } })
+  render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
+  const views = await screen.findByRole('tablist', { name: '项目工作台视图' })
+  fireEvent.click(within(views).getByRole('tab', { name: '项目分析' }))
+  const progress = await screen.findByRole('region', { name: '项目进度一览' })
+  expect(within(progress).getAllByRole('button', { name: /^查看项目 / }).length).toBe(6)
+  expect(within(progress).getByText(/当前展示前 6 个/)).toBeTruthy()
+  expect(within(progress).getAllByText(/项目8/).length).toBeGreaterThan(0)
+  fireEvent.click(within(progress).getByRole('button', { name: '查看全部 8 个项目 →' }))
+  const nav = screen.getByRole('tablist', { name: '项目工作台导航' })
+  expect(within(nav).getByRole('tab', { name: '项目总览' }).getAttribute('aria-selected')).toBe('true')
+})
+
 it('项目列表超过一页时提供可点击页码与输入页码跳转', async () => {
   seedSession()
   const many = Array.from({ length: 12 }, (_, index) => ({

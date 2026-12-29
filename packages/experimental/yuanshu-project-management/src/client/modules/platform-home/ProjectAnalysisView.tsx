@@ -11,6 +11,9 @@ import css from './project-workbench.module.css'
 
 const PROGRESS_PROMPTS = ['解读当前项目分析指标', '列出需要关注的项目风险'] as const
 
+/** 项目分析进度一览默认展示项目数，超出部分通过项目总览查看全部。 */
+const ANALYSIS_PROGRESS_LIMIT = 6
+
 /**
  * 渲染项目分析子页签：指标卡、关注事项与项目进度一览。
  * @param props - 工作台首页数据、工作台助手回调与页签下钻回调。
@@ -26,6 +29,8 @@ export function ProjectAnalysisView({ home, onAskAssistant, onNavigate }: {
   const context = useMemo(() => analysisAssistantContext(home.metrics, home.projects), [home.metrics, home.projects])
   const projects = home.projects
   const orderedProjects = useMemo(() => prioritizeProjects(projects ?? []), [projects])
+  const visibleProjects = orderedProjects.slice(0, ANALYSIS_PROGRESS_LIMIT)
+  const hiddenProjectCount = Math.max(0, orderedProjects.length - visibleProjects.length)
   const effectiveMetrics = useMemo(() => effectiveProjectMetrics(home.metrics, home.projects), [home.metrics, home.projects])
   const attentionTarget = (key: string): ProjectNavigationTarget | undefined => key === 'nextNode'
     ? nextNodeNavigation(effectiveMetrics?.nextNode?.project, home.projects ?? [])
@@ -74,7 +79,10 @@ export function ProjectAnalysisView({ home, onAskAssistant, onNavigate }: {
     <section className={css.section} aria-label="项目进度一览">
       <h3>项目进度一览</h3>
       {projects !== undefined && projects.length > 0 && (
-        <p className={css.muted}>按风险与逾期优先排列，共 {projects.length} 个项目</p>
+        <p className={css.muted}>
+          按风险与逾期优先排列，共 {projects.length} 个项目
+          {hiddenProjectCount > 0 ? `，当前展示前 ${visibleProjects.length} 个` : ''}
+        </p>
       )}
       {projects === undefined
         ? <div className={css.missingBlock}>
@@ -83,29 +91,37 @@ export function ProjectAnalysisView({ home, onAskAssistant, onNavigate }: {
         </div>
         : projects.length === 0
           ? <p className={css.muted}>当前项目列表为空。</p>
-          : <ul className={css.progressList}>
-            {orderedProjects.map(card => <li key={card.code} className={css.progressItem}>
-              <div>
-                <strong>{card.code} · {card.name}</strong>
-                <small>下一节点：{card.nextMilestone === undefined
-                  ? <MissingValue status="pending" source="项目档案" />
-                  : `${card.nextMilestone.name}${card.nextMilestone.planDate === undefined ? '' : ` · ${card.nextMilestone.planDate}`}`}</small>
-              </div>
-              <div className={css.attentionValue}>
-                {card.progressPercent === undefined
-                  ? <MissingValue status="pending" source="项目档案" />
-                  : <b>{card.progressPercent}%</b>}
-                <small>逾期节点：{card.overdueMilestones === undefined
-                  ? <MissingValue status="pending" source="项目档案" />
-                  : card.overdueMilestones}</small>
-                {onNavigate !== undefined && <button type="button" className={css.attentionLink}
-                  aria-label={`查看项目 ${card.name}`}
-                  onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all', projectCode: card.code }) }}>
-                  查看项目 →
-                </button>}
-              </div>
-            </li>)}
-          </ul>}
+          : <>
+            <ul className={css.progressList}>
+              {visibleProjects.map(card => <li key={card.code} className={css.progressItem}>
+                <div>
+                  <strong>{card.code} · {card.name}</strong>
+                  <small>下一节点：{card.nextMilestone === undefined
+                    ? <MissingValue status="pending" source="项目档案" />
+                    : `${card.nextMilestone.name}${card.nextMilestone.planDate === undefined ? '' : ` · ${card.nextMilestone.planDate}`}`}</small>
+                </div>
+                <div className={css.attentionValue}>
+                  {card.progressPercent === undefined
+                    ? <MissingValue status="pending" source="项目档案" />
+                    : <b>{card.progressPercent}%</b>}
+                  <small>逾期节点：{card.overdueMilestones === undefined
+                    ? <MissingValue status="pending" source="项目档案" />
+                    : card.overdueMilestones}</small>
+                  {onNavigate !== undefined && <button type="button" className={css.attentionLink}
+                    aria-label={`查看项目 ${card.name}`}
+                    onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all', projectCode: card.code }) }}>
+                    查看项目 →
+                  </button>}
+                </div>
+              </li>)}
+            </ul>
+            {hiddenProjectCount > 0 && onNavigate !== undefined && (
+              <button type="button" className={css.portfolioAction}
+                onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all' }) }}>
+                查看全部 {projects.length} 个项目 →
+              </button>
+            )}
+          </>}
     </section>
     <ProjectAssistant title="项目分析" prompts={PROGRESS_PROMPTS} context={context} onAskAssistant={onAskAssistant} />
   </div>

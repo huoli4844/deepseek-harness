@@ -5,6 +5,7 @@
 .content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; gap: var(--dsw-space-3, 12px); }
 .subTabsRow { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
 .stack { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; gap: var(--dsw-space-3, 12px); overflow-y: auto; overflow-x: hidden; }
+.detailSection { display: grid; gap: var(--dsw-space-3, 12px); min-width: 0; scroll-margin-top: var(--dsw-space-3, 12px); }
 .scroll { flex: 1 1 auto; min-height: 0; overflow: auto; display: grid; align-content: start; gap: var(--dsw-space-3, 12px); }
 .section { display: grid; gap: var(--dsw-space-2, 8px); min-width: 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
 .section h2, .section h3 { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.5; }

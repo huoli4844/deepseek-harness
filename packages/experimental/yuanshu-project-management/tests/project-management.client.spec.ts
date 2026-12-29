@@ -77,6 +77,16 @@ it('门禁专题读取 shaoshi_gate_status 字典并用正式标签展示门禁�
   expect(managementRows('gates', result)[0]?.record).toMatchObject({ id: 11, gate_code: 'G-03' })
 })
 
+it('负责人与处理人列把无效标识显示为未分配，其余显示账号编号', () => {
+  const tasks = managementRows('tasks', { dictionaries: {}, data: { items: [
+    { id: 1, name: '装配', owner_user_id: 0 }, { id: 2, name: '检测', owner_user_id: 8 },
+  ] } })
+  expect(tasks[0]?.cells.owner_user_id).toBe('未分配')
+  expect(tasks[1]?.cells.owner_user_id).toBe('账号 #8')
+  const risks = managementRows('risks', { dictionaries: {}, data: { items: [{ id: 3, title: '交期风险' }] } })
+  expect(risks[0]?.cells.handler_user_id).toBe('未分配')
+})
+
 it('数值排序不改动原有记录顺序', () => {
   const rows = [{ key: 'a', cells: { hours: 10 } }, { key: 'b', cells: { hours: 2 } }]
   expect(managementSort(rows, 'hours', false).map(row => row.key)).toEqual(['b', 'a'])

@@ -8,12 +8,12 @@ import { formatBeijingDateTime } from '@deepseek-ai/dsh-yuanshu-platform-core/cl
 
 /** 表头均对应当前 Swagger 的请求字段或数据库有效字段。 */
 export const managementColumns: Readonly<Record<Exclude<ManagementResource, 'overview'>, readonly ManagementColumn[]>> = {
-  tasks: [{ key: 'name', label: '任务', width: 200 }, { key: 'owner_user_id', label: '负责人 ID' },
+  tasks: [{ key: 'name', label: '任务', width: 200 }, { key: 'owner_user_id', label: '负责人' },
     { key: 'plan_start', label: '计划开始' }, { key: 'plan_end', label: '计划完成' },
     { key: 'progress_percent', label: '进度（%）' }, { key: 'status', label: '状态', dictionary: 'ss_project_task_status' },
     { key: 'risk_level', label: '风险等级', dictionary: 'ss_project_risk_level' }, { key: 'deliverables', label: '交付物', width: 220 }],
   risks: [{ key: 'title', label: '风险事项', width: 220 }, { key: 'risk_level', label: '风险等级', dictionary: 'ss_project_risk_level' },
-    { key: 'handler_user_id', label: '处理人 ID' }, { key: 'deadline', label: '处理期限' },
+    { key: 'handler_user_id', label: '处理人' }, { key: 'deadline', label: '处理期限' },
     { key: 'status', label: '状态', dictionary: 'ss_project_risk_status' }, { key: 'mitigation_plan', label: '应对措施', width: 240 }],
   changes: [{ key: 'title', label: '变更事项', width: 220 }, { key: 'reason', label: '变更原因', width: 220 },
     { key: 'impact_scope', label: '影响范围' }, { key: 'impact_cost', label: '影响成本' },
@@ -46,11 +46,20 @@ export function managementNumber(value: unknown): number | undefined {
   return Number.isFinite(number) ? number : undefined
 }
 
+/** 人员标识列的业务化展示：未分配或无效标识显示未分配，其余显示账号编号。 */
+function personCellText(value: unknown): string {
+  const number = managementNumber(value)
+  return number === undefined || number <= 0 ? '未分配' : `账号 #${number}`
+}
+
 /** 生成带正式字典标签的表格行，不改动后台记录。 */
 export function managementRows(resource: Exclude<ManagementResource, 'overview'>, result: ManagementResult): readonly ManagementRow[] {
   return items(result.data).map((record, index) => ({ key: String(field(record, 'id') ?? index), record,
     cells: Object.fromEntries(managementColumns[resource].map((column) => {
       const value = column.keys === undefined ? field(record, column.key) : field(record, ...column.keys)
+      if (column.key === 'owner_user_id' || column.key === 'handler_user_id') {
+        return [column.key, personCellText(value)]
+      }
       const label = column.dictionary === undefined || value === undefined ? undefined
         : result.dictionaries[column.dictionary]?.[String(value)]
       const display = column.dictionary !== undefined && value !== undefined

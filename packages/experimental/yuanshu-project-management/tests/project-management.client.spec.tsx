@@ -15,7 +15,7 @@ it('显示项目目标与真实状态，不伪造财务指标，并能进入风�
   render(<ProjectOverviewScreen view={view} onTabChange={onTabChange} />)
   expect(screen.getByText('完成样机验证')).toBeTruthy()
   expect(screen.getByText('进行中')).toBeTruthy()
-  expect(screen.getAllByText('暂无数据').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('明细暂未提供 · 项目档案').length).toBeGreaterThan(0)
   expect(screen.queryByText('待提供数据')).toBeNull()
   expect(screen.queryByText('¥0')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '检查风险与变更影响' }))
