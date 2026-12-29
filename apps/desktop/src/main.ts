@@ -49,6 +49,7 @@ import { DesktopHostFatalError, DesktopHostProcess, DesktopHostUncleanExitError 
 import { DesktopPlatformView, PLATFORM_IPC, platformBounds } from './platform-view.ts'
 import { installDesktopFileDrag } from './file-drag.ts'
 import { installDesktopDirectoryPicker } from './directory-picker.ts'
+import { installationDirectoryEnvironment } from './installation-directory.ts'
 import { installMicrophonePermissions } from './microphone-permissions.ts'
 import { DesktopBackendController } from './backend-controller.ts'
 import { DESKTOP_IPC, SCHEME, allowWebLoginSender, assertDesktopSender, isAllowedApplicationUrl, type DesktopWindowMode, type DesktopUpdateState } from './ipc.ts'
@@ -663,7 +664,12 @@ async function main(): Promise<void> {
   const backend = new DesktopBackendController((onFailure) => {
     const host = new DesktopHostProcess(resources.node, resources.dsh, activeProject, {
       inspectPort: developmentHostInspectPort(development),
-      environment: { ...hostEnvironment, DSH_CLIENT_VERSION: desktopClientVersion(), YUANSHU_CONFIG_FILE: yuanshuConfig.path },
+      environment: {
+        ...hostEnvironment,
+        DSH_CLIENT_VERSION: desktopClientVersion(),
+        YUANSHU_CONFIG_FILE: yuanshuConfig.path,
+        ...installationDirectoryEnvironment(process.platform, app.isPackaged, process.execPath),
+      },
       primaryRuntime,
       packageManager: resources,
       frameReceiverPath: resources.frameReceiverPath,

@@ -9,6 +9,8 @@
   --dsw-elevation-stroke-color: var(--dsw-alias-border-l3);
   box-shadow: var(--dsh-quote-action-shadow, var(--dsw-elevation-panel));
   color: var(--dsh-quote-action-color, var(--dsw-alias-label-primary));
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .action {
