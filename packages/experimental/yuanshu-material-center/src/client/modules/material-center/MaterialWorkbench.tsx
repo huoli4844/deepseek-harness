@@ -6,8 +6,9 @@ import type { PersonalAccess } from '@deepseek-ai/dsh-yuanshu-platform-core/clie
 import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MaterialPersonalFilter, MaterialPersonalItem } from './material-personal.ts'
 import { personalMaterialWorkbench, personalMaterialAssistantPrompt } from './material-personal.ts'
-import type { MaterialSnapshot } from './model.ts'
+import type { MaterialMetric, MaterialRead, MaterialSnapshot, MaterialStage } from './model.ts'
 import { materialActionView } from './material-write.ts'
+import { MaterialFlowNav, MaterialPublicRiskPanel, type MaterialFlowStep } from './MaterialWorkbenchExtras.tsx'
 import css from './material-workbench.module.css'
 
 const FILTERS: readonly { readonly key: MaterialPersonalFilter; readonly label: string }[] = [
@@ -22,6 +23,21 @@ function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
     : state === 'failure' ? '当前员工身份读取失败，请稍后重试或检查登录状态。' : '正在读取当前员工身份…'
 }
 
+function sourceStateText(state: 'loading' | 'denied' | 'failure'): string {
+  return state === 'denied' ? '权限受限' : state === 'failure' ? '读取失败' : '正在读取'
+}
+
+/** 来源就绪时返回真实数量说明，未就绪时保留加载、受限或失败状态。 */
+function sourceDetail(read: MaterialRead | undefined, ready: (count: number) => string): string {
+  if (read === undefined) return sourceStateText('loading')
+  if (read.state === 'ready') return ready(read.rows.length)
+  return sourceStateText(read.state)
+}
+
+function writeActionLabel(kind: MaterialPersonalItem['kind']): string {
+  return kind === 'arrival' ? '确认收货' : '完成盘点'
+}
+
 function matchesQuery(item: MaterialPersonalItem, query: string): boolean {
   const needle = query.trim().toLowerCase()
   if (needle === '') return true
@@ -30,13 +46,20 @@ function matchesQuery(item: MaterialPersonalItem, query: string): boolean {
     .some(text => text.toLowerCase().includes(needle))
 }
 
-/** 渲染个人物资工作台：概览、筛选、分页队列、详情与写操作入口。 */
-export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onRequestWrite }: {
+/** 渲染个人物资工作台：岗位动线、公共风险、筛选、分页队列、详情与写操作入口。 */
+export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onRequestWrite,
+  riskMetrics, onOpenRisk, onOpenAnalysis, onOpenInventory, onOpenArrivals, onOpenStockChecks }: {
   readonly snapshot: MaterialSnapshot | undefined
   readonly access: PersonalAccess | undefined
   readonly t: WorkbenchT
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly onRequestWrite?: (action: BusinessWriteAction) => void
+  readonly riskMetrics?: readonly MaterialMetric[] | undefined
+  readonly onOpenRisk?: ((metric: MaterialMetric) => void) | undefined
+  readonly onOpenAnalysis?: (() => void) | undefined
+  readonly onOpenInventory?: (() => void) | undefined
+  readonly onOpenArrivals?: ((stage?: MaterialStage) => void) | undefined
+  readonly onOpenStockChecks?: ((stage?: MaterialStage) => void) | undefined
 }) {
   const queue = useMemo(() => personalMaterialWorkbench(snapshot, access, t), [snapshot, access, t])
   const [filter, setFilter] = useState<MaterialPersonalFilter>('all')
@@ -87,7 +110,24 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
     if (key === 'all') return String(queue.items.length)
     return noticeStates.has(FILTER_SOURCE[key]) ? '—' : String(queue.counts[key])
   }
+  const riskCount = riskMetrics === undefined ? 0
+    : riskMetrics.filter(metric => metric.state === 'ready' && (metric.value ?? 0) > 0).length
+  const flowSteps: readonly MaterialFlowStep[] = [
+    { id: 'arrivals', title: '到货收货',
+      detail: sourceDetail(snapshot?.arrivals, count => `待我收货 ${queue.counts.arrival} 项 · 全部 ${count} 条`),
+      hint: '核对到货记录并确认收货', disabled: onOpenArrivals === undefined, onClick: () => { onOpenArrivals?.('pending') } },
+    { id: 'inventory', title: '库存台账',
+      detail: sourceDetail(snapshot?.inventory, count => `库存台账 ${count} 条 · 按仓库核对数量`),
+      hint: '查看库存数量、库位与批次', disabled: onOpenInventory === undefined, onClick: () => { onOpenInventory?.() } },
+    { id: 'stock-checks', title: '盘点差异',
+      detail: sourceDetail(snapshot?.['stock-checks'], count => `待我盘点 ${queue.counts['stock-check']} 项 · 全部 ${count} 张`),
+      hint: '办理盘点并查看差异汇总', disabled: onOpenStockChecks === undefined, onClick: () => { onOpenStockChecks?.('pending') } },
+    { id: 'risks', title: '库存风险',
+      detail: riskMetrics === undefined ? '查看低库存、负库存与逾期盘点' : `当前有 ${riskCount} 类公共风险需核对`,
+      hint: '下钻到库存分析与对应台账', disabled: onOpenAnalysis === undefined, onClick: () => { onOpenAnalysis?.() } },
+  ]
   return <div className={css.personalWorkbench}>
+    <MaterialFlowNav steps={flowSteps} />
     <div className={css.personalKpis} aria-label="我的物资待办概览">
       {queue.kpis.map(kpi => <button type="button" key={kpi.key} className={css.personalKpi} data-tone={kpi.tone}
         aria-pressed={filter === kpi.key} onClick={() => { changeFilter(kpi.key) }}>
@@ -97,7 +137,10 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
     {queue.notices.length > 0 && <div className={css.personalNotices} role="status">
       {queue.notices.map(notice => <span key={notice.key}>{notice.label}：{notice.state === 'denied' ? '权限受限' : notice.state === 'failure' ? '读取失败' : '正在读取'}</span>)}
     </div>}
-    <p className={css.riskNote}>{queue.riskNote}</p>
+    {riskMetrics !== undefined
+      ? <MaterialPublicRiskPanel metrics={riskMetrics} riskNote={queue.riskNote} t={t}
+        onOpenRisk={onOpenRisk} onOpenAnalysis={onOpenAnalysis} />
+      : <p className={css.riskNote}>{queue.riskNote}</p>}
     <div className={css.workbench}>
       <section className={css.listPanel} aria-label="我的物资待办队列">
         <header className={css.listHeader}><div><h2>我的物资待办</h2><span>共 {queue.items.length} 项{flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}</span></div></header>
@@ -118,22 +161,33 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
             只看逾期与临期
           </button>
         </div>
-        {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的物资待办事项。' : '当前筛选下没有待处理事项。'}</p>
+        {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的物资待办事项，可通过上方办理动线查看台账或库存风险。' : '当前筛选下没有待处理事项。'}</p>
           : <div className={css.listRows}>
             {pageGroups.map(group => <section key={group.key} className={css.personalGroup}>
               <h3 className={css.personalGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>{group.label} · {group.total}</h3>
-              {group.items.map(item => <button type="button" key={item.id} className={css.listRow}
-                aria-current={selected?.id === item.id ? 'true' : undefined} onClick={() => { setSelectedId(item.id); setQuestion('') }}>
-                <span className={css.rowMain}>
-                  <span className={css.rowTitle}>{item.title}
-                    <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
-                    {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
-                  </span>
-                  <span className={css.rowSummary}>{item.summary}</span>
-                  <span className={css.rowMeta}>{item.meta}</span>
-                </span>
-                {item.side !== undefined && <span className={css.rowSide}>{item.side}</span>}
-              </button>)}
+              {group.items.map((item) => {
+                const writeAction = onRequestWrite === undefined ? undefined
+                  : materialActionView(item.source, access, item.kind).action
+                const writeLabel = writeActionLabel(item.kind)
+                return <div key={item.id} className={css.listRowWrap} data-current={selected?.id === item.id ? 'true' : undefined}>
+                  <button type="button" className={css.listRowSelect}
+                    aria-current={selected?.id === item.id ? 'true' : undefined}
+                    onClick={() => { setSelectedId(item.id); setQuestion('') }}>
+                    <span className={css.rowMain}>
+                      <span className={css.rowTitle}>{item.title}
+                        <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
+                        {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+                      </span>
+                      <span className={css.rowSummary}>{item.summary}</span>
+                      <span className={css.rowMeta}>{item.meta}</span>
+                    </span>
+                    {item.side !== undefined && <span className={css.rowSide}>{item.side}</span>}
+                  </button>
+                  {writeAction !== undefined && <button type="button" className={css.rowAction}
+                    aria-label={`${writeLabel} · ${item.title}`} title={`${writeLabel} · ${item.title}`}
+                    onClick={() => { onRequestWrite?.(writeAction) }}>{writeLabel}</button>}
+                </div>
+              })}
             </section>)}
           </div>}
         {flat.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}

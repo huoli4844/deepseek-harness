@@ -5,6 +5,7 @@ import type { MaterialRead, MaterialSnapshot } from '../src/client/modules/mater
 import { materialBoard } from '../src/client/modules/material-center/viewmodel.ts'
 import { materialDate, materialMonths } from '../src/client/modules/material-center/selectors.ts'
 import { materialDetailRows, materialPointLabel } from '../src/client/modules/material-center/presentation.ts'
+import { materialPageNumbers, materialRiskTarget } from '../src/client/modules/material-center/material-ledger.ts'
 import { zh } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 const now = new Date('2026-12-04T12:00:00+08:00')
@@ -90,6 +91,17 @@ it('盘点按北京当天判逾期，未知状态和缺计划日期阻止推算'
   expect(find(data, 'overdueChecks').value).toBe(1)
   expect(find({ ...data, 'stock-checks': ready({ id: 1, status: 'new_status' }) }, 'overdueChecks').state).toBe('missing')
   expect(find({ ...data, 'stock-checks': ready({ id: 1, status: 'pending' }) }, 'overdueChecks').state).toBe('missing')
+})
+it('台账页码每组最多十页，库存风险关注项映射到对应台账并支持下钻', () => {
+  expect(materialPageNumbers(1, 25)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  expect(materialPageNumbers(10, 25)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  expect(materialPageNumbers(11, 25)).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20])
+  expect(materialPageNumbers(25, 25)).toEqual([21, 22, 23, 24, 25])
+  expect(materialPageNumbers(1, 0)).toEqual([])
+  expect(materialRiskTarget('lowStock')).toEqual({ tab: 'inventory', sub: 'inventory' })
+  expect(materialRiskTarget('missingUnits')).toEqual({ tab: 'inventory', sub: 'materials' })
+  expect(materialRiskTarget('overdueChecks')).toEqual({ tab: 'stock-checks', sub: 'checks' })
+  expect(materialRiskTarget('outbound')).toBeUndefined()
 })
 it('分类中文来自目录，下钻按表去重并保留跨仓台账，数量排序在分页前执行', () => {
   const data = { ...empty, materials: master, 'material-categories': ready({ id: 1, code: 'A', name: '结构件' }) }

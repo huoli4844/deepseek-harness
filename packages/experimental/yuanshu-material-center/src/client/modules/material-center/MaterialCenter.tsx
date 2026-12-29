@@ -6,9 +6,11 @@ import { BusinessWriteModal } from '@deepseek-ai/dsh-yuanshu-platform-core/clien
 import { writeBusinessResource, type BusinessWriteAction, type BusinessWriteValues } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { createAccessRead, type PersonalAccess } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { ManagementTabs } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import type { MaterialMetric, MaterialPeriod, MaterialSnapshot } from './model.ts'
+import type { MaterialMetric, MaterialPeriod, MaterialSnapshot, MaterialStage } from './model.ts'
 import { createMaterialCenterSource } from './source.ts'
 import { materialBoard } from './viewmodel.ts'
+import { materialText } from './selectors.ts'
+import { materialRiskTarget, type MaterialDrillTarget, type MaterialJump, type MaterialLedgerFocus } from './material-ledger.ts'
 import { buildMaterialWorkspace } from './material-workspace.ts'
 import { MaterialBoardView, MaterialKpis } from './MaterialCenterView.tsx'
 import { MaterialDetails } from './MaterialDetails.tsx'
@@ -56,13 +58,36 @@ export function MaterialCenter({ t, source = createMaterialCenterSource(),
   const [period, setPeriod] = useState<MaterialPeriod>('six-months')
   const [selected, setSelected] = useState<MaterialMetric>()
   const [writeAction, setWriteAction] = useState<BusinessWriteAction>()
+  const [jump, setJump] = useState<MaterialJump>()
   const closeDetails = useCallback(() => { setSelected(undefined) }, [])
   const changeTab = useCallback((value: string) => {
-    if (TABS.some(item => item.id === value)) { setTab(value as MaterialTab); setSelected(undefined) }
+    if (TABS.some(item => item.id === value)) { setTab(value as MaterialTab); setSelected(undefined); setJump(undefined) }
   }, [])
   const changeWorkbenchView = useCallback((value: string) => {
-    if (WORKBENCH_VIEWS.some(item => item.id === value)) { setWorkbenchView(value as WorkbenchView); setSelected(undefined) }
+    if (WORKBENCH_VIEWS.some(item => item.id === value)) {
+      setWorkbenchView(value as WorkbenchView); setSelected(undefined); setJump(undefined)
+    }
   }, [])
+  const openLedger = useCallback((target: MaterialDrillTarget,
+    options?: { readonly stage?: MaterialStage; readonly focus?: MaterialLedgerFocus }) => {
+    setJump(previous => ({ ...target, ...options, nonce: (previous?.nonce ?? 0) + 1 }))
+    setTab(target.tab)
+    setSelected(undefined)
+  }, [])
+  const drillRisk = useCallback((metric: MaterialMetric) => {
+    const target = materialRiskTarget(metric.id)
+    if (target === undefined) return
+    const ids = metric.state === 'ready' ? metric.records.map(item => materialText(item.record.id)) : []
+    openLedger(target, { focus: { title: t(`materialCenter.${metric.id}`), ids } })
+  }, [openLedger, t])
+  const openAnalysis = useCallback(() => { setWorkbenchView('analysis'); setSelected(undefined) }, [])
+  const openInventory = useCallback(() => { openLedger({ tab: 'inventory', sub: 'inventory' }) }, [openLedger])
+  const openArrivals = useCallback((stage?: MaterialStage) => {
+    openLedger({ tab: 'arrivals', sub: 'records' }, stage === undefined ? {} : { stage })
+  }, [openLedger])
+  const openStockChecks = useCallback((stage?: MaterialStage) => {
+    openLedger({ tab: 'stock-checks', sub: 'checks' }, stage === undefined ? {} : { stage })
+  }, [openLedger])
   useEffect(() => {
     const controller = new AbortController()
     if (reloadKey === 0) { setData(undefined); setSelected(undefined) }
@@ -81,6 +106,7 @@ export function MaterialCenter({ t, source = createMaterialCenterSource(),
     [data, accessState])
   const model = useMemo(() => materialBoard(snapshot, new Date(), period), [snapshot, period])
   const workspace = useMemo(() => buildMaterialWorkspace(snapshot, t), [snapshot, t])
+  const riskMetrics = useMemo(() => model.attention.filter(metric => materialRiskTarget(metric.id) !== undefined), [model])
   const submitWrite = useCallback(async (values: BusinessWriteValues): Promise<string> => {
     if (writeAction === undefined) throw new Error('没有可执行的写操作。')
     await writeResource(writeAction.path, writeAction.method, writeAction.buildBody(values))
@@ -92,7 +118,8 @@ export function MaterialCenter({ t, source = createMaterialCenterSource(),
     <div className={wcss.heading}>
       <ManagementTabs label="物资工作台信息范围" value={tab} variant="segmented" onChange={changeTab} items={TABS} />
     </div>
-    <div className={wcss.workbenchTab} role="tabpanel" aria-label={TABS.find(item => item.id === tab)?.label ?? '物资工作台'} key={tab}>
+    <div className={wcss.workbenchTab} role="tabpanel" aria-label={TABS.find(item => item.id === tab)?.label ?? '物资工作台'}
+      key={`${tab}:${jump?.nonce ?? 0}`}>
       {tab === 'workbench' && <>
         <div className={wcss.subTabsRow}>
           <ManagementTabs label="物资工作台视图" value={workbenchView} variant="segmented"
@@ -107,25 +134,28 @@ export function MaterialCenter({ t, source = createMaterialCenterSource(),
         </div>
         {workbenchView === 'mine' && <div className={wcss.fillScroll}>
           <MaterialWorkbench snapshot={snapshot} access={accessState} t={t}
-            onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
+            onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} riskMetrics={riskMetrics}
+            onOpenRisk={drillRisk} onOpenAnalysis={openAnalysis} onOpenInventory={openInventory}
+            onOpenArrivals={openArrivals} onOpenStockChecks={openStockChecks} />
         </div>}
         {workbenchView === 'analysis' && <>
           <MaterialKpis metrics={model.kpis} t={t} onDetails={setSelected} />
-          <div className={mcss.scroll}><MaterialBoardView model={model} data={snapshot} t={t} onDetails={setSelected} /></div>
+          <div className={mcss.scroll}><MaterialBoardView model={model} data={snapshot} t={t}
+            onDetails={setSelected} onDrill={drillRisk} /></div>
         </>}
         {workbenchView === 'flow' && <div className={wcss.scroll}>
           <RoleBusinessFlow role="materials" />
         </div>}
       </>}
       {tab === 'inventory' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
-        <MaterialInventoryTab snapshot={snapshot} workspace={workspace} onAskAssistant={onAskAssistant} />
+        <MaterialInventoryTab snapshot={snapshot} workspace={workspace} jump={jump} onAskAssistant={onAskAssistant} />
       </div>}
       {tab === 'arrivals' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
-        <MaterialArrivalsTab snapshot={snapshot} workspace={workspace} access={accessState}
+        <MaterialArrivalsTab snapshot={snapshot} workspace={workspace} access={accessState} jump={jump}
           onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
       </div>}
       {tab === 'stock-checks' && <div className={`${wcss.workbenchTab} ${wcss.fillScroll}`}>
-        <MaterialStockChecksTab snapshot={snapshot} workspace={workspace} access={accessState}
+        <MaterialStockChecksTab snapshot={snapshot} workspace={workspace} access={accessState} jump={jump}
           onAskAssistant={onAskAssistant} onRequestWrite={setWriteAction} />
       </div>}
     </div>

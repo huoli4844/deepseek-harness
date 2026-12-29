@@ -1,7 +1,7 @@
 /** 物资业务台账投影：把授权记录整理成列表卡片与详情字段，不持有 React 或网络状态。 */
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import type { MaterialRead, MaterialSnapshot } from './model.ts'
+import type { MaterialRead, MaterialSnapshot, MaterialStage } from './model.ts'
 import { materialDate, materialNumber, materialText } from './selectors.ts'
 import { materialStatus, materialValue } from './presentation.ts'
 
@@ -18,6 +18,7 @@ export interface MaterialListItem {
   readonly summary: string
   readonly meta: string
   readonly side?: string
+  readonly stage?: MaterialStage
   readonly fields: readonly MaterialField[]
   readonly searchText: string
   readonly promptContext: string
@@ -71,6 +72,7 @@ function buildItem(input: {
   readonly summary: string
   readonly meta: string
   readonly side?: string | undefined
+  readonly stage?: MaterialStage | undefined
   readonly fields: readonly MaterialField[]
   readonly record: BusinessRecord
 }): MaterialListItem {
@@ -82,6 +84,7 @@ function buildItem(input: {
     id: input.id, title: input.title, status: input.status, statusValue: input.statusRaw,
     statusTone: input.tone, summary: input.summary, meta: input.meta,
     ...(input.side === undefined ? {} : { side: input.side }),
+    ...(input.stage === undefined ? {} : { stage: input.stage }),
     fields, searchText, promptContext, record: input.record,
   }
 }
@@ -173,6 +176,7 @@ function arrivalItems(snapshot: MaterialSnapshot | undefined, t: WorkbenchT): re
       summary: `到货数量：${countText(row.arrived_qty)} · 批次：${textOrDash(row.batch_no)} · 仓库：${textOrDash(row.warehouse)}`,
       meta: `到货日期：${dateText(row.arrived_date)} · 采购单：${textOrDash(row.po_id)} · 检验：${inspection === '' ? '—' : materialStatus(inspection, t)}`,
       side: dateText(row.arrived_date) !== '—' ? dateText(row.arrived_date) : undefined,
+      stage: needs ? 'pending' : 'done',
       fields: [
         { label: '到货单号', value: code }, { label: '状态', value: status }, { label: '物料名称', value: textOrDash(name) },
         { label: '物料标识', value: textOrDash(row.material_id) }, { label: '到货数量', value: countText(row.arrived_qty) },
@@ -220,6 +224,7 @@ function stockCheckItems(snapshot: MaterialSnapshot | undefined, t: WorkbenchT):
       summary: `仓库：${textOrDash(row.warehouse)} · 物料项：${countText(row.total_items)} · 差异项：${countText(row.diff_items)}`,
       meta: `计划日期：${planned} · 实际日期：${dateText(row.actual_date)} · 盘点类型：${textOrDash(row.check_type)} · 负责人：${textOrDash(row.check_leader_id)}`,
       side: planned !== '—' ? planned : undefined,
+      stage: open ? 'pending' : 'done',
       fields: [
         { label: '盘点单号', value: code }, { label: '状态', value: status }, { label: '仓库', value: textOrDash(row.warehouse) },
         { label: '盘点类型', value: textOrDash(row.check_type) }, { label: '计划日期', value: planned },

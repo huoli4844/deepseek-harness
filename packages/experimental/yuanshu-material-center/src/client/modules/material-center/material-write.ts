@@ -71,10 +71,10 @@ export function completeStockCheckAction(item: MaterialListItem): BusinessWriteA
   return {
     id: `stock-check-complete:${id}`,
     title: `完成盘点 · ${item.title}`,
-    description: '提交盘点实际日期、是否仅记录结果与备注；盘点差异明细尚未纳管，完成后由后台校验库存结果。',
+    description: '提交盘点实际日期、是否仅记录结果与备注；完成后由系统校验盘点结果。',
     submitLabel: '确认完成盘点',
     successText: '盘点完成结果已提交，正在重新读取物资数据。',
-    note: '字段来自后台盘点完成接口契约；盘点差异行需要后台提供盘点明细只读接口后再补充编辑。',
+    note: '如只需登记盘点结果，可勾选「仅记录盘点结果」；逐项差异调整请在「差异明细」开放后再办理。',
     permission: MATERIAL_WRITE_PERMISSIONS.completeStockCheck,
     path: `/api/v1/apps/shaoshi/stock-checks/${id}/complete`,
     method: 'POST',

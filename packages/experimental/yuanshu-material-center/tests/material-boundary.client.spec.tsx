@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-/** 物资能力边界验证：差异明细纯投影仅保留存在字段，B/C 类面板不伪造记录或写入口。 */
+/** 物资能力边界验证：差异明细纯投影仅保留存在字段，暂未开放面板使用业务语言且不伪造记录或写入口。 */
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { materialDiffView } from '../src/client/modules/material-center/material-boundary.ts'
@@ -33,24 +33,29 @@ it('差异明细投影在来源未就绪时不提供摘要或零值', () => {
   expect(materialDiffView(undefined)).toEqual({ state: 'loading', rowCount: 0, summaries: [] })
 })
 
-it('评审与结算按 B 类只展示接口字段待确认说明，不放写按钮或假记录', () => {
+it('评审与结算以业务语言说明暂未开放，不放写按钮或假记录', () => {
   const { container } = render(<MaterialArrivalReviewNotice />)
-  expect(screen.getByText('接口/字段待确认（GenericJsonRequest）')).toBeTruthy()
+  expect(screen.getByText('到货评审与结算付款暂未开放线上办理')).toBeTruthy()
+  expect(screen.getByText('暂未开放')).toBeTruthy()
   expect(screen.getByText(/不展示评审或结算记录/)).toBeTruthy()
-  expect(screen.getByText(/待确认字段：到货单号/)).toBeTruthy()
+  expect(screen.getByText(/后续可查看的信息：到货单号/)).toBeTruthy()
+  expect(screen.queryByText(/GenericJsonRequest|B 类|字段待确认/)).toBeNull()
   expect(container.querySelectorAll('button, input, select, textarea')).toHaveLength(0)
 })
 
-it('差异明细按 C 类展示缺口与盘点单级已有字段，不提供模拟保存', () => {
+it('差异明细以业务语言说明逐项差异暂未开放，仅展示盘点差异汇总', () => {
   const view = materialDiffView({ state: 'ready', rows: [
     { id: 31, code: 'PD-1', total_items: 18, matched_items: 16, diff_items: 2, diff_rate: '11%' },
   ] })
   const { container } = render(<MaterialDiffNotice view={view} />)
-  expect(screen.getByText('缺少盘点明细只读接口')).toBeTruthy()
-  expect(screen.getByText(/计划字段：盘点单标识/)).toBeTruthy()
+  expect(screen.getByText('逐项物料差异暂未开放')).toBeTruthy()
+  expect(screen.getByText('明细暂未开放')).toBeTruthy()
+  expect(screen.getByText(/后续可查看的明细信息：盘点单标识/)).toBeTruthy()
+  expect(screen.getByText('盘点差异汇总')).toBeTruthy()
   expect(screen.getByText('PD-1')).toBeTruthy()
   expect(screen.getByText('11%')).toBeTruthy()
-  expect(screen.getByText(/不提供模拟保存/)).toBeTruthy()
+  expect(screen.getByText(/差异调整暂不支持在此办理/)).toBeTruthy()
+  expect(screen.queryByText(/C 类|缺少盘点明细只读接口|计划字段/)).toBeNull()
   expect(container.querySelectorAll('button, input, select, textarea')).toHaveLength(0)
 })
 

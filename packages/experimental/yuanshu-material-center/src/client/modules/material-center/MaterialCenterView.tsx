@@ -5,7 +5,8 @@ import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { ChartView } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { ChartHover } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MaterialBoard, MaterialMetric, MaterialSnapshot } from './model.ts'
-import { materialChart, materialPointLabel, materialValue } from './presentation.ts'
+import { materialChart, materialHint, materialPointLabel, materialStateLabel, materialValue } from './presentation.ts'
+import { materialRiskTarget } from './material-ledger.ts'
 import { MaterialDistribution } from './MaterialDistribution.tsx'
 import css from './material-center.module.css'
 
@@ -14,9 +15,9 @@ interface ViewProps {
   readonly onDetails: (metric: MaterialMetric) => void
 }
 /** 不同失败原因均保持未知，真实空集合由 ready 状态单独显示。 */
-function ReadState({ metric, t }: { readonly metric: MaterialMetric; readonly t: WorkbenchT }) {
+function ReadState({ metric }: { readonly metric: MaterialMetric }) {
   return <p className={css.state} role={metric.state === 'failure' ? 'alert' : 'status'}>
-    <strong>— — —</strong><span>{t(`materialCenter.state.${metric.state}`)}</span>
+    <strong>— — —</strong><span>{materialStateLabel(metric.state)}</span>
   </p>
 }
 /** 标准图标按钮保留完整业务名称、可访问名和提示。 */
@@ -32,7 +33,7 @@ export function MaterialKpis({ metrics, t, onDetails }: ViewProps & { readonly m
     disabled={metric.state !== 'ready'} onClick={() => { onDetails(metric) }}>
     <span>{t(`materialCenter.${metric.id}`)}</span>
     {metric.state === 'ready' ? <strong>{materialValue(metric.value)}</strong>
-      : <span className={css.state}><strong>— — —</strong>{t(`materialCenter.state.${metric.state}`)}</span>}
+      : <span className={css.state}><strong>— — —</strong>{materialStateLabel(metric.state)}</span>}
   </button>)}</div>
 }
 function MaterialChartCard({ metric, data, t, onDetails }: ViewProps & {
@@ -42,8 +43,8 @@ function MaterialChartCard({ metric, data, t, onDetails }: ViewProps & {
   const spec = materialChart(metric, data, t)
   return <section className={css.card} data-wide={metric.id === 'arrivalTrend'}>
     <header><h2>{t(`materialCenter.${metric.id}`)}</h2><DetailButton metric={metric} t={t} onDetails={onDetails} /></header>
-    <p className={css.hint}>{t(`materialCenter.hint.${metric.id}`)}</p>
-    {metric.state !== 'ready' ? <ReadState metric={metric} t={t} />
+    <p className={css.hint}>{materialHint(metric.id, t)}</p>
+    {metric.state !== 'ready' ? <ReadState metric={metric} />
       : metric.kind === 'bar' || metric.kind === 'donut' ? <MaterialDistribution metric={metric} data={data} t={t} onDetails={onDetails} />
         : metric.kind === 'units' ? <ChartHover><div className={css.unitGrid}>
           {metric.points.map(point => <div key={point.label} className={css.unitTile}
@@ -62,19 +63,27 @@ function MaterialChartCard({ metric, data, t, onDetails }: ViewProps & {
   </section>
 }
 /** 统计图与关注事项分区排列；风险区不拉高同行图表。 */
-export function MaterialBoardView({ model, data, t, onDetails }: ViewProps & {
+export function MaterialBoardView({ model, data, t, onDetails, onDrill }: ViewProps & {
   readonly model: MaterialBoard
   readonly data: MaterialSnapshot | undefined
+  readonly onDrill?: ((metric: MaterialMetric) => void) | undefined
 }) {
   return <div className={css.board}>
     {model.charts.map(metric => <MaterialChartCard key={metric.id} metric={metric} data={data} t={t} onDetails={onDetails} />)}
     <section className={`${css.card} ${css.attention}`}><h2>{t('materialCenter.attention')}</h2>
-      {model.attention.map(metric => <div key={metric.id} className={css.risk}>
-        <div><h3>{t(`materialCenter.${metric.id}`)}</h3><p>{t(`materialCenter.hint.${metric.id}`)}</p>
-          {metric.state !== 'ready' && <small>{t(`materialCenter.state.${metric.state}`)}</small>}</div>
-        <strong>{metric.state === 'ready' ? materialValue(metric.value) : '— — —'}</strong>
-        <DetailButton metric={metric} t={t} onDetails={onDetails} />
-      </div>)}
+      {model.attention.map((metric) => {
+        const drillable = materialRiskTarget(metric.id) !== undefined
+        const label = t(`materialCenter.${metric.id}`)
+        return <div key={metric.id} className={css.risk}>
+          <div><h3>{label}</h3><p>{materialHint(metric.id, t)}</p>
+            {metric.state !== 'ready' && <small>{materialStateLabel(metric.state)}</small>}</div>
+          <strong>{metric.state === 'ready' ? materialValue(metric.value) : '— — —'}</strong>
+          {drillable
+            ? <button type="button" className={css.riskAction} disabled={metric.state !== 'ready' || onDrill === undefined}
+              aria-label={`${label} · 在台账核对`} onClick={() => { onDrill?.(metric) }}>在台账核对</button>
+            : <span className={css.riskState} aria-hidden="true" />}
+        </div>
+      })}
     </section>
   </div>
 }

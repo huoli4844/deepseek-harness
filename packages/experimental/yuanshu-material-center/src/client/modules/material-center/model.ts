@@ -13,7 +13,9 @@ export type MaterialRead = { readonly state: 'ready'; readonly rows: readonly Bu
   | { readonly state: 'loading' | 'failure' | 'denied' }
 /** 物资中心完整快照，可附带当前员工身份与权限。 */
 export type MaterialSnapshot = Readonly<Record<MaterialResource, MaterialRead>> & { readonly identity?: PersonalAccess }
-/** 物资指标状态，包含字段缺失与口径待接入。 */
+/** 到货单与盘点单的办理阶段，用于台账快捷筛选与空态提示。 */
+export type MaterialStage = 'pending' | 'done'
+/** 物资指标状态，包含字段缺失与统计口径暂未提供的情况。 */
 export type MaterialState = 'loading' | 'ready' | 'failure' | 'denied' | 'missing' | 'unsupported'
 /** 物资看板指标标识。 */
 export type MaterialMetricId = 'archives' | 'stockMaterials' | 'stockEntries' | 'warehouses' | 'arrivals' | 'stockChecks'

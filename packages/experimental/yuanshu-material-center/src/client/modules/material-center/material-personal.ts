@@ -153,7 +153,7 @@ export function personalMaterialWorkbench(snapshot: MaterialSnapshot | undefined
   access: PersonalAccess | undefined, t: WorkbenchT, now = new Date()): MaterialPersonalWorkbench {
   const identity = access ?? snapshot?.identity ?? { state: 'loading' }
   const emptyCounts: Record<MaterialPersonalFilter, number> = { all: 0, arrival: 0, 'stock-check': 0 }
-  const riskNote = '仓库公共风险（低库存、负库存等）不属于个人待办，请在“库存分析”或“库存台账”中核对。'
+  const riskNote = '仓库公共风险（低库存、负库存等）不属于个人待办，点击上方风险项可在对应台账中筛选核对。'
   if (identity.state !== 'ready') {
     return { state: identity.state, items: [], groups: [], kpis: [], counts: emptyCounts, notices: [], riskNote }
   }

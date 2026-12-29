@@ -3,7 +3,7 @@ import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ArchiveRow, ArchiveSort } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ChartSpec } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { typeLabel, levelLabel } from './material-labels.ts'
-import type { MaterialMetric, MaterialSnapshot, MaterialDetail } from './model.ts'
+import type { MaterialMetric, MaterialMetricId, MaterialSnapshot, MaterialDetail, MaterialState } from './model.ts'
 import { materialDate, materialNumber, materialText, materialUnit } from './selectors.ts'
 
 /** 明细与图表统一使用真实分类目录；取不到名称时保留编码。 */
@@ -26,6 +26,40 @@ export function materialStatus(value: unknown, t: WorkbenchT): string {
 /** 数值独立格式化，缺失值保留未知提示。 */
 export function materialValue(value: number | undefined): string {
   return value === undefined ? '— — —' : value.toLocaleString('zh-CN', { maximumFractionDigits: 4 })
+}
+
+const STATE_LABELS: Readonly<Record<MaterialState, string>> = {
+  loading: '正在读取',
+  ready: '已就绪',
+  failure: '读取失败，请稍后重试',
+  denied: '权限受限',
+  missing: '数据字段不完整，暂不统计',
+  unsupported: '暂未提供',
+}
+
+/**
+ * 将统计状态转为面向业务用户的说明，不展示内部口径用语。
+ * @param state - 视图模型确定的指标状态。
+ * @returns 中文业务状态文案。
+ */
+export function materialStateLabel(state: MaterialState): string {
+  return STATE_LABELS[state]
+}
+
+const BUSINESS_HINTS: Partial<Record<MaterialMetricId, string>> = {
+  inventoryValue: '库存金额与计价口径尚未统一，暂不展示库存估值；物料建议价不作为库存成本。',
+  turnover: '缺少完整出入库记录，暂不计算库存周转与库龄。',
+  outbound: '出库与领用数据暂未提供，当前无法统计。',
+}
+
+/**
+ * 读取指标说明；统计口径未提供的指标使用业务化说明替代内部用语。
+ * @param metricId - 指标标识。
+ * @param t - 物资文案翻译函数。
+ * @returns 指标说明文本。
+ */
+export function materialHint(metricId: MaterialMetricId, t: WorkbenchT): string {
+  return BUSINESS_HINTS[metricId] ?? t(`materialCenter.hint.${metricId}`)
 }
 /** 显示数量与对应单位，不根据单位名称生成任何换算。 */
 export function materialPointLabel(metric: MaterialMetric, label: string, data: MaterialSnapshot | undefined, t: WorkbenchT): string {

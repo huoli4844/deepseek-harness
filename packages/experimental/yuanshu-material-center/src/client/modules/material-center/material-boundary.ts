@@ -33,7 +33,7 @@ function fieldText(value: unknown): string | undefined {
 }
 
 /**
- * 从盘点单数据中提取盘点单级差异字段，仅保留接口实际返回的字段。
+ * 从盘点单数据中提取盘点单级差异字段，仅保留实际返回的字段。
  * @param read - 盘点单数据来源。
  * @returns 数据状态、盘点单数量与含差异字段的盘点单摘要。
  */
