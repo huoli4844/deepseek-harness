@@ -54,11 +54,13 @@ function clampPercent(value: number | undefined): number {
   return Math.min(100, Math.max(0, value))
 }
 
-function ProjectTile({ t, project, onOpen }: {
+function ProjectTile({ t, project, onOpen, showNextNode }: {
   readonly t: WorkbenchT
   readonly project: PortfolioProject
   readonly onOpen?: ((code: string) => void) | undefined
+  readonly showNextNode: boolean
 }) {
+  const hasOverdue = project.overdueMilestones !== undefined && project.overdueMilestones > 0
   return <li>
     <button type="button" className={css.portfolioProject} data-tone={project.tone}
       disabled={onOpen === undefined} onClick={() => { onOpen?.(project.code) }}>
@@ -78,12 +80,10 @@ function ProjectTile({ t, project, onOpen }: {
           </span>
           <small>{project.progressPercent}%</small>
         </span>}
-      <span className={css.portfolioProjectFoot}>
-        <span>下一节点：{project.nextMilestone ?? <MissingValue status="pending" source="项目档案" />}</span>
-        {project.overdueMilestones !== undefined && project.overdueMilestones > 0 && (
-          <em className={css.portfolioOverdue}>逾期 {project.overdueMilestones} 项</em>
-        )}
-      </span>
+      {(showNextNode || hasOverdue) && <span className={css.portfolioProjectFoot}>
+        {showNextNode && <span>下一节点：{project.nextMilestone ?? <MissingValue status="pending" source="项目档案" />}</span>}
+        {hasOverdue && <em className={css.portfolioOverdue}>逾期 {project.overdueMilestones} 项</em>}
+      </span>}
     </button>
   </li>
 }
@@ -101,6 +101,7 @@ export function ProjectPortfolioOverview({ t, home, onNavigate, onOpenAnalysis }
 }) {
   const view = projectPortfolioView(home)
   const projects = home.projects ?? []
+  const showNextNode = view.projects.some(project => project.nextMilestone !== undefined)
   const openProject = (code: string) => { onNavigate?.({ tab: 'overview', projectFilter: 'all', projectCode: code }) }
   const attentionTarget = (key: string): ProjectNavigationTarget | undefined => key === 'nextNode'
     ? nextNodeNavigation(effectiveProjectMetrics(home.metrics, home.projects)?.nextNode?.project, projects)
@@ -169,10 +170,15 @@ export function ProjectPortfolioOverview({ t, home, onNavigate, onOpenAnalysis }
           </div>
           : view.projects.length === 0
             ? <p className={css.muted}>当前项目列表为空。</p>
-            : <ul className={css.portfolioProjects} aria-label="项目进度列表">
-              {view.projects.map(project => <ProjectTile key={project.code} t={t} project={project}
-                onOpen={onNavigate === undefined ? undefined : openProject} />)}
-            </ul>}
+            : <>
+              {!showNextNode && <p className={css.muted}>
+                项目卡暂未提供下一节点明细：<MissingValue status="pending" source="项目档案" />
+              </p>}
+              <ul className={css.portfolioProjects} aria-label="项目进度列表">
+                {view.projects.map(project => <ProjectTile key={project.code} t={t} project={project}
+                  showNextNode={showNextNode} onOpen={onNavigate === undefined ? undefined : openProject} />)}
+              </ul>
+            </>}
       </section>
       <div className={css.portfolioSide}>
         <section className={css.portfolioCard} aria-label="项目关注事项">

@@ -85,8 +85,7 @@ export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, on
       <ProjectQuickLinks onNavigate={onNavigate} counts={counts} />
       <section className={css.notice} aria-label="我的工作台">
         <header className={css.noticeHead}><h2>我的工作台</h2><span className={css.badge} data-status="pending">明细暂未提供</span></header>
-        <p className={css.noticeLead}>当前工作台暂未返回你的个人任务、风险、门禁或里程碑</p>
-        <p className={css.noticeText}>下方项目组合总览展示项目整体指标与项目进度，不把它们当作个人待办；整体指标可在「项目分析」查看，项目明细可在「项目总览」查看。</p>
+        <p className={css.noticeText}>当前工作台暂未返回你的个人任务、风险、门禁或里程碑；下方项目组合总览展示项目整体指标与项目进度，不把它们当作个人待办。</p>
         {(onNavigate !== undefined || onOpenAnalysis !== undefined) && <div className={css.portfolioActions}>
           {onNavigate !== undefined && <button type="button" className={css.portfolioAction}
             onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all' }) }}>

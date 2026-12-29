@@ -173,7 +173,7 @@ function ManagementTableContainer({ resource, projectCode, result, page, onPage,
     sortKey={sortKey} descending={descending} onSort={onSort} t={t} toolbar={toolbar}
     actionsLabel={renderActions === undefined ? undefined : '操作'} renderActions={renderActions}
     query={query} onQueryChange={changeQuery}
-    filterHint={paged ? '当前按页加载，关键词仅在当前页记录中筛选。' : '关键词在已加载的记录中筛选，表头排序作用于当前筛选结果。'}
+    filterHint="关键词与表头排序仅作用于当前已加载的记录。"
     filterSummary={filterSummary} emptyText={emptyText} emptyAction={emptyAction}
     notice={notices.length === 0 ? undefined : notices.join(' ')} />
 }

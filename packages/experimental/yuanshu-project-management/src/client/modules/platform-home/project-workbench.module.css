@@ -61,7 +61,12 @@
 .progressItem { display: grid; grid-template-columns: minmax(0, 1fr) max-content; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 0.5px solid var(--dsw-alias-border-l4); }
 .progressItem strong { font-size: 12px; font-weight: 500; overflow-wrap: anywhere; }
 .progressItem small { font-size: 11px; color: var(--dsw-alias-label-secondary); }
-.picker { display: inline-flex; align-items: center; gap: var(--dsw-space-2, 8px); margin-inline-start: auto; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.pickerGroup { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; min-width: 0; }
+.pickerSearch { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.pickerSearch input { width: 150px; height: 28px; padding: 0 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; }
+.pickerSearch input:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+.pickerHint { font-size: 11px; color: var(--dsw-alias-label-tertiary); white-space: nowrap; }
+.picker { display: inline-flex; align-items: center; gap: var(--dsw-space-2, 8px); font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .picker select { font: inherit; font-size: 12px; max-width: 100%; padding: var(--dsw-space-1, 4px) var(--dsw-space-2, 8px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-primary); }
 .fallbackCards { display: flex; flex-wrap: wrap; gap: var(--dsw-space-3, 12px); margin: 0; padding: 0; list-style: none; }
 .fallbackCards li { display: grid; gap: 4px; flex: 0 1 clamp(216px, 26%, 288px); min-width: 216px; padding: 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
@@ -139,7 +144,7 @@
 .portfolioActions { display: flex; flex-wrap: wrap; gap: 6px; }
 .portfolioAction { display: inline-flex; align-items: center; gap: 2px; padding: 5px 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--pj-accent); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; }
 .portfolioAction:focus-visible, .portfolioProject:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
-.portfolioKpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--dsw-space-2, 8px); }
+.portfolioKpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: var(--dsw-space-2, 8px); }
 .portfolioKpi { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 9px; min-width: 0; padding: 11px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
 .portfolioKpi[data-tone='danger'] { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 28%, var(--dsw-alias-border-l4)); }
 .portfolioKpi[data-tone='warn'] { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 30%, var(--dsw-alias-border-l4)); }
@@ -152,6 +157,8 @@
 .portfolioKpiBody > span { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .portfolioKpiBody strong { font-size: 18px; line-height: 1.25; font-weight: 650; color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .portfolioKpiBody small { font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); overflow-wrap: anywhere; }
+.portfolioKpiBody .missingInline { display: grid; justify-items: start; gap: 2px; }
+.portfolioKpiBody .missingInline small { line-height: 1.35; }
 .portfolioGrid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: var(--dsw-space-3, 12px); min-width: 0; }
 .portfolioSide { display: grid; gap: var(--dsw-space-3, 12px); align-content: start; min-width: 0; }
 .portfolioCard { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; padding: 14px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }

@@ -12,7 +12,7 @@ import { field } from './project-detail-viewmodel.ts'
 import type { ManagementColumn, ManagementRow } from './project-management-model.ts'
 
 /** 项目工作台聚合指标的数据来源名称，展示层占位与说明共用。 */
-export const ANALYSIS_SOURCE = '项目统计'
+export const ANALYSIS_SOURCE = '项目卡与项目统计'
 /** 个人待办字段的数据来源名称，展示层占位与说明共用。 */
 export const PERSONAL_SOURCE = '我的工作台'
 const TASK_STATS: readonly (readonly [string, string])[] = [

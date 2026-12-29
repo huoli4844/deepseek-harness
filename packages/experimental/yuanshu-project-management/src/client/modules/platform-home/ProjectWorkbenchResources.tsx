@@ -1,4 +1,5 @@
 /** 项目管理工作台共享资源面板：项目选择、按项目资源表、工程变更边界与 SOP 展示。 */
+import { useState } from 'react'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { ProjectManagementDetails } from './ProjectManagementDetails.tsx'
 import type { ManagementTab } from './project-management-model.ts'
@@ -9,7 +10,7 @@ import { MissingValue } from './ProjectWorkbenchParts.tsx'
 import css from './project-workbench.module.css'
 
 /**
- * 渲染项目选择下拉框；项目卡缺省时不显示。
+ * 渲染项目选择器：支持按项目名称或编码查找并切换项目；项目卡缺省时不显示。
  * @param props - 项目卡列表、当前项目编码与切换回调。
  * @returns 项目选择控件或空。
  */
@@ -18,12 +19,32 @@ export function ProjectPicker({ projects, selectedCode, onChange }: {
   readonly selectedCode: string
   readonly onChange: (code: string) => void
 }) {
+  const [query, setQuery] = useState('')
   if (projects.length === 0) return null
-  return <label className={css.picker}>项目
-    <select aria-label="选择项目" value={selectedCode} onChange={(event) => { onChange(event.target.value) }}>
-      {projects.map(card => <option key={card.code} value={card.code}>{card.code} · {card.name}</option>)}
-    </select>
-  </label>
+  const needle = query.trim().toLocaleLowerCase('zh-CN')
+  const matched = needle === ''
+    ? projects
+    : projects.filter(card => `${card.code} ${card.name}`.toLocaleLowerCase('zh-CN').includes(needle))
+  const selected = projects.find(card => card.code === selectedCode)
+  const options = selected === undefined || matched.some(card => card.code === selected.code)
+    ? matched : [selected, ...matched]
+  return <div className={css.pickerGroup}>
+    <label className={css.pickerSearch}>查找项目
+      <input type="search" aria-label="查找项目" placeholder="按项目名称或编码查找"
+        value={query} onChange={(event) => { setQuery(event.target.value) }} />
+    </label>
+    <label className={css.picker}>项目
+      <select aria-label="选择项目" value={selectedCode} onChange={(event) => {
+        onChange(event.target.value)
+        setQuery('')
+      }}>
+        {options.map(card => <option key={card.code} value={card.code}>{card.code} · {card.name}</option>)}
+      </select>
+    </label>
+    {needle !== '' && <span className={css.pickerHint}>
+      {matched.length === 0 ? '没有匹配的项目' : `匹配 ${matched.length} 个项目`}
+    </span>}
+  </div>
 }
 
 /**

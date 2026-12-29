@@ -52,6 +52,12 @@ export function ProjectOverviewPanel({
   }, [onSelectProject])
   const counts = useMemo(() => projectFilterCounts(projects), [projects])
   const filtered = useMemo(() => filterProjects(projects, projectFilter, query), [projects, projectFilter, query])
+  const selectedVisible = project !== undefined && filtered.some(card => card.code === project.code)
+  useEffect(() => {
+    if (filtered.length === 0 || selectedVisible) return
+    const first = filtered[0]
+    if (first !== undefined) onSelectProject(first.code)
+  }, [filtered, selectedVisible, onSelectProject])
   const range = pageWindow(filtered.length, page)
   const visibleCards = filtered.slice(range.start, range.end)
   const clearFilter = (): void => { setQuery(''); onProjectFilterChange('all'); setPage(1) }
@@ -100,7 +106,7 @@ export function ProjectOverviewPanel({
           <MissingValue status="pending" source="岗位工作台" />
           <p className={css.muted}>当前工作台暂未返回项目列表。</p>
         </div>}
-    {project !== undefined && <div ref={detailRef} className={css.detailSection}>
+    {project !== undefined && filtered.length > 0 && <div ref={detailRef} className={css.detailSection}>
       <ProjectAssistant title={`当前项目 ${project.code}`} prompts={PROJECT_PROMPTS}
         context={projectAssistantContext(project)} onAskAssistant={onAskAssistant} />
       <ProjectSelectionDetails t={t} card={project} tab={projectTab} onTabChange={onProjectTabChange}

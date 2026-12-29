@@ -27,7 +27,7 @@ export function ProjectQuickLinks({ onNavigate, counts }: {
             <small>{link.hint}</small>
           </span>
           <span className={css.quickMeta}>
-            {count !== undefined && <span className={css.quickCount}>{count}</span>}
+            {count !== undefined && count !== '暂未提供' && <span className={css.quickCount}>{count}</span>}
             <span aria-hidden>→</span>
           </span>
         </button>

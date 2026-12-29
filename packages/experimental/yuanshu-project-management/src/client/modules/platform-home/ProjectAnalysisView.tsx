@@ -31,6 +31,12 @@ export function ProjectAnalysisView({ home, onAskAssistant, onNavigate }: {
   const orderedProjects = useMemo(() => prioritizeProjects(projects ?? []), [projects])
   const visibleProjects = orderedProjects.slice(0, ANALYSIS_PROGRESS_LIMIT)
   const hiddenProjectCount = Math.max(0, orderedProjects.length - visibleProjects.length)
+  const hasAnyNextNode = orderedProjects.some(card => card.nextMilestone !== undefined)
+  const hasAnyOverdue = orderedProjects.some(card => card.overdueMilestones !== undefined)
+  const missingNodeLabels = [
+    ...(hasAnyNextNode ? [] : ['下一节点']),
+    ...(hasAnyOverdue ? [] : ['逾期节点']),
+  ]
   const effectiveMetrics = useMemo(() => effectiveProjectMetrics(home.metrics, home.projects), [home.metrics, home.projects])
   const attentionTarget = (key: string): ProjectNavigationTarget | undefined => key === 'nextNode'
     ? nextNodeNavigation(effectiveMetrics?.nextNode?.project, home.projects ?? [])
@@ -92,21 +98,26 @@ export function ProjectAnalysisView({ home, onAskAssistant, onNavigate }: {
         : projects.length === 0
           ? <p className={css.muted}>当前项目列表为空。</p>
           : <>
+            {orderedProjects.length > 0 && missingNodeLabels.length > 0 && (
+              <p className={css.muted}>
+                项目卡暂未提供{missingNodeLabels.join('与')}明细：<MissingValue status="pending" source="项目档案" />
+              </p>
+            )}
             <ul className={css.progressList}>
               {visibleProjects.map(card => <li key={card.code} className={css.progressItem}>
                 <div>
                   <strong>{card.code} · {card.name}</strong>
-                  <small>下一节点：{card.nextMilestone === undefined
+                  {hasAnyNextNode && <small>下一节点：{card.nextMilestone === undefined
                     ? <MissingValue status="pending" source="项目档案" />
-                    : `${card.nextMilestone.name}${card.nextMilestone.planDate === undefined ? '' : ` · ${card.nextMilestone.planDate}`}`}</small>
+                    : `${card.nextMilestone.name}${card.nextMilestone.planDate === undefined ? '' : ` · ${card.nextMilestone.planDate}`}`}</small>}
                 </div>
                 <div className={css.attentionValue}>
                   {card.progressPercent === undefined
                     ? <MissingValue status="pending" source="项目档案" />
                     : <b>{card.progressPercent}%</b>}
-                  <small>逾期节点：{card.overdueMilestones === undefined
+                  {hasAnyOverdue && <small>逾期节点：{card.overdueMilestones === undefined
                     ? <MissingValue status="pending" source="项目档案" />
-                    : card.overdueMilestones}</small>
+                    : card.overdueMilestones}</small>}
                   {onNavigate !== undefined && <button type="button" className={css.attentionLink}
                     aria-label={`查看项目 ${card.name}`}
                     onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all', projectCode: card.code }) }}>
