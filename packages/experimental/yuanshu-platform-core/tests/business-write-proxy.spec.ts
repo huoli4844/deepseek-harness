@@ -60,6 +60,16 @@ it('白名单只允许已核对的业务写接口，拒绝删除、未知路径�
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/payment-requests/5/receipts', 'POST')?.permission).toBe('shaoshi.business.finance.payments:update')
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/tasks/3', 'PUT')?.permission).toBe('shaoshi.business.project.tasks:update')
   expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/tasks/0', 'PUT')).toBeUndefined()
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects', 'POST')?.permission).toBe('shaoshi.business.project.projects:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007', 'PUT')?.permission).toBe('shaoshi.business.project.projects:update')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/tasks', 'POST')?.permission).toBe('shaoshi.business.project.tasks:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/risks', 'POST')?.permission).toBe('shaoshi.business.project.risks:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/changes', 'POST')?.permission).toBe('shaoshi.business.project.changes:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/gates', 'POST')?.permission).toBe('shaoshi.business.project.gates:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/acceptances', 'POST')?.permission).toBe('shaoshi.business.service.acceptances:create')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/acceptances/5', 'PUT')?.permission).toBe('shaoshi.business.service.acceptances:update')
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007/tasks/3', 'DELETE')).toBeUndefined()
+  expect(resolveBusinessWrite('/api/v1/apps/shaoshi/projects/PRJ-2026-007', 'DELETE')).toBeUndefined()
 })
 
 it('授权员工经同源代理提交 JSON 写请求并返回后台 data', async () => {

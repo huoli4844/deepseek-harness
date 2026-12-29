@@ -39,6 +39,15 @@ function nested(data: ProjectRecord | undefined, key: string): ProjectRecord | u
   return projectRecord(value) ? value : undefined
 }
 
+/**
+ * 读取项目概览结果中的项目档案记录，供项目编辑入口预填字段。
+ * @param result - 项目概览读取结果。
+ * @returns 项目原始记录；未返回或结构不符合时返回 undefined。
+ */
+export function managementProjectRecord(result: ManagementResult): ProjectRecord | undefined {
+  return nested(result.data, 'project')
+}
+
 /** 数值字符串同样按实际数值处理，空值及非有限值保持缺失。 */
 export function managementNumber(value: unknown): number | undefined {
   if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return undefined

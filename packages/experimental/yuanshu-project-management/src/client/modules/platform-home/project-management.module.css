@@ -13,6 +13,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--dsw-space-2, 8px);
 }
+.overviewActions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 .metrics > div {
   display: flex;
   flex-direction: column;

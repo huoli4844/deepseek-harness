@@ -24,7 +24,7 @@ const PROJECT_PROMPTS = ['汇总当前项目的进度、风险与交付', '生�
  */
 export function ProjectOverviewPanel({
   t, home, project, onSelectProject, projectTab, onProjectTabChange, projectFilter, onProjectFilterChange,
-  onTemplateDraft, onAskAssistant,
+  onTemplateDraft, onAskAssistant, onRefreshHome,
 }: {
   readonly t: WorkbenchT
   readonly home: ProjectHome
@@ -36,6 +36,7 @@ export function ProjectOverviewPanel({
   readonly onProjectFilterChange: (filter: ProjectListFilter) => void
   readonly onTemplateDraft?: StageTemplateDraft | undefined
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
+  readonly onRefreshHome?: (() => void) | undefined
 }) {
   const projects = home.projects ?? []
   const [query, setQuery] = useState('')
@@ -110,7 +111,7 @@ export function ProjectOverviewPanel({
       <ProjectAssistant title={`当前项目 ${project.code}`} prompts={PROJECT_PROMPTS}
         context={projectAssistantContext(project)} onAskAssistant={onAskAssistant} />
       <ProjectSelectionDetails t={t} card={project} tab={projectTab} onTabChange={onProjectTabChange}
-        onTemplateDraft={onTemplateDraft} />
+        onTemplateDraft={onTemplateDraft} onRefreshHome={onRefreshHome} />
     </div>}
   </div>
 }

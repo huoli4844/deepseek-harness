@@ -7,7 +7,7 @@ const dictionaries: Readonly<Record<ManagementResource, readonly string[]>> = {
   tasks: ['ss_project_task_status', 'ss_project_risk_level'],
   risks: ['ss_project_risk_status', 'ss_project_risk_level'],
   changes: ['ss_project_change_status'], deliveries: ['ss_project_delivery_status'],
-  acceptances: ['ss_project_acceptance_status', 'ss_project_acceptance_result'],
+  acceptances: ['ss_project_acceptance_status', 'ss_project_acceptance_result', 'ss_acceptance_type'],
   milestones: ['ss_project_milestone_status'], gates: ['shaoshi_gate_status'],
 }
 

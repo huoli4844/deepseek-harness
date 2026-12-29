@@ -19,6 +19,7 @@ function LegacyProjectDetails({ t, card, tab, onTabChange }: {
   readonly tab: ProjectDetailTab
   readonly onTabChange: (tab: ProjectDetailTab) => void
   readonly onTemplateDraft?: StageTemplateDraft | undefined
+  readonly onRefreshHome?: (() => void) | undefined
 }) {
   const [detail, setDetail] = useState<{ readonly code: string; readonly data: ProjectDetailData }>()
   const [sortColumn, setSortColumn] = useState(0)
@@ -107,7 +108,8 @@ export function ProjectSelectionDetails(props: Parameters<typeof LegacyProjectDe
       aria-label={projectDetailTabLabel(tab, t)}>
       {tab === 'documents' ? <ProjectTemplateBrowser key={card.code}
         project={{ code: card.code, name: card.name, stage: projectDetailViewStage(card, t) }} onStageDraft={props.onTemplateDraft} />
-        : <ProjectManagementDetails key={`${card.code}-${tab}`} card={card} tab={tab} t={t} onTabChange={onTabChange} />}
+        : <ProjectManagementDetails key={`${card.code}-${tab}`} card={card} tab={tab} t={t} onTabChange={onTabChange}
+          onRefreshHome={props.onRefreshHome} />}
     </div>
   </section>
 }

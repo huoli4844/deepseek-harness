@@ -9,11 +9,13 @@ import type { ProjectDetailTab } from './project-selection-viewmodel.ts'
 import css from './project-management.module.css'
 
 /** 展示档案、经营指标和项目经理的后续关注入口。 */
-export function ProjectOverviewScreen({ view, onTabChange }: {
+export function ProjectOverviewScreen({ view, onTabChange, actions }: {
   readonly view: ReturnType<typeof managementOverview>
   readonly onTabChange: (tab: ProjectDetailTab) => void
+  readonly actions?: ReactNode | undefined
 }) {
   return <div className={css.overview}>
+    {actions !== undefined && <div className={css.overviewActions}>{actions}</div>}
     <div className={css.metrics}>{view.metrics.map(item => <div key={item.label}>
       <span>{item.label}</span><strong>{item.value ?? '— — —'}</strong>
       {item.value === undefined && <small>明细暂未提供 · 项目档案</small>}

@@ -9,10 +9,11 @@ import type { ManagementResource, ManagementResult, ManagementTab } from './proj
 import type { ProjectDetailTab } from './project-selection-viewmodel.ts'
 import { loadProjectManagement, managementResourcePaged } from './project-management-source.ts'
 import {
-  managementColumns, managementFilter, managementOverview, managementRows, managementSort, managementTotal,
+  managementColumns, managementFilter, managementOverview, managementProjectRecord, managementRows, managementSort, managementTotal,
 } from './project-management-viewmodel.ts'
 import { isProjectCreateResource, isProjectWriteResource, PROJECT_CREATE_LABELS, PROJECT_WRITE_LABELS,
   projectCreateAvailability, projectWriteAvailability, type ProjectWriteAvailability } from './project-write.ts'
+import { projectBasicCreateAvailability, projectBasicUpdateAvailability } from './project-basic-write.ts'
 import { ProjectManagementTable, ProjectOverviewScreen } from './ProjectManagementScreens.tsx'
 import css from './project-management.module.css'
 
@@ -30,13 +31,15 @@ const emptyLabels: Readonly<Record<Exclude<ManagementResource, 'overview'>, stri
 }
 
 /** 每个项目专题单独实例化，旧项目数据不会闪回覆盖当前项目。 */
-export function ProjectManagementDetails({ card, tab, t, onTabChange, write = writeBusinessResource }: {
+export function ProjectManagementDetails({ card, tab, t, onTabChange, write = writeBusinessResource, onRefreshHome }: {
   readonly card: ProjectCardData
   readonly tab: ManagementTab
   readonly t: WorkbenchT
   readonly onTabChange: (tab: ProjectDetailTab) => void
   /** 写操作提交入口；测试可注入替身，默认经宿主同源写代理提交。 */
   readonly write?: typeof writeBusinessResource
+  /** 项目主档新建或编辑成功后，在回执关闭时刷新工作台首页数据。 */
+  readonly onRefreshHome?: (() => void) | undefined
 }) {
   const [resource, setResource] = useState<ManagementResource>(resources[tab][0] ?? 'overview')
   const [page, setPage] = useState(1)
@@ -44,6 +47,7 @@ export function ProjectManagementDetails({ card, tab, t, onTabChange, write = wr
   const [reload, setReload] = useState(0)
   const [sort, setSort] = useState({ key: '', descending: false })
   const [writeAction, setWriteAction] = useState<BusinessWriteAction>()
+  const [refreshHomePending, setRefreshHomePending] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
     setResult(undefined)
@@ -59,13 +63,32 @@ export function ProjectManagementDetails({ card, tab, t, onTabChange, write = wr
     setSort(previous => ({ key, descending: previous.key === key && !previous.descending }))
   }, [])
   const requestWrite = useCallback((action: BusinessWriteAction) => { setWriteAction(action) }, [])
-  const closeWrite = useCallback(() => { setWriteAction(undefined) }, [])
+  const closeWrite = useCallback(() => {
+    setWriteAction(undefined)
+    if (refreshHomePending) {
+      setRefreshHomePending(false)
+      onRefreshHome?.()
+    }
+  }, [refreshHomePending, onRefreshHome])
   const submitWrite = useCallback(async (values: BusinessWriteValues): Promise<string> => {
     if (writeAction === undefined) throw new Error('没有可执行的写操作。')
     await write(writeAction.path, writeAction.method, writeAction.buildBody(values))
+    if (writeAction.id.startsWith('project-basic:')) setRefreshHomePending(true)
     setReload(value => value + 1)
     return writeAction.successText
   }, [writeAction, write])
+  const overviewActions = result === undefined || resource !== 'overview' ? undefined : (() => {
+    const createEntry = projectBasicCreateAvailability(result.dictionaries)
+    const updateEntry = projectBasicUpdateAvailability(managementProjectRecord(result), card.code, result.dictionaries)
+    return <>
+      {'action' in createEntry && <button type="button" className={css.primaryAction}
+        onClick={() => { requestWrite(createEntry.action) }}>{createEntry.action.title}</button>}
+      {'action' in updateEntry
+        ? <button type="button" className={css.rowAction}
+          onClick={() => { requestWrite(updateEntry.action) }}>{updateEntry.action.title}</button>
+        : <span className={css.actionUnavailable} title={updateEntry.reason}>暂不可编辑项目</span>}
+    </>
+  })()
   return <div className={css.container}>
     {resources[tab].length > 1 && <div className={css.switcher} aria-label="管理专题">
       {resources[tab].map(key => <button type="button" key={key} aria-pressed={resource === key} onClick={() => {
@@ -77,7 +100,8 @@ export function ProjectManagementDetails({ card, tab, t, onTabChange, write = wr
       : <>
         {result.financeError && <p role="status">{result.financeError}</p>}
         {result.dictionaryError && <p role="status">部分状态字典暂不可用，未能解释的值已明确标记。</p>}
-        {resource === 'overview' ? <ProjectOverviewScreen view={managementOverview(card, result)} onTabChange={onTabChange} />
+        {resource === 'overview' ? <ProjectOverviewScreen view={managementOverview(card, result)} onTabChange={onTabChange}
+          actions={overviewActions} />
           : <ManagementTableContainer key={resource} resource={resource} projectCode={card.code} result={result} page={page}
             onPage={changePage} sortKey={sort.key} descending={sort.descending} onSort={sortBy} t={t}
             onRequestWrite={requestWrite} />}

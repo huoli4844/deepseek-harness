@@ -123,14 +123,19 @@ it('门禁更新预填必填项并使用门禁状态字典，缺失字典时降�
 it('缺少记录标识、项目编码或必填字段时不提供动作，只返回具体原因', () => {
   expect(PROJECT_WRITE_LABELS).toEqual({
     tasks: '更新任务', risks: '更新风险', changes: '处理变更', gates: '更新门禁',
-    milestones: '更新里程碑', deliveries: '更新交付',
+    milestones: '更新里程碑', deliveries: '更新交付', acceptances: '更新验收',
   })
-  expect(PROJECT_CREATE_LABELS).toEqual({ milestones: '新增里程碑', deliveries: '新增交付' })
+  expect(PROJECT_CREATE_LABELS).toEqual({
+    tasks: '新增任务', risks: '新增风险', changes: '新增变更', gates: '新增门禁',
+    milestones: '新增里程碑', deliveries: '新增交付', acceptances: '新增验收',
+  })
   expect(isProjectWriteResource('tasks')).toBe(true)
   expect(isProjectWriteResource('milestones')).toBe(true)
   expect(isProjectWriteResource('deliveries')).toBe(true)
+  expect(isProjectWriteResource('acceptances')).toBe(true)
   expect(isProjectCreateResource('milestones')).toBe(true)
-  expect(isProjectCreateResource('tasks')).toBe(false)
+  expect(isProjectCreateResource('tasks')).toBe(true)
+  expect(isProjectCreateResource('acceptances')).toBe(true)
   expect(reasonOf(projectWriteAvailability('deliveries', 'P001', { id: 1 }, {}))).toContain('交付物')
   expect(reasonOf(projectWriteAvailability('milestones', 'P001', { id: 1 }, {}))).toContain('名称')
   expect(reasonOf(projectWriteAvailability('tasks', 'bad/code', { id: 1, name: '任务' }, {}))).toContain('项目编码')
@@ -142,6 +147,66 @@ it('缺少记录标识、项目编码或必填字段时不提供动作，只返�
     .toContain('门禁序号')
   expect(actionOf(projectWriteAvailability('tasks', 'P001', { id: 1, name: '任务' }, {}))
     .note).not.toContain('契约')
+})
+
+it('任务、风险、变更、门禁与验收支持新建，验收记录支持更新', () => {
+  const task = actionOf(projectCreateAvailability('tasks', 'P001', taskDicts))
+  expect(task).toMatchObject({
+    path: '/api/v1/apps/shaoshi/projects/P001/tasks', method: 'POST',
+    permission: 'shaoshi.business.project.tasks:create',
+  })
+  expect(task.buildBody({ name: '新增任务', status: 'in_progress', progress_percent: '10' }))
+    .toEqual({ name: '新增任务', status: 'in_progress', progress_percent: 10 })
+  expect(() => task.buildBody({ name: ' ' })).toThrow('任务名称不能为空')
+
+  const risk = actionOf(projectCreateAvailability('risks', 'P001', {
+    ss_project_risk_status: { open: '待处理' },
+  }))
+  expect(risk).toMatchObject({
+    path: '/api/v1/apps/shaoshi/projects/P001/risks', method: 'POST',
+    permission: 'shaoshi.business.project.risks:create',
+  })
+  expect(risk.fields.find(field => field.name === 'title')).toMatchObject({ required: true })
+  expect(() => risk.buildBody({ title: '' })).toThrow('风险事项不能为空')
+
+  const change = actionOf(projectCreateAvailability('changes', 'P001', {
+    ss_project_change_status: { pending: '待审批' },
+  }))
+  expect(change.permission).toBe('shaoshi.business.project.changes:create')
+  expect(() => change.buildBody({ title: '变更', impact_schedule_days: '2.5' }))
+    .toThrow('影响工期（天）需填写整数')
+
+  const gate = actionOf(projectCreateAvailability('gates', 'P001', {
+    shaoshi_gate_status: { pending: '待评审' },
+  }))
+  expect(gate.permission).toBe('shaoshi.business.project.gates:create')
+  expect(gate.fields.filter(field => field.required === true).map(field => field.name))
+    .toEqual(['gate_code', 'gate_name', 'gate_seq'])
+  expect(() => gate.buildBody({ gate_code: 'G-01', gate_name: '评审', gate_seq: '' }))
+    .toThrow('门禁序号不能为空')
+
+  const acceptance = actionOf(projectCreateAvailability('acceptances', 'P001', {
+    ss_project_acceptance_status: { pending: '待验收' },
+    ss_project_acceptance_result: { passed: '通过' },
+  }))
+  expect(acceptance).toMatchObject({
+    path: '/api/v1/apps/shaoshi/projects/P001/acceptances', method: 'POST',
+    permission: 'shaoshi.business.service.acceptances:create',
+  })
+  expect(acceptance.buildBody({ status: 'pending', result: 'passed', customer_signer: '客户甲', remark: '' }))
+    .toEqual({ status: 'pending', result: 'passed', customer_signer: '客户甲' })
+
+  const acceptanceUpdate = actionOf(projectWriteAvailability('acceptances', 'P001', {
+    id: 5, customer_signer: '客户甲', status: 'pending', result: 'passed',
+  }, {
+    ss_project_acceptance_status: { pending: '待验收' },
+    ss_project_acceptance_result: { passed: '通过' },
+  }))
+  expect(acceptanceUpdate).toMatchObject({
+    path: '/api/v1/apps/shaoshi/projects/P001/acceptances/5', method: 'PUT',
+    permission: 'shaoshi.business.service.acceptances:update',
+  })
+  expect(acceptanceUpdate.initialValues).toMatchObject({ customer_signer: '客户甲', status: 'pending', result: 'passed' })
 })
 
 it('里程碑与交付支持更新和新建，字段来自契约并校验必填与数值', () => {

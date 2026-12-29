@@ -80,7 +80,7 @@ export function ProjectWorkbench({ t, onAskAssistant, onTemplateDraft }: {
         onAskAssistant={onAskAssistant} onNavigate={navigate} />}
       {tab === 'overview' && <ProjectOverviewPanel t={t} home={home} project={project}
         onSelectProject={selectProject} projectTab={projectTab} onProjectTabChange={setProjectTab}
-        projectFilter={projectFilter} onProjectFilterChange={setProjectFilter}
+        projectFilter={projectFilter} onProjectFilterChange={setProjectFilter} onRefreshHome={retry}
         onTemplateDraft={onTemplateDraft} onAskAssistant={onAskAssistant} />}
       {tab === 'tasks' && <ProjectTasksPanel t={t} projects={projects} project={project}
         onSelectProject={selectProject} onProjectTabChange={setProjectTab} view={taskView} onViewChange={setTaskView} />}

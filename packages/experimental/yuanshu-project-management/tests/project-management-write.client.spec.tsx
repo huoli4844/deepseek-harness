@@ -22,6 +22,13 @@ function seedSession(): void {
 
 function mockFetch() {
   const fetcher = vi.fn(async (url: string) => {
+    if (url === '/yuanshu-workbench/projects/A') {
+      return Response.json({ code: 200, data: { project: {
+        id: 1, code: 'A', name: '项目甲', manager_user_id: 8, stage: 'execution', status: 'active', risk_level: 'low',
+        start_date: '2026-01-01', end_date: '2026-12-31', budget_amount: 1000, contract_amount: 1200, progress_percent: 40,
+        goals: '按期交付', scope: '样机研制', description: '项目说明',
+      } } })
+    }
     if (url === '/yuanshu-workbench/projects/A/tasks') {
       return Response.json({ code: 200, data: { items: [
         { id: 3, name: '电机样机装配', status: 'in_progress', progress_percent: 60, description: '装配中' },
@@ -172,6 +179,48 @@ it('项目里程碑支持新增与更新，缺名称的行不提供更新按钮'
   fireEvent.click(create.getByRole('button', { name: '确认创建里程碑' }))
   expect(await create.findByText('提交成功')).toBeTruthy()
   expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/projects/A/milestones', 'POST', expect.objectContaining({ name: '试产评审' }))
+})
+
+it('项目任务支持新增，提交路径与请求体来自确认表单', async () => {
+  seedSession()
+  mockFetch()
+  const write = vi.fn(async () => undefined)
+  render(<ProjectManagementDetails card={card} tab="tasks" t={t} onTabChange={() => { }} write={write} />)
+  fireEvent.click(await screen.findByRole('button', { name: '新增任务' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /新增任务/ }))
+  fireEvent.change(dialog.getByLabelText(/任务名称/), { target: { value: '试产准备' } })
+  fireEvent.change(dialog.getByLabelText(/状态/), { target: { value: 'in_progress' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认创建任务' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/projects/A/tasks', 'POST', {
+    name: '试产准备', status: 'in_progress',
+  })
+})
+
+it('项目概览提供新增与编辑项目入口，编辑回执关闭后才刷新工作台', async () => {
+  seedSession()
+  mockFetch()
+  const write = vi.fn(async () => undefined)
+  const refresh = vi.fn()
+  render(<ProjectManagementDetails card={card} tab="overview" t={t} onTabChange={() => { }}
+    write={write} onRefreshHome={refresh} />)
+  expect(await screen.findByRole('button', { name: '新增项目' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '编辑项目' }))
+  const dialog = within(await screen.findByRole('dialog', { name: /编辑项目/ }))
+  expect(dialog.getByLabelText<HTMLInputElement>(/项目编码/).value).toBe('A')
+  expect(dialog.getByLabelText<HTMLInputElement>(/项目名称/).value).toBe('项目甲')
+  expect(dialog.getByLabelText<HTMLInputElement>(/项目经理用户标识/).value).toBe('8')
+  fireEvent.change(dialog.getByLabelText(/项目名称/), { target: { value: '项目甲（更新）' } })
+  fireEvent.click(dialog.getByRole('button', { name: '下一步：确认提交' }))
+  fireEvent.click(dialog.getByRole('button', { name: '确认更新项目' }))
+  expect(await dialog.findByText('提交成功')).toBeTruthy()
+  expect(write).toHaveBeenCalledWith('/api/v1/apps/shaoshi/projects/A', 'PUT', expect.objectContaining({
+    code: 'A', name: '项目甲（更新）', manager_user_id: 8, stage: 'execution', status: 'active',
+  }))
+  expect(refresh).not.toHaveBeenCalled()
+  fireEvent.click(dialog.getByRole('button', { name: '完成' }))
+  await waitFor(() => { expect(refresh).toHaveBeenCalledTimes(1) })
 })
 
 it('项目交付支持新增与更新，缺必填字段的行不提供更新按钮', async () => {
