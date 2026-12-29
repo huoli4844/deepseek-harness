@@ -156,6 +156,22 @@ it('项目组合总览按关注优先级只展示前六个项目，并可进入�
   expect(await screen.findByRole('button', { name: /项目1/ })).toBeTruthy()
 })
 
+it('我的里程碑快捷入口进入项目总览里程碑，切换项目卡后保留里程碑页签', async () => {
+  seedSession()
+  mockFetch()
+  render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
+  fireEvent.click(await screen.findByRole('button', { name: /我的里程碑/ }))
+  const nav = screen.getByRole('tablist', { name: '项目工作台导航' })
+  expect(within(nav).getByRole('tab', { name: '项目总览' }).getAttribute('aria-selected')).toBe('true')
+  const details = await screen.findByRole('region', { name: '项目管理详情' })
+  expect(within(details).getByRole('tab', { name: '项目里程碑' }).getAttribute('aria-selected')).toBe('true')
+  fireEvent.click(screen.getByRole('button', { name: /项目乙/ }))
+  await waitFor(() => {
+    expect(within(details).getByRole('tab', { name: '项目里程碑' }).getAttribute('aria-selected')).toBe('true')
+  })
+  expect(within(details).getByText('项目乙')).toBeTruthy()
+})
+
 it('项目列表超过一页时提供可点击页码与输入页码跳转', async () => {
   seedSession()
   const many = Array.from({ length: 12 }, (_, index) => ({

@@ -53,8 +53,8 @@ export function ProjectWorkbench({ t, onAskAssistant, onTemplateDraft }: {
   const projects = home?.projects ?? []
   const project = selectedProject(projects, selectedCode)
   const selectProject = useCallback((code: string) => {
+    // 保留当前详情页签：快捷入口带入里程碑意图后，点击项目卡可直接查看里程碑。
     setSelectedCode(code)
-    setProjectTab('overview')
   }, [])
   const navigate = useCallback((target: ProjectNavigationTarget) => {
     if (target.homeView !== undefined) setHomeView(target.homeView)

@@ -78,7 +78,7 @@ export function ProjectAnalysisView({ home, onAskAssistant, onNavigate }: {
       )}
       {projects === undefined
         ? <div className={css.missingBlock}>
-          <MissingValue status="ready" source={ANALYSIS_SOURCE} />
+          <MissingValue status="pending" source={ANALYSIS_SOURCE} />
           <p className={css.muted}>当前工作台暂未返回项目列表，暂不能展示项目进度。</p>
         </div>
         : projects.length === 0
