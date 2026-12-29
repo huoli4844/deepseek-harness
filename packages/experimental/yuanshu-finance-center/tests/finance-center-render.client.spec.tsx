@@ -280,6 +280,14 @@ describe('财务中心页面', () => {
     expect(screen.queryByText(/当前筛选：/u)).toBeNull()
   })
 
+  it('概览卡的成本超预算项目可下钻到项目预算筛选', () => {
+    renderFinance()
+    fireEvent.click(screen.getByRole('button', { name: /^成本超预算项目/u }))
+    expect(screen.getByRole('tab', { name: '项目预算与成本', selected: true })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /项目 项目甲/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /超预算 \(1\)/ }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('财务关注项可下钻到待办筛选或项目预算筛选', () => {
     renderFinance()
     fireEvent.click(screen.getByRole('tab', { name: '财务分析' }))

@@ -7,6 +7,7 @@ import { FinancePagination } from './FinancePagination.tsx'
 import { FinanceQuickActions } from './FinanceQuickActions.tsx'
 import type { FinanceQuickFilter } from './finance-quick-model.ts'
 import { financeQuickActions } from './finance-quick-viewmodel.ts'
+import type { FinanceProjectFilter } from './finance-projects-model.ts'
 import type { FinanceQueue, FinanceQueueFilter, FinanceQueueKpi, FinanceTabId, FinanceWorkItem } from './finance-queue-model.ts'
 import { financeAssistantPrompt, financeQueueStateLabel } from './finance-queue-viewmodel.ts'
 import { financePaymentActionView } from './finance-write.ts'
@@ -43,13 +44,14 @@ function matchesQuery(item: FinanceWorkItem, query: string): boolean {
 
 /** 展示快捷办理、岗位概览、待办队列、选中项详情与对象级助手入口。 */
 export function FinanceWorkbench({ queue, loading, initialFilter = 'all', initialFocus = 'all',
-  onDetails, onOpenTab, onAskAssistant, access, onRequestWrite }: {
+  onDetails, onOpenTab, onOpenBudget, onAskAssistant, access, onRequestWrite }: {
   readonly queue: FinanceQueue
   readonly loading: boolean
   readonly initialFilter?: FinanceQueueFilter | undefined
   readonly initialFocus?: FinanceWorkItem['kind'] | 'all' | undefined
   readonly onDetails?: ((detailId: FinanceDetailId) => void) | undefined
   readonly onOpenTab?: ((tab: FinanceTabId) => void) | undefined
+  readonly onOpenBudget?: ((filter: FinanceProjectFilter) => void) | undefined
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly access?: PersonalAccess | undefined
   readonly onRequestWrite?: ((action: BusinessWriteAction) => void) | undefined
@@ -92,6 +94,10 @@ export function FinanceWorkbench({ queue, loading, initialFilter = 'all', initia
     resetPage()
   }
   const applyKpi = (kpi: FinanceQueueKpi): void => {
+    if (kpi.targetTab === 'budget' && onOpenBudget !== undefined) {
+      onOpenBudget(kpi.projectFilter ?? 'all')
+      return
+    }
     setFilter(kpi.filter ?? 'all')
     setFocus(kpi.focus ?? 'all')
     resetPage()

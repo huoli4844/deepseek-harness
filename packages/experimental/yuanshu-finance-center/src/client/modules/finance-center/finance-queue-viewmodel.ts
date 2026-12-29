@@ -88,6 +88,9 @@ export function financeQueue(input: {
       value: board.projectReadState === 'ready' ? `${over.length} 个` : '— — —',
       detail: board.projectReadState !== 'ready' ? STATE_TEXT[board.projectReadState]
         : incomplete.length > 0 ? `另有 ${incomplete.length} 个项目预算或成本缺失` : '项目预算与累计成本齐备',
+      ...(board.projectReadState === 'ready' && (over.length > 0 || incomplete.length > 0)
+        ? { targetTab: 'budget' as const, projectFilter: over.length > 0 ? 'over' as const : 'incomplete' as const }
+        : {}),
     },
     {
       key: 'unpaidInvoices', label: '未付款发票', filter: 'invoices', focus: 'invoice-unpaid',

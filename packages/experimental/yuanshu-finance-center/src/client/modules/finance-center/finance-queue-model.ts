@@ -1,5 +1,6 @@
 /** 财务工作台待办队列模型：工作项、分组、详情与助手上下文，不依赖界面或网络。 */
 import type { FinanceDetailId, FinanceState } from './model.ts'
+import type { FinanceProjectFilter } from './finance-projects-model.ts'
 
 /** 财务工作台页签标识（home 为工作台首页），工作项可跳转到对应的二级视图。 */
 export type FinanceTabId = 'home' | 'expenditure' | 'budget' | 'documents'
@@ -77,6 +78,8 @@ export interface FinanceQueueKpi {
   readonly tone: 'hot' | 'neutral'
   readonly filter?: FinanceQueueFilter | undefined
   readonly focus?: FinanceWorkItem['kind'] | undefined
+  readonly targetTab?: FinanceTabId | undefined
+  readonly projectFilter?: FinanceProjectFilter | undefined
 }
 
 /** 按时间分组的队列段。 */

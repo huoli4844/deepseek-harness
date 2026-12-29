@@ -128,7 +128,7 @@ describe('财务工作台队列', () => {
     const queue = financeQueue({ board, snapshot: data, month: '2026-12', mode: 'month', now: new Date('2026-12-18T02:00:00+08:00') })
     expect(queue.items).toEqual([])
     expect(queue.kpis.find(kpi => kpi.key === 'overBudget')).toMatchObject({
-      value: '0 个', detail: '另有 1 个项目预算或成本缺失',
+      value: '0 个', detail: '另有 1 个项目预算或成本缺失', targetTab: 'budget', projectFilter: 'incomplete',
     })
     const spent = { ...zero, cost: { amount: 500n, costs: [] } }
     const spentData: FinanceSnapshot = { ...data, projects: { state: 'ready', rows: [spent] } }

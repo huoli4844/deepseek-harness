@@ -97,6 +97,13 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
     setQueueFocus('all')
     setProjectFilter('all')
   }, [])
+  const openBudget = useCallback((filter: FinanceProjectFilter) => {
+    setTab('budget')
+    setBudgetView('budget')
+    setQueueFocus('all')
+    setProjectFilter(filter)
+    setDrillSeq(value => value + 1)
+  }, [])
   const drill = useCallback((target: FinanceAnalysisDrill) => {
     if (target === 'pending-payments') {
       setTab('home')
@@ -154,7 +161,7 @@ export function FinanceScreen({ board, loading, onDetails, toolbar, expenditure,
       <p className={css.scope}>{scope}</p>
       {tab === 'home' && homeView === 'mine' && <FinanceWorkbench key={`queue-${drillSeq}`} queue={queue}
         loading={loading} initialFocus={queueFocus} onDetails={onDetails} onOpenTab={openTab}
-        onAskAssistant={onAskAssistant} access={access} onRequestWrite={onRequestWrite} />}
+        onOpenBudget={openBudget} onAskAssistant={onAskAssistant} access={access} onRequestWrite={onRequestWrite} />}
       {tab === 'home' && homeView === 'analysis' && <FinanceAnalysisView model={analysis}
         onDetails={onDetails} onDrill={drill} />}
       {tab === 'home' && homeView === 'flow' && <RoleBusinessFlow role="finance" />}
