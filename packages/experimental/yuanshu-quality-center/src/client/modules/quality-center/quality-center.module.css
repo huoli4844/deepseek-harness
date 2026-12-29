@@ -164,8 +164,57 @@
 /* 质量视觉强化：浅灰画布、白色卡片与更醒目的指标。 */
 .page { background: var(--dsw-alias-bg-module-platform); padding: var(--dsw-space-3, 12px); border-radius: var(--dsw-radius-md); box-sizing: border-box; }
 .kpi, .card, .personalKpi, .listPanel, .detailPanel { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
-.kpi > strong { font-size: 16px; font-weight: 650; }
-.personalKpi strong { font-size: 16px; font-weight: 650; }
-.card h2, .card h3, .listHeader h2 { font-size: 14px; }
+.kpi > strong { font-size: 13px; font-weight: 600; }
+.personalKpi strong { font-size: 13px; font-weight: 600; }
+.card h2, .card h3, .listHeader h2 { font-size: 13px; font-weight: 600; }
 
 .heading { display: flex; flex: none; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
+
+/* 岗位快捷入口：首页按业务动线通往台账与质量分析。 */
+.quickPanel { display: grid; gap: var(--dsw-space-2, 8px); flex: none; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.quickHeader { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.quickHeader h2 { margin: 0; font-size: 13px; font-weight: 600; }
+.quickHeader span { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.quickGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dsw-space-2, 8px); }
+.quickLink { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 8px 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }
+.quickLink:disabled { opacity: 0.5; cursor: default; }
+.quickLink:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+@media (hover: hover) { .quickLink:hover:not(:disabled) { border-color: var(--qc-accent); background: var(--qc-accent-soft); } }
+.quickLabel { display: grid; gap: 2px; min-width: 0; }
+.quickLabel strong { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quickLabel small { font-size: 11px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quickArrow { font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+
+/* 我的工作台风险提示：点击直接筛选逾期或临期待办。 */
+.personalRisk { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: none; padding: 7px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.riskChip { font: inherit; font-size: 11px; padding: 3px 9px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: 999px; background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-secondary); cursor: pointer; white-space: nowrap; }
+.riskChip[data-tone='danger'] { color: var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warning-primary)); border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary, var(--dsw-alias-state-warning-primary)) 35%, var(--dsw-alias-border-l4)); }
+.riskChip[data-tone='warn'] { color: var(--dsw-alias-state-warning-primary); border-color: color-mix(in srgb, var(--dsw-alias-state-warning-primary) 35%, var(--dsw-alias-border-l4)); }
+.riskChip[aria-pressed='true'] { font-weight: 600; background: var(--dsw-alias-bg-primary); box-shadow: inset 0 0 0 0.5px currentColor; }
+.riskChip:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+
+/* 关注项下钻与台账入口。 */
+.riskMain { display: grid; gap: 2px; min-width: 0; }
+.riskMeta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.riskLink { padding: 0; border: 0; background: transparent; color: var(--qc-accent); font: inherit; font-size: 11px; cursor: pointer; }
+.riskLink:hover { text-decoration: underline; }
+.riskLink:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; border-radius: 2px; }
+.risk[data-hot='true'] strong { color: var(--dsw-alias-state-warning-primary); }
+
+/* 说明面板与整改措施筛选区。 */
+.pendingActions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.pendingTools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.capaRowTitle { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.capaRowMain .actionHint { flex: none; }
+
+/* 质量列表分页：上一页、下一页、可点击页码与输入页码跳转。 */
+.pager { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex: none; padding: 8px 12px; border-top: 0.5px solid var(--dsw-alias-border-l4); color: var(--dsw-alias-label-secondary); font-size: 11px; }
+.pager > span { margin-right: auto; font-variant-numeric: tabular-nums; }
+.pager button { padding: 3px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; cursor: pointer; }
+.pager button:disabled { opacity: 0.5; cursor: default; }
+.pager .pagerNumber[data-active='true'] { border-color: var(--qc-accent); color: var(--qc-accent); font-weight: 600; }
+.pager form { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+.pager input { width: 52px; padding: 3px 6px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; }
+.pager button:focus-visible, .pager input:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+@media (max-width: 1180px) { .quickGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .quickGrid { grid-template-columns: minmax(0, 1fr); } .pager > span { flex: 1 1 100%; } }

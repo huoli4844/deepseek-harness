@@ -5,7 +5,7 @@ import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { ChartView } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ChartSpec } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { QualityMetric } from './model.ts'
-import { qualityLabel, qualityValue } from './presentation.ts'
+import { qualityLabel, qualityMetricHint, qualityStateLabel, qualityValue } from './presentation.ts'
 import css from './quality-center.module.css'
 
 /** 将稳定指标转换为受控图表；空环图不显示虚假完整圆。 */
@@ -23,9 +23,9 @@ function chart(metric: QualityMetric, t: WorkbenchT): ChartSpec | undefined {
     : { kind: 'bar', title, unit, stacked: false, data }
 }
 /** 加载、受限、缺字段与无样本分别提示；不补零。 */
-export function QualityState({ metric, t }: { readonly metric: QualityMetric; readonly t: WorkbenchT }) {
+export function QualityState({ metric }: { readonly metric: QualityMetric }) {
   return <p className={css.state} role={metric.state === 'failure' ? 'alert' : 'status'}>
-    <strong>— — —</strong><span>{t(`quality.state.${metric.state}`)}</span>
+    <strong>— — —</strong><span>{qualityStateLabel(metric.state)}</span>
   </p>
 }
 /** 图表标题与查看明细；所有明细按钮只在真实集合可用时启用。 */
@@ -41,8 +41,8 @@ export function QualityChartCard({ metric, t, onDetails }: {
         aria-label={`${t(`quality.${metric.id}`)} · ${t('quality.details')}`} title={t('quality.details')}
         icon={<IconChevronRightOutlineRegular size={14} />} onClick={() => { onDetails(metric) }} />
     </header>
-    <p className={css.hint}>{t(`quality.hint.${metric.id}`)}</p>
-    {metric.state !== 'ready' ? <QualityState metric={metric} t={t} />
+    <p className={css.hint}>{qualityMetricHint(metric.id, t)}</p>
+    {metric.state !== 'ready' ? <QualityState metric={metric} />
       : spec ? <>
         {metric.id === 'completion' && <p className={css.ratio}>{qualityValue(metric.value, true)}%</p>}
         <div className={css.chart}><ChartView spec={spec} /></div>

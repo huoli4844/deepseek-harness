@@ -3,6 +3,7 @@ import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { QualityIdentity, QualityRead, QualitySnapshot } from './model.ts'
 import { buildQualityWorkspace, type QualityListItem } from './quality-workspace.ts'
+import { qualityActionView } from './quality-write.ts'
 import { qualityDate, qualityText } from './selectors.ts'
 
 /** 个人质量事项筛选键。 */
@@ -25,6 +26,8 @@ export interface PersonalQualityItem {
   readonly meta: string
   readonly side?: string
   readonly tags: readonly string[]
+  /** 当前记录字段完整、可直接打开办理弹窗时为 true。 */
+  readonly actionable: boolean
   readonly fields: readonly { readonly label: string; readonly value: string }[]
   readonly promptContext: string
   readonly assistantPrompts: readonly string[]
@@ -62,6 +65,8 @@ export interface PersonalQualityWorkbench {
   readonly kpis: readonly PersonalQualityKpi[]
   readonly counts: Readonly<Record<PersonalQualityFilter, number>>
   readonly notices: readonly PersonalQualityNotice[]
+  readonly overdue: number
+  readonly due: number
 }
 
 const GROUP_ORDER: readonly PersonalQualityGroupKey[] = ['overdue', 'due', 'open']
@@ -123,6 +128,7 @@ function buildPersonalItem(input: {
     meta: item.meta,
     ...(deadline === undefined ? {} : { side: `截止 ${deadline}` }),
     tags,
+    actionable: qualityActionView(kind, row).action !== undefined,
     fields: item.fields,
     promptContext: `待办类型：${tags[0]}\n${item.promptContext}`,
     assistantPrompts,
@@ -149,7 +155,7 @@ export function personalQualityWorkbench(snapshot: QualitySnapshot | undefined, 
   const identity = snapshot?.identity ?? { state: 'loading' }
   const emptyCounts: Record<PersonalQualityFilter, number> = { all: 0, inspection: 0, ncm: 0, exception: 0 }
   if (identity.state !== 'ready') {
-    return { state: identity.state, items: [], groups: [], kpis: [], counts: emptyCounts, notices: [] }
+    return { state: identity.state, items: [], groups: [], kpis: [], counts: emptyCounts, notices: [], overdue: 0, due: 0 }
   }
   const me = identity.userId
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(now)
@@ -225,7 +231,7 @@ export function personalQualityWorkbench(snapshot: QualitySnapshot | undefined, 
   for (const [key, label, state] of labels) {
     if (state !== 'ready') notices.push({ key, label, state })
   }
-  return { state: 'ready', items, groups, kpis, counts, notices }
+  return { state: 'ready', items, groups, kpis, counts, notices, overdue, due }
 }
 
 /** 将当前个人待办对象与用户问题合并，供质量助手会话使用。 */

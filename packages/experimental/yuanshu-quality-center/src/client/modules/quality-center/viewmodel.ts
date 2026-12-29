@@ -92,11 +92,11 @@ function flow(snapshot: QualitySnapshot | undefined): QualityMetric {
       records: related.filter(row => lifecycle(row) === 'done') },
   ] }
 }
-/** C 类关注项没有正式接口，只给出待接入状态，不填零也不发布数量。 */
+/** 未开放关注项没有正式数据来源，只给出占位状态，不填零也不发布数量。 */
 function unsupported(id: MetricId): QualityMetric {
   return metric(id, 'unsupported')
 }
-/** 从完整集合生成面板；CAPA 与让步接收批次作为 C 类关注项占位，不填零。 */
+/** 从完整集合生成面板；CAPA 与让步接收批次作为未开放关注项占位，不填零。 */
 export function qualityBoard(snapshot: QualitySnapshot | undefined, now: Date, period: QualityPeriod): QualityBoard {
   const inspections = snapshot?.inspections, ncm = snapshot?.['ncm-orders'], exceptions = snapshot?.['quality-exceptions']
   const rows = details(inspections, 'inspections'), ncms = details(ncm, 'ncm-orders'), issues = details(exceptions, 'quality-exceptions')

@@ -1,10 +1,11 @@
 /** 质量业务台账通用工作区：左侧可搜索分页列表，右侧详情字段、写操作入口与对象级质量助手。 */
 import { useCallback, useMemo, useState } from 'react'
-import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { BusinessWriteAction } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { QualityRead } from './model.ts'
 import type { QualityListItem } from './quality-workspace.ts'
 import { qualityActionView, QUALITY_WRITE_LABELS, type QualityWriteKind } from './quality-write.ts'
+import { QualityPagination } from './QualityPagination.tsx'
 import css from './quality-center.module.css'
 
 const DEFAULT_PROMPTS = ['这项记录的关键信息有哪些？', '生成这项记录的核对摘要'] as const
@@ -12,12 +13,12 @@ const DEFAULT_PROMPTS = ['这项记录的关键信息有哪些？', '生成这�
 /** 将读取状态转换为用户可见的说明，不让权限拒绝冒充空数据。 */
 function stateText(read: QualityRead | undefined): string {
   if (read?.state === 'denied') return '当前账号没有该业务数据的读取权限。'
-  if (read?.state === 'failure') return '读取失败，请稍后重试或检查后台接口状态。'
+  if (read?.state === 'failure') return '读取失败，请稍后重试；如持续失败请联系系统管理员。'
   if (read?.state === 'ready') return '暂无符合条件的记录。'
   return '正在加载质量记录…'
 }
 
-/** 渲染只读质量列表与选中对象详情；筛选、搜索和翻页都在当前页数据内完成，写入口由容器提供。 */
+/** 渲染只读质量列表与选中对象详情；筛选、搜索和翻页在已读取的完整集合内完成，写入口由容器提供。 */
 export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assistantPrompts = DEFAULT_PROMPTS,
   writeKind, onAskAssistant, onRequestWrite }: {
   readonly title: string
@@ -91,7 +92,7 @@ export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assi
               {item.side !== undefined && <span className={css.rowSide}>{item.side}</span>}
             </button>)}
           </div>}
-      {visible.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
+      {visible.length > 0 && <QualityPagination page={range.page} pageCount={range.pageCount}
         onPage={changePage} ariaLabel={`${ariaLabel}分页`} />}
     </section>
     <aside className={css.detailPanel} aria-label={`${ariaLabel}详情`}>
@@ -104,14 +105,14 @@ export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assi
           <p className={css.detailMeta}>{title}</p>
         </header>
         <div className={css.detailBody}>
-          {selected.fields.length > 0 ? <dl className={css.fields}>{selected.fields.map(field =>
-            <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
-            : <p className={css.listState}>当前记录暂无更多可展示字段。</p>}
           {onRequestWrite !== undefined && writeKind !== undefined && <section className={css.writeActions} aria-label="可执行操作">
             {writeAction !== undefined && <button type="button" className={css.actionButton} data-primary="true"
               onClick={() => { onRequestWrite(writeAction) }}>{QUALITY_WRITE_LABELS[writeKind]}</button>}
             {actionView?.hint !== undefined && <p className={css.actionHint}>{actionView.hint}</p>}
           </section>}
+          {selected.fields.length > 0 ? <dl className={css.fields}>{selected.fields.map(field =>
+            <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
+            : <p className={css.listState}>当前记录暂无更多可展示字段。</p>}
           <details className={css.detailMore}>
             <summary>更多信息与帮助</summary>
             <div className={css.detailMoreBody}>
@@ -134,7 +135,7 @@ export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assi
                   <button type="submit" className={css.assistantSend}
                     disabled={onAskAssistant === undefined || question.trim() === ''}>发送</button>
                 </form>
-                {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接质量助手，可先查看字段。</p>}
+                {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境暂未启用质量助手，可先查看字段。</p>}
               </section>
             </div>
           </details>

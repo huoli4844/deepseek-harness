@@ -1,8 +1,39 @@
 /** 质量展示值格式化与明细列投影；不发起请求、不创建新的业务枚举或改变原值。 */
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ArchiveRow, ArchiveSort } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import type { QualityDetail } from './model.ts'
+import type { MetricId, QualityDetail, QualityState } from './model.ts'
 import { qualityDate, qualityText } from './selectors.ts'
+
+const QUALITY_STATE_LABELS: Readonly<Record<QualityState, string>> = {
+  loading: '正在加载', ready: '已就绪', denied: '权限受限', failure: '读取失败，请稍后重试',
+  missing: '状态信息待核实', unsupported: '暂未开放数据', empty: '暂无比例样本',
+}
+const QUALITY_METRIC_HINTS: Readonly<Partial<Record<MetricId, string>>> = {
+  capa: 'CAPA 台账尚未开放，暂不统计到期或逾期数量。',
+  concession: '批次质量状态尚未开放，暂不统计让步接收批次。',
+  tasks: '检验任务尚未开放，暂不统计超期检验任务。',
+  flow: '按到货与检验的关联关系核对记录数；并列环节不计算转化率。',
+  openExceptions: '尚未结束的质量异常。',
+}
+
+/**
+ * 返回质量指标状态的中文业务提示，不使用实现期术语。
+ * @param state - 指标或来源状态。
+ * @returns 用户可读的状态文案。
+ */
+export function qualityStateLabel(state: QualityState): string {
+  return QUALITY_STATE_LABELS[state]
+}
+
+/**
+ * 返回指标说明；缺少正式数据来源的指标使用业务口径说明。
+ * @param id - 质量指标标识。
+ * @param t - 质量文案翻译函数。
+ * @returns 指标说明文案。
+ */
+export function qualityMetricHint(id: MetricId, t: WorkbenchT): string {
+  return QUALITY_METRIC_HINTS[id] ?? t(`quality.hint.${id}`)
+}
 
 /** 只读翻译已知业务词，未知值原样保留；不得用来限制表单允许取值。 */
 export function qualityLabel(raw: string, t: WorkbenchT): string {

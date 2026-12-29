@@ -1,12 +1,15 @@
-/** 个人质量工作台：按当前员工汇总待我检验、待我处理的不合格与质量异常，提供详情、写操作和对象级助手。 */
+/** 个人质量工作台：按当前员工汇总待我检验、待我处理的不合格与质量异常，提供快捷入口、详情、写操作和对象级助手。 */
 import { useCallback, useMemo, useState } from 'react'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { BusinessWriteAction } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { QualitySnapshot } from './model.ts'
+import type { QualityQuickTarget } from './quality-navigation.ts'
 import { personalQualityAssistantPrompt, personalQualityWorkbench } from './quality-personal.ts'
 import type { PersonalQualityFilter, PersonalQualityItem } from './quality-personal.ts'
 import { qualityActionView, QUALITY_WRITE_LABELS } from './quality-write.ts'
-import { ListPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { QualityPagination } from './QualityPagination.tsx'
+import { QualityQuickLinks } from './QualityQuickLinks.tsx'
 import css from './quality-center.module.css'
 
 const FILTERS: readonly { readonly key: PersonalQualityFilter; readonly label: string }[] = [
@@ -18,6 +21,8 @@ const FILTERS: readonly { readonly key: PersonalQualityFilter; readonly label: s
 const FILTER_SOURCE: Readonly<Record<Exclude<PersonalQualityFilter, 'all'>, string>> = {
   inspection: 'inspections', ncm: 'ncm-orders', exception: 'quality-exceptions',
 }
+
+type UrgencyFilter = 'all' | 'hot' | 'overdue' | 'due'
 
 function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
   return state === 'denied' ? '无法读取当前员工身份，个人质量待办暂不可用。'
@@ -32,38 +37,55 @@ function matchesQuery(item: PersonalQualityItem, query: string): boolean {
     .some(text => text.toLowerCase().includes(needle))
 }
 
-/** 渲染个人质量待办概览、分组队列、详情、写操作入口与质量助手。 */
-export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }: {
+function matchesUrgency(item: PersonalQualityItem, urgency: UrgencyFilter): boolean {
+  if (urgency === 'all') return true
+  if (urgency === 'hot') return item.group !== 'open'
+  return item.group === urgency
+}
+
+/** 渲染个人质量待办概览、快捷入口、分组队列、详情、写操作入口与质量助手。 */
+export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite, onOpenQuick }: {
   readonly snapshot: QualitySnapshot | undefined
   readonly t: WorkbenchT
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly onRequestWrite?: ((action: BusinessWriteAction) => void) | undefined
+  readonly onOpenQuick?: ((target: QualityQuickTarget) => void) | undefined
 }) {
   const queue = useMemo(() => personalQualityWorkbench(snapshot, t), [snapshot, t])
   const [filter, setFilter] = useState<PersonalQualityFilter>('all')
+  const [urgency, setUrgency] = useState<UrgencyFilter>('all')
   const [page, setPage] = useState(1)
   const [selectedId, setSelectedId] = useState('')
   const [question, setQuestion] = useState('')
   const [query, setQuery] = useState('')
-  const [priorityOnly, setPriorityOnly] = useState(false)
   const noticeStates = useMemo(() => new Map(queue.notices.map(notice => [notice.key, notice.state])), [queue.notices])
   const changePage = useCallback((next: number) => {
     setPage(next)
     setSelectedId('')
     setQuestion('')
   }, [])
+  const changeUrgency = (next: UrgencyFilter): void => {
+    setUrgency(next)
+    setPage(1)
+    setSelectedId('')
+    setQuestion('')
+  }
   if (queue.state !== 'ready') {
-    return <section className={css.personalState} role={queue.state === 'failure' || queue.state === 'denied' ? 'alert' : 'status'}>
-      <h2>我的质量工作台</h2>
-      <p>{identityStateText(queue.state)}</p>
-      <p className={css.detailNote}>个人质量待办只显示分配给当前员工的事项，不读取或展示其他员工的待办。</p>
-    </section>
+    return <div className={css.personalWorkbench}>
+      <QualityQuickLinks onOpen={onOpenQuick} />
+      <section className={css.personalState} role={queue.state === 'failure' || queue.state === 'denied' ? 'alert' : 'status'}>
+        <h2>我的质量工作台</h2>
+        <p>{identityStateText(queue.state)}</p>
+        <p className={css.detailNote}>个人质量待办只显示分配给当前员工的事项，不读取或展示其他员工的待办；仍可从上方快捷入口进入业务台账。</p>
+      </section>
+    </div>
   }
   const filteredGroups = queue.groups.map(group => ({
     ...group,
     items: group.items.filter(item => (filter === 'all' || item.filter === filter)
-      && (!priorityOnly || item.group !== 'open') && matchesQuery(item, query)),
+      && matchesUrgency(item, urgency) && matchesQuery(item, query)),
   })).filter(group => group.items.length > 0)
+  const actionableCount = queue.items.filter(item => item.actionable).length
   const flat = filteredGroups.flatMap(group => group.items.map(item => ({ group, item })))
   const range = pageWindow(flat.length, page)
   const pageEntries = flat.slice(range.start, range.end)
@@ -89,10 +111,7 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
     setQuestion('')
   }
   const togglePriority = (): void => {
-    setPriorityOnly(value => !value)
-    setPage(1)
-    setSelectedId('')
-    setQuestion('')
+    changeUrgency(urgency === 'hot' ? 'all' : 'hot')
   }
   const selectItem = (id: string): void => {
     setSelectedId(id)
@@ -107,6 +126,7 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
     return noticeStates.has(FILTER_SOURCE[key]) ? '—' : String(queue.counts[key])
   }
   return <div className={css.personalWorkbench}>
+    <QualityQuickLinks onOpen={onOpenQuick} />
     <div className={css.personalKpis} aria-label="我的质量待办概览">
       {queue.kpis.map(kpi => <button type="button" key={kpi.key} className={css.personalKpi} data-tone={kpi.tone}
         aria-pressed={filter === kpi.key} onClick={() => { changeFilter(kpi.key) }}>
@@ -116,10 +136,21 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
     {queue.notices.length > 0 && <div className={css.personalNotices} role="status">
       {queue.notices.map(notice => <span key={notice.key}>{notice.label}：{notice.state === 'denied' ? '权限受限' : notice.state === 'failure' ? '读取失败' : '正在读取'}</span>)}
     </div>}
+    {(queue.overdue > 0 || queue.due > 0) && <div className={css.personalRisk} role="status">
+      <span>需要优先处理</span>
+      {queue.overdue > 0 && <button type="button" className={css.riskChip} data-tone="danger"
+        aria-pressed={urgency === 'overdue'} onClick={() => { changeUrgency(urgency === 'overdue' ? 'all' : 'overdue') }}>
+        已逾期 {queue.overdue} 项
+      </button>}
+      {queue.due > 0 && <button type="button" className={css.riskChip} data-tone="warn"
+        aria-pressed={urgency === 'due'} onClick={() => { changeUrgency(urgency === 'due' ? 'all' : 'due') }}>
+        七日内到期 {queue.due} 项
+      </button>}
+    </div>}
     <div className={css.workbench}>
       <section className={css.listPanel} aria-label="我的质量待办队列">
         <header className={css.listHeader}>
-          <div><h2>我的质量待办</h2><span>共 {queue.items.length} 项{flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}</span></div>
+          <div><h2>我的质量待办</h2><span>共 {queue.items.length} 项{flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}{actionableCount > 0 ? ` · 可直接办理 ${actionableCount} 项` : ''}</span></div>
           <div className={css.personalFilters} role="group" aria-label="个人质量待办筛选">
             {FILTERS.map(item => <button type="button" key={item.key} className={css.personalFilter}
               aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
@@ -134,7 +165,7 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
               placeholder="按标题、编号、状态或负责人搜索" value={query}
               onChange={(event) => { changeQuery(event.target.value) }} />
           </label>
-          <button type="button" className={css.priorityToggle} aria-pressed={priorityOnly} onClick={togglePriority}>
+          <button type="button" className={css.priorityToggle} aria-pressed={urgency === 'hot'} onClick={togglePriority}>
             只看逾期与临期
           </button>
         </div>
@@ -150,6 +181,7 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
                   <span className={css.rowTitle}>{item.title}
                     <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
                     {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+                    {item.actionable && <span className={css.rowTag} data-tone="ok">可办理</span>}
                   </span>
                   <span className={css.rowSummary}>{item.summary}</span>
                   <span className={css.rowMeta}>{item.meta}</span>
@@ -158,7 +190,7 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
               </button>)}
             </section>)}
           </div>}
-        {flat.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
+        {flat.length > 0 && <QualityPagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="个人质量待办分页" />}
       </section>
       <aside className={css.detailPanel} aria-label="我的质量待办详情">
@@ -172,17 +204,17 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
             <p className={css.detailMeta}>{selected.meta}</p>
           </header>
           <div className={css.detailBody}>
-            <dl className={css.fields}>{selected.fields.map(field =>
-              <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
             {onRequestWrite !== undefined && <section className={css.writeActions} aria-label="可执行操作">
               {writeAction !== undefined && <button type="button" className={css.actionButton} data-primary="true"
                 onClick={() => { onRequestWrite(writeAction) }}>{QUALITY_WRITE_LABELS[selected.kind]}</button>}
               {actionView?.hint !== undefined && <p className={css.actionHint}>{actionView.hint}</p>}
             </section>}
+            <dl className={css.fields}>{selected.fields.map(field =>
+              <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
             <details className={css.detailMore}>
               <summary>更多信息与帮助</summary>
               <div className={css.detailMoreBody}>
-                <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取质量数据；当前仅提供检验结论、不合格处置与异常进展入口，其余流程请回到业务单据流程。</p>
+                <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取质量数据；当前可办理检验结论、不合格处置与异常进展，其他审批与关闭请回到业务单据流程。</p>
                 <section className={css.assistant} aria-label="质量助手">
                   <header className={css.assistantHead}><strong>质量助手 · 已带入当前待办</strong><span>我的质量待办</span></header>
                   <div className={css.assistantPrompts}>
@@ -201,7 +233,7 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite }
                     <button type="submit" className={css.assistantSend}
                       disabled={onAskAssistant === undefined || question.trim() === ''}>发送</button>
                   </form>
-                  {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接质量助手，可先查看字段。</p>}
+                  {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境暂未启用质量助手，可先查看字段。</p>}
                 </section>
               </div>
             </details>

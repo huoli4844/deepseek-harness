@@ -49,17 +49,22 @@ function rows(read: QualityRead | undefined): readonly BusinessRecord[] {
 
 function numeric(value: unknown): string {
   const number = qualityNumber(value)
-  return number === undefined ? '—' : qualityValue(number)
+  return number === undefined ? '— — —' : qualityValue(number)
 }
 
 function textOrDash(value: unknown): string {
   const text = qualityText(value).trim()
-  return text === '' ? '—' : text
+  return text === '' ? '— — —' : text
+}
+
+function personOrUnassigned(value: unknown): string {
+  const result = qualityText(value).trim()
+  return result === '' || result === '0' ? '未分配' : `账号 #${result}`
 }
 
 function dateOrDash(value: unknown): string {
   const text = qualityText(value)
-  return text === '' ? '—' : qualityDateTime(text)
+  return text === '' ? '— — —' : qualityDateTime(text)
 }
 
 function sameId(left: unknown, right: unknown): boolean {
@@ -129,7 +134,7 @@ function inspectionItems(snapshot: QualitySnapshot | undefined, t: WorkbenchT): 
         { label: '检验单号', value: code }, { label: '状态', value: statusOf(statusRaw, t) },
         { label: '检验结论', value: conclusion }, { label: '检验数量', value: inspected },
         { label: '不合格数量', value: defective }, { label: '合格数量', value: numeric(row.qualified_qty) },
-        { label: '检验类型', value: textOrDash(row.inspection_type) }, { label: '检验人', value: textOrDash(row.inspector_user_id) },
+        { label: '检验类型', value: textOrDash(row.inspection_type) }, { label: '检验人', value: personOrUnassigned(row.inspector_user_id) },
         { label: '到货记录', value: textOrDash(row.arrival_id) },
         { label: '检验计划', value: textOrDash(row.inspection_plan_id) }, { label: '物料', value: textOrDash(row.material_id) },
         { label: '项目', value: textOrDash(row.project_id) }, { label: '检验时间', value: dateOrDash(row.inspected_at) },
@@ -158,7 +163,7 @@ function planItems(snapshot: QualitySnapshot | undefined, t: WorkbenchT): readon
         { label: '状态', value: status }, { label: '检验类型', value: textOrDash(row.inspection_type) },
         { label: '采样方式', value: textOrDash(row.sampling_method) }, { label: '接收质量限 AQL', value: textOrDash(row.aql_value) },
         { label: '版本', value: textOrDash(row.version) }, { label: '物料', value: textOrDash(row.material_id) },
-        { label: '负责人', value: textOrDash(row.owner_user_id) }, { label: '工程文档', value: textOrDash(row.engineering_doc_id) },
+        { label: '负责人', value: personOrUnassigned(row.owner_user_id) }, { label: '工程文档', value: textOrDash(row.engineering_doc_id) },
         { label: '创建时间', value: dateOrDash(row.created_at) }, { label: '更新时间', value: dateOrDash(row.updated_at) },
       ],
       record: row,
@@ -186,7 +191,7 @@ function ncmItems(snapshot: QualitySnapshot | undefined, t: WorkbenchT): readonl
         { label: '处置数量', value: numeric(row.disposition_qty) },
         { label: '返工成本', value: numeric(row.rework_cost) }, { label: '报废成本', value: numeric(row.scrap_cost) },
         { label: '卖方扣款', value: numeric(row.seller_chargeback) }, { label: '截止时间', value: dateOrDash(row.deadline) },
-        { label: '完成时间', value: dateOrDash(row.completed_at) }, { label: '处理人', value: textOrDash(row.handler_user_id) },
+        { label: '完成时间', value: dateOrDash(row.completed_at) }, { label: '处理人', value: personOrUnassigned(row.handler_user_id) },
         { label: '供应商', value: textOrDash(row.supplier_id) }, { label: '采购单', value: textOrDash(row.po_id) },
         { label: '物料', value: textOrDash(row.material_id) }, { label: '项目', value: textOrDash(row.project_id) },
         { label: '关联检验', value: textOrDash(row.inspection_id) }, { label: '关联质量异常', value: textOrDash(row.exception_id) },
@@ -214,7 +219,7 @@ function exceptionItems(snapshot: QualitySnapshot | undefined, t: WorkbenchT): r
         { label: '严重程度', value: severity ? qualityLabel(severity, t) : '未填写' },
         { label: '异常说明', value: textOrDash(row.description) }, { label: '根因', value: textOrDash(row.root_cause) },
         { label: '纠正措施', value: textOrDash(row.correction_action) }, { label: '预防措施', value: textOrDash(row.preventive_action) },
-        { label: '负责人', value: textOrDash(row.handler_user_id) }, { label: '升级对象', value: textOrDash(row.escalated_to) },
+        { label: '负责人', value: personOrUnassigned(row.handler_user_id) }, { label: '升级对象', value: personOrUnassigned(row.escalated_to) },
         { label: '截止时间', value: dateOrDash(row.deadline) }, { label: '创建时间', value: dateOrDash(row.created_at) },
         { label: '关闭时间', value: dateOrDash(row.closed_at) }, { label: '关联检验', value: textOrDash(row.inspection_id) },
         { label: '物料', value: textOrDash(row.material_id) }, { label: '项目', value: textOrDash(row.project_id) },
@@ -238,7 +243,7 @@ function arrivalItems(snapshot: QualitySnapshot | undefined, t: WorkbenchT): rea
       .filter(([key]) => key !== 'id')
       .map(([key, label]) => ({ label, value: key === 'status' ? status : key === 'created_at' || key === 'updated_at'
         || key === 'arrival_date' || key === 'received_at' ? dateOrDash(row[key]) : textOrDash(row[key]) }))
-      .filter(field => field.value !== '—')
+      .filter(field => field.value !== '— — —')
     const fields = [
       ...known,
       { label: '到货记录标识', value: id },

@@ -6,6 +6,16 @@ export const QUALITY_RESOURCES = ['inspections', 'ncm-orders', 'quality-exceptio
 export type QualityResource = typeof QUALITY_RESOURCES[number]
 export type QualityRecord = BusinessRecord
 export type QualityPeriod = 'year' | 'six-months'
+/** 质量中心四个一级页签标识。 */
+export type QualityTabId = 'workbench' | 'inspections' | 'issues' | 'closure'
+/** 质量工作台子视图：我的工作台、质量分析、业务流程。 */
+export type QualityWorkbenchView = 'mine' | 'analysis' | 'flow'
+/** 检验与任务子页签：检验记录、检验计划、检验任务。 */
+export type QualityInspectionView = 'records' | 'plans' | 'tasks'
+/** 不合格与异常子页签：不合格品单、质量异常。 */
+export type QualityIssueView = 'ncm' | 'exceptions'
+/** 闭环与追溯子页签：到货批次关联、CAPA 与放行。 */
+export type QualityClosureView = 'arrivals' | 'capa'
 export type QualityRead = { readonly state: 'ready'; readonly rows: readonly QualityRecord[] }
   | { readonly state: 'loading' | 'denied' | 'failure' }
 /** 当前登录员工身份；个人工作台据此匹配负责人和检验人。 */

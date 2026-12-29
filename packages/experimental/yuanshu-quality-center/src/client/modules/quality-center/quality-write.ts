@@ -85,16 +85,16 @@ function inspectionAction(record: BusinessRecord, id: string): BusinessWriteActi
     { name: 'conclusion', label: '检验结论', type: 'text' },
     { name: 'defective_qty', label: '不合格数量', type: 'number', min: 0, step: 'any' },
     { name: 'status', label: '状态', type: 'text' },
-    { name: 'inspected_at', label: '检验时间', type: 'text', placeholder: '带时区 ISO 时间' },
+    { name: 'inspected_at', label: '检验时间', type: 'text', placeholder: '按单据时间格式填写' },
     { name: 'remark', label: '备注', type: 'textarea' },
   ]
   return {
     id: `inspection-update:${id}`,
     title: `登记检验结论 · ${code}`,
-    description: '登记检验数量、不合格数量与检验结论；提交后由后台更新检验记录并重新读取质量数据。',
+    description: '登记检验数量、不合格数量与检验结论；提交后更新检验记录并重新读取质量数据。',
     submitLabel: '确认检验结论',
     successText: '检验结论已提交，正在重新读取质量数据。',
-    note: '字段来自后台检验更新接口契约；检验结论与状态为后台字典字段，当前按原值填写，不自动生成未确认枚举。',
+    note: '提交内容沿用检验记录现有字段；检验结论与状态请按单据现有取值填写，系统按原值保存。',
     permission: QUALITY_WRITE_PERMISSIONS.updateInspection,
     path: `/api/v1/apps/shaoshi/inspections/${id}`,
     method: 'PUT',
@@ -133,10 +133,10 @@ function ncmAction(record: BusinessRecord, id: string): BusinessWriteAction {
   return {
     id: `ncm-update:${id}`,
     title: `登记处置 · ${code}`,
-    description: '登记不合格数量、处置方式、处置数量与状态；提交后由后台更新不合格品单并重新读取质量数据。',
+    description: '登记不合格数量、处置方式、处置数量与状态；提交后更新不合格品单并重新读取质量数据。',
     submitLabel: '确认处置',
     successText: '不合格品处置已提交，正在重新读取质量数据。',
-    note: '字段来自后台不合格品单更新接口契约；状态与严重程度为后台字典字段，当前按原值填写，不自动生成未确认枚举。',
+    note: '提交内容沿用不合格品单现有字段；状态与严重程度请按单据现有取值填写，系统按原值保存。',
     permission: QUALITY_WRITE_PERMISSIONS.updateException,
     path: `/api/v1/apps/shaoshi/ncm-orders/${id}`,
     method: 'PUT',
@@ -174,10 +174,10 @@ function exceptionAction(record: BusinessRecord, id: string): BusinessWriteActio
   return {
     id: `exception-update:${id}`,
     title: `更新异常进展 · ${title || `质量异常 #${id}`}`,
-    description: '更新异常标题、状态、根因、纠正与预防措施；提交后由后台更新质量异常并重新读取质量数据。',
+    description: '更新异常标题、状态、根因、纠正与预防措施；提交后更新质量异常并重新读取质量数据。',
     submitLabel: '确认更新',
     successText: '质量异常进展已提交，正在重新读取质量数据。',
-    note: '字段来自后台质量异常更新接口契约；状态为后台字典字段，当前按原值填写，不自动生成未确认枚举。',
+    note: '提交内容沿用质量异常现有字段；状态请按单据现有取值填写，系统按原值保存。',
     permission: QUALITY_WRITE_PERMISSIONS.updateException,
     path: `/api/v1/apps/shaoshi/quality-exceptions/${id}`,
     method: 'PUT',
@@ -191,27 +191,27 @@ function exceptionAction(record: BusinessRecord, id: string): BusinessWriteActio
 }
 
 /**
- * 根据质量对象类型与原始记录决定可用写操作；缺少记录标识或必填字段时返回字段待确认说明。
+ * 根据质量对象类型与原始记录决定可用写操作；缺少记录编号或必填字段时返回业务化的不可办理说明。
  * @param kind - 质量对象类型：检验记录、不合格品单或质量异常。
  * @param record - 后台返回的原始业务记录。
  * @returns 可交给通用写弹窗的动作，或不可提交的原因说明。
  */
 export function qualityActionView(kind: QualityWriteKind, record: BusinessRecord): QualityActionView {
   const id = positiveIntegerText(record.id)
-  if (id === undefined) return { hint: '字段待确认：记录缺少有效标识，暂不可提交写操作。' }
+  if (id === undefined) return { hint: '暂不可办理：记录缺少编号，无法提交写操作。' }
   switch (kind) {
     case 'inspection':
       if (positiveIntegerText(record.arrival_id) === undefined || nonNegativeNumberText(record.inspected_qty) === undefined) {
-        return { hint: '字段待确认：缺少到货记录标识或检验数量，暂不可登记检验结论。' }
+        return { hint: '暂不可办理：缺少到货记录编号或检验数量，请先在检验单据中补齐。' }
       }
       return { action: inspectionAction(record, id) }
     case 'ncm':
       if (nonNegativeNumberText(record.defective_qty) === undefined) {
-        return { hint: '字段待确认：缺少不合格数量，暂不可登记处置。' }
+        return { hint: '暂不可办理：缺少不合格数量，请先在不合格品单中补齐。' }
       }
       return { action: ncmAction(record, id) }
     case 'exception':
-      if (recordText(record, 'title') === '') return { hint: '字段待确认：缺少异常标题，暂不可更新异常进展。' }
+      if (recordText(record, 'title') === '') return { hint: '暂不可办理：缺少异常标题，请先在质量异常单中补齐。' }
       return { action: exceptionAction(record, id) }
     default:
       return assertNever(kind)

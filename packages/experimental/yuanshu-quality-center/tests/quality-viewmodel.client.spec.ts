@@ -2,7 +2,8 @@
 import { expect, it } from 'vitest'
 import { qualityBoard } from '../src/client/modules/quality-center/viewmodel.ts'
 import { qualityDate, qualityDispositions, qualityMonths } from '../src/client/modules/quality-center/selectors.ts'
-import { qualityDetailRows } from '../src/client/modules/quality-center/presentation.ts'
+import { qualityDetailRows, qualityMetricHint, qualityStateLabel } from '../src/client/modules/quality-center/presentation.ts'
+import { QUALITY_QUICK_LINKS, qualityAttentionLedger } from '../src/client/modules/quality-center/quality-navigation.ts'
 import type { QualityRead, QualitySnapshot, QualityRecord } from '../src/client/modules/quality-center/model.ts'
 import { zh } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
@@ -17,7 +18,7 @@ const find = (snapshot: QualitySnapshot | undefined, id: string) => {
   const board = qualityBoard(snapshot, now, 'six-months')
   return [...board.kpis, ...board.charts, ...board.risks].find(item => item.id === id)!
 }
-it('真实空集合显示零，比例无样本；C 类关注项待接入而不是零', () => {
+it('真实空集合显示零，比例无样本；未开放关注项保持占位而不是零', () => {
   expect(find(empty, 'records').value).toBe(0)
   expect(find(empty, 'inspected').value).toBe(0)
   expect(find(empty, 'completion').state).toBe('empty')
@@ -105,4 +106,19 @@ it('单来源拒绝不掩盖其他来源，明细跨表同主键保留、重复�
   expect(rows[0]?.cells.code).toBe('B')
   expect(rows[1]?.cells.conclusion).toBe('不合格')
   expect(rows[1]?.cells.created).toBe('2026-12-01 08:00')
+})
+it('状态、指标说明与关注项下钻目标使用业务文案和明确台账', () => {
+  for (const state of ['loading', 'ready', 'denied', 'failure', 'missing', 'unsupported', 'empty'] as const) {
+    expect(qualityStateLabel(state)).not.toMatch(/待接入|字段/u)
+  }
+  expect(qualityStateLabel('unsupported')).toBe('暂未开放数据')
+  expect(qualityMetricHint('capa', t)).not.toMatch(/（C）|接口/u)
+  expect(qualityMetricHint('concession', t)).not.toMatch(/（C）|接口/u)
+  expect(qualityAttentionLedger('overdueExceptions')).toEqual({ tab: 'issues', view: 'exceptions' })
+  expect(qualityAttentionLedger('overdueNcm')).toEqual({ tab: 'issues', view: 'ncm' })
+  expect(qualityAttentionLedger('capa')).toEqual({ tab: 'closure', view: 'capa' })
+  expect(qualityAttentionLedger('records')).toBeUndefined()
+  expect(QUALITY_QUICK_LINKS.some(link => link.target.kind === 'analysis')).toBe(true)
+  expect(QUALITY_QUICK_LINKS.some(link => link.target.kind === 'ledger'
+    && link.target.target.tab === 'inspections' && link.target.target.view === 'records')).toBe(true)
 })
