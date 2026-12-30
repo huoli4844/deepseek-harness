@@ -181,7 +181,7 @@
 @media (hover: hover) { .ledgerLink:hover { border-color: var(--pw-accent); background: var(--pw-accent-soft); } }
 .detailLinks { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .publicQueueActions { display: flex; justify-content: flex-end; }
-@media (max-width: 1180px) { .quickActionsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .quickActionsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px) { .quickActionsGrid { grid-template-columns: minmax(0, 1fr); } .quickAction small { white-space: normal; } }
 /* 个人待办按统一待办表格样式展示：筛选行、概览卡与可选择的表格行。 */
 .personalKpi { padding: 11px 13px; min-height: 68px; }

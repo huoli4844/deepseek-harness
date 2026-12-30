@@ -216,7 +216,7 @@
 .pager form { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
 .pager input { width: 52px; padding: 3px 6px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; }
 .pager button:focus-visible, .pager input:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
-@media (max-width: 1180px) { .quickGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .quickGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 680px) { .quickGrid { grid-template-columns: minmax(0, 1fr); } .pager > span { flex: 1 1 100%; } }
 /* 个人待办按统一待办表格样式展示：筛选行、概览卡与可选择的表格行。 */
 .personalKpi { padding: 11px 13px; min-height: 68px; }
