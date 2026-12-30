@@ -203,7 +203,7 @@ button.cockpitKpi { cursor: pointer; }
 .cockpitRiskTag { display: inline-flex; align-items: center; padding: 1px 7px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: 999px; background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-secondary); font-size: 11px; white-space: nowrap; }
 .cockpitRiskTag[data-tone='danger'] { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 45%, var(--dsw-alias-border-l4)); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, var(--dsw-alias-bg-primary)); color: var(--dsw-alias-state-error-primary); }
 .cockpitRiskTag[data-tone='warn'] { border-color: color-mix(in srgb, var(--dsw-alias-state-warn-primary) 50%, var(--dsw-alias-border-l4)); background: var(--pj-warn-soft); color: var(--pj-warn); }
-.cockpitRiskTag[data-tone='ok'] { border-color: color-mix(in srgb, var(--dsw-alias-state-success-primary) 45%, var(--dsw-alias-border-l4)); color: var(--dsw-alias-state-success-primary); }
+.cockpitRiskTag[data-tone='ok'] { border-color: transparent; background: transparent; padding-inline: 2px; color: var(--dsw-alias-state-success-primary); }
 .cockpitOverdue { display: inline-flex; align-items: center; padding: 1px 7px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: 999px; background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-secondary); font-size: 11px; font-weight: 600; white-space: nowrap; }
 .cockpitOverdue[data-tone='danger'] { border-color: color-mix(in srgb, var(--dsw-alias-state-error-primary) 35%, var(--dsw-alias-border-l4)); background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 10%, var(--dsw-alias-bg-primary)); color: var(--dsw-alias-state-error-primary); }
 .cockpitProjectBottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
@@ -246,12 +246,12 @@ button.cockpitKpi { cursor: pointer; }
 .statusMeta { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 12px; }
 
 /* 快捷办理与事项办理：快进入口、行内办理、筛选与关注项下钻。 */
-.quickPanel { display: grid; gap: var(--dsw-space-2, 8px); padding: 12px 14px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
-.quickHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.quickPanel { display: grid; gap: var(--dsw-space-2, 8px); padding: 14px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
+.quickHead { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
 .quickHead h2 { margin: 0; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .quickHead > span { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
-.quickGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); gap: var(--dsw-space-2, 8px); }
-.quickLink { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 7px 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.quickGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr)); gap: 6px; }
+.quickLink { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 7px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .quickLink:disabled { opacity: 0.55; cursor: default; }
 .quickLabel { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .quickLabel strong { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); white-space: nowrap; }

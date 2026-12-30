@@ -87,8 +87,8 @@ export function ProjectCockpit({ t, home, onNavigate }: {
       </div>
       <div className={css.cockpitColumn}>
         <NodePanel view={view} onNavigate={onNavigate} />
+        <ProjectQuickLinks onNavigate={onNavigate} counts={counts} />
       </div>
     </div>
-    <ProjectQuickLinks onNavigate={onNavigate} counts={counts} />
   </div>
 }

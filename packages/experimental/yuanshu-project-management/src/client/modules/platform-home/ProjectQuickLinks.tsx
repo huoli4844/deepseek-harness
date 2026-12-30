@@ -19,7 +19,7 @@ export function ProjectQuickLinks({ onNavigate, counts }: {
         <span className={css.cockpitPanelIcon} aria-hidden><IconChecklistOutlineRegular size={14} /></span>
         快捷办理
       </h2>
-      <span>按每日办理顺序排列：任务、风险、门禁、里程碑、交付、变更与文档</span>
+      <span>按每日办理动线直达对应页签</span>
     </header>
     <div className={css.quickGrid}>
       {PROJECT_QUICK_LINKS.map((link) => {
