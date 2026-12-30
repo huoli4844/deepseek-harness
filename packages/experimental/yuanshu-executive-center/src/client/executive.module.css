@@ -207,3 +207,14 @@
   .cockpitSecondaryRow { flex-direction: column; align-items: flex-start; gap: 2px; }
   .cockpitSecondaryRow dd { max-width: 100%; text-align: left; }
 }
+/* 我的工作台决策队列按统一待办表格样式展示。 */
+.decisionFilterBoard { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.searchLabelText { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.decisionTableHead { display: grid; grid-template-columns: minmax(160px, 1.5fr) 90px minmax(160px, 2fr); align-items: center; gap: 10px; padding: 7px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-bottom: 0; border-radius: var(--dsw-radius-md) var(--dsw-radius-md) 0 0; background: var(--dsw-alias-bg-secondary); font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.decisionList .list { gap: 0; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: 0 0 var(--dsw-radius-md) var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); overflow: hidden; }
+.decisionList .list li + li { border-top: 0.5px solid var(--dsw-alias-border-l4); }
+.decisionList .listButton { grid-template-columns: minmax(160px, 1.5fr) 90px minmax(160px, 2fr); align-items: center; gap: 10px; padding: 9px 12px; border: 0; border-radius: 0; box-shadow: none; }
+.decisionList .listButton[aria-pressed='true'] { box-shadow: inset 3px 0 0 var(--exec-accent); }
+.decisionList .listButton strong, .listSource, .listDetail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.listSource { font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.listDetail { font-size: 11px; color: var(--dsw-alias-label-secondary); }

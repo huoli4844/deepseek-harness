@@ -240,10 +240,13 @@ export function HrHomeTodos({ groups, statuses, schemaPending = false, today, id
         onBatchArchive={onBatchArchive} onNotice={setArchiveNotice} /> : <div className={layout.tabPanel} role="tabpanel"
         aria-label={tab === 'mine' ? '我的待办' : '岗位公共待办'}>
         <p className={layout.tabScope}>{scopeText}</p>
-        <div className={wbCss.todoTimeFilters} role="group" aria-label="待办时限筛选">
-          {visibleFilters.map(item => <button type="button" key={item.urgency} className={wbCss.timeFilter}
-            aria-pressed={timeFilter === item.urgency}
-            onClick={() => { setTimeFilter(item.urgency) }}>{`${item.label} ${String(item.count)}`}</button>)}
+        <div className={wbCss.todoFilterBoard}>
+          <span className={wbCss.todoFilterLabel}>事项状态</span>
+          <div className={wbCss.todoTimeFilters} role="group" aria-label="待办时限筛选">
+            {visibleFilters.map(item => <button type="button" key={item.urgency} className={wbCss.timeFilter}
+              aria-pressed={timeFilter === item.urgency}
+              onClick={() => { setTimeFilter(item.urgency) }}>{`${item.label} ${String(item.count)}`}</button>)}
+          </div>
         </div>
         {actionNotice !== '' && <p className={wbCss.todoNotice} role="status">{actionNotice}</p>}
         {claimError !== '' && <p className={wbCss.todoNotice} role="alert">{claimError}</p>}

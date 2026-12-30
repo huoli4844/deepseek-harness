@@ -282,3 +282,25 @@ button.cockpitKpi { cursor: pointer; }
   .rowDrill { padding: 5px 9px; justify-self: start; }
   .attentionLink { justify-self: start; }
 }
+/* 我的事项按统一待办表格样式展示：筛选行、概览卡与可选择的表格行。 */
+.statsGrid { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.statCard { justify-items: start; padding: 11px 13px; text-align: left; background: var(--dsw-alias-bg-primary); }
+.statCard strong { font-size: 18px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.personalFilterBoard { display: grid; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.personalFilterRow { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+.personalFilterRow + .personalFilterRow { border-top: 0.5px solid var(--dsw-alias-border-l4); }
+.personalFilterLabel { flex: none; width: 56px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.personalFilterRow .filterChips { padding: 0; }
+.personalFilterRow .filterChip { border: 0; border-radius: var(--dsw-radius-sm); background: transparent; font-size: 12px; padding: 3px 8px; }
+.personalFilterRow .filterChip[aria-pressed='true'] { background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-brand-primary); }
+.personalFilterRow .personalSearch { flex: 1 1 auto; min-width: 0; }
+.personalFilterRow .personalSearchInput { width: 100%; }
+.personalTableHead { display: grid; grid-template-columns: minmax(160px, 1.6fr) 72px 110px minmax(140px, 1.4fr) 56px; align-items: center; gap: 10px; padding: 7px 12px; border-bottom: 0.5px solid var(--dsw-alias-border-l4); background: var(--dsw-alias-bg-secondary); font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.rowItem { grid-template-columns: minmax(160px, 1.6fr) 72px 110px minmax(140px, 1.4fr) 56px; align-items: center; gap: 10px; padding: 0 12px; border: 0; border-bottom: 0.5px solid var(--dsw-alias-border-l4); border-radius: 0; background: transparent; }
+.rowItem:last-child { border-bottom: 0; }
+.rowItem .rowButton { grid-column: 1 / span 4; display: grid; grid-template-columns: subgrid; align-items: center; gap: 10px; padding: 9px 0; border: 0; border-radius: 0; background: transparent; }
+.rowItem .rowButton[aria-pressed='true'] { background: var(--dsw-alias-fill-selected); }
+.rowItem .rowDrill { align-self: center; }
+.tableNameCell { min-width: 0; font-size: 12px; }
+.tableNameCell strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.tableTypeCell, .tableProjectCell, .tableDescCell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--dsw-alias-label-secondary); }

@@ -29,35 +29,44 @@ export function DecisionQueue({ model, onQueryChange, onSelect }: DecisionQueueP
   return (
     <div className={css.decisionLayout}>
       <div className={css.decisionList}>
-        <label className={css.searchLabel}>
-          筛选决策事项
-          <input
-            className={css.searchInput}
-            type="search"
-            value={model.query}
-            placeholder="按标题或摘要筛选"
-            onChange={(event) => { onQueryChange(event.target.value) }}
-          />
-        </label>
-        <p className={css.hint}>共 {model.total} 项，当前显示 {model.filtered} 项</p>
+        <div className={css.decisionFilterBoard}>
+          <label className={css.searchLabel}>
+            <span className={css.searchLabelText}>搜索</span>
+            <input
+              className={css.searchInput}
+              type="search"
+              aria-label="筛选决策事项"
+              value={model.query}
+              placeholder="按标题或摘要筛选"
+              onChange={(event) => { onQueryChange(event.target.value) }}
+            />
+          </label>
+          <p className={css.hint}>共 {model.total} 项，当前显示 {model.filtered} 项</p>
+        </div>
         {model.filtered === 0
           ? <p className={css.hint}>{model.filterEmptyNote}</p>
           : (
-            <ul className={css.list}>
-              {model.items.map(item => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    className={css.listButton}
-                    aria-pressed={model.selected?.id === item.id}
-                    onClick={() => { onSelect(item.id) }}
-                  >
-                    <strong>{item.title}</strong>
-                    <span>{item.detail}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <>
+              <div className={css.decisionTableHead} aria-hidden="true">
+                <span>事项名称</span><span>来源</span><span>事项摘要</span>
+              </div>
+              <ul className={css.list}>
+                {model.items.map(item => (
+                  <li key={item.id}>
+                    <button
+                      type="button"
+                      className={css.listButton}
+                      aria-pressed={model.selected?.id === item.id}
+                      onClick={() => { onSelect(item.id) }}
+                    >
+                      <strong>{item.title}</strong>
+                      <span className={css.listSource}>{item.source === '' ? '— — —' : item.source}</span>
+                      <span className={css.listDetail}>{item.detail}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
           )}
       </div>
       {model.selected !== undefined && (

@@ -107,18 +107,26 @@ export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, on
           <span>任务、风险、门禁与里程碑 · 共 {totalRows} 项</span>
         </header>
         <div className={css.panelBody}>
-          <div className={css.personalTools}>
-            <label className={css.personalSearch}>
-              <span>搜索</span>
-              <input type="search" className={css.personalSearchInput} aria-label="搜索我的个人事项"
-                placeholder="按任务、项目、负责人或状态搜索" value={query}
-                onChange={(event) => { changeQuery(event.target.value) }} />
-            </label>
-            <div className={css.filterChips} role="group" aria-label="我的事项分类">
-              {CATEGORIES.map(item => <button type="button" key={item} className={css.filterChip}
-                aria-pressed={category === item} onClick={() => { changeCategory(item) }}>{CATEGORY_LABELS[item]}</button>)}
+          <div className={css.personalFilterBoard}>
+            <div className={css.personalFilterRow}>
+              <span className={css.personalFilterLabel}>事项类型</span>
+              <div className={css.filterChips} role="group" aria-label="我的事项分类">
+                {CATEGORIES.map(item => <button type="button" key={item} className={css.filterChip}
+                  aria-pressed={category === item} onClick={() => { changeCategory(item) }}>{CATEGORY_LABELS[item]}</button>)}
+              </div>
+            </div>
+            <div className={css.personalFilterRow}>
+              <span className={css.personalFilterLabel}>搜索</span>
+              <label className={css.personalSearch}>
+                <input type="search" className={css.personalSearchInput} aria-label="搜索我的个人事项"
+                  placeholder="按任务、项目、负责人或状态搜索" value={query}
+                  onChange={(event) => { changeQuery(event.target.value) }} />
+              </label>
             </div>
           </div>
+          {pagedSections.length > 0 && <div className={css.personalTableHead} aria-hidden="true">
+            <span>事项名称</span><span>事项类型</span><span>项目</span><span>事项说明</span><span>操作</span>
+          </div>}
           {pagedSections.map((section) => {
             if (section.state === 'available' && section.matchCount > 0 && section.rows.length === 0) return null
             const noun = section.title.replace(/^我的/u, '')
@@ -136,8 +144,12 @@ export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, on
                   : <div className={css.rows}>{section.rows.map(row => <div key={row.key} className={css.rowItem}>
                     <button type="button" className={css.rowButton} aria-pressed={selected?.key === row.key}
                       onClick={() => { setSelectedKey(row.key) }}>
-                      <strong>{row.title}</strong>
-                      {rowSummary(row) !== '' && <small>{rowSummary(row)}</small>}
+                      <span className={css.tableNameCell}><strong>{row.title}</strong></span>
+                      <span className={css.tableTypeCell}>{CATEGORY_LABELS[section.key]}</span>
+                      <span className={css.tableProjectCell}>
+                        {row.fields.find(field => field.label === '项目名称' || field.label === '项目')?.value ?? '— — —'}
+                      </span>
+                      <span className={css.tableDescCell}>{rowSummary(row) === '' ? '— — —' : rowSummary(row)}</span>
                     </button>
                     {onNavigate !== undefined && <button type="button" className={css.rowDrill}
                       aria-label={personalSectionActionLabel(section.key)} title={personalSectionActionLabel(section.key)}

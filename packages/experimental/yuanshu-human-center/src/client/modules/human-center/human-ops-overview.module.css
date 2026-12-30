@@ -543,3 +543,12 @@
   .focusGrid { grid-template-columns: minmax(0, 1fr); }
   .shortcutsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* 待办表格统一为筛选行 + 表头 + 行悬停样式。 */
+.todoFilterBoard { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.todoFilterLabel { flex: none; width: 56px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.todoTableWrap { border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); overflow: auto; }
+.todoTable thead { background: var(--dsw-alias-bg-secondary); }
+.todoTable th { font-size: 11px; font-weight: 500; color: var(--dsw-alias-label-tertiary); }
+.todoTable td { font-size: 12px; }
+.todoTable tbody tr:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.todoType { background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-state-business-primary); border-color: transparent; }
