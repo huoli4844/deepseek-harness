@@ -7,6 +7,7 @@ import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-side
 import { IconBranchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
 import { Panel } from './panel.tsx'
+import { createProjectMyWorkContribution } from './modules/platform-home/project-my-work.ts'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 export const inject = ['slots', 'layout']
 function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconBranchOutlineRegular, { size: props.size }) }
@@ -28,5 +29,14 @@ export function apply(ctx: Context): void {
       order: 24,
       label: () => '项目工作台',
     }, Icon))
+  })
+  ctx.inject(['yuanshuMyWorkContributions'], (scope) => {
+    scope.effect(() => scope.yuanshuMyWorkContributions.register({
+      id: 'project-pending',
+      title: '项目待办',
+      placement: 'main',
+      order: 25,
+      items: createProjectMyWorkContribution(),
+    }))
   })
 }

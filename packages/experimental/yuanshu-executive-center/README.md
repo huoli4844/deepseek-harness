@@ -12,6 +12,8 @@
 - **专题下钻**：采购、物资、质量、财务、人力、项目六个只读下钻入口，通过布局服务跳转到对应主面板，不复制其他工作台实现。
 - **经营报告**：报告模板设计草稿、草稿缺口、A/B/C 口径说明与「请助手生成草稿」入口。
 
+插件通过 `ctx.yuanshuMyWorkContributions` 向「我的工作」提供「审批待办」`items` 待办数据源：只读汇总未完成的 DAG 审批任务与人工任务（需 `system:dag:list` 权限），宿主在概览渲染该区块并在「待办汇总」页统一聚合，点击事项或入口调用 `openPanel('yuanshu-executive-center')` 跳转到经营工作台；权限受限或读取失败时显示对应状态，不提供审批按钮或写操作。
+
 ## 数据范围与只读来源
 
 客户端数据层位于 `src/client/source.ts`，只调用元枢宿主已有的同源只读代理；鉴权令牌与当前租户只从 `localStorage` 读取 `workbench-client-token` 与 `yuanshu-active-tenant`，不在界面展示请求地址或原始响应。

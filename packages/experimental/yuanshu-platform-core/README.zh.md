@@ -36,6 +36,7 @@ kind: "package-bundle"
 - 基础分支默认提供资料库、技能与通用交互插件。项目管理、工作记录、工程日历以及采购、物资、质量、财务、人力中心由对应业务分支维护。
 - 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供；预制插件更新检查由[插件更新器](../yuanshu-plugin-updater/README.zh.md)提供。
 - 工作模式、个人配置、数据同步和日志信息显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.zh.md)提供，设置页不再重复这些列表。
+- `ctx.yuanshuMyWorkContributions` 是「我的工作」页面贡献注册服务，业务插件可注册带标题、位置、顺序与可选可见性判断的贡献；提供 `items` 待办数据源时宿主统一渲染概览区块并把所有插件事项汇总到「待办汇总」页，也可提供自定义 `component` 组件并调用宿主提供的 `refresh` 与 `openPanel(panelId)`。同时缺少 `component` 与 `items` 或重复 `id` 的注册直接失败，贡献异常由宿主隔离。共享组件 `PluginWorkItems` 统一渲染事项的加载、受限、失败与空状态，并把点击事项或入口转给打开回调。
 - 登录后进入原生对话。基础服务不选择或替换租户页面。
 
 ## 行为边界

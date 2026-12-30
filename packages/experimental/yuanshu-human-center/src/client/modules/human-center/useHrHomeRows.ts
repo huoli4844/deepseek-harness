@@ -1,14 +1,11 @@
 /** 人力工作台首页数据加载 hook：并行读取待办与节点日历所需的可见单据，单个资源失败不阻塞其他队列。 */
 import { useCallback, useEffect, useState } from 'react'
 import { fetchAllHrRecords } from './hr-derived-source.ts'
+import { HR_HOME_TODO_RESOURCES } from './hr-home-todo-resources.ts'
 import type { HrHomeTodoStatus } from './home-todos-viewmodel.ts'
 import type { HrRecordRow } from './hr-resource-model.ts'
 
-/** 首页今日待办与节点日历共用的资源集合。 */
-export const HR_HOME_TODO_RESOURCES = [
-  'offboardings', 'offboarding-tasks', 'contracts', 'probation-reviews', 'interviews', 'offers',
-  'payroll-variance-tasks', 'onboarding-tasks',
-] as const
+export { HR_HOME_TODO_RESOURCES } from './hr-home-todo-resources.ts'
 
 /** 各资源加载状态映射。 */
 export type HrHomeTodoStatusMap = Readonly<Record<string, HrHomeTodoStatus>>

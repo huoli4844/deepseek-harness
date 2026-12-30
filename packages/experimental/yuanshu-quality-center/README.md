@@ -6,4 +6,6 @@
 
 插件入口位于 `src/client/index.ts`，页面容器位于 `src/client/panel.tsx`，页面实现位于本插件 `src/client/modules/quality-center/`；共享组件与数据访问经 `@deepseek-ai/dsh-yuanshu-platform-core/client` 导入。保存、审批或其他写入动作继续遵循后台权限和人工确认规则。
 
+插件通过 `ctx.yuanshuMyWorkContributions` 向「我的工作」提供「质量待办」`items` 待办数据源：只读取当前员工负责或检验的检验记录、不合格品单与质量异常；宿主在概览渲染该区块并在「待办汇总」页统一聚合，点击事项或入口调用 `openPanel('yuanshu-quality-center')` 跳转到质量工作台。员工身份受限、来源未就绪或没有待办时显示对应状态说明，不展示伪造数量，数据源只读且不执行写操作。
+
 菜单入口作为 Harness 左侧一级菜单直接显示，不再归入旧「业务工作台」分组；原面板标识与数据权限保持不变。

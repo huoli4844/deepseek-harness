@@ -52,17 +52,20 @@ function registerPanel(
 export function apply(ctx: Context): void {
   if (isHangyuTenant()) return
   const myWorkId = 'yuanshu-my-work' as MainPanelId
+  const openPanel = (panelId: string): boolean => {
+    try {
+      ctx.layout.selectPanel(panelId as MainPanelId)
+      return true
+    } catch (error) {
+      // 目标工作台未在当前租户注册时由页面显示说明，不中断当前页面。
+      console.warn('[yuanshu] public center open workbench failed', error instanceof Error ? error.name : 'unknown error')
+      return false
+    }
+  }
   const MyWork = () => createElement(MyWorkPanel, {
-    onOpenWorkbench: (panelId: MyWorkPanelId) => {
-      try {
-        ctx.layout.selectPanel(panelId as MainPanelId)
-        return true
-      } catch (error) {
-        // 目标工作台未在当前租户注册时由页面显示说明，不中断当前页面。
-        console.warn('[yuanshu] public center open workbench failed', error instanceof Error ? error.name : 'unknown error')
-        return false
-      }
-    },
+    contributionService: ctx.get('yuanshuMyWorkContributions'),
+    onOpenPanel: openPanel,
+    onOpenWorkbench: (panelId: MyWorkPanelId) => openPanel(panelId),
   })
   registerPanel(ctx, {
     id: myWorkId,

@@ -19,9 +19,16 @@ export function projectProxyRoute(pathname: string): { readonly path: string; re
     + 'delivery_status|acceptance_status|acceptance_result)|ss_incoming_inspection_conclusion|shaoshi_status_131|'
     + 'ss_nonconformance_status|ss_quality_severity|ss_quality_exception_status)$', 'u').exec(pathname)
   if (dictionary) return { path: `/api/v1/dicts/${dictionary[1]}`, methods: ['GET'] }
+  // 我的工作等通用工作台投影：只读 REST workbench 接口，不依赖未发布的 MCP 工具。
+  if (/^\/yuanshu-workbench\/workbench\/(briefing|decision-queue|home|positions|position|navigator)$/u.test(pathname)) {
+    return { path: `/api/v1/apps/shaoshi${pathname.slice('/yuanshu-workbench'.length)}`, methods: ['GET'] }
+  }
   if (pathname === prefix) return { path: '/api/v1/apps/shaoshi/projects', methods: ['GET', 'POST'] }
   const daily = /^\/yuanshu-workbench\/daily-reports\/(calendar|\d{4}-\d{2}-\d{2})$/u.exec(pathname)
-  if (daily) return { path: `/api/v1/apps/deepseek-harness/daily-reports/${daily[1]}`, methods: ['GET'] }
+  if (daily) return {
+    path: `/api/v1/apps/deepseek-harness/daily-reports/${daily[1]}`,
+    methods: daily[1] === 'calendar' ? ['GET'] : ['GET', 'PUT'],
+  }
   // 周报按用户每周一份，不再挂在项目路径下。
   if (pathname === '/yuanshu-workbench/weekly-reports') {
     return { path: '/api/v1/apps/deepseek-harness/weekly-reports', methods: ['GET', 'PUT'] }

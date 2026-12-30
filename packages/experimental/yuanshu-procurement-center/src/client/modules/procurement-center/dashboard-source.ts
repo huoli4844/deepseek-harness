@@ -37,7 +37,8 @@ async function readProcurementDictionary(code: ProcurementDictionaryCode,
   }
 }
 
-async function loadProcurementDictionaries(signal: AbortSignal): Promise<ProcurementDictionaries> {
+/** 读取采购中文字典；单个字典失败时返回空映射，由静态中文兜底。 */
+export async function loadProcurementDictionaries(signal: AbortSignal): Promise<ProcurementDictionaries> {
   const [supplierType, admissionStatus] = await Promise.all(
     PROCUREMENT_DICTIONARY_CODES.map(code => readProcurementDictionary(code, signal)))
   return { ss_supplier_type: supplierType ?? {}, shaoshi_admission_status: admissionStatus ?? {} }

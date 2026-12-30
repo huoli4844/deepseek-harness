@@ -62,9 +62,9 @@ export type { DepartmentNode, OrganizationMember, OrganizationRole, Organization
 export { beijingDate, moveDate, weekStart } from './modules/business-modules/project-registration-viewmodel.ts'
 export { weeksInMonth, moveMonth } from './modules/business-modules/weekly-items-viewmodel.ts'
 export { lunarLabel, isoLunarLabel } from './core/lunar.ts'
-export { loadCalendarDailyReport, loadDailyCalendar } from './modules/business-modules/daily-report-calendar-source.ts'
-export type { DailyCalendarReport } from './modules/business-modules/daily-report-calendar-source.ts'
-export { loadWeekly, listLaborMonth, saveLabor, deleteLabor } from './modules/business-modules/project-registration-api.ts'
+export { loadCalendarDailyReport, loadDailyCalendar, saveCalendarDailyReport } from './modules/business-modules/daily-report-calendar-source.ts'
+export type { DailyCalendarReport, DailyReportDraft, DailyReportEvidenceRef, SaveCalendarDailyReportInput } from './modules/business-modules/daily-report-calendar-source.ts'
+export { loadWeekly, saveWeekly, submitWeekly, listLaborMonth, saveLabor, deleteLabor } from './modules/business-modules/project-registration-api.ts'
 export type { LaborMonthData, LaborWriteResult } from './modules/business-modules/project-registration-api.ts'
 export type { LaborDraft, LaborRecord, RegistrationProject, WeeklySnapshot } from './modules/business-modules/project-registration-model.ts'
 export { laborTypes, validLaborHours, registrationWriteError } from './modules/business-modules/project-registration-viewmodel.ts'
@@ -83,6 +83,23 @@ export { AssistantWorkspaceProvider } from './app/AssistantWorkspace.tsx'
 export { RailWorkspaceTree } from './app/RailWorkspaceTree.tsx'
 
 export { isHangyuTenant } from './app/startup-panel.ts'
+export { PluginWorkItems } from './shared/PluginWorkItems.tsx'
+export type {
+  PluginWorkItemsProps,
+  PluginWorkItemsState,
+} from './shared/PluginWorkItems.tsx'
+export type {
+  MyWorkContributionData,
+  MyWorkContributionDataState,
+  MyWorkContributionDefinition,
+  MyWorkContributionEntry,
+  MyWorkContributionItemsSource,
+  MyWorkContributionPlacement,
+  MyWorkContributionProps,
+  MyWorkContributionService,
+  PluginWorkItem,
+  PluginWorkItemTone,
+} from './my-work-contributions.ts'
 export { bindAssistantSession, hasEnterpriseLogin } from './modules/business-forms/source.ts'
 export { LocaleScope, useLocaleText, useLocaleId, createLocaleScope,
   type LocaleBindings, type LocaleText } from './shared/locale-context.tsx'

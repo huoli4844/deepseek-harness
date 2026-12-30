@@ -7,6 +7,7 @@ import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-side
 import { IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
 import { Panel } from './panel.tsx'
+import { createHumanMyWorkContribution } from './modules/human-center/human-my-work.ts'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 export const inject = ['slots', 'layout']
 function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconUsersOutlineRegular, { size: props.size }) }
@@ -19,5 +20,14 @@ export function apply(ctx: Context): void {
   ctx.effect(function* () {
     yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, HumanPanel))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, order: 23, label: () => '人力工作台' }, Icon))
+  })
+  ctx.inject(['yuanshuMyWorkContributions'], (scope) => {
+    scope.effect(() => scope.yuanshuMyWorkContributions.register({
+      id: 'human-pending',
+      title: '人力待办',
+      placement: 'main',
+      order: 24,
+      items: createHumanMyWorkContribution(),
+    }))
   })
 }

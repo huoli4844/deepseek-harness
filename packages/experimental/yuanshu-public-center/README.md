@@ -6,7 +6,7 @@
 
 入口位于 `src/client/index.ts`，注册主面板与侧栏入口：
 
-- **我的工作**：主面板 `yuanshu-my-work`，侧栏排序 13，标签「我的工作」。页面分为「概览」「工作台事项」「本机待办」三个页签：概览展示岗位与范围提示、每日简报摘要、待我决策、我的日报、我的周报、近期里程碑、工作台事项、岗位工作方法、我的项目数量与业务工作台快捷入口；工作台事项展示同一工作台投影返回的风险与任务，支持全部/风险/任务筛选、关键词过滤、详情与刷新；本机待办复用基础服务待办卡片，数字人待办提醒打开「我的工作」并定位到本机待办页签。概览与工作台事项共享同一次工作台投影读取，不重复请求。
+- **我的工作**：主面板 `yuanshu-my-work`，侧栏排序 13，标签「我的工作」。页面分为「概览」「待办汇总」「工作日历」「本机待办」四个页签：概览展示今日问候、岗位与数据范围、待我决策、我的任务、风险事项、我的项目、工作记录（我的日报与我的周报）、近期里程碑、今日简报、各业务插件提交的待办贡献区块与业务工作台快捷入口；待办汇总聚合所有提供待办数据源的业务插件事项（采购、质量、物资等），支持按插件筛选、关键词过滤、刷新，点击事项或分组入口直接切换到对应业务工作台；工作日历复用平台共享个人日历能力并按日期聚合工作台里程碑、任务与风险截止，同时标出各日与自然周的日报、周报已提交/草稿/未提交状态，直接点击日期格上的日报/周报徽标（或右侧摘要）即可查看已保存内容，并可在弹窗中新建/编辑草稿或提交；本机待办复用基础服务待办卡片，数字人待办提醒打开「我的工作」并定位到本机待办页签。
 
 页面容器位于 `src/client/MyWorkPanel.tsx`，内容组件在 `src/client/components/`。
 
@@ -17,17 +17,37 @@
 | 页面 | 宿主同源请求 | 使用字段 | 页面用途 |
 | --- | --- | --- | --- |
 | 我的工作 | `GET /yuanshu-workbench/identity/profile` | `active_roles[]`、`data_scope`、`visible_capabilities`、`workbench`、`tenant` | 岗位与范围提示 |
-| 我的工作 | `GET /yuanshu-workbench/home?section=dashboard` | `rows[].title/detail` | 每日简报摘要 |
-| 我的工作 | `GET /yuanshu-workbench/home?section=assistant` | `items[]` 的 `kind/id/title/code/project/owner/deadline/status` | 风险与任务列表、详情 |
-| 我的工作 | `GET /yuanshu-workbench/home?section=calendar` | `rows[].title/detail` | 近期里程碑 |
-| 我的工作 | `GET /yuanshu-workbench/home?section=priorities` | `rows[].title/detail` | 待我决策 |
-| 我的工作 | `GET /yuanshu-workbench/home?section=position-operations` | `rows[].title/detail` | 岗位工作方法 |
+| 我的工作 | `GET /yuanshu-workbench/workbench/briefing` | `greeting`、`kpis[]`、`today[]`、`exceptions[]` | 每日简报、今日事项与异常关注 |
+| 我的工作 | `GET /yuanshu-workbench/workbench/decision-queue` | `items[]` 的 `domain/title/severity/deadline/recommendation/evidence/record_code` | 待我决策 |
+| 我的工作 | `GET /yuanshu-workbench/workbench/home` | `metrics`、`risks[]`、`my_tasks[]`、`milestones[]` | 我的任务/风险事项统计与近期里程碑 |
 | 我的工作 | `GET /yuanshu-workbench/home?section=project-operations&count=1` | `total` | 我的项目数量 |
 | 我的工作 | `GET /yuanshu-workbench/daily-reports/calendar?month=YYYY-MM` | `days[].work_date/status` | 近两月日报保存日期 |
 | 我的工作 | `GET /yuanshu-workbench/daily-reports/YYYY-MM-DD` | `report.status`、五段正文、`submitted_at` | 最近一份日报摘要 |
 | 我的工作 | `GET /yuanshu-workbench/weekly-reports?period_start=YYYY-MM-DD` | `report.status`、五段正文、`submitted_at` | 本周与上一周周报摘要 |
 
 各来源独立降级：401/403 显示「权限受限」，其余非 2xx、非法响应或网络异常显示「读取失败」，不影响其他区域；缺失字段统一显示 `— — —` 与状态标签及业务来源，不填零、不编造数据。
+
+## 我的工作扩展点
+
+业务插件通过平台基础服务提供的 `ctx.yuanshuMyWorkContributions` 注册我的工作贡献，避免在公共中心硬编码每个插件的数据来源。推荐提供 `items` 待办数据源：宿主统一渲染概览区块并把所有插件事项汇总到「待办汇总」页，单个插件异常由宿主隔离。示例：
+
+```ts
+ctx.effect(() => ctx.yuanshuMyWorkContributions.register({
+  id: 'procurement-pending',
+  title: '采购待办',
+  placement: 'main',
+  order: 20,
+  items: {
+    panelId: 'yuanshu-procurement-center',
+    openLabel: '打开采购工作台',
+    load: signal => loadProcurementPending(signal),
+  },
+}))
+```
+
+`items.load(signal)` 返回 `{ state, items, summary?, loadingText?, emptyText?, deniedText?, failureText? }`；`state` 为 `loading` / `ready` / `denied` / `failure`，受限与失败不伪装成空集合；`items` 每项包含 `id`、`title`、可选 `status`、`summary`、`meta` 与 `tone`。宿主用共享组件 `PluginWorkItems` 在概览渲染区块，并在「待办汇总」页按插件分组统一展示；点击事项或分组入口调用 `openPanel(panelId)` 切换宿主主面板。`placement` 支持 `main`、`side`、`bottom`（默认 `main`），`order` 默认 `100`，越小越靠前；可选 `visible()` 返回 false 时宿主不渲染该贡献、也不纳入待办汇总。重复的 `id`、以及同时缺少 `component` 与 `items` 的注册会直接失败，插件卸载时通过 `ctx.effect` 自动注销。
+
+仍支持仅提供 `component` 的自定义区块：组件收到 `{ refresh, openPanel }`，可自行读取所属插件数据，宿主同样包装标题与错误边界；此类自定义区块不参与待办汇总（需参与汇总时提供 `items`）。权限与加载时机由租户插件运行时控制：只有当前员工、租户和角色被授权加载的业务插件才会执行其 `apply`，因此插件在自己的 `apply` 中注册贡献即可按权限自动出现在我的工作；数据读取遇到 403 或空数据时返回受限状态或空事项，不能伪造事项。其他插件接入时建议使用 `ctx.inject(['yuanshuMyWorkContributions'], scope => scope.effect(() => scope.yuanshuMyWorkContributions.register({ ... })))`，确保基础服务先就绪。
 
 ## 跳转与只读边界
 
@@ -36,19 +56,20 @@
 
 ## 验收示例
 
-- 正常：「我的工作」可读到岗位范围、简报指标、待我决策、我的日报、我的周报、岗位工作方法、可访问项目数量、风险任务与里程碑；筛选风险/任务并查看详情；点击快捷入口打开目标工作台。
+- 正常：「我的工作」可读到岗位范围、今日简报、待我决策、我的任务、风险事项、我的日报、我的周报、可访问项目数量与里程碑；概览展示各插件待办贡献区块；待办汇总聚合插件事项并支持插件筛选、关键词过滤与点击跳转；工作日历可查看个人日程与工作台截止事项，并新增或编辑个人日程；点击快捷入口打开目标工作台。
 - 受限：未登录或令牌失效时各区域显示权限受限说明，不显示零值或伪造记录；单个来源失败时其他来源仍可读；目标工作台未启用时点击跳转显示明确失败说明；切换账号/租户后不显示旧身份数据；航宇租户登录时入口不注册。
 
 ## 未接入与待确认
 
-- 「我的工作」跨工作台个人队列聚合待统一接口补齐；当前展示岗位投影与项目运营接口真实返回的简报、待我决策、岗位工作方法、风险任务、里程碑与项目数量，不推断其他工作台待办。
+- 「待办汇总」只聚合已注册 `items` 数据源的业务插件；当前已接入采购、质量、物资、财务、人力、项目与经营审批待办，其他插件需按扩展点补充数据源后才会出现在待办汇总。岗位档案、简报、决策队列、首页投影统计、项目运营计数、日报与周报仍来自既有 REST 工作台投影，不推断其他工作台待办，也不依赖线上未发布的 MCP workbench 工具。
 
 ## 分层与测试
 
-- 领域类型：`src/client/model.ts`、`src/client/my-work-model.ts`
-- 数据层：`src/client/source-shared.ts`、`src/client/my-work-source.ts`、`src/client/my-work-parse.ts`
-- 视图模型：`src/client/viewmodel-utils.ts`、`src/client/my-work-viewmodel.ts`
+- 领域类型：`src/client/model.ts`、`src/client/my-work-model.ts`、`src/client/my-work-items-model.ts`
+- 数据层：`src/client/source-shared.ts`、`src/client/my-work-source.ts`、`src/client/my-work-parse.ts`、`src/client/work-calendar-report-source.ts`、`src/client/work-calendar-report-editor-source.ts`
+- 视图模型：`src/client/viewmodel-utils.ts`、`src/client/my-work-viewmodel.ts`、`src/client/my-work-report-viewmodel.ts`、`src/client/my-work-items-viewmodel.ts`
 - 展示层：`src/client/components/`
-- 容器：`src/client/MyWorkPanel.tsx`
+- 容器：`src/client/MyWorkPanel.tsx`、`src/client/MyWorkItemsPanel.tsx`
+- 扩展点：平台基础服务 `src/client/my-work-contributions.ts` 与 `src/client/components/MyWorkContributionHost.tsx`
 
-测试位于 `tests/`，覆盖数据源解析与独立降级、身份切换不回显旧数据、纯函数视图模型、我的工作渲染及注册回调，不访问真实网络。
+测试位于 `tests/`，覆盖数据源解析与独立降级、身份切换不回显旧数据、纯函数视图模型、我的工作渲染、扩展区块刷新及注册回调，不访问真实网络。

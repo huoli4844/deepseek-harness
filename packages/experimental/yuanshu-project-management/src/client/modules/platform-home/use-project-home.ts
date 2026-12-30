@@ -1,6 +1,7 @@
 /** 工作台首页投影加载：统一登录、授权同意、连接轮询与项目分区两段读取，供平台首页与项目工作台复用。 */
 import { useCallback, useEffect, useState } from 'react'
 import type { ProjectHome, ProjectHomeFailureKey, ProjectHomeState } from './project-home-model.ts'
+import { mergeAssistantPersonal } from './project-home-merge.ts'
 
 /**
  * 将失败状态码映射为界面提示键：本地路由状态优先，后台限流 429 优先于其他状态。
@@ -26,46 +27,6 @@ export function projectHomeFailureKey(state: {
  * @param section - 工作台分区标识，项目管理面板使用 project-operations。
  * @returns 当前加载状态与重试、打开授权页动作。
  */
-
-interface AssistantProjectionItem {
-  readonly kind?: unknown
-  readonly id?: unknown
-  readonly title?: unknown
-  readonly code?: unknown
-  readonly project?: unknown
-  readonly owner?: unknown
-  readonly deadline?: unknown
-  readonly status?: unknown
-}
-
-/** 从岗位工作台投影的 items 补齐项目个人工作台缺失的风险/任务字段。 */
-function mergeAssistantPersonal(home: ProjectHome, data: unknown): ProjectHome {
-  if (typeof data !== 'object' || data === null || !Object.hasOwn(data, 'items')) return home
-  const rawItems = Reflect.get(data, 'items') as unknown
-  if (!Array.isArray(rawItems)) return home
-  const items = rawItems.filter((item): item is AssistantProjectionItem => typeof item === 'object' && item !== null)
-  const risks = items.filter(item => item.kind === 'risk' && typeof item.id === 'number' && typeof item.title === 'string').map(item => ({
-    id: item.id, title: item.title,
-    ...(typeof item.code === 'string' ? { risk_code: item.code } : {}),
-    ...(typeof item.project === 'string' ? { project_name: item.project } : {}),
-    ...(typeof item.owner === 'string' ? { handler_name: item.owner } : {}),
-    ...(typeof item.deadline === 'string' ? { deadline: item.deadline } : {}),
-    ...(typeof item.status === 'string' ? { status: item.status } : {}),
-  }))
-  const tasks = items.filter(item => item.kind === 'task' && typeof item.id === 'number' && typeof item.title === 'string').map(item => ({
-    id: item.id, name: item.title,
-    ...(typeof item.code === 'string' ? { code: item.code } : {}),
-    ...(typeof item.project === 'string' ? { project_name: item.project } : {}),
-    ...(typeof item.owner === 'string' ? { owner_name: item.owner } : {}),
-    ...(typeof item.deadline === 'string' ? { plan_end: item.deadline } : {}),
-    ...(typeof item.status === 'string' ? { status: item.status } : {}),
-  }))
-  return {
-    ...home,
-    ...(home.risks === undefined ? { risks } : {}),
-    ...(home.my_tasks === undefined ? { my_tasks: tasks } : {}),
-  }
-}
 
 export function useProjectHome(section: string): {
   readonly state: ProjectHomeState

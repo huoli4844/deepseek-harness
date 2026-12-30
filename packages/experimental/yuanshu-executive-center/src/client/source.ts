@@ -139,6 +139,23 @@ async function readApprovals(
 }
 
 /**
+ * 创建审批任务只读数据源：仅读取未完成的 DAG 审批任务与人工任务。
+ * @param options - 可替换的 fetch 与 localStorage 读取器。
+ * @returns 返回当前员工可见的审批任务或受限、失败状态。
+ */
+export function createExecutiveApprovalsSource(
+  options: ExecutiveSourceOptions = {},
+): (signal: AbortSignal) => Promise<LoadResult<RawApprovals>> {
+  const fetchImpl = options.fetch ?? defaultFetch
+  const storage = options.storage ?? (typeof localStorage === 'undefined' ? undefined : localStorage)
+  return async (signal: AbortSignal): Promise<LoadResult<RawApprovals>> => {
+    const headers = readAuth(storage)
+    if (headers === undefined) return { state: 'denied' }
+    return await readApprovals(fetchImpl, headers, signal)
+  }
+}
+
+/**
  * 创建线上数据源；各来源并行读取并独立降级。
  * @param options - 可替换的 fetch 与 localStorage 读取器。
  * @returns 返回当前员工授权的经营工作台快照。

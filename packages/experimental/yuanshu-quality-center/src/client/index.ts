@@ -7,6 +7,7 @@ import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-side
 import { IconChecklistOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
 import { Panel } from './panel.tsx'
+import { createQualityMyWorkContribution } from './modules/quality-center/quality-my-work.ts'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 export const inject = ['slots', 'layout']
 function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconChecklistOutlineRegular, { size: props.size }) }
@@ -20,5 +21,14 @@ export function apply(ctx: Context): void {
   ctx.effect(function* () {
     yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, QualityPanel))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, order: 21, label: () => '质量工作台' }, Icon))
+  })
+  ctx.inject(['yuanshuMyWorkContributions'], (scope) => {
+    scope.effect(() => scope.yuanshuMyWorkContributions.register({
+      id: 'quality-pending',
+      title: '质量待办',
+      placement: 'main',
+      order: 21,
+      items: createQualityMyWorkContribution(),
+    }))
   })
 }

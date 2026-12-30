@@ -1,6 +1,7 @@
 /** 公共中心数据层测试：同源路径、鉴权头、解析、独立降级与身份切换丢弃旧数据，不访问真实网络。 */
 import { describe, expect, it, vi } from 'vitest'
 import { createLiveMyWorkSource } from '../src/client/my-work-source.ts'
+import { createLiveWorkCalendarReportSource } from '../src/client/work-calendar-report-source.ts'
 import type { SourceFetch, SourceFetchInit, SourceFetchResponse } from '../src/client/source-shared.ts'
 
 interface FakeCall {
@@ -44,15 +45,37 @@ function myWorkResponses(): Record<string, SourceFetchResponse> {
         tenant: { name: '少仕' },
       },
     }),
-    '/yuanshu-workbench/home?section=dashboard': json({ name: '项目工作台', rows: [{ title: '今日待办', detail: '3' }] }),
-    '/yuanshu-workbench/home?section=assistant': json({
-      name: '项目工作台',
-      items: [{ kind: 'risk', id: 7, title: '交付延期风险', code: 'R-001' }, { kind: 'task', id: 8, title: '确认计划' }],
+    '/yuanshu-workbench/workbench/briefing': json({
+      code: 200,
+      data: {
+        greeting: '上午好',
+        kpis: [{ label: '今日待办', value: 3 }, { label: '无效项', value: null }],
+        today: [{ title: '今日待办', detail: '3 项待处理' }, '检查样件状态'],
+        exceptions: [{ title: '交付延期', detail: '样机联调计划已延期' }],
+      },
     }),
-    '/yuanshu-workbench/home?section=calendar': json({ name: '项目工作台', rows: [{ title: 'M1 样机验证', detail: '2026-12-25' }] }),
-    '/yuanshu-workbench/home?section=priorities': json({ name: '采购工作台', rows: [{ title: 'AR-2026-0013 待检待入库', detail: '到货物料尚未完成检验与入库' }] }),
+    '/yuanshu-workbench/workbench/decision-queue': json({
+      code: 200,
+      data: {
+        items: [{
+          domain: 'procurement', title: 'AR-2026-0013 待检待入库', severity: 'high', deadline: '2026-12-24',
+          recommendation: '核验到货数量并完成检验入库', evidence: ['到货物料尚未完成检验与入库'],
+          workbench: 'procurement', record_code: 'AR-2026-0013',
+        }],
+      },
+    }),
+    '/yuanshu-workbench/workbench/home': json({
+      code: 200,
+      data: {
+        workbench: { name: '项目工作台' },
+        metrics: { my_open_tasks: 2, my_overdue_tasks: 1, open_risks: 1, high_risks: 1 },
+        risks: [{ id: 7, title: '交付延期风险', risk_code: 'R-001', project_name: 'EP220501', handler_name: '张工', deadline: '2026-12-22', status: 'open' }],
+        my_tasks: [{ id: 8, name: '确认计划', project_name: 'EP220501', owner_name: '李工' }],
+        milestones: [{ id: 1, name: 'M1 样机验证', project_name: 'EP220501', plan_date: '2026-12-25', status: 'pending' }],
+        data_scope: { scope_type: 'department' },
+      },
+    }),
     '/yuanshu-workbench/home?section=project-operations&count=1': json({ total: 20 }),
-    '/yuanshu-workbench/home?section=position-operations': json({ name: '采购', rows: [{ title: '生成催货计划', detail: '把延期订单变成带时间点和话术的催货计划。' }] }),
     '/yuanshu-workbench/daily-reports/calendar?month=2026-12': json({
       code: 200,
       data: { month: '2026-12', days: [{ work_date: '2026-12-29', status: 'submitted' }] },
@@ -108,43 +131,42 @@ describe('我的工作数据层', () => {
     const snapshot = await createLiveMyWorkSource({ fetch: fetchImpl, storage: mutableStorage({}) }).load(new AbortController().signal)
     expect(fetchImpl).not.toHaveBeenCalled()
     expect(snapshot.profile.state).toBe('denied')
-    expect(snapshot.items.state).toBe('denied')
-    expect(snapshot.milestones.state).toBe('denied')
+    expect(snapshot.briefing.state).toBe('denied')
     expect(snapshot.decisions.state).toBe('denied')
-    expect(snapshot.workflows.state).toBe('denied')
+    expect(snapshot.home.state).toBe('denied')
     expect(snapshot.projectTotal.state).toBe('denied')
     expect(snapshot.dailyReport.state).toBe('denied')
     expect(snapshot.weeklyReport.state).toBe('denied')
   })
 
-  it('按同源路径携带鉴权头读取并解析真实字段', async () => {
+  it('按同源 REST 路径携带鉴权头读取并解析真实字段', async () => {
     const responses = myWorkResponses()
     const { fetchImpl, calls } = fakeFetch(url => responses[url] ?? json({}, 404))
     const source = createLiveMyWorkSource({ fetch: fetchImpl, storage: authStorage(), ...fixedToday })
     const snapshot = await source.load(new AbortController().signal)
     expect(calls.map(call => call.url)).toEqual([
       '/yuanshu-workbench/identity/profile',
-      '/yuanshu-workbench/home?section=dashboard',
-      '/yuanshu-workbench/home?section=assistant',
-      '/yuanshu-workbench/home?section=calendar',
-      '/yuanshu-workbench/home?section=priorities',
+      '/yuanshu-workbench/workbench/briefing',
+      '/yuanshu-workbench/workbench/decision-queue',
+      '/yuanshu-workbench/workbench/home',
       '/yuanshu-workbench/home?section=project-operations&count=1',
       '/yuanshu-workbench/daily-reports/calendar?month=2026-12',
       '/yuanshu-workbench/daily-reports/calendar?month=2026-11',
       '/yuanshu-workbench/weekly-reports?period_start=2026-12-28',
       '/yuanshu-workbench/weekly-reports?period_start=2026-12-21',
-      '/yuanshu-workbench/home?section=position-operations',
       '/yuanshu-workbench/daily-reports/2026-12-29',
     ])
     expect(calls.every(call => call.method === 'GET')).toBe(true)
     expect(calls[0]?.headers).toEqual({ authorization: 'Bearer token-1', 'X-Active-Tenant': '100' })
     expect(snapshot.profile.state === 'ready' && snapshot.profile.data.roles[0]?.projectCount).toBe(2)
     expect(snapshot.profile.state === 'ready' && snapshot.profile.data.capabilities).toEqual(['workbench', '项目管理'])
-    expect(snapshot.briefing.state === 'ready' && snapshot.briefing.data.rows).toHaveLength(1)
-    expect(snapshot.items.state === 'ready' && snapshot.items.data.items).toHaveLength(2)
-    expect(snapshot.milestones.state === 'ready' && snapshot.milestones.data.rows[0]?.title).toBe('M1 样机验证')
-    expect(snapshot.decisions.state === 'ready' && snapshot.decisions.data.rows[0]?.title).toBe('AR-2026-0013 待检待入库')
-    expect(snapshot.workflows.state === 'ready' && snapshot.workflows.data.rows[0]?.title).toBe('生成催货计划')
+    expect(snapshot.briefing.state === 'ready' && snapshot.briefing.data.kpis).toEqual([{ label: '今日待办', value: '3' }])
+    expect(snapshot.briefing.state === 'ready' && snapshot.briefing.data.today).toHaveLength(2)
+    expect(snapshot.decisions.state === 'ready' && snapshot.decisions.data.items[0]?.title).toBe('AR-2026-0013 待检待入库')
+    expect(snapshot.decisions.state === 'ready' && snapshot.decisions.data.items[0]?.evidence).toBe('到货物料尚未完成检验与入库')
+    expect(snapshot.home.state === 'ready' && snapshot.home.data.items).toHaveLength(2)
+    expect(snapshot.home.state === 'ready' && snapshot.home.data.milestones[0]).toEqual({ title: 'M1 样机验证', detail: 'EP220501 · 2026-12-25', date: '2026-12-25' })
+    expect(snapshot.home.state === 'ready' && snapshot.home.data.metrics.my_overdue_tasks).toBe(1)
     expect(snapshot.projectTotal).toEqual({ state: 'ready', data: 20 })
     expect(snapshot.dailyReport.state === 'ready' && snapshot.dailyReport.data.report?.completedWork).toBe('完成我的工作日报接入')
     expect(snapshot.weeklyReport.state === 'ready'
@@ -155,16 +177,16 @@ describe('我的工作数据层', () => {
     const responses = myWorkResponses()
     const { fetchImpl } = fakeFetch((url) => {
       if (url === '/yuanshu-workbench/identity/profile') return json({}, 401)
-      if (url === '/yuanshu-workbench/home?section=dashboard') return json({}, 500)
-      if (url === '/yuanshu-workbench/home?section=assistant') return json({ items: 'bad' })
+      if (url === '/yuanshu-workbench/workbench/briefing') return json({}, 500)
+      if (url === '/yuanshu-workbench/workbench/decision-queue') return json({ code: 200, data: { items: 'bad' } })
       return responses[url] ?? json({}, 404)
     })
     const source = createLiveMyWorkSource({ fetch: fetchImpl, storage: authStorage(), ...fixedToday })
     const snapshot = await source.load(new AbortController().signal)
     expect(snapshot.profile).toEqual({ state: 'denied' })
     expect(snapshot.briefing).toEqual({ state: 'failure' })
-    expect(snapshot.items).toEqual({ state: 'failure' })
-    expect(snapshot.milestones.state).toBe('ready')
+    expect(snapshot.decisions).toEqual({ state: 'failure' })
+    expect(snapshot.home.state).toBe('ready')
     expect(snapshot.dailyReport.state).toBe('ready')
     expect(snapshot.weeklyReport.state).toBe('ready')
   })
@@ -179,10 +201,8 @@ describe('我的工作数据层', () => {
     const snapshot = await createLiveMyWorkSource({ fetch: fetchImpl, storage, ...fixedToday }).load(new AbortController().signal)
     expect(snapshot.profile).toEqual({ state: 'denied' })
     expect(snapshot.briefing).toEqual({ state: 'denied' })
-    expect(snapshot.items).toEqual({ state: 'denied' })
-    expect(snapshot.milestones).toEqual({ state: 'denied' })
     expect(snapshot.decisions).toEqual({ state: 'denied' })
-    expect(snapshot.workflows).toEqual({ state: 'denied' })
+    expect(snapshot.home).toEqual({ state: 'denied' })
     expect(snapshot.projectTotal).toEqual({ state: 'denied' })
     expect(snapshot.dailyReport).toEqual({ state: 'denied' })
     expect(snapshot.weeklyReport).toEqual({ state: 'denied' })
@@ -196,5 +216,22 @@ describe('我的工作数据层', () => {
       throw new DOMException('aborted', 'AbortError')
     }
     await expect(createLiveMyWorkSource({ fetch: fetchImpl, storage: authStorage() }).load(controller.signal)).rejects.toThrow()
+  })
+})
+
+describe('工作日历提交状态数据层', () => {
+  it('按可见月份与自然周聚合日报周报状态，失败区间不标记为未提交', async () => {
+    const responses = myWorkResponses()
+    const { fetchImpl } = fakeFetch((url) => {
+      if (url === '/yuanshu-workbench/weekly-reports?period_start=2026-12-07') return json({}, 500)
+      return responses[url] ?? json({}, 404)
+    })
+    const source = createLiveWorkCalendarReportSource({ fetch: fetchImpl, storage: authStorage() })
+    const state = await source.load(['2026-12', '2026-11'], ['2026-12-28', '2026-12-21', '2026-12-07'], new AbortController().signal)
+    expect(state.months).toEqual(['2026-12', '2026-11'])
+    expect(state.days['2026-12-29']).toBe('submitted')
+    expect(state.weeks['2026-12-28']).toBe('missing')
+    expect(state.weeks['2026-12-21']).toBe('submitted')
+    expect(state.weeks['2026-12-07']).toBeUndefined()
   })
 })

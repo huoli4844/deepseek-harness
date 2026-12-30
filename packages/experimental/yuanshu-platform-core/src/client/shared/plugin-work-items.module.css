@@ -1,0 +1,22 @@
+/** 我的工作插件事项列表：沿用平台主题令牌与紧凑字号。 */
+.root { display: grid; gap: var(--dsw-space-2, 8px); min-width: 0; }
+.summary { margin: 0; font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.state { margin: 0; padding: var(--dsw-space-2, 8px) 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
+.list { display: grid; gap: var(--dsw-space-1, 4px); margin: 0; padding: 0; list-style: none; min-width: 0; }
+.item { display: grid; gap: 2px; width: 100%; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; text-align: left; cursor: pointer; }
+.item:disabled { opacity: 0.6; cursor: default; }
+.item:focus-visible, .openButton:focus-visible { outline: 2px solid var(--dsw-alias-border-focus); outline-offset: 1px; }
+@media (hover: hover) { .item:not(:disabled):hover { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-interactive-bg-hover); } }
+.itemHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--dsw-space-2, 8px); min-width: 0; }
+.itemTitle { font-size: 12px; font-weight: 600; overflow-wrap: anywhere; }
+.itemSummary { font-size: 12px; line-height: 1.5; color: var(--dsw-alias-label-secondary); overflow-wrap: anywhere; }
+.itemMeta { font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); overflow-wrap: anywhere; }
+.tag { flex: none; padding: 1px 6px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-secondary); font-size: 11px; font-weight: 500; white-space: nowrap; }
+.tag[data-tone='warn'] { color: var(--dsw-alias-state-warning-primary); }
+.tag[data-tone='accent'] { color: var(--dsw-alias-brand-primary); }
+.tag[data-tone='ok'] { color: var(--dsw-alias-state-success-primary); }
+.more { margin: 0; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.footer { display: flex; justify-content: flex-end; }
+.openButton { font: inherit; font-size: 12px; padding: var(--dsw-space-1, 4px) var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); cursor: pointer; white-space: nowrap; }
+.openButton:disabled { opacity: 0.5; cursor: default; }
+@media (hover: hover) { .openButton:not(:disabled):hover { border-color: var(--dsw-alias-brand-primary); } }

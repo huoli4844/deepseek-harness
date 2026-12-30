@@ -1,5 +1,5 @@
 /**
- * 我的工作原始领域模型：岗位范围、每日简报、工作台风险任务与里程碑投影。
+ * 我的工作原始领域模型：岗位档案、每日简报、决策队列、工作台投影与日报周报。
  *
  * 只定义类型与稳定字面量，不包含 React、网络请求、数据映射或界面文案。
  */
@@ -33,19 +33,47 @@ export interface RawMyWorkProfile {
   readonly capabilities?: readonly string[] | undefined
 }
 
-/** 宿主工作台投影中的通用两列记录。 */
-export interface RawHomeRow {
+/** 每日简报中的单个指标。 */
+export interface RawBriefingKpi {
+  readonly label: string
+  readonly value: string
+}
+
+/** 每日简报中的单行事项。 */
+export interface RawBriefingRow {
   readonly title: string
   readonly detail: string
 }
 
-/** 宿主 `/yuanshu-workbench/home` 的行投影。 */
-export interface RawHomeRows {
-  readonly name: string
-  readonly rows: readonly RawHomeRow[]
+/** 岗位每日简报投影。 */
+export interface RawMyWorkBriefing {
+  readonly greeting?: string | undefined
+  readonly kpis: readonly RawBriefingKpi[]
+  readonly today: readonly RawBriefingRow[]
+  readonly exceptions: readonly RawBriefingRow[]
+  readonly generatedAt?: string | undefined
 }
 
-/** 宿主工作台风险或任务项。 */
+/** 决策队列中的单条待决策事项。 */
+export interface RawDecisionItem {
+  readonly id: string
+  readonly title: string
+  readonly domain?: string | undefined
+  readonly severity?: string | undefined
+  readonly deadline?: string | undefined
+  readonly recommendation?: string | undefined
+  readonly evidence?: string | undefined
+  readonly workbench?: string | undefined
+  readonly recordCode?: string | undefined
+  readonly projectName?: string | undefined
+}
+
+/** 岗位决策队列投影。 */
+export interface RawDecisionQueue {
+  readonly items: readonly RawDecisionItem[]
+}
+
+/** 工作台风险或任务项。 */
 export interface RawWorkItem {
   readonly kind: 'risk' | 'task'
   readonly id: number
@@ -57,10 +85,20 @@ export interface RawWorkItem {
   readonly status?: string | undefined
 }
 
-/** 宿主工作台风险与任务投影。 */
-export interface RawWorkItems {
+/** 工作台投影中的通用两列记录，用于里程碑等简单行。 */
+export interface RawHomeRow {
+  readonly title: string
+  readonly detail: string
+  readonly date?: string | undefined
+}
+
+/** REST workbench/home 投影。 */
+export interface RawWorkbenchHome {
   readonly name: string
   readonly items: readonly RawWorkItem[]
+  readonly milestones: readonly RawHomeRow[]
+  readonly metrics: Readonly<Record<string, number>>
+  readonly dataScope?: string | undefined
 }
 
 /** 日报月历中的单日保存状态。 */
@@ -116,11 +154,9 @@ export interface RawWeeklyReportSnapshot {
 /** 我的工作一次加载得到的各来源结果，任一来源失败只降级对应区域。 */
 export interface MyWorkSnapshot {
   readonly profile: LoadResult<RawMyWorkProfile>
-  readonly briefing: LoadResult<RawHomeRows>
-  readonly items: LoadResult<RawWorkItems>
-  readonly milestones: LoadResult<RawHomeRows>
-  readonly decisions: LoadResult<RawHomeRows>
-  readonly workflows: LoadResult<RawHomeRows>
+  readonly briefing: LoadResult<RawMyWorkBriefing>
+  readonly decisions: LoadResult<RawDecisionQueue>
+  readonly home: LoadResult<RawWorkbenchHome>
   readonly projectTotal: LoadResult<number>
   readonly dailyReport: LoadResult<RawDailyReportSnapshot>
   readonly weeklyReport: LoadResult<RawWeeklyReportSnapshot>

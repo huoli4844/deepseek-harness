@@ -36,6 +36,7 @@ English | [中文](README.zh.md)
 - 基础分支默认提供资料库、技能与通用交互插件。项目管理、工作记录、工程日历以及采购、物资、质量、财务、人力中心由对应业务分支维护。
 - 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供；预制插件更新检查由[插件更新器](../yuanshu-plugin-updater/README.md)提供。
 - 工作模式、个人配置、数据同步和日志信息显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.md)提供，设置页不再重复这些列表。
+- `ctx.yuanshuMyWorkContributions` registers titled, positioned, ordered and optionally visibility-gated contributions for the "My Work" page; plugins can provide an `items` source so the host renders the overview card and aggregates all plugin items into the summary tab, or provide a custom `component` that receives the host `refresh` and `openPanel(panelId)` capabilities. Duplicate `id` registrations and definitions without either surface fail immediately, and contribution errors are isolated by the host. Shared `PluginWorkItems` renders plugin items with loading, denied, failure and empty states and routes item clicks to the open callback.
 - 登录后进入原生对话。基础服务不选择或替换租户页面。
 
 ## 行为边界

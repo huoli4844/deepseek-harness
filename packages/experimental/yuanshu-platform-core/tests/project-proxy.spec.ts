@@ -17,6 +17,12 @@ it('项目与工时通过少仕接口，周报按用户每周走独立应用接�
   expect(projectProxyRoute('/yuanshu-workbench/weekly-reports/submit')).toEqual({
     path: '/api/v1/apps/deepseek-harness/weekly-reports/submit', methods: ['POST'],
   })
+  expect(projectProxyRoute('/yuanshu-workbench/daily-reports/2026-12-30')).toEqual({
+    path: '/api/v1/apps/deepseek-harness/daily-reports/2026-12-30', methods: ['GET', 'PUT'],
+  })
+  expect(projectProxyRoute('/yuanshu-workbench/daily-reports/calendar')).toEqual({
+    path: '/api/v1/apps/deepseek-harness/daily-reports/calendar', methods: ['GET'],
+  })
 })
 
 it('不映射未实现的项目路由、错误资源标识、编码路径分隔符和已下线的工时提交路径', () => {
@@ -59,4 +65,14 @@ it('allows quality and gate dictionaries through the read proxy', () => {
   expect(projectProxyRoute('/yuanshu-workbench/dicts/shaoshi_gate_status')?.path).toBe('/api/v1/dicts/shaoshi_gate_status')
   expect(projectProxyRoute('/yuanshu-workbench/dicts/ss_nonconformance_status')?.path).toBe('/api/v1/dicts/ss_nonconformance_status')
   expect(projectProxyRoute('/yuanshu-workbench/dicts/unsafe-dict')).toBeUndefined()
+})
+
+it('通用工作台投影仅放行只读 REST workbench 路径', () => {
+  for (const endpoint of ['briefing', 'decision-queue', 'home', 'positions', 'position', 'navigator']) {
+    expect(projectProxyRoute(`/yuanshu-workbench/workbench/${endpoint}`)).toEqual({
+      path: `/api/v1/apps/shaoshi/workbench/${endpoint}`, methods: ['GET'],
+    })
+  }
+  expect(projectProxyRoute('/yuanshu-workbench/workbench/unknown')).toBeUndefined()
+  expect(projectProxyRoute('/yuanshu-workbench/workbench/records')).toBeUndefined()
 })

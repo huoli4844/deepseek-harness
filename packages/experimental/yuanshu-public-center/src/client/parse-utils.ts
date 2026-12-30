@@ -60,3 +60,17 @@ export function responseData(body: unknown): unknown {
   const root = record(body)
   return root !== undefined && Object.hasOwn(root, 'data') ? root.data : body
 }
+
+/**
+ * 校验业务信封状态码并取出 data；后台返回失败码时视为非法响应。
+ * @param body - 已解析的 JSON 响应体。
+ * @returns 业务数据或 undefined。
+ */
+export function businessData(body: unknown): unknown {
+  const root = record(body)
+  if (root !== undefined && 'code' in root) {
+    const code = root.code
+    if (code !== 0 && code !== 200 && code !== 201 && code !== '0' && code !== '200' && code !== '201') return undefined
+  }
+  return responseData(body)
+}

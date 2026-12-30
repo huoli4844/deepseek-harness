@@ -12,6 +12,7 @@ import { IconGaugeOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/c
 import { createElement } from 'react'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { Panel } from './Panel.tsx'
+import { createExecutiveMyWorkContribution } from './executive-my-work.ts'
 import type { ExecutivePanelId } from './model.ts'
 
 /** 注册主面板与侧栏入口所需服务。 */
@@ -50,5 +51,14 @@ export function apply(ctx: Context): void {
       order: 25,
       label: () => '经营工作台',
     }, Icon))
+  })
+  ctx.inject(['yuanshuMyWorkContributions'], (scope) => {
+    scope.effect(() => scope.yuanshuMyWorkContributions.register({
+      id: 'executive-approvals',
+      title: '审批待办',
+      placement: 'main',
+      order: 26,
+      items: createExecutiveMyWorkContribution(),
+    }))
   })
 }

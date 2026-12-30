@@ -1,23 +1,24 @@
 /**
- * 我的工作页面容器：统一承载工作台概览、工作台事项和本机待办。
+ * 我的工作页面容器：统一承载工作台概览、待办汇总、工作日历和本机待办。
  *
- * 唯一持有状态与副作用的客户端模块；概览与工作台事项共享同一次工作台投影读取，
+ * 唯一持有状态与副作用的客户端模块；待办汇总读取各业务插件提交的待办贡献，
  * 本机待办复用元枢基础服务的 TodosCard，不提供业务写接口。
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   ManagementTabs,
   TodosCard,
   workbenchChinese,
+  type MyWorkContributionEntry,
+  type MyWorkContributionService,
   type WorkbenchT,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MyWorkPanelId, MyWorkSnapshot, MyWorkSource } from './my-work-model.ts'
 import { buildMyWorkViewModel } from './my-work-viewmodel.ts'
 import { createLiveMyWorkSource } from './my-work-source.ts'
-import { buildWorkbenchItemsViewModel, type WorkbenchItemsViewState } from './my-tasks-viewmodel.ts'
-import type { WorkbenchKindFilter } from './my-tasks-model.ts'
 import { MyWorkView } from './components/MyWorkView.tsx'
-import { WorkbenchItemsView } from './components/MyTasksView.tsx'
+import { WorkCalendar } from './components/WorkCalendar.tsx'
+import { MyWorkItemsPanel } from './MyWorkItemsPanel.tsx'
 import { type MyWorkTabId, subscribeMyWorkTab, takeMyWorkTabRequest } from './my-work-tab.ts'
 import css from './public-center.module.css'
 
@@ -28,8 +29,14 @@ const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<strin
 /** 我的工作页面容器属性。 */
 export interface MyWorkPanelProps {
   readonly onOpenWorkbench?: ((panelId: MyWorkPanelId) => boolean) | undefined
+  readonly onOpenPanel?: ((panelId: string) => boolean) | undefined
   readonly source?: MyWorkSource | undefined
+  readonly contributionService?: MyWorkContributionService | undefined
 }
+
+const NO_CONTRIBUTIONS: readonly MyWorkContributionEntry[] = []
+const noContributionSnapshot = (): readonly MyWorkContributionEntry[] => NO_CONTRIBUTIONS
+const noContributionSubscribe = (): (() => void) => () => {}
 
 type LoadState =
   | { readonly kind: 'loading' }
@@ -38,33 +45,25 @@ type LoadState =
 
 const TAB_ITEMS: readonly { readonly id: MyWorkTabId; readonly label: string }[] = [
   { id: 'overview', label: '概览' },
-  { id: 'workbench', label: '工作台事项' },
+  { id: 'workbench', label: '待办汇总' },
+  { id: 'calendar', label: '工作日历' },
   { id: 'local', label: '本机待办' },
 ]
-
-/** 把我的工作投影转换为工作台事项视图状态。 */
-function taskViewState(load: LoadState, kind: WorkbenchKindFilter, query: string,
-  selectedKey: string | undefined): WorkbenchItemsViewState {
-  if (load.kind === 'loading') return { state: 'loading' }
-  if (load.kind === 'failure') return { state: 'failure' }
-  const items = load.snapshot.items
-  if (items.state !== 'ready') return { state: items.state === 'denied' ? 'denied' : 'failure' }
-  return {
-    state: 'ready',
-    model: buildWorkbenchItemsViewModel({ name: items.data.name, items: items.data.items }, { kind, query, selectedKey }),
-  }
-}
 
 /**
  * 渲染我的工作页面容器。
  * @param props - 注入的工作台跳转回调与可替换数据源。
  * @returns 我的工作页面元素。
  */
-export function MyWorkPanel({ onOpenWorkbench, source }: MyWorkPanelProps) {
+export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contributionService }: MyWorkPanelProps) {
+  const subscribeContributions = useCallback((listener: () => void) =>
+    contributionService === undefined ? noContributionSubscribe() : contributionService.subscribe(listener),
+  [contributionService])
+  const getContributions = useCallback(() =>
+    contributionService === undefined ? NO_CONTRIBUTIONS : contributionService.getSnapshot(),
+  [contributionService])
+  const contributions = useSyncExternalStore(subscribeContributions, getContributions, noContributionSnapshot)
   const [tab, setTab] = useState<MyWorkTabId>(() => takeMyWorkTabRequest() ?? 'overview')
-  const [kind, setKind] = useState<WorkbenchKindFilter>('all')
-  const [query, setQuery] = useState('')
-  const [selectedKey, setSelectedKey] = useState<string | undefined>(undefined)
   const [notice, setNotice] = useState<string | undefined>(undefined)
   const [reloadToken, setReloadToken] = useState(0)
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' })
@@ -89,10 +88,6 @@ export function MyWorkPanel({ onOpenWorkbench, source }: MyWorkPanelProps) {
     () => load.kind === 'ready' ? buildMyWorkViewModel(load.snapshot, { filter: 'all' }) : undefined,
     [load],
   )
-  const taskState = useMemo(
-    () => taskViewState(load, kind, query, selectedKey),
-    [load, kind, query, selectedKey],
-  )
 
   const openWorkbench = useCallback((panelId: MyWorkPanelId, workbenchLabel: string) => {
     if (onOpenWorkbench === undefined) {
@@ -110,15 +105,18 @@ export function MyWorkPanel({ onOpenWorkbench, source }: MyWorkPanelProps) {
   }, [onOpenWorkbench])
 
   const changeTab = useCallback((value: string) => {
-    if (value === 'overview' || value === 'workbench' || value === 'local') setTab(value)
-  }, [])
-  const openItems = useCallback((filter: WorkbenchKindFilter, selectedItemId?: string) => {
-    setSelectedKey(selectedItemId)
-    setKind(filter)
-    setQuery('')
-    setTab('workbench')
+    if (value === 'overview' || value === 'workbench' || value === 'calendar' || value === 'local') setTab(value)
   }, [])
   const refresh = useCallback(() => { setReloadToken(value => value + 1) }, [])
+  const openPanel = useCallback((panelId: string): boolean => {
+    if (onOpenPanel === undefined) return false
+    try {
+      return onOpenPanel(panelId)
+    } catch (error) {
+      console.warn('[yuanshu] public center contribution navigation failed', error instanceof Error ? error.name : 'unknown error')
+      return false
+    }
+  }, [onOpenPanel])
 
   return (
     <div className={css.root}>
@@ -137,18 +135,23 @@ export function MyWorkPanel({ onOpenWorkbench, source }: MyWorkPanelProps) {
               </div>
             )}
             {load.kind === 'ready' && model !== undefined && (
-              <MyWorkView model={model} onOpenWorkbench={openWorkbench} onOpenItems={openItems} />
+              <MyWorkView model={model} contributions={contributions} onRefresh={refresh} onOpenPanel={openPanel}
+                onOpenWorkbench={openWorkbench} />
             )}
           </>
         )}
-        {tab === 'workbench' && (
-          <WorkbenchItemsView
-            state={taskState}
-            onKindChange={setKind}
-            onQueryChange={setQuery}
-            onSelect={setSelectedKey}
-            onRefresh={refresh}
-          />
+        {tab === 'workbench' && <MyWorkItemsPanel contributions={contributions} openPanel={openPanel} />}
+        {tab === 'calendar' && (
+          <>
+            {load.kind === 'loading' && <p className={css.placeholderState}>正在读取工作日历数据……</p>}
+            {load.kind === 'failure' && (
+              <div className={css.failureState}>
+                <p>我的工作数据读取失败，请重试后查看工作日历。</p>
+                <button type="button" className={css.actionButton} onClick={refresh}>重试</button>
+              </div>
+            )}
+            {load.kind === 'ready' && model !== undefined && <WorkCalendar model={model} />}
+          </>
         )}
         {tab === 'local' && (
           <div className={css.localPane}>

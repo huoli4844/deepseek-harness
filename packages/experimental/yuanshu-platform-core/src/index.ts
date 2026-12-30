@@ -1247,6 +1247,7 @@ export function apply(ctx: Context, config: Config): void {
       ['dicts', 'YuanShu dictionary API unavailable'],
       ['weekly-reports', 'YuanShu weekly report API unavailable'],
       ['daily-reports', 'YuanShu daily report API unavailable'],
+      ['workbench', 'YuanShu workbench API unavailable'],
     ] as const) {
       scope.effect(() => scope.webServer.register({
         kind: 'prefix',

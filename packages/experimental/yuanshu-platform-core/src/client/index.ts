@@ -1,6 +1,7 @@
 export type { AssistantService, AvatarVoice } from './app/assistant-service.ts'
 import { createAssistantService } from './app/assistant-service.ts'
 import { avatarWorkspace } from './app/avatar-workspace.ts'
+import { createMyWorkContributionService } from './my-work-contributions.ts'
 
 /** 桌宠窗口与待办提醒的共享 API：供形象插件等外部包复用（桌面宿主桥接与真实待办筛选）。 */
 export { currentWindowMode, movePetWindow, switchWindowMode, expandPetWindow } from './app/desktop-window-mode.ts'
@@ -255,6 +256,7 @@ export function apply(ctx: Context): void {
     return () => { window.removeEventListener('storage', changed) }
   }, 'yuanshu: assistant identity lifecycle')
   ctx.provide('yuanshuAssistant', assistantService)
+  ctx.provide('yuanshuMyWorkContributions', createMyWorkContributionService())
   if (!hangyuTenant) ctx.effect(() => startTodoReminders(t, () => assistantService.reminders.preferences.getSnapshot()?.enabled !== false), 'yuanshu: todo reminders')
   if (!hangyuTenant) ctx.effect(function* () {
     yield ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({

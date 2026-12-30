@@ -7,6 +7,7 @@ import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-side
 import { IconCompareSplitOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { createElement } from 'react'
 import { Panel } from './panel.tsx'
+import { createFinanceMyWorkContribution } from './modules/finance-center/finance-my-work.ts'
 import { isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 export const inject = ['slots', 'layout']
 function Icon(props: SidebarPanelIconOwnerProps) { return createElement(IconCompareSplitOutlineRegular, { size: props.size }) }
@@ -19,5 +20,14 @@ export function apply(ctx: Context): void {
   ctx.effect(function* () {
     yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id }, FinancePanel))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id, order: 22, label: () => '财务工作台' }, Icon))
+  })
+  ctx.inject(['yuanshuMyWorkContributions'], (scope) => {
+    scope.effect(() => scope.yuanshuMyWorkContributions.register({
+      id: 'finance-pending',
+      title: '财务待办',
+      placement: 'main',
+      order: 23,
+      items: createFinanceMyWorkContribution(),
+    }))
   })
 }

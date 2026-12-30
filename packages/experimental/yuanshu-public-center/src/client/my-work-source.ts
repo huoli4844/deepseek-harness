@@ -1,5 +1,5 @@
 /**
- * 我的工作数据层：通过宿主同源只读代理读取岗位档案、简报、风险任务、里程碑与日报周报。
+ * 我的工作数据层：通过宿主同源代理读取岗位档案、每日简报、决策队列、工作台投影与日报周报。
  *
  * 本模块是唯一知道接口路径、鉴权头与 localStorage 的位置，不依赖 React，
  * 不包含展示文案；各来源并行读取并独立降级，不补零、不伪造数据。
@@ -7,14 +7,13 @@
 import type { LoadResult } from './model.ts'
 import type { MyWorkSnapshot, MyWorkSource, RawDailyReportSnapshot, RawWeeklyReportSnapshot } from './my-work-model.ts'
 import {
-  parseDailyCalendar,
-  parseDailyReport,
-  parseHomeRows,
+  parseBriefing,
+  parseDecisionQueue,
   parseMyWorkProfile,
   parseProjectTotal,
-  parseWeeklyReport,
-  parseWorkItems,
+  parseWorkbenchHome,
 } from './my-work-parse.ts'
+import { parseDailyCalendar, parseDailyReport, parseWeeklyReport } from './my-work-report-parse.ts'
 import { isAuthCurrent, readAuth, readSource, resolveSourceDeps, type SourceOptions } from './source-shared.ts'
 
 /** 我的工作数据层选项，可注入当天日期用于接口路径与测试。 */
@@ -22,14 +21,12 @@ export interface MyWorkSourceOptions extends SourceOptions {
   readonly today?: (() => string) | undefined
 }
 
-/** 宿主只读代理路径。 */
+/** 宿主同源只读代理路径；工作台投影统一使用 REST 接口，不依赖未发布的 MCP 工具。 */
 const ROUTES = {
   profile: '/yuanshu-workbench/identity/profile',
-  dashboard: '/yuanshu-workbench/home?section=dashboard',
-  assistant: '/yuanshu-workbench/home?section=assistant',
-  calendar: '/yuanshu-workbench/home?section=calendar',
-  priorities: '/yuanshu-workbench/home?section=priorities',
-  positionOperations: '/yuanshu-workbench/home?section=position-operations',
+  briefing: '/yuanshu-workbench/workbench/briefing',
+  decisions: '/yuanshu-workbench/workbench/decision-queue',
+  home: '/yuanshu-workbench/workbench/home',
   projectTotal: '/yuanshu-workbench/home?section=project-operations&count=1',
 } as const
 
@@ -65,10 +62,8 @@ function deniedSnapshot(): MyWorkSnapshot {
   return {
     profile: denied(),
     briefing: denied(),
-    items: denied(),
-    milestones: denied(),
     decisions: denied(),
-    workflows: denied(),
+    home: denied(),
     projectTotal: denied(),
     dailyReport: denied(),
     weeklyReport: denied(),
@@ -94,21 +89,18 @@ export function createLiveMyWorkSource(options: MyWorkSourceOptions = {}): MyWor
       const previousWeekStart = shiftDate(currentWeekStart, -7)
       const month = today.slice(0, 7)
       const previousMonth = shiftMonth(month, -1)
-      const [profile, briefing, items, milestones, decisions, projectTotal,
+      const [profile, briefing, decisions, home, projectTotal,
         dailyCalendarCurrent, dailyCalendarPrevious, weeklyCurrent, weeklyPrevious] = await Promise.all([
         read(ROUTES.profile, parseMyWorkProfile),
-        read(ROUTES.dashboard, parseHomeRows),
-        read(ROUTES.assistant, parseWorkItems),
-        read(ROUTES.calendar, parseHomeRows),
-        read(ROUTES.priorities, parseHomeRows),
+        read(ROUTES.briefing, parseBriefing),
+        read(ROUTES.decisions, parseDecisionQueue),
+        read(ROUTES.home, parseWorkbenchHome),
         read(ROUTES.projectTotal, parseProjectTotal),
         read(`/yuanshu-workbench/daily-reports/calendar?month=${encodeURIComponent(month)}`, parseDailyCalendar),
         read(`/yuanshu-workbench/daily-reports/calendar?month=${encodeURIComponent(previousMonth)}`, parseDailyCalendar),
         read(`/yuanshu-workbench/weekly-reports?period_start=${encodeURIComponent(currentWeekStart)}`, parseWeeklyReport),
         read(`/yuanshu-workbench/weekly-reports?period_start=${encodeURIComponent(previousWeekStart)}`, parseWeeklyReport),
       ])
-      // 岗位工作投影与前述投影共用 MCP 连接，顺序读取避免并发争用导致 503。
-      const workflows = await read(ROUTES.positionOperations, parseHomeRows)
       const dailyCalendars = [dailyCalendarCurrent, dailyCalendarPrevious]
       let dailyReport: LoadResult<RawDailyReportSnapshot>
       if (!dailyCalendars.some(result => result.state === 'ready')) {
@@ -144,10 +136,8 @@ export function createLiveMyWorkSource(options: MyWorkSourceOptions = {}): MyWor
       return {
         profile,
         briefing,
-        items,
-        milestones,
         decisions,
-        workflows,
+        home,
         projectTotal,
         dailyReport,
         weeklyReport,

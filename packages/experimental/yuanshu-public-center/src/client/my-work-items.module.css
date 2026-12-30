@@ -152,3 +152,16 @@
   .hero { padding: 12px; }
   .heroStats { grid-template-columns: minmax(0, 1fr); width: 100%; }
 }
+
+/* 插件待办汇总：按插件分组的列表与状态标签。 */
+.groups { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); min-width: 0; }
+.group { display: flex; flex-direction: column; gap: var(--dsw-space-2, 8px); min-width: 0; padding: var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
+.groupHead { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--dsw-space-2, 8px); }
+.groupHead > div { display: flex; align-items: baseline; gap: var(--dsw-space-2, 8px); min-width: 0; }
+.groupTitle { margin: 0; font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
+.groupMeta { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.itemHead { display: flex; align-items: baseline; justify-content: space-between; gap: var(--dsw-space-2, 8px); min-width: 0; }
+.itemFoot { font-size: 11px; line-height: 1.5; color: var(--dsw-alias-label-tertiary); overflow-wrap: anywhere; }
+.tag[data-tone='warn'] { border-color: var(--dsw-alias-state-warn-primary); color: var(--dsw-alias-state-warn-label); }
+.tag[data-tone='accent'] { border-color: var(--dsw-alias-brand-primary); color: var(--dsw-alias-brand-primary); }
+.tag[data-tone='ok'] { border-color: var(--dsw-alias-state-success-primary); color: var(--dsw-alias-state-success-primary); }
