@@ -2,13 +2,92 @@
 import type { ChangeEvent, MouseEventHandler } from 'react'
 import { Button, IconCordisPluginOutlineRegular, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { PLUGIN_PAGE_SIZE } from './plugin-model.ts'
-import type { PluginDetail, PluginDraft, PluginEditor, PluginList, PluginVersionMismatch } from './plugin-model.ts'
+import type { PluginDetail, PluginDraft, PluginEditor, PluginList, PluginVersionMismatch, WorkbenchPlugin } from './plugin-model.ts'
 import { VersionMismatchNotice } from './VersionMismatchNotice.tsx'
 import type { TenantOptionsState } from './use-tenant-options.ts'
 import type { RoleOptionsState } from './use-role-options.ts'
 import { PluginForm } from './PluginForm.tsx'
+import { MarketHoverDetail, useMarketHoverDetail } from './MarketHoverDetail.tsx'
 import skillsCss from './skills.module.css'
 import css from './plugins.module.css'
+
+/** 插件市场卡片：展示插件标识与悬停详情，保留版本管理与配置操作。 */
+function PluginMarketCard({ plugin, ownerLabel, admin, canEdit, mismatch, busy, onAction }: {
+  readonly plugin: WorkbenchPlugin
+  readonly ownerLabel: string
+  readonly admin: boolean
+  readonly canEdit: boolean
+  readonly mismatch: PluginVersionMismatch | undefined
+  readonly busy: boolean
+  readonly onAction: MouseEventHandler<HTMLButtonElement>
+}) {
+  const hover = useMarketHoverDetail()
+  const detailFields = [
+    { label: '类型', value: '插件' },
+    { label: '来源', value: '元枢市场' },
+    { label: '标识', value: plugin.id },
+    { label: '插件标识', value: plugin.pluginKey },
+    { label: '发布范围', value: plugin.scope === 'global' ? '平台全局' : '指定租户' },
+    { label: '关联租户', value: ownerLabel },
+    { label: '分类', value: plugin.category === '' ? '— — —' : plugin.category },
+    { label: '发布状态', value: plugin.published ? '已发布' : '未发布' },
+    { label: '版本范围', value: plugin.allowedVersionRange === '' ? '不限' : plugin.allowedVersionRange },
+    { label: '必须启用', value: plugin.mandatory ? '是' : '否' },
+    { label: '平台共享', value: plugin.platformShared ? '是' : '否' },
+    ...(plugin.tenantEnabled === undefined ? [] : [{ label: '租户启用', value: plugin.tenantEnabled ? '已启用' : '未启用' }]),
+    ...(mismatch === undefined ? [] : [
+      { label: '本地版本', value: mismatch.localVersion },
+      { label: '后台版本', value: mismatch.remoteVersion },
+    ]),
+  ]
+  return <article ref={hover.cardRef} className={skillsCss.card} onMouseEnter={hover.show} onMouseLeave={hover.hide}
+    onFocus={hover.show} onBlur={hover.hide}>
+    <span className={skillsCss.cardTop}>
+      <span className={`${skillsCss.tile} ${skillsCss.plugin}`} aria-hidden="true">
+        <IconCordisPluginOutlineRegular size={22} />
+      </span>
+      <span className={skillsCss.nameWrap}>
+        <span className={skillsCss.cardName}>{plugin.name}</span>
+        <span className={skillsCss.badge}>{plugin.scope === 'global' ? '平台全局' : '指定租户'}</span>
+        <span className={skillsCss.badge}>{plugin.published ? '已发布' : '未发布'}</span>
+        {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
+          <span className={skillsCss.badge}>{plugin.tenantEnabled ? '租户已启用' : '租户未启用'}</span>}
+        {plugin.mandatory && <span className={skillsCss.badge}>必须启用</span>}
+        {plugin.platformShared && <span className={skillsCss.badge}>平台共享</span>}
+      </span>
+    </span>
+    <span className={skillsCss.description}>{plugin.description || '— — —'}</span>
+    <span className={skillsCss.chips}>
+      <span className={skillsCss.chip}>关联租户 {ownerLabel}</span>
+      <span className={skillsCss.chip}>{plugin.pluginKey}</span>
+      <span className={skillsCss.chip}>分类 {plugin.category || '— — —'}</span>
+      {plugin.allowedVersionRange !== '' &&
+        <span className={skillsCss.chip}>版本范围 {plugin.allowedVersionRange}</span>}
+    </span>
+    {mismatch !== undefined && <VersionMismatchNotice
+      title="版本不一致"
+      localLabel="本地"
+      localVersion={mismatch.localVersion}
+      remoteLabel="后台"
+      remoteVersion={mismatch.remoteVersion}
+      actionLabel="下载新版本"
+      actionData={{ action: 'download', id: plugin.id }}
+      onAction={onAction}
+      disabled={busy}
+    />}
+    <div className={css.cardActions}>
+      <Button size="sm" variant="outline" data-action="details" data-id={plugin.id} onClick={onAction} disabled={busy}>版本管理</Button>
+      {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
+        <Button size="sm" variant="outline" data-action="tenant" data-id={plugin.id} onClick={onAction} disabled={busy}>租户配置</Button>}
+      {admin && <Button size="sm" variant="outline" data-action="upload" data-id={plugin.id} onClick={onAction} disabled={busy}>上传版本</Button>}
+      {canEdit && <Button size="sm" variant="outline" data-action="edit" data-id={plugin.id} onClick={onAction} disabled={busy}>编辑</Button>}
+      {admin && <Button size="sm" variant="outline" data-action="delete" data-id={plugin.id} onClick={onAction} disabled={busy}>删除</Button>}
+    </div>
+    <MarketHoverDetail open={hover.open} position={hover.position} tooltipRef={hover.tooltipRef}
+      title={plugin.name} kindLabel="插件" description={plugin.description} fields={detailFields}
+      hint="悬停查看插件详情；点击“版本管理”查看版本列表。" />
+  </article>
+}
 
 /** 插件管理容器注入的状态与操作。 */
 export interface PluginManagementProps {
@@ -83,49 +162,8 @@ export function PluginManagement(props: PluginManagementProps) {
         const canEdit = admin || (plugin.scope === 'tenant' && activeTenantId !== ''
           && plugin.ownerTenantId === activeTenantId)
         const mismatch = versionMismatches[plugin.id]
-        return <article className={skillsCss.card} key={plugin.id}>
-          <span className={skillsCss.cardTop}>
-            <span className={`${skillsCss.tile} ${skillsCss.plugin}`} aria-hidden="true">
-              <IconCordisPluginOutlineRegular size={22} />
-            </span>
-            <span className={skillsCss.nameWrap}>
-              <span className={skillsCss.cardName}>{plugin.name}</span>
-              <span className={skillsCss.badge}>{plugin.scope === 'global' ? '平台全局' : '指定租户'}</span>
-              <span className={skillsCss.badge}>{plugin.published ? '已发布' : '未发布'}</span>
-              {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
-                <span className={skillsCss.badge}>{plugin.tenantEnabled ? '租户已启用' : '租户未启用'}</span>}
-              {plugin.mandatory && <span className={skillsCss.badge}>必须启用</span>}
-              {plugin.platformShared && <span className={skillsCss.badge}>平台共享</span>}
-            </span>
-          </span>
-          <span className={skillsCss.description}>{plugin.description || '— — —'}</span>
-          <span className={skillsCss.chips}>
-            <span className={skillsCss.chip}>关联租户 {ownerLabel}</span>
-            <span className={skillsCss.chip}>{plugin.pluginKey}</span>
-            <span className={skillsCss.chip}>分类 {plugin.category || '— — —'}</span>
-            {plugin.allowedVersionRange !== '' &&
-              <span className={skillsCss.chip}>版本范围 {plugin.allowedVersionRange}</span>}
-          </span>
-          {mismatch !== undefined && <VersionMismatchNotice
-            title="版本不一致"
-            localLabel="本地"
-            localVersion={mismatch.localVersion}
-            remoteLabel="后台"
-            remoteVersion={mismatch.remoteVersion}
-            actionLabel="下载新版本"
-            actionData={{ action: 'download', id: plugin.id }}
-            onAction={onAction}
-            disabled={busy}
-          />}
-          <div className={css.cardActions}>
-            <Button size="sm" variant="outline" data-action="details" data-id={plugin.id} onClick={onAction} disabled={busy}>版本管理</Button>
-            {plugin.scope === 'tenant' && plugin.tenantEnabled !== undefined &&
-              <Button size="sm" variant="outline" data-action="tenant" data-id={plugin.id} onClick={onAction} disabled={busy}>租户配置</Button>}
-            {admin && <Button size="sm" variant="outline" data-action="upload" data-id={plugin.id} onClick={onAction} disabled={busy}>上传版本</Button>}
-            {canEdit && <Button size="sm" variant="outline" data-action="edit" data-id={plugin.id} onClick={onAction} disabled={busy}>编辑</Button>}
-            {admin && <Button size="sm" variant="outline" data-action="delete" data-id={plugin.id} onClick={onAction} disabled={busy}>删除</Button>}
-          </div>
-        </article>
+        return <PluginMarketCard key={plugin.id} plugin={plugin} ownerLabel={ownerLabel} admin={admin}
+          canEdit={canEdit} mismatch={mismatch} busy={busy} onAction={onAction} />
       })}
     </div>}
     {result !== undefined && result.total > PLUGIN_PAGE_SIZE && <div className={css.pager}>

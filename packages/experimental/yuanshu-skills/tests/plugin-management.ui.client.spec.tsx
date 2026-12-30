@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 插件管理实际组件的管理员、租户和表单状态渲染。 */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { PluginManagementContainer } from '../src/client/PluginManagementContainer.tsx'
 
@@ -17,6 +17,22 @@ function mockList(platformAdmin: boolean) {
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
+
+it('插件市场卡片悬停展示插件详情和版本管理提示', async () => {
+  mockList(true)
+  render(<PluginManagementContainer onBack={vi.fn()} />)
+  const name = await screen.findByText('报表插件')
+  const card = name.closest('article')
+  expect(card).not.toBeNull()
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  if (card !== null) fireEvent.mouseEnter(card)
+  const tooltip = screen.getByRole('tooltip')
+  expect(within(tooltip).getByText('插件标识')).toBeTruthy()
+  expect(within(tooltip).getByText('report-panel')).toBeTruthy()
+  expect(within(tooltip).getByText('生成报表')).toBeTruthy()
+  if (card !== null) fireEvent.mouseLeave(card)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+})
 
 it('管理员看见后台插件并能打开包含配置和上传字段的登记表单', async () => {
   const fetchMock = mockList(true)
