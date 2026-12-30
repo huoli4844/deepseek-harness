@@ -4,7 +4,7 @@ const prefix = '/yuanshu-workbench/projects'
 const projectDetail = /^\/([A-Za-z0-9][A-Za-z0-9._-]{0,63})$/u
 const routePattern = new RegExp(
   '^/([A-Za-z0-9][A-Za-z0-9._-]{0,63})/'
-  + '(labor-hours|tasks|contracts|budgets|costs|finance-summary|purchase-orders|milestones|gates|stakeholders|documents|reports|risks|changes|deliveries|acceptances)'
+  + '(labor-hours|equipment-hours|tasks|contracts|budgets|costs|finance-summary|purchase-orders|milestones|gates|stakeholders|documents|reports|risks|changes|deliveries|acceptances)'
   + '(?:/([1-9]\\d*))?$', 'u',
 )
 
@@ -40,7 +40,7 @@ export function projectProxyRoute(pathname: string): { readonly path: string; re
     if (id !== undefined) return undefined
     return { path: `/api/v1/apps/shaoshi/projects/${code}/contracts`, methods: ['GET', 'POST'] }
   }
-  if (['risks', 'changes', 'deliveries', 'acceptances', 'finance-summary', 'purchase-orders', 'milestones', 'gates', 'stakeholders', 'documents', 'reports'].includes(resource)) {
+  if (['risks', 'changes', 'deliveries', 'acceptances', 'finance-summary', 'purchase-orders', 'milestones', 'gates', 'stakeholders', 'documents', 'reports', 'equipment-hours'].includes(resource)) {
     if (id !== undefined) return undefined
     return { path: `/api/v1/apps/shaoshi/projects/${code}/${resource}`, methods: ['GET'] }
   }
