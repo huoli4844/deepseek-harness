@@ -31,13 +31,13 @@ function NoticeList({ notices }: { readonly notices: readonly ProfileNoticeModel
 /** 渲染基础资料区块。 */
 function BasicSection({ model }: { readonly model: ProfileViewModel['basic'] }) {
   return (
-    <SectionCard title="基础资料" note="来源：身份基础资料与工作台档案；未知字段显示占位并标注来源。">
+    <SectionCard title="基础资料" className={css.profileBasic} note="来源：身份基础资料与工作台档案；未知字段显示占位并标注来源。">
       {model.state !== 'ready'
         ? <SectionNotice state={model.state} what="基础资料" />
         : (
           <div className={css.stackTight}>
             <NoticeList notices={model.notices} />
-            <dl className={css.fieldGrid}>
+            <dl className={`${css.fieldGrid} ${css.profileBasicGrid}`}>
               {model.fields.map(field => <InfoField key={field.id} label={field.label} field={field.field} />)}
             </dl>
           </div>
@@ -183,9 +183,9 @@ export function ProfileView({ model }: ProfileViewProps) {
           </article>
         </div>
       </section>
+      <BasicSection model={model.basic} />
       <div className={css.profileGrid}>
         <div className={css.profileColumn}>
-          <BasicSection model={model.basic} />
           <PositionsSection model={model.positions} />
         </div>
         <div className={css.profileColumn}>
