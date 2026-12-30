@@ -220,15 +220,15 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite, 
               <h2>{selected.title}</h2>
               <span className={css.rowTag} data-tone={selected.statusTone}>{selected.status}</span>
               {selected.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+              {writeAction !== undefined && <section className={css.detailHeaderActions} aria-label="可执行操作">
+                <button type="button" className={css.actionButton} data-primary="true"
+                  onClick={() => { onRequestWrite?.(writeAction) }}>{QUALITY_WRITE_LABELS[selected.kind]}</button>
+              </section>}
             </div>
             <p className={css.detailMeta}>{selected.meta}</p>
           </header>
           <div className={css.detailBody}>
-            {onRequestWrite !== undefined && <section className={css.writeActions} aria-label="可执行操作">
-              {writeAction !== undefined && <button type="button" className={css.actionButton} data-primary="true"
-                onClick={() => { onRequestWrite(writeAction) }}>{QUALITY_WRITE_LABELS[selected.kind]}</button>}
-              {actionView?.hint !== undefined && <p className={css.actionHint}>{actionView.hint}</p>}
-            </section>}
+            {actionView?.hint !== undefined && <p className={css.actionHint}>{actionView.hint}</p>}
             <dl className={css.fields}>{selected.fields.map(field =>
               <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
             <section className={css.detailMore} aria-label="更多信息与帮助">

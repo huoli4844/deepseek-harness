@@ -42,7 +42,14 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
     <header className={css.detailHeader}>
       <div className={css.detailTitleRow}>
         <h2>{title}</h2>
-        <span className={css.queueTag} data-tone={statusTone}>{status}</span>
+        <div className={css.detailHeaderSide}>
+          <span className={css.queueTag} data-tone={statusTone}>{status}</span>
+          {actions !== undefined && actions.length > 0 && <div className={css.detailActions}>
+            {actions.map((action, index) => <button key={action.label} type="button" className={css.detailAction}
+              data-primary={index === 0 || action.primary === true ? 'true' : undefined}
+              disabled={action.disabled} title={action.title} onClick={action.onClick}>{action.label}</button>)}
+          </div>}
+        </div>
       </div>
       <p className={css.detailMeta}>{meta}</p>
     </header>
@@ -52,11 +59,6 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
       </div>}
       {summary !== undefined && <p className={css.detailSummary}>{summary}</p>}
       {nextStep !== undefined && <div className={css.detailNext}><strong>建议下一步</strong><p>{nextStep}</p></div>}
-      {actions !== undefined && actions.length > 0 && <div className={css.detailActions}>
-        {actions.map((action, index) => <button key={action.label} type="button" className={css.detailAction}
-          data-primary={index === 0 || action.primary === true ? 'true' : undefined}
-          disabled={action.disabled} title={action.title} onClick={action.onClick}>{action.label}</button>)}
-      </div>}
       {actionHint !== undefined && <p className={css.actionHint}>{actionHint}</p>}
       {extra}
       {steps !== undefined && steps.length > 0 && <ol className={css.detailSteps} aria-label="单据链">

@@ -217,6 +217,7 @@ button.analysisMetric:focus-visible { outline: 2px solid var(--dsw-alias-border-
 .ledgerSearch { flex: 1; min-width: 0; padding: 5px 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; }
 .detailHeader { display: grid; gap: 4px; padding: 12px; border-bottom: 0.5px solid var(--dsw-alias-border-l4); background: var(--dsw-alias-bg-secondary); }
 .detailTitleRow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.detailHeaderSide { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
 .detailTitleRow h2 { margin: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .detailMeta { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
 .detailBody { display: grid; gap: var(--dsw-space-2, 8px); padding: 12px; }
@@ -246,7 +247,7 @@ button.analysisMetric:focus-visible { outline: 2px solid var(--dsw-alias-border-
 .detailNext strong { display: block; margin-bottom: 2px; font-size: 11px; }
 .detailNext p { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.45; }
 .detailActions { display: flex; flex-wrap: wrap; gap: 6px; }
-.detailAction { padding: 5px 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.detailAction { padding: 5px 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font: inherit; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .detailAction:disabled { opacity: 0.55; cursor: not-allowed; }
 .budgetEntries { display: grid; gap: 8px; padding: 10px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); }
 .budgetEntriesHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

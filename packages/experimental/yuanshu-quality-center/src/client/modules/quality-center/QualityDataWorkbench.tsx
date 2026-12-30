@@ -101,15 +101,15 @@ export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assi
           <div className={css.detailTitleRow}>
             <h2>{selected.title}</h2>
             {selected.status !== '' && <span className={css.rowTag} data-tone={selected.statusTone}>{selected.status}</span>}
+            {writeAction !== undefined && writeKind !== undefined && <section className={css.detailHeaderActions} aria-label="可执行操作">
+              <button type="button" className={css.actionButton} data-primary="true"
+                onClick={() => { onRequestWrite?.(writeAction) }}>{QUALITY_WRITE_LABELS[writeKind]}</button>
+            </section>}
           </div>
           <p className={css.detailMeta}>{title}</p>
         </header>
         <div className={css.detailBody}>
-          {onRequestWrite !== undefined && writeKind !== undefined && <section className={css.writeActions} aria-label="可执行操作">
-            {writeAction !== undefined && <button type="button" className={css.actionButton} data-primary="true"
-              onClick={() => { onRequestWrite(writeAction) }}>{QUALITY_WRITE_LABELS[writeKind]}</button>}
-            {actionView?.hint !== undefined && <p className={css.actionHint}>{actionView.hint}</p>}
-          </section>}
+          {actionView?.hint !== undefined && <p className={css.actionHint}>{actionView.hint}</p>}
           {selected.fields.length > 0 ? <dl className={css.fields}>{selected.fields.map(field =>
             <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
             : <p className={css.listState}>当前记录暂无更多可展示字段。</p>}
