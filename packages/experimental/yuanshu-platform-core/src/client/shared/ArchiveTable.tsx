@@ -40,6 +40,27 @@ const minWidth = 80
 const maxWidth = 640
 const defaultWidth = 132
 const actionsWidth = 104
+const contentWidthCap = 320
+
+/** 估算文字在表格中的渲染宽度，中文按全角、英文数字按半角折算。 */
+function textWidth(text: string): number {
+  let units = 0
+  for (const char of text) units += (char.codePointAt(0) ?? 0) > 0x2e80 ? 1 : 0.58
+  return Math.ceil(units * 13 + 28)
+}
+
+/** 根据表头与单元格内容估算列宽，并受调用方基线列宽和上限约束。 */
+function preferredColumnWidth(column: ArchiveColumn, rows: readonly ArchiveRow[]): number {
+  const declared = column.width ?? defaultWidth
+  const headerWidth = textWidth(column.label) + 18
+  let contentWidth = 0
+  for (const row of rows) {
+    const raw = row.cells[column.key]
+    const text = typeof raw === 'object' ? raw.text : raw === undefined ? '' : String(raw)
+    contentWidth = Math.max(contentWidth, textWidth(text))
+  }
+  return Math.max(declared, Math.min(contentWidthCap, Math.max(headerWidth, contentWidth)))
+}
 
 /** 渲染支持排序、调整列宽及查看完整值的档案表格。 */
 export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, renderActions, stickyHeader, headerRow, rowProps }: {
@@ -58,7 +79,10 @@ export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, render
   const drag = useRef<ResizeDrag>(undefined)
   const hasActions = renderActions !== undefined
   const widthOf = (column: ArchiveColumn) => widths[column.key] ?? column.width ?? defaultWidth
+  const preferredOf = (column: ArchiveColumn) => widths[column.key] ?? preferredColumnWidth(column, rows)
   const tableWidth = columns.reduce((sum, column) => sum + widthOf(column), hasActions ? actionsWidth : 0)
+  const preferredTotal = columns.reduce((sum, column) => sum + preferredOf(column), hasActions ? actionsWidth : 0)
+  const percentOf = (column: ArchiveColumn) => `${((preferredOf(column) / preferredTotal) * 100).toFixed(2)}%`
 
   const setWidth = (key: string, width: number) => {
     const bounded = Math.max(minWidth, Math.min(maxWidth, Math.round(width)))
@@ -79,10 +103,10 @@ export function ArchiveTable({ columns, rows, sort, onSort, actionsLabel, render
 
   return <div className={css.tableWrap}>
     <table className={`${css.table} ${css.archiveTable}${stickyHeader ? ` ${css.archiveStickyHeader}` : ''}`}
-      style={{ width: tableWidth }}>
+      style={{ width: '100%', minWidth: tableWidth }}>
       <colgroup>
-        {columns.map(column => <col key={column.key} style={{ width: widthOf(column) }} />)}
-        {hasActions && <col style={{ width: actionsWidth }} />}
+        {columns.map(column => <col key={column.key} style={{ width: percentOf(column) }} />)}
+        {hasActions && <col style={{ width: `${((actionsWidth / preferredTotal) * 100).toFixed(2)}%` }} />}
       </colgroup>
       <thead><tr>
         {columns.map((column, index) => {
