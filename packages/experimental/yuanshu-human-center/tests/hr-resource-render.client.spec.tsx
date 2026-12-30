@@ -118,7 +118,7 @@ it('单据对象页展示列表、选中详情与对象助手', async () => {
   fireEvent.click(screen.getByRole('button', { name: /HT-2/ }))
   const detail = within(screen.getByRole('complementary', { name: '人力单据详情' }))
   expect(detail.getByRole('heading', { name: 'HT-2' })).toBeTruthy()
-  fireEvent.click(detail.getByText('更多信息与帮助'))
+  expect(detail.getByText('更多信息与帮助')).toBeTruthy()
   fireEvent.click(detail.getByRole('button', { name: '生成这项记录的核对摘要' }))
   expect(onAskAssistant).toHaveBeenCalledWith(expect.stringContaining('HT-2'))
 })

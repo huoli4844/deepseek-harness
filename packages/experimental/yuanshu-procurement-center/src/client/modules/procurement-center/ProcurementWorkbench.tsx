@@ -264,8 +264,8 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
                   onClick={() => { onRequestWrite(entry.action) }}>{entry.label}</button>)}
                 {actions.hint !== undefined && <p className={css.actionHint}>{actions.hint}</p>}
               </section>}
-            <details className={css.detailMore}>
-              <summary>更多信息与帮助</summary>
+            <section className={css.detailMore} aria-label="更多信息与帮助">
+              <p className={css.detailMoreTitle}>更多信息与帮助</p>
               <div className={css.detailMoreBody}>
                 <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取数据；审批、比价选定与合同签署请回到对应业务流程。</p>
                 <section className={css.assistant} aria-label="采购助手">
@@ -288,7 +288,7 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
                   {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接采购助手，可先查看字段。</p>}
                 </section>
               </div>
-            </details>
+            </section>
           </div>
         </>}
       </aside>

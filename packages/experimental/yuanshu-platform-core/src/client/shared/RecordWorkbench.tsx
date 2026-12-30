@@ -142,8 +142,8 @@ export function RecordWorkbench({ title, ariaLabel, read, items, note, assistant
               onClick={action.onClick}>{action.label}</button>)}
             {detailActions.hint !== undefined && <p className={css.actionHint}>{detailActions.hint}</p>}
           </section>}
-          <details className={css.detailMore}>
-            <summary>更多信息与帮助</summary>
+          <section className={css.detailMore} aria-label="更多信息与帮助">
+            <p className={css.detailMoreTitle}>更多信息与帮助</p>
             <div className={css.detailMoreBody}>
               <p className={css.detailNote}>{note}</p>
               <section className={css.assistant} aria-label={assistantName}>
@@ -167,7 +167,7 @@ export function RecordWorkbench({ title, ariaLabel, read, items, note, assistant
                 {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接{assistantName}，可先查看字段。</p>}
               </section>
             </div>
-          </details>
+          </section>
         </div>
       </>}
     </aside>

@@ -147,13 +147,13 @@ export function CockpitView({ model, onRefresh }: CockpitViewProps) {
     </section>
     {model.groups.map(group => <CockpitGroup key={group.id} group={group} />)}
     <SalesMonthsSection model={model.salesMonths} />
-    <details className={css.execMore}>
-      <summary>更多信息与帮助 · 待接入指标（B / C 类）</summary>
+    <section className={css.execMore} aria-label="更多信息与帮助 · 待接入指标（B / C 类）">
+      <p className={css.execMoreTitle}>更多信息与帮助 · 待接入指标（B / C 类）</p>
       <div className={css.execMoreBody}>
         <div className={css.metricGrid}>
           {model.pending.map(metric => <MetricCard key={metric.id} metric={metric} />)}
         </div>
       </div>
-    </details>
+    </section>
   </div>
 }

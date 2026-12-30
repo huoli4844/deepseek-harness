@@ -70,8 +70,8 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
           <p>{item.description}</p>
         </article>)}
       </div>}
-      {(note !== undefined || assistantPrompts.length > 0) && <details className={css.detailMore}>
-        <summary>更多信息与帮助</summary>
+      {(note !== undefined || assistantPrompts.length > 0) && <section className={css.detailMore} aria-label="更多信息与帮助">
+        <p className={css.detailMoreTitle}>更多信息与帮助</p>
         <div className={css.detailMoreBody}>
           {note !== undefined && <p className={css.detailSummary}>{note}</p>}
           <section className={css.detailAssistant} aria-label="财务助手">
@@ -94,7 +94,7 @@ export function FinanceDetailPanel({ title, status, statusTone, meta, amount, am
             {!assistantEnabled && <p className={css.assistantDisabled}>当前环境未连接财务助手，可先查看证据或明细。</p>}
           </section>
         </div>
-      </details>}
+      </section>}
     </div>
   </aside>
 }

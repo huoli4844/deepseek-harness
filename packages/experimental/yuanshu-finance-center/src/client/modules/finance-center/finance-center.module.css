@@ -135,7 +135,7 @@ button.analysisMetric:focus-visible { outline: 2px solid var(--dsw-alias-border-
 .detailFields dd { min-width: 0; margin: 0; color: var(--dsw-alias-label-primary); font-size: 12px; overflow-wrap: break-word; }
 
 .workbench { display: flex; flex-direction: column; gap: var(--dsw-space-3, 12px); min-width: 0; min-height: 0; }
-.queueKpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--dsw-space-2, 8px); }
+.queueKpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--dsw-space-2, 8px); }
 .queueKpi { display: grid; align-content: start; gap: 2px; min-width: 0; padding: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px); border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .queueKpi[data-tone='hot'] { border-inline-start: 3px solid var(--fc-warn-border); background: var(--fc-warn-soft); }
 .queueKpi span { font-size: 11px; color: var(--dsw-alias-label-secondary); }
@@ -260,7 +260,7 @@ button.analysisMetric:focus-visible { outline: 2px solid var(--dsw-alias-border-
 .detailAction:first-child, .detailAction[data-primary='true'] { border-color: var(--fc-accent); background: var(--fc-accent-soft); color: var(--fc-accent); }
 .actionHint { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; line-height: 1.45; }
 .detailMore { display: grid; gap: 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
-.detailMore > summary { padding: 7px 9px; color: var(--dsw-alias-label-secondary); font-size: 11px; cursor: pointer; }
+.detailMore > .detailMoreTitle { margin: 0; padding: 7px 9px; color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .detailMoreBody { display: grid; gap: 8px; padding: 0 9px 9px; }
 .detailAssistant { display: grid; gap: 6px; padding: 9px; border: 0.5px dashed color-mix(in srgb, var(--fc-accent) 45%, var(--dsw-alias-border-l4)); border-radius: var(--dsw-radius-sm); background: color-mix(in srgb, var(--fc-accent-soft) 65%, var(--dsw-alias-bg-primary)); }
 .detailAssistantHead { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; color: var(--fc-accent); }

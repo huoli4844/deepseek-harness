@@ -237,8 +237,8 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
                 onClick={() => { onRequestWrite(actions.action as BusinessWriteAction) }}>{selected.kind === 'arrival' ? '确认收货' : '完成盘点'}</button>}
               {actions?.hint !== undefined && <p className={css.actionHint}>{actions.hint}</p>}
             </section>}
-            <details className={css.detailMore}>
-              <summary>更多信息与帮助</summary>
+            <section className={css.detailMore} aria-label="更多信息与帮助">
+              <p className={css.detailMoreTitle}>更多信息与帮助</p>
               <div className={css.detailMoreBody}>
                 <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取数据；当前仅提供到货收货与盘点完成入口，其他处置请回到业务单据流程。</p>
                 <section className={css.assistant} aria-label="物资助手">
@@ -261,7 +261,7 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
                   {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境未连接物资助手，可先查看字段。</p>}
                 </section>
               </div>
-            </details>
+            </section>
           </div>
         </>}
       </aside>

@@ -278,8 +278,8 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
               : <p className={css.hrEmpty}>当前记录暂无更多可展示字段。</p>}
             {schema?.description !== undefined && schema.description !== '' && <p className={css.hrDetailMeta}>字段与状态按当前后台契约与字典展示；完整办理请以对应后台单据流程为准。</p>}
             {(selectedRecordId !== undefined || onAskAssistant !== undefined)
-              && <details className={css.hrDetailMore}>
-                <summary>更多信息与帮助</summary>
+              && <section className={css.hrDetailMore} aria-label="更多信息与帮助">
+                <p className={css.hrDetailMoreTitle}>更多信息与帮助</p>
                 <div className={css.hrDetailMoreBody}>
                   {selectedRecordId !== undefined && !HISTORY_UNSUPPORTED_RESOURCES.has(resource)
                     && <HrRecordHistory resource={resource} recordId={selectedRecordId} schema={schema} />}
@@ -307,7 +307,7 @@ export function HrResourcePanel({ resources, resource, schema, onResourceChange,
                     {onAskAssistant === undefined && <p className={css.hrAssistantDisabled}>当前环境未连接人力助手，可先查看字段。</p>}
                   </section>
                 </div>
-              </details>}
+              </section>}
           </div>
         </>}
       </aside>

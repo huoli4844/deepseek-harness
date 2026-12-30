@@ -231,8 +231,8 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite, 
             </section>}
             <dl className={css.fields}>{selected.fields.map(field =>
               <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
-            <details className={css.detailMore}>
-              <summary>更多信息与帮助</summary>
+            <section className={css.detailMore} aria-label="更多信息与帮助">
+              <p className={css.detailMoreTitle}>更多信息与帮助</p>
               <div className={css.detailMoreBody}>
                 <p className={css.detailNote}>写操作需二次确认，提交成功后自动重新读取质量数据；当前可办理检验结论、不合格处置与异常进展，其他审批与关闭请回到业务单据流程。</p>
                 <section className={css.assistant} aria-label="质量助手">
@@ -256,7 +256,7 @@ export function QualityWorkbench({ snapshot, t, onAskAssistant, onRequestWrite, 
                   {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境暂未启用质量助手，可先查看字段。</p>}
                 </section>
               </div>
-            </details>
+            </section>
           </div>
         </>}
       </aside>

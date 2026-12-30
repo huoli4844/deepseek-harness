@@ -288,7 +288,7 @@
 .hrDetailMeta { margin: 0; color: var(--dsw-alias-label-secondary); font-size: 11px; overflow-wrap: anywhere; }
 .hrDetailBody { display: grid; gap: var(--dsw-space-2, 8px); padding: 12px; }
 .hrDetailMore { display: grid; gap: 8px; border: 0.5px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); }
-.hrDetailMore > summary { padding: 7px 9px; color: var(--dsw-alias-label-secondary); font-size: 11px; cursor: pointer; }
+.hrDetailMore > .hrDetailMoreTitle { margin: 0; padding: 7px 9px; color: var(--dsw-alias-label-secondary); font-size: 11px; }
 .hrDetailMoreBody { display: grid; gap: 8px; padding: 0 9px 9px; }
 .hrStatusFlow { display: grid; gap: 6px; padding: 8px 9px; border: 0.5px solid color-mix(in srgb, var(--hc-accent) 30%, var(--dsw-alias-border-l4)); border-radius: var(--dsw-radius-sm); background: var(--hc-accent-soft); }
 .hrStatusFlow > span { color: var(--hc-accent); font-size: 11px; font-weight: 600; }

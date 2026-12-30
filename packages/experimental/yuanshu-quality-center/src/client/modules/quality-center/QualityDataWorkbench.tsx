@@ -113,8 +113,8 @@ export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assi
           {selected.fields.length > 0 ? <dl className={css.fields}>{selected.fields.map(field =>
             <div key={field.label}><dt>{field.label}</dt><dd>{field.value}</dd></div>)}</dl>
             : <p className={css.listState}>当前记录暂无更多可展示字段。</p>}
-          <details className={css.detailMore}>
-            <summary>更多信息与帮助</summary>
+          <section className={css.detailMore} aria-label="更多信息与帮助">
+            <p className={css.detailMoreTitle}>更多信息与帮助</p>
             <div className={css.detailMoreBody}>
               <p className={css.detailNote}>{note}</p>
               <section className={css.assistant} aria-label="质量助手">
@@ -138,7 +138,7 @@ export function QualityDataWorkbench({ title, ariaLabel, read, items, note, assi
                 {onAskAssistant === undefined && <p className={css.assistantDisabled}>当前环境暂未启用质量助手，可先查看字段。</p>}
               </section>
             </div>
-          </details>
+          </section>
         </div>
       </>}
     </aside>
