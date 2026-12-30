@@ -6,7 +6,7 @@ afterEach(() => { vi.unstubAllGlobals() })
 
 it('主动探测每次刷新知识库目录，并请求后台接口服务', async () => {
   const routes = new Map<string, (req: unknown, res: unknown) => Promise<void>>()
-  const refreshCatalog = vi.fn(async () => ['tool-a', 'tool-b'])
+  const refreshCatalog = vi.fn(async () => ['workbench_profile', 'tool-b'])
   const fetchMock = vi.fn(async () => Response.json({ paths: { '/api/a': { get: {} } } }))
   vi.stubGlobal('fetch', fetchMock)
   const scope = {
@@ -16,6 +16,7 @@ it('主动探测每次刷新知识库目录，并请求后台接口服务', asyn
     mcpManager: {
       list: () => [{ name: 'employee', status: { state: 'connected', toolCount: 2 } }],
       refreshCatalog,
+      catalogTools: () => [{ name: 'workbench_profile' }],
       restart: vi.fn(),
     },
     webServer: { register: (route: { path: string; handler: (req: unknown, res: unknown) => Promise<void> }) => {

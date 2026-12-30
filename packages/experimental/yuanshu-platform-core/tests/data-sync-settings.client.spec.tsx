@@ -18,7 +18,25 @@ const snapshot: IntegrationSnapshot = {
   api: { connected: true, paths: 8, operations: 9, checkedAt: null, errorCode: null, error: null },
   database: { connected: true, state: 'connected', checkedAt: null }, message: { connected: false },
 }
-afterEach(() => { cleanup(); vi.resetAllMocks() })
+afterEach(() => { cleanup(); vi.resetAllMocks(); vi.unstubAllGlobals(); localStorage.clear() })
+it('知识库未连接时自动按当前账号重新授权、轮询状态并刷新工具目录', async () => {
+  const disconnected: IntegrationSnapshot = {
+    ...snapshot,
+    knowledge: { connected: false, state: 'waiting-authorization', tools: null, checkedAt: null,
+      errorCode: 'MCP_AUTH_REQUIRED', error: null },
+  }
+  api.read.mockResolvedValueOnce(disconnected).mockResolvedValue(snapshot)
+  api.test.mockResolvedValue(snapshot)
+  const fetcher = vi.fn(async () => Response.json({}))
+  vi.stubGlobal('fetch', fetcher)
+  localStorage.setItem('workbench-client-token', 'employee-token')
+  localStorage.setItem('yuanshu-active-tenant', 'shaoshi')
+  render(<DataSyncSettings t={t} />)
+  await waitFor(() => { expect(api.test).toHaveBeenCalledWith('knowledge', true) }, { timeout: 3000 })
+  expect(fetcher).toHaveBeenCalledWith('/yuanshu-workbench/mcp-capabilities/login', expect.any(Object))
+  expect(api.read.mock.calls.length).toBeGreaterThanOrEqual(2)
+})
+
 it('原生设置直接显示连接状态，手动检测失败后正文保留，可再次检测', async () => {
   api.read.mockResolvedValue(snapshot)
   api.test.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(snapshot)

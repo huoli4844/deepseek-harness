@@ -54,6 +54,8 @@ const bodyLimit = 8_192
 const httpMethods = new Set(['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'])
 /** 这些码表示连接代或传输已失效：即使状态自称 connected，也需要重置连接。 */
 const restartCodes = new Set(['MCP_SERVER_UNAVAILABLE', 'MCP_CONNECTION_CLOSED', 'MCP_CATALOG'])
+/** 工作台投影必须具备的资料工具；缺失时说明当前授权账号没有工作台能力。 */
+const profileTool = 'workbench_profile'
 
 /** 等待授权的原因到错误码的映射。 */
 const authorizationCodes = {
@@ -122,8 +124,18 @@ function liveKnowledge(scope: Context, server: string): LiveKnowledge {
   }
   const attemptError = view?.authorization?.phase === 'failed' ? view.authorization.lastError : undefined
   switch (status.state) {
-    case 'connected':
+    case 'connected': {
+      const tools = typeof scope.mcpManager.catalogTools === 'function' ? scope.mcpManager.catalogTools(server) : undefined
+      if (tools !== undefined && !tools.some(tool => tool.name === profileTool)) {
+        return {
+          state: 'profile-missing',
+          toolCount: status.toolCount,
+          errorCode: 'MCP_PROFILE_UNAVAILABLE',
+          error: `当前 MCP 授权未返回工作台资料工具 ${profileTool}，请确认该账号具备工作台访问权限后重新授权`,
+        }
+      }
       return { state: status.state, toolCount: status.toolCount, errorCode: null, error: null }
+    }
     case 'connecting':
       return { state: status.state, toolCount: null, errorCode: 'MCP_CONNECTING', error: null }
     case 'reconnecting':
@@ -227,6 +239,15 @@ export function registerIntegrationStatus(scope: Context, options: {
     const at = Date.now()
     try {
       const toolNames = await scope.mcpManager.refreshCatalog(options.server)
+      if (!toolNames.includes(profileTool)) {
+        knowledge = {
+          ok: false, tools: toolNames.length, checkedAt: at,
+          errorCode: 'MCP_PROFILE_UNAVAILABLE',
+          error: `当前 MCP 授权未返回工作台资料工具 ${profileTool}，请确认该账号具备工作台访问权限后重新授权`,
+        }
+        scope.logger.warn('元枢 MCP 目录缺少工作台资料工具 %s', profileTool)
+        return
+      }
       knowledge = { ok: true, tools: toolNames.length, checkedAt: at }
       scope.logger.info('元枢 MCP 服务目录已更新，共 %s 个工具', toolNames.length)
     } catch (error) {
