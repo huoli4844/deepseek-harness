@@ -190,8 +190,9 @@
 .personalFilter { padding: 3px 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; font-size: 12px; color: var(--dsw-alias-label-secondary); }
 .personalFilter[aria-pressed='true'] { background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-state-business-primary); font-weight: 500; }
 .personalTableHead { display: grid; grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr) 76px; align-items: center; gap: 10px; height: 32px; padding: 0 12px; background: var(--dsw-alias-bg-secondary); border-bottom: 0.5px solid var(--dsw-alias-border-l4); font-size: 11px; color: var(--dsw-alias-label-tertiary); }
-.listRowWrap { grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr) 76px; align-items: center; gap: 10px; padding: 0 12px; border-top: 0.5px solid var(--dsw-alias-border-l4); }
-.listRowSelect { grid-column: 1 / span 4; display: grid; grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr); align-items: center; gap: 10px; padding: 9px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.personalGroup .listRowWrap { grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr) 76px; align-items: center; gap: 10px; padding: 0 12px; border-top: 0.5px solid var(--dsw-alias-border-l4); }
+.personalGroup .listRowSelect { grid-column: 1 / span 4; display: grid; grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr); align-items: center; gap: 10px; padding: 9px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (max-width: 680px) { .personalGroup .listRowWrap, .personalGroup .listRowSelect { grid-template-columns: minmax(0, 1fr); } }
 .tableNameCell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .tableInlineMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .tableTypeCell, .tableSideCell { font-size: 12px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

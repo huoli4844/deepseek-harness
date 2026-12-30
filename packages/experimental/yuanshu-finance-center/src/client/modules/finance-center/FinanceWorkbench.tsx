@@ -202,7 +202,7 @@ export function FinanceWorkbench({ queue, loading, initialFilter = 'all', initia
                   <h3 className={css.queueGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>
                     {group.label} · {group.total}
                   </h3>
-                  {group.items.map(item => <button type="button" key={item.id} className={css.queueItem}
+                  {group.items.map(item => <button type="button" key={item.id} className={`${css.queueItem} ${css.queueTableRow}`}
                     aria-current={selected?.id === item.id ? 'true' : undefined}
                     onClick={() => { selectItem(item.id) }}>
                     <span className={css.tableNameCell}>

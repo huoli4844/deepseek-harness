@@ -122,12 +122,17 @@ export function FinanceProjectsView({ board, loading, initialFilter = 'all',
         amount={selected.amount} amountLabel={selected.amountLabel} summary={selected.summary}
         fields={selected.fields} evidence={selected.evidence} nextStep={selected.nextStep}
         note="预算差额不等于利润；分类与成本构成来自当前项目数据；预算新增与更新需二次确认，提交成功后自动重新读取财务数据。"
-        actions={onRequestWrite === undefined ? undefined : [{ label: '新增预算', primary: true,
-          disabled: createBudget.action === undefined, title: createBudget.hint,
-          onClick: () => { if (createBudget.action !== undefined) onRequestWrite(createBudget.action) } }]}
-        actionHint={onRequestWrite === undefined ? undefined : createBudget.hint}
         extra={onRequestWrite === undefined ? undefined : <section className={css.budgetEntries} aria-label="预算分项">
-          <header className={css.budgetEntriesHead}><strong>预算分项</strong><span>共 {budgetEntries.length} 项</span></header>
+          <header className={css.budgetEntriesHead}>
+            <strong>预算分项</strong>
+            <div className={css.budgetEntriesMeta}>
+              <span>共 {budgetEntries.length} 项</span>
+              <button type="button" className={css.detailAction} data-primary="true"
+                disabled={createBudget.action === undefined} title={createBudget.hint}
+                onClick={() => { if (createBudget.action !== undefined) onRequestWrite(createBudget.action) }}>新增预算</button>
+            </div>
+          </header>
+          {createBudget.hint !== undefined && <p className={css.actionHint}>{createBudget.hint}</p>}
           {budgetEntries.length === 0
             ? <p className={css.actionHint}>当前项目未返回可逐项编辑的预算分项，可通过“新增预算”补充。</p>
             : <ul className={css.budgetList}>{budgetEntries.map((entry, index) => {
