@@ -28,6 +28,16 @@ const KIND_ICONS: Record<MarketItemKind, (props: { readonly size: number }) => R
   plugin: ({ size }) => createElement(IconCordisPluginOutlineRegular, { size }),
 }
 
+/** 市场概览分类图标：区分在线技能、智能体、插件与两类本机条目。 */
+const SECTION_ICONS: Record<MarketTab, (props: { readonly size: number }) => ReactNode> = {
+  skills: KIND_ICONS.skill,
+  agents: KIND_ICONS.agent,
+  plugins: KIND_ICONS.plugin,
+  localSkills: ({ size }) => createElement(IconUploadOutlineRegular, { size }),
+  localAgents: KIND_ICONS.agent,
+  localPlugins: ({ size }) => createElement(IconUploadOutlineRegular, { size }),
+}
+
 /** 请求超时：列表读取与写操作使用同一预算。 */
 const REQUEST_TIMEOUT_MS = 60_000
 
@@ -293,12 +303,18 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
   const error = section === 'plugins' ? undefined : errorsBySection[section]
   const countOf = (target: MarketTab): number | undefined => target === 'plugins'
     ? pluginCount : (visibleBySection[target] ?? []).length
+  const statOf = (target: MarketTab): string => {
+    if (target === 'plugins') return String(pluginCount)
+    if (cardsBySection[target] === undefined) {
+      return loading || errorsBySection[target] !== undefined ? '— — —' : '0'
+    }
+    return String(countOf(target))
+  }
 
   return <div className={css.shell}>
     <header className={css.head} data-window-drag>
       <div>
         <h1 className={css.title}>{t('skills.title')}</h1>
-        <p className={css.subtitle}>{t('skills.subtitle')}</p>
       </div>
       <div className={css.actions}>
         <Input className={css.search as string} type="search" icon={<IconSearchOutlineRegular size={14} />}
@@ -313,6 +329,17 @@ export function SkillsMarket(props: SkillsMarketProps & MarketDependencies) {
           <Button onClick={openPluginCreate}>{t('skills.createPlugin')}</Button>}
       </div>
     </header>
+
+    <section className={css.overview} aria-label={t('skills.title')}>
+      {SECTIONS.map(target => <article key={target} className={css.stat}
+        data-section={target} data-active={target === section ? 'true' : undefined}>
+        <span className={css.statIcon} aria-hidden="true">{SECTION_ICONS[target]({ size: 18 })}</span>
+        <div className={css.statBody}>
+          <span className={css.statLabel}>{t(`skills.tab.${target}`)}</span>
+          <strong className={css.statValue}>{statOf(target)}</strong>
+        </div>
+      </article>)}
+    </section>
 
     <nav className={css.tabs} aria-label={t('skills.title')}>
       {SECTIONS.map(item => <button key={item} type="button" data-section={item}
