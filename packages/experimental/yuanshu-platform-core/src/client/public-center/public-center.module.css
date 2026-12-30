@@ -232,8 +232,10 @@ button.myWorkKpi:focus-visible, .quickCard:focus-visible, .focusItem:focus-visib
 .profileKpiBody > span { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .profileKpiBody strong { font-size: 18px; line-height: 1.2; font-weight: 650; color: var(--dsw-alias-label-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .profileKpiBody small { font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-tertiary); overflow-wrap: anywhere; }
-.profileGrid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; gap: var(--dsw-space-3, 12px); min-width: 0; }
-.profileColumn { display: grid; gap: var(--dsw-space-3, 12px); min-width: 0; }
+.profileBasic { min-width: 0; }
+.profileBasicGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.profileGrid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: var(--dsw-space-3, 12px); min-width: 0; }
+.profileColumn { display: grid; align-content: start; gap: var(--dsw-space-3, 12px); min-width: 0; }
 @media (max-width: 1180px) {
   .orgColumns { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
   .orgKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
