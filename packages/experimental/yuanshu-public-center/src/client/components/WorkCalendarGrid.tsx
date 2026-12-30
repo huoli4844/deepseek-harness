@@ -93,7 +93,7 @@ export function WorkCalendarGrid({
       </div>
       <div className={css.calendarLegend} aria-label="日历图例">
         <span><i data-tone="event" />个人日程</span>
-        <span><i data-tone="warn" />任务截止</span>
+        <span><i data-tone="warn" />待办 / 任务截止</span>
         <span><i data-tone="danger" />风险截止</span>
         <span><i data-tone="accent" />里程碑</span>
         <span className={css.calendarLegendHint}>日报 / 周报：已提交 · 草稿 · 未提交</span>

@@ -16,6 +16,7 @@ import type {
 export interface BuildMyWorkItemsOptions {
   readonly filter?: string | undefined
   readonly query?: string | undefined
+  readonly loading?: boolean | undefined
 }
 
 function stateTextFor(data: MyWorkContributionData): string | undefined {
@@ -29,12 +30,14 @@ function toItems(entry: MyWorkItemsSourceEntry, panelId: string): readonly MyWor
   return entry.data.items.map(item => ({
     key: `${entry.contribution.id}:${item.id}`,
     contributionId: entry.contribution.id,
+    contributionTitle: entry.contribution.title,
     panelId,
     title: item.title,
     status: item.status ?? '',
     summary: item.summary ?? '',
     meta: item.meta ?? '',
     tone: item.tone ?? 'neutral',
+    ...(item.dueDate === undefined ? {} : { dueDate: item.dueDate }),
   }))
 }
 
@@ -57,6 +60,19 @@ export function buildMyWorkAggregateModel(
     const source = entry.contribution.items
     return source === undefined ? [] : [{ entry, source }]
   })
+  if (options.loading === true) {
+    return {
+      loading: true,
+      filter: 'all',
+      query: '',
+      filters: [],
+      groups: [],
+      totalCount: undefined,
+      sourceCount: sources.length,
+      incompleteCount: sources.length,
+      emptyText: '正在汇总各工作台待办……',
+    }
+  }
   const query = options.query ?? ''
   const needle = query.trim().toLowerCase()
   const totalCount = sources.every(({ entry }) => entry.data.state === 'ready')
@@ -101,6 +117,7 @@ export function buildMyWorkAggregateModel(
         : '当前没有待处理的插件待办事项。'
       : ''
   return {
+    loading: false,
     filter,
     query,
     filters,

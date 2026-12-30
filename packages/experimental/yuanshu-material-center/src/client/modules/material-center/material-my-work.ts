@@ -12,8 +12,9 @@ import {
   type WorkbenchT,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MaterialSnapshot } from './model.ts'
-import { createMaterialCenterSource } from './source.ts'
 import { personalMaterialWorkbench, type MaterialPersonalWorkbench } from './material-personal.ts'
+import { createMaterialMyWorkSource } from './material-my-work-source.ts'
+import { materialDate } from './selectors.ts'
 
 const MATERIAL_PANEL_ID = 'yuanshu-material-center'
 const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>(
@@ -26,14 +27,20 @@ export type MaterialContributionSource = (
 ) => Promise<MaterialSnapshot>
 
 function toPluginItems(workbench: MaterialPersonalWorkbench): readonly PluginWorkItem[] {
-  return workbench.items.map(item => ({
-    id: item.id,
-    title: item.title,
-    status: item.status,
-    summary: item.summary,
-    meta: [...item.tags, item.meta, item.side ?? ''].filter(part => part !== '').join(' · '),
-    tone: item.statusTone,
-  }))
+  return workbench.items.map((item) => {
+    const dueDate = materialDate(item.kind === 'arrival'
+      ? item.source.record.arrived_date
+      : item.source.record.planned_date)
+    return {
+      id: item.id,
+      title: item.title,
+      status: item.status,
+      summary: item.summary,
+      meta: [...item.tags, item.meta, item.side ?? ''].filter(part => part !== '').join(' · '),
+      tone: item.statusTone,
+      ...(dueDate === undefined ? {} : { dueDate }),
+    }
+  })
 }
 
 function toContributionData(workbench: MaterialPersonalWorkbench): MyWorkContributionData {
@@ -58,7 +65,7 @@ function toContributionData(workbench: MaterialPersonalWorkbench): MyWorkContrib
  * @returns 供「我的工作」概览区块与待办汇总页使用的贡献数据源。
  */
 export function createMaterialMyWorkContribution(
-  source: MaterialContributionSource = createMaterialCenterSource(),
+  source: MaterialContributionSource = createMaterialMyWorkSource(),
   access: (signal: AbortSignal) => Promise<PersonalAccess> = createAccessRead(undefined, 'material access'),
 ): MyWorkContributionItemsSource {
   return {

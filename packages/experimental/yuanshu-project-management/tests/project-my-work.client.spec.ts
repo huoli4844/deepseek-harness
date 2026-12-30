@@ -24,8 +24,7 @@ it('读取项目个人事项并指向项目工作台', async () => {
     readAuth: () => headers,
     fetchImpl: async (url) => {
       requested.push(url)
-      if (url.includes('basic=1')) return response(baseHome)
-      if (url.includes('section=project-operations')) return response(fullHome)
+      if (url.includes('basic=1')) return response(fullHome)
       return response({ items: [] })
     },
   })
@@ -37,7 +36,18 @@ it('读取项目个人事项并指向项目工作台', async () => {
   expect(result.items.map(item => item.status)).toEqual(['我的任务', '我的风险'])
   expect(result.items[1]?.tone).toBe('warn')
   expect(result.summary).toBe('共 2 项')
-  expect(requested.some(url => url.includes('section=assistant'))).toBe(false)
+  expect(requested.some(url => url.includes('basic=1'))).toBe(true)
+})
+
+it('项目基础投影可用但岗位个人投影不可用时保持就绪并说明未返回个人待办', async () => {
+  const source = createProjectMyWorkContribution({
+    readAuth: () => headers,
+    fetchImpl: async url => url.includes('basic=1') ? response(baseHome) : response({}, 503),
+  })
+  const result = await source.load(new AbortController().signal)
+  expect(result.state).toBe('ready')
+  expect(result.items).toEqual([])
+  expect(result.emptyText).toContain('未返回个人待办明细')
 })
 
 it('项目首页缺少个人字段时从岗位工作台 assistant 投影补齐风险和任务', async () => {

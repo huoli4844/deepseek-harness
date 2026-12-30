@@ -16,6 +16,9 @@ const DENIED_TEXT = '项目工作台需要完成授权或登录后查看个人�
 const FAILURE_TEXT = '项目待办读取失败，请稍后刷新重试。'
 const LOADING_TEXT = '正在读取项目待办……'
 const TITLE_LABELS = new Set(['任务名称', '风险事项', '门禁名称', '里程碑'])
+const DUE_FIELD_LABELS: Readonly<Record<string, string>> = {
+  tasks: '计划结束', risks: '处理期限', gates: '计划日期', milestones: '计划日期',
+}
 
 /** 项目贡献数据请求结果的最小 fetch 契约，测试可注入假实现。 */
 export interface ProjectContributionFetchResponse {
@@ -56,33 +59,28 @@ async function readProjectHome(
 ): Promise<ProjectHomeResult> {
   const get = (url: string) => fetchImpl(url, { headers, signal, cache: 'no-store' })
   try {
-    const basic = await get('/yuanshu-workbench/home?section=project-operations&basic=1')
-    if (basic.ok) {
-      const baseHome = await basic.json() as ProjectHome
-      // 补充读取失败时保留首屏档案，不丢弃已读取的真实数据。
-      let merged = baseHome
+    const [baseResult, assistantResult] = await Promise.allSettled([
+      get('/yuanshu-workbench/home?section=project-operations&basic=1'),
+      get('/yuanshu-workbench/home?section=assistant'),
+    ])
+    if (baseResult.status === 'rejected') {
+      if (signal.aborted) throw baseResult.reason
+      return { state: 'failure' }
+    }
+    const base = baseResult.value
+    if (base.status === 401 || base.status === 403 || base.status === 424) return { state: 'denied' }
+    if (!base.ok) return { state: 'failure' }
+    let home = await base.json() as ProjectHome
+    if ((home.risks === undefined || home.my_tasks === undefined)
+      && assistantResult.status === 'fulfilled' && assistantResult.value.ok) {
       try {
-        const enriched = await get('/yuanshu-workbench/home?section=project-operations')
-        if (enriched.ok) merged = await enriched.json() as ProjectHome
+        home = mergeAssistantPersonal(home, await assistantResult.value.json())
       } catch (error) {
-        // 保留首屏档案，个人事项由后续 assistant 投影补齐。
+        // 岗位个人投影不可用时保留项目档案，不推断个人事项。
         void error
       }
-      if (merged.risks === undefined || merged.my_tasks === undefined) {
-        try {
-          const assistant = await get('/yuanshu-workbench/home?section=assistant')
-          if (assistant.ok) merged = mergeAssistantPersonal(merged, await assistant.json())
-        } catch (error) {
-          // 岗位个人投影不可用时保留项目档案，不推断个人事项。
-          void error
-        }
-      }
-      return { state: 'ready', home: merged }
     }
-    const response = await get('/yuanshu-workbench/home?section=project-operations')
-    if (response.status === 401 || response.status === 403 || response.status === 424) return { state: 'denied' }
-    if (!response.ok) return { state: 'failure' }
-    return { state: 'ready', home: await response.json() as ProjectHome }
+    return { state: 'ready', home }
   } catch (error) {
     if (signal.aborted) throw error
     console.warn('[yuanshu] project my-work load failed', error instanceof Error ? error.name : 'unknown error')
@@ -114,6 +112,9 @@ export function projectMyWorkData(home: ProjectHome): MyWorkContributionData {
         .filter(field => field.value !== undefined && field.value !== '' && !TITLE_LABELS.has(field.label))
         .map(field => `${field.label}：${field.value}`)
         .join(' · ')
+      const dueLabel = DUE_FIELD_LABELS[section.key]
+      const dueValue = dueLabel === undefined ? undefined : row.fields.find(field => field.label === dueLabel)?.value
+      const dueDate = dueValue !== undefined && /^\d{4}-\d{2}-\d{2}/u.test(dueValue) ? dueValue.slice(0, 10) : undefined
       items.push({
         id: `${section.key}:${row.key}`,
         title: row.title,
@@ -121,6 +122,7 @@ export function projectMyWorkData(home: ProjectHome): MyWorkContributionData {
         summary,
         meta: row.projectName ?? '',
         tone: section.key === 'risks' ? 'warn' : 'neutral',
+        ...(dueDate === undefined ? {} : { dueDate }),
       })
     }
   }

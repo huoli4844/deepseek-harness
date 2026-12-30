@@ -1,7 +1,7 @@
-/** 我的工作页签请求总线：数字人提醒在切换主面板后定位到本机待办页签。 */
+/** 我的工作页签请求总线：数字人提醒在切换主面板后定位到待办汇总页签。 */
 
 /** 我的工作页面页签标识。 */
-export type MyWorkTabId = 'overview' | 'workbench' | 'calendar' | 'local'
+export type MyWorkTabId = 'overview' | 'workbench' | 'calendar'
 
 let pending: MyWorkTabId | undefined
 const listeners = new Set<(tab: MyWorkTabId) => void>()

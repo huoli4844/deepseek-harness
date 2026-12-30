@@ -9,8 +9,8 @@ import {
   PluginWorkItems,
   type MyWorkContributionData,
   type MyWorkContributionEntry,
-  type MyWorkContributionItemsSource,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { isMyWorkContributionVisible, type MyWorkContributionLoader } from '../my-work-contribution-loader.ts'
 import { SectionCard } from './Primitives.tsx'
 import css from '../public-center.module.css'
 
@@ -33,42 +33,25 @@ class ContributionBoundary extends Component<{ readonly title: string; readonly 
   }
 }
 
-/**
- * 判断我的工作贡献当前是否可见；可见性判断异常时按不可见处理。
- * @param contribution - 我的工作贡献条目。
- * @returns 可见时返回 true。
- */
-export function isMyWorkContributionVisible(contribution: MyWorkContributionEntry): boolean {
-  if (contribution.visible === undefined) return true
-  try {
-    return contribution.visible()
-  } catch (_visibilityError) {
-    // 可见性判断失败时隐藏该贡献，避免影响我的工作其他区块。
-    return false
-  }
-}
-
-/** 数据驱动贡献区块：加载插件待办并按统一事项列表渲染。 */
-function ItemsContribution({ contributionId, source, openPanel }: {
-  readonly contributionId: string
-  readonly source: MyWorkContributionItemsSource
+/** 数据驱动贡献区块：通过共享加载器读取待办并按统一事项列表渲染。 */
+function ItemsContribution({ contribution, loader, openPanel }: {
+  readonly contribution: MyWorkContributionEntry
+  readonly loader: MyWorkContributionLoader
   readonly openPanel: (panelId: string) => boolean
 }) {
   const [data, setData] = useState<MyWorkContributionData>({ state: 'loading', items: [] })
   useEffect(() => {
-    const controller = new AbortController()
+    let active = true
     setData({ state: 'loading', items: [] })
-    void Promise.resolve().then(() => source.load(controller.signal)).then((next) => {
-      if (!controller.signal.aborted) setData(next)
-    }, (error: unknown) => {
-      if (controller.signal.aborted) return
-      console.warn('[yuanshu] my-work contribution load failed', contributionId,
-        error instanceof Error ? error.name : 'unknown error')
-      setData({ state: 'failure', items: [] })
+    void loader.load(contribution).then((next) => {
+      if (active) setData(next)
     })
-    return () => { controller.abort() }
-  }, [contributionId, source])
-  const open = useCallback((): void => { openPanel(source.panelId) }, [openPanel, source.panelId])
+    return () => { active = false }
+  }, [contribution, loader])
+  const panelId = contribution.items?.panelId ?? ''
+  const open = useCallback((): void => { openPanel(panelId) }, [openPanel, panelId])
+  const source = contribution.items
+  if (source === undefined) return null
   return (
     <PluginWorkItems
       state={data.state}
@@ -85,13 +68,14 @@ function ItemsContribution({ contributionId, source, openPanel }: {
 }
 
 /** 渲染单个贡献的区块内容，兼容数据驱动与自定义组件两种形式。 */
-function ContributionBody({ contribution, refresh, openPanel }: {
+function ContributionBody({ contribution, loader, refresh, openPanel }: {
   readonly contribution: MyWorkContributionEntry
+  readonly loader: MyWorkContributionLoader
   readonly refresh: () => void
   readonly openPanel: (panelId: string) => boolean
 }) {
   if (contribution.items !== undefined) {
-    return <ItemsContribution contributionId={contribution.id} source={contribution.items} openPanel={openPanel} />
+    return <ItemsContribution contribution={contribution} loader={loader} openPanel={openPanel} />
   }
   const Contribution = contribution.component
   if (Contribution === undefined) return null
@@ -100,11 +84,12 @@ function ContributionBody({ contribution, refresh, openPanel }: {
 
 /**
  * 渲染我的工作贡献列表。
- * @param props - 贡献条目、整页刷新回调与主面板跳转能力。
+ * @param props - 贡献条目、共享加载器、整页刷新回调与主面板跳转能力。
  * @returns 贡献区块列表；没有可见贡献时不渲染。
  */
-export function MyWorkContributionList({ contributions, refresh, openPanel }: {
+export function MyWorkContributionList({ contributions, contributionLoader, refresh, openPanel }: {
   readonly contributions: readonly MyWorkContributionEntry[]
+  readonly contributionLoader: MyWorkContributionLoader
   readonly refresh: () => void
   readonly openPanel: (panelId: string) => boolean
 }) {
@@ -115,7 +100,8 @@ export function MyWorkContributionList({ contributions, refresh, openPanel }: {
       {visible.map(contribution => (
         <ContributionBoundary key={contribution.id} title={contribution.title}>
           <SectionCard title={contribution.title}>
-            <ContributionBody contribution={contribution} refresh={refresh} openPanel={openPanel} />
+            <ContributionBody contribution={contribution} loader={contributionLoader} refresh={refresh}
+              openPanel={openPanel} />
           </SectionCard>
         </ContributionBoundary>
       ))}

@@ -73,6 +73,7 @@ export function paymentItem(row: BusinessRecord, board: FinanceBoard, kind: 'pay
     status: statusLabel, statusTone: pending ? 'warn' : 'accent',
     ...(amountValue === undefined ? {} : { amount: money(amountValue, currency) }),
     amountLabel, summary, meta, tags,
+    ...(due === undefined ? {} : { dueDate: due }),
     fields: fieldsOf([
       ['付款类型', type === undefined ? undefined : financeLabel(type, board.dictionaries?.ss_payment_type)],
       ['币种', currency],
@@ -136,6 +137,7 @@ export function invoiceItem(row: BusinessRecord, board: FinanceBoard, today: str
     summary: `开票 ${dateKey(row.invoice_date ?? row.created_at) ?? '日期待核实'}${projectName === undefined ? '' : ` · ${projectName}`}`,
     meta: `发票 ${code} · 关联付款申请 ${request === undefined ? '未匹配' : requestCode(request)}`,
     tags: [status === undefined ? '状态待核实' : statusLabel, ...(currency !== undefined && currency !== 'CNY' ? [currency] : [])],
+    ...(due === undefined ? {} : { dueDate: due }),
     fields: fieldsOf([
       ['发票金额', money(invoiceAmount, currency)],
       ['已付金额', money(rowNumber(row, 'paid_amount'), currency)],

@@ -19,12 +19,14 @@ export interface MyWorkItemsSourceEntry {
 export interface MyWorkAggregateItem {
   readonly key: string
   readonly contributionId: string
+  readonly contributionTitle: string
   readonly panelId: string
   readonly title: string
   readonly status: string
   readonly summary: string
   readonly meta: string
   readonly tone: PluginWorkItemTone
+  readonly dueDate?: string | undefined
 }
 
 /** 按插件分组的待办汇总。 */
@@ -48,6 +50,8 @@ export interface MyWorkAggregateFilter {
 
 /** 待办汇总视图模型。 */
 export interface MyWorkAggregateModel {
+  /** 各插件待办仍在汇总时为 true，此时不展示半成品数据，避免界面持续跳动。 */
+  readonly loading: boolean
   readonly filter: string
   readonly query: string
   readonly filters: readonly MyWorkAggregateFilter[]

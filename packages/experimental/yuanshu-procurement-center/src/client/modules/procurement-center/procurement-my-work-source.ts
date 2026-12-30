@@ -1,11 +1,7 @@
-/** 采购待办我的工作数据源：只读取个人待办所需的订单、请购、供应商与字典，不加载订单明细。 */
+/** 采购待办我的工作数据源：只读取个人待办所需的订单、请购与供应商，不加载订单明细与字典。 */
 import { createAccessRead, type PersonalAccess } from '../../shared/personal-identity.ts'
 import type { ProcurementDashboardData } from './dashboard-model.ts'
-import {
-  completeProcurementRows,
-  loadProcurementDictionaries,
-  procurementResult,
-} from './dashboard-source.ts'
+import { completeProcurementRows, procurementResult } from './dashboard-source.ts'
 import { scopedProcurementRead } from './source.ts'
 
 /** 我的工作采购待办快照：综合数据与当前员工权限分别降级。 */
@@ -24,14 +20,13 @@ export function createProcurementMyWorkSource(
 ): (signal: AbortSignal) => Promise<ProcurementMyWorkSnapshot> {
   return async (signal: AbortSignal): Promise<ProcurementMyWorkSnapshot> => {
     const scoped = scopedProcurementRead()
-    const [orders, requisitions, suppliers, dictionaries, accessState] = await Promise.all([
+    const [orders, requisitions, suppliers, accessState] = await Promise.all([
       procurementResult(() => completeProcurementRows('purchase-orders', signal, scoped)),
       procurementResult(() => completeProcurementRows('requisitions', signal, scoped)),
       procurementResult(() => completeProcurementRows('suppliers', signal, scoped)),
-      loadProcurementDictionaries(signal),
       access(signal),
     ])
     signal.throwIfAborted()
-    return { data: { orders, requisitions, suppliers, dictionaries }, access: accessState }
+    return { data: { orders, requisitions, suppliers }, access: accessState }
   }
 }

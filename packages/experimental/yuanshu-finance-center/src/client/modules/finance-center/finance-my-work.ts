@@ -10,9 +10,9 @@ import {
   type PluginWorkItem,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { FinanceSnapshot } from './model.ts'
-import { createFinanceSource } from './source.ts'
 import { financeBoard } from './viewmodel.ts'
 import { financeQueue } from './finance-queue-viewmodel.ts'
+import { createFinanceMyWorkSource } from './finance-my-work-source.ts'
 
 const FINANCE_PANEL_ID = 'yuanshu-finance-center'
 const DENIED_TEXT = '当前账号无权查看财务待办，或登录状态已失效。'
@@ -26,11 +26,8 @@ export type FinanceContributionSource = (
 
 function sourceState(snapshot: FinanceSnapshot): 'ready' | 'denied' | 'failure' {
   const states = [
-    snapshot.projects.state,
     snapshot.invoices.state,
     snapshot.requests.state,
-    snapshot.expenditure?.runs.state,
-    snapshot.expenditure?.payroll.state,
   ].filter((state): state is 'ready' | 'denied' | 'failure' =>
     state === 'ready' || state === 'denied' || state === 'failure')
   if (states.includes('ready')) return 'ready'
@@ -54,7 +51,7 @@ function failureData(): MyWorkContributionData {
  * @returns 供「我的工作」概览区块与待办汇总页使用的贡献数据源。
  */
 export function createFinanceMyWorkContribution(
-  source: FinanceContributionSource = createFinanceSource(),
+  source: FinanceContributionSource = createFinanceMyWorkSource(),
   now: () => Date = () => new Date(),
 ): MyWorkContributionItemsSource {
   return {
@@ -82,6 +79,7 @@ export function createFinanceMyWorkContribution(
           item.meta,
         ].filter(part => part !== '').join(' · '),
         tone: item.statusTone,
+        ...(item.dueDate === undefined ? {} : { dueDate: item.dueDate }),
       }))
       const incomplete = queue.notices.length > 0
       return {

@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import type { PersonalAccess } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { createMaterialMyWorkContribution } from '../src/client/modules/material-center/material-my-work.ts'
+import { createMaterialMyWorkSource } from '../src/client/modules/material-center/material-my-work-source.ts'
 import type { MaterialSnapshot } from '../src/client/modules/material-center/model.ts'
 
 const access: PersonalAccess = { state: 'ready', userId: 7, permissions: [] }
@@ -37,4 +38,16 @@ it('员工权限受限时返回受限状态且不输出待办', async () => {
   expect(result.state).toBe('denied')
   expect(result.items).toEqual([])
   expect(result.deniedText).toContain('个人物资待办暂不可用')
+})
+
+it('轻量数据源只读取到货与盘点资源，不加载物料档案与库存', async () => {
+  const requested: string[] = []
+  const source = createMaterialMyWorkSource(async (resource) => {
+    requested.push(resource)
+    return { items: [], total: 0 }
+  })
+  const snapshot = await source(new AbortController().signal)
+  expect(requested.sort()).toEqual(['arrivals', 'stock-checks'])
+  expect(snapshot.materials).toEqual({ state: 'ready', rows: [] })
+  expect(snapshot.inventory).toEqual({ state: 'ready', rows: [] })
 })

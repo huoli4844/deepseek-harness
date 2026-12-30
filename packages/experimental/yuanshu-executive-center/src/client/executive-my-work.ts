@@ -15,7 +15,17 @@ const DENIED_TEXT = '当前账号无权读取审批任务（需要审批任务�
 const FAILURE_TEXT = '审批任务读取失败，请稍后刷新重试。'
 const LOADING_TEXT = '正在读取审批待办……'
 
+function beijingDateOnly(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
+  const trimmed = value.trim()
+  if (trimmed === '') return undefined
+  if (/^\d{4}-\d{2}-\d{2}$/u.test(trimmed)) return trimmed
+  if (!/(?:Z|[+-]\d{2}:?\d{2})$/iu.test(trimmed) || !Number.isFinite(Date.parse(trimmed))) return undefined
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Shanghai' }).format(new Date(trimmed))
+}
+
 function toPluginItem(item: RawApprovalTask): PluginWorkItem {
+  const dueDate = beijingDateOnly(item.expiresAt)
   return {
     id: `${item.kind}:${item.id}`,
     title: item.title,
@@ -31,6 +41,7 @@ function toPluginItem(item: RawApprovalTask): PluginWorkItem {
       item.createdAt === undefined ? '' : `创建 ${item.createdAt}`,
     ].filter(part => part !== '').join(' · '),
     tone: 'warn',
+    ...(dueDate === undefined ? {} : { dueDate }),
   }
 }
 

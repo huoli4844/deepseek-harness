@@ -1,6 +1,7 @@
 /** 质量待办贡献测试：仅提交当前员工负责或检验的质量事项，受限时不输出伪造事项，跳转目标为质量工作台。 */
 import { expect, it } from 'vitest'
 import { createQualityMyWorkContribution } from '../src/client/modules/quality-center/quality-my-work.ts'
+import { createQualityMyWorkSource } from '../src/client/modules/quality-center/quality-my-work-source.ts'
 import type { QualitySnapshot } from '../src/client/modules/quality-center/model.ts'
 
 const empty: QualitySnapshot = {
@@ -42,4 +43,17 @@ it('员工身份受限时返回受限状态且不输出待办', async () => {
   expect(result.state).toBe('denied')
   expect(result.items).toEqual([])
   expect(result.deniedText).toContain('个人质量待办暂不可用')
+})
+
+it('轻量数据源只读取个人待办相关资源，不加载字典与其他资源', async () => {
+  const requested: string[] = []
+  const source = createQualityMyWorkSource(async (resource) => {
+    requested.push(resource)
+    return { items: [], total: 0 }
+  }, async () => 7)
+  const snapshot = await source(new AbortController().signal)
+  expect(requested.sort()).toEqual(['inspections', 'ncm-orders', 'quality-exceptions'])
+  expect(snapshot.identity).toEqual({ state: 'ready', userId: 7 })
+  expect(snapshot.arrivals).toEqual({ state: 'ready', rows: [] })
+  expect(snapshot.dictionaries).toBeUndefined()
 })

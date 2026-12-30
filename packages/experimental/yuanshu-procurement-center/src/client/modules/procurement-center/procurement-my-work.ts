@@ -29,6 +29,7 @@ function toPluginItems(workbench: ProcurementPersonalWorkbench): readonly Plugin
     summary: item.summary,
     meta: [item.tags.join('、'), item.meta, item.side ?? ''].filter(part => part !== '').join(' · '),
     tone: item.statusTone,
+    ...(item.side !== undefined && /^\d{4}-\d{2}-\d{2}$/u.test(item.side) ? { dueDate: item.side } : {}),
   }))
 }
 

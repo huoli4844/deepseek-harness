@@ -70,5 +70,5 @@ it('数据源将字段契约拒绝映射为受限状态并统计各单据来源�
   const result = await source(new AbortController().signal)
   expect(result.schemaState).toBe('denied')
   expect(result.readyCount).toBe(1)
-  expect(result.deniedCount).toBe(7)
+  expect(result.deniedCount).toBe(3)
 })

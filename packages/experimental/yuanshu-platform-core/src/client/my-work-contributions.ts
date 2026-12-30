@@ -20,6 +20,8 @@ export interface PluginWorkItem {
   readonly summary?: string | undefined
   readonly meta?: string | undefined
   readonly tone?: PluginWorkItemTone | undefined
+  /** 事项截止或计划日期（北京时间 YYYY-MM-DD），用于在工作日历中展示。 */
+  readonly dueDate?: string | undefined
 }
 
 /** 贡献插件读取待办数据的状态；受限与失败不伪装成空集合。 */

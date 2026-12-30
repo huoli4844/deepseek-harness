@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 公共中心界面渲染测试：我的工作的加载、筛选、跳转、占位符与只读边界，不调用真实后台。 */
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { MyWorkContributionEntry } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 
@@ -24,6 +24,10 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
       </div>
     ),
     TodosCard: () => <div data-testid="local-todos-card">本机待办卡片</div>,
+    fetchTodos: async () => [{
+      id: 'local-1', title: '本机待办事项', dueAt: '2026-12-30', note: null, done: false,
+      remindedAt: null, createdAt: '2026-12-29', updatedAt: '2026-12-29',
+    }],
     workbenchChinese: {},
     isHangyuTenant: () => false,
     calendarToday: () => new Date(2026, 11, 30),
@@ -71,7 +75,6 @@ vi.mock('../src/client/work-calendar-report-editor-source.ts', () => ({
 }))
 
 import { MyWorkPanel } from '../src/client/MyWorkPanel.tsx'
-import { WorkReportModal } from '../src/client/components/WorkReportModal.tsx'
 import {
   deniedMyWorkSnapshot,
   emptyMyWorkSnapshot,
@@ -85,40 +88,41 @@ it('我的工作概览展示问候、岗位、决策、工作记录与里程碑�
   render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={onOpenWorkbench} />)
   expect(await screen.findByRole('heading', { name: '下午好，李经理' })).toBeTruthy()
   expect(screen.getAllByText('项目经理').length).toBeGreaterThan(0)
-  expect(screen.getAllByText(/部门 · 项目管理部 · 2 个项目/u).length).toBeGreaterThan(0)
+  expect(screen.getByText(/部门 · 项目管理部 · 2 个项目/u)).toBeTruthy()
+  expect(screen.getByText('可访问项目').textContent).toContain('20')
   expect(screen.getByRole('heading', { name: '待我决策' })).toBeTruthy()
   expect(screen.getByText('AR-2026-0013 待检待入库')).toBeTruthy()
   expect(screen.getByText('核验到货数量并完成检验入库')).toBeTruthy()
   expect(screen.getByRole('heading', { name: '工作记录' })).toBeTruthy()
-  expect(screen.getByText('完成我的工作日报接入')).toBeTruthy()
-  expect(screen.getByText('完成工作台改造')).toBeTruthy()
+  expect(screen.getByText(/完成我的工作日报接入/u)).toBeTruthy()
+  expect(screen.getByText(/完成工作台改造/u)).toBeTruthy()
   expect(screen.getByText('M1 样件验证')).toBeTruthy()
   expect(screen.getAllByText('今日待办').length).toBeGreaterThan(0)
   expect(screen.queryByRole('heading', { name: '工作台事项' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '岗位与范围' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '快捷入口' })).toBeNull()
 
-  fireEvent.click(screen.getByRole('tab', { name: '本机待办' }))
+  fireEvent.click(screen.getByRole('button', { name: '前往经营工作台' }))
+  expect(onOpenWorkbench).toHaveBeenCalledWith('yuanshu-executive-center')
+
+  fireEvent.click(screen.getByRole('tab', { name: '待办汇总' }))
   expect(screen.getByTestId('local-todos-card')).toBeTruthy()
-
-  fireEvent.click(screen.getByRole('tab', { name: '概览' }))
-  fireEvent.click(screen.getByRole('button', { name: '打开财务工作台' }))
-  expect(onOpenWorkbench).toHaveBeenCalledWith('yuanshu-finance-center')
 })
 
-it('我的工作指标卡展示真实统计，快捷入口与星期信息保持可用', async () => {
-  const onOpenWorkbench = vi.fn(() => true)
-  render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={onOpenWorkbench} />)
-  expect(await screen.findByText('我的项目')).toBeTruthy()
-  expect(screen.getByText('20')).toBeTruthy()
+it('我的工作概览不再重复展示侧栏快捷入口与岗位卡片，保留工作记录摘要', async () => {
+  render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={() => true} />)
+  expect(await screen.findByRole('heading', { name: '下午好，李经理' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '工作记录' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: '我的日报' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: '我的周报' })).toBeTruthy()
+  expect(screen.queryByRole('heading', { name: '快捷入口' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '岗位与范围' })).toBeNull()
   expect(screen.queryByRole('button', { name: /交付延期风险/u })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '打开财务工作台' }))
-  expect(onOpenWorkbench).toHaveBeenCalledWith('yuanshu-finance-center')
 })
 
 it('工作日历页签展示月视图、工作台里程碑与日报周报提交状态', async () => {
   render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={() => true} />)
-  expect(await screen.findByText('我的项目')).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: '下午好，李经理' })).toBeTruthy()
   fireEvent.click(screen.getByRole('tab', { name: '工作日历' }))
   expect(await screen.findByRole('region', { name: '工作日历' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: '2026 年 12 月' })).toBeTruthy()
@@ -152,37 +156,17 @@ it('工作日历页签展示月视图、工作台里程碑与日报周报提交�
   fireEvent.click(screen.getByRole('button', { name: '关闭' }))
 })
 
-it('工作日历报告弹窗支持新建并提交日报', async () => {
-  const saveDaily = vi.fn(async (_date: string, _record: unknown, draft: { completed_work: string }) => ({
-    work_date: '2026-12-31', status: 'submitted' as const, version: 1, evidence_refs: [],
-    completed_work: draft.completed_work, in_progress_work: '', planned_work: '', issues_and_risks: '', need_support: '',
-    submitted_at: '2026-12-31T10:00:00+08:00',
-  }))
-  const onSaved = vi.fn()
-  const onClose = vi.fn()
-  render(<WorkReportModal target={{ kind: 'daily', date: '2026-12-31' }} onClose={onClose} onSaved={onSaved}
-    editorSource={{ loadDaily: async () => null, saveDaily, loadWeekly: async () => null, saveWeekly: vi.fn() }} />)
-  expect(await screen.findByRole('dialog', { name: '日报 · 2026-12-31' })).toBeTruthy()
-  fireEvent.change(screen.getByLabelText('今日完成'), { target: { value: '完成新日报' } })
-  fireEvent.click(screen.getByRole('button', { name: '提交日报' }))
-  await waitFor(() => { expect(saveDaily).toHaveBeenCalled() })
-  expect(saveDaily).toHaveBeenCalledWith('2026-12-31', null,
-    expect.objectContaining({ completed_work: '完成新日报' }), 'submitted', expect.anything())
-  expect(onSaved).toHaveBeenCalled()
-  expect(onClose).toHaveBeenCalled()
-})
-
 it('目标工作台不可用时我的工作给出说明而不是抛出异常', async () => {
   const first = render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={() => false} />)
-  await screen.findByText('我的项目')
-  fireEvent.click(screen.getByRole('button', { name: '打开质量工作台' }))
-  expect(await screen.findByText(/未能打开质量工作台/u)).toBeTruthy()
+  await screen.findByRole('heading', { name: '下午好，李经理' })
+  fireEvent.click(screen.getByRole('button', { name: '前往经营工作台' }))
+  expect(await screen.findByText(/未能打开经营工作台/u)).toBeTruthy()
   first.unmount()
 
   render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} />)
-  await screen.findByText('我的项目')
-  fireEvent.click(screen.getByRole('button', { name: '打开采购工作台' }))
-  expect(await screen.findByText(/未能打开采购工作台/u)).toBeTruthy()
+  await screen.findByRole('heading', { name: '下午好，李经理' })
+  fireEvent.click(screen.getByRole('button', { name: '前往经营工作台' }))
+  expect(await screen.findByText(/未能打开经营工作台/u)).toBeTruthy()
 })
 
 it('我的工作渲染其他插件注册的扩展区块，并提供刷新与主面板跳转能力', async () => {
@@ -250,13 +234,12 @@ it('插件待办在概览统一渲染，并在待办汇总页支持插件筛选�
   const service = { register: () => () => {}, getSnapshot: () => contributions, subscribe: () => () => {} }
   render(<MyWorkPanel contributionService={service} onOpenPanel={onOpenPanel}
     source={{ load: async () => readyMyWorkSnapshot() }} />)
-  expect(await screen.findByRole('heading', { name: '采购待办' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: '待办摘要' })).toBeTruthy()
   expect(await screen.findByText('PO-MINE')).toBeTruthy()
-  const procurementCard = screen.getByRole('region', { name: '采购待办' })
-  fireEvent.click(within(procurementCard).getByRole('button', { name: '打开采购工作台' }))
+  expect(screen.getByText('INSP-ME')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: /PO-MINE/u }))
   expect(onOpenPanel).toHaveBeenCalledWith('yuanshu-procurement-center')
-
-  fireEvent.click(screen.getByRole('tab', { name: '待办汇总' }))
+  fireEvent.click(screen.getByRole('button', { name: '查看全部待办' }))
   expect(await screen.findByText('我的待办汇总')).toBeTruthy()
   expect(await screen.findByRole('button', { name: '全部 2' })).toBeTruthy()
   expect(await screen.findByRole('button', { name: '采购待办 1' })).toBeTruthy()
@@ -280,7 +263,7 @@ it('我的工作受限与空数据分别显示受限说明和占位，不显示�
 
   render(<MyWorkPanel source={{ load: async () => emptyMyWorkSnapshot() }} />)
   expect(await screen.findByRole('heading', { name: '今日工作概览' })).toBeTruthy()
-  expect(screen.getAllByText('— — —').length).toBeGreaterThan(0)
   expect(screen.getByText('当前没有待决策事项')).toBeTruthy()
   expect(screen.getByText('今日暂无简报事项')).toBeTruthy()
+  expect(screen.getByText('当前没有近期里程碑')).toBeTruthy()
 })

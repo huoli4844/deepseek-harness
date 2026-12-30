@@ -1,8 +1,8 @@
 /**
- * 我的工作页面容器：统一承载工作台概览、待办汇总、工作日历和本机待办。
+ * 我的工作页面容器：统一承载工作台概览、待办汇总和工作日历。
  *
- * 唯一持有状态与副作用的客户端模块；待办汇总读取各业务插件提交的待办贡献，
- * 本机待办复用元枢基础服务的 TodosCard，不提供业务写接口。
+ * 唯一持有状态与副作用的客户端模块；待办汇总读取各业务插件提交的待办贡献并复用
+ * 元枢基础服务的 TodosCard 展示本机待办，不提供业务写接口。
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
@@ -19,6 +19,7 @@ import { createLiveMyWorkSource } from './my-work-source.ts'
 import { MyWorkView } from './components/MyWorkView.tsx'
 import { WorkCalendar } from './components/WorkCalendar.tsx'
 import { MyWorkItemsPanel } from './MyWorkItemsPanel.tsx'
+import { createMyWorkContributionLoader } from './my-work-contribution-loader.ts'
 import { type MyWorkTabId, subscribeMyWorkTab, takeMyWorkTabRequest } from './my-work-tab.ts'
 import css from './public-center.module.css'
 
@@ -47,7 +48,6 @@ const TAB_ITEMS: readonly { readonly id: MyWorkTabId; readonly label: string }[]
   { id: 'overview', label: '概览' },
   { id: 'workbench', label: '待办汇总' },
   { id: 'calendar', label: '工作日历' },
-  { id: 'local', label: '本机待办' },
 ]
 
 /**
@@ -67,6 +67,7 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
   const [notice, setNotice] = useState<string | undefined>(undefined)
   const [reloadToken, setReloadToken] = useState(0)
   const [load, setLoad] = useState<LoadState>({ kind: 'loading' })
+  const contributionLoader = useMemo(() => createMyWorkContributionLoader(), [])
 
   useEffect(() => subscribeMyWorkTab((next) => { setTab(next) }), [])
 
@@ -105,9 +106,13 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
   }, [onOpenWorkbench])
 
   const changeTab = useCallback((value: string) => {
-    if (value === 'overview' || value === 'workbench' || value === 'calendar' || value === 'local') setTab(value)
+    if (value === 'overview' || value === 'workbench' || value === 'calendar') setTab(value)
   }, [])
-  const refresh = useCallback(() => { setReloadToken(value => value + 1) }, [])
+  const refresh = useCallback(() => {
+    contributionLoader.invalidate()
+    setReloadToken(value => value + 1)
+  }, [contributionLoader])
+  const openTodoList = useCallback(() => { setTab('workbench') }, [])
   const openPanel = useCallback((panelId: string): boolean => {
     if (onOpenPanel === undefined) return false
     try {
@@ -135,12 +140,19 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
               </div>
             )}
             {load.kind === 'ready' && model !== undefined && (
-              <MyWorkView model={model} contributions={contributions} onRefresh={refresh} onOpenPanel={openPanel}
-                onOpenWorkbench={openWorkbench} />
+              <MyWorkView model={model} contributions={contributions} contributionLoader={contributionLoader}
+                onRefresh={refresh} onOpenPanel={openPanel} onOpenWorkbench={openWorkbench}
+                onOpenTodoList={openTodoList} />
             )}
           </>
         )}
-        {tab === 'workbench' && <MyWorkItemsPanel contributions={contributions} openPanel={openPanel} />}
+        {tab === 'workbench' && (
+          <div className={css.workbenchPane}>
+            <MyWorkItemsPanel contributions={contributions} openPanel={openPanel}
+              loader={contributionLoader} onRefresh={refresh} />
+            <TodosCard t={t} />
+          </div>
+        )}
         {tab === 'calendar' && (
           <>
             {load.kind === 'loading' && <p className={css.placeholderState}>正在读取工作日历数据……</p>}
@@ -150,13 +162,11 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
                 <button type="button" className={css.actionButton} onClick={refresh}>重试</button>
               </div>
             )}
-            {load.kind === 'ready' && model !== undefined && <WorkCalendar model={model} />}
+            {load.kind === 'ready' && model !== undefined && (
+              <WorkCalendar model={model} contributions={contributions} contributionLoader={contributionLoader}
+                onOpenPanel={openPanel} />
+            )}
           </>
-        )}
-        {tab === 'local' && (
-          <div className={css.localPane}>
-            <TodosCard t={t} />
-          </div>
         )}
       </div>
     </div>

@@ -11,9 +11,11 @@ import {
   useCalendarItems,
   workbenchChinese,
   type CalendarItem,
+  type MyWorkContributionEntry,
   type WorkbenchT,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MyWorkViewModel } from '../my-work-viewmodel.ts'
+import type { MyWorkContributionLoader } from '../my-work-contribution-loader.ts'
 import {
   createLiveWorkCalendarReportSource,
   type CalendarReportStatus,
@@ -21,6 +23,7 @@ import {
   type WorkCalendarReportState,
 } from '../work-calendar-report-source.ts'
 import type { WorkCalendarReportEditorSource } from '../work-calendar-report-editor-source.ts'
+import { useCalendarTodos } from '../work-calendar-todos.ts'
 import { WorkCalendarGrid } from './WorkCalendarGrid.tsx'
 import { WorkReportModal, type WorkReportTarget } from './WorkReportModal.tsx'
 import css from '../public-center.module.css'
@@ -37,6 +40,8 @@ interface CalendarEntry {
   readonly tone: 'event' | 'danger' | 'warn' | 'accent'
   readonly detail: string | undefined
   readonly personal: CalendarItem | undefined
+  /** 插件待办所属主面板；存在时点击条目可跳转办理。 */
+  readonly panelId?: string | undefined
 }
 
 function monthCells(anchor: Date): readonly { readonly iso: string; readonly day: number; readonly inMonth: boolean }[] {
@@ -93,8 +98,11 @@ function calendarEntries(model: MyWorkViewModel, personal: readonly CalendarItem
  * @param props - 我的工作视图模型，用于聚合工作台截止事项。
  * @returns 工作日历元素。
  */
-export function WorkCalendar({ model, reportSource, editorSource }: {
+export function WorkCalendar({ model, contributions = [], contributionLoader, onOpenPanel, reportSource, editorSource }: {
   readonly model: MyWorkViewModel
+  readonly contributions?: readonly MyWorkContributionEntry[] | undefined
+  readonly contributionLoader?: MyWorkContributionLoader | undefined
+  readonly onOpenPanel?: ((panelId: string) => boolean) | undefined
   readonly reportSource?: WorkCalendarReportSource | undefined
   readonly editorSource?: WorkCalendarReportEditorSource | undefined
 }) {
@@ -108,7 +116,11 @@ export function WorkCalendar({ model, reportSource, editorSource }: {
     allItems, calendars, loading, busy, uncertain, error, notice, form, draft, setDraft,
     openAdd, openEdit, closeForm, saveItem, removeItem,
   } = useCalendarItems()
-  const entries = useMemo(() => calendarEntries(model, allItems), [model, allItems])
+  const { entries: todoEntries, loading: todosLoading } = useCalendarTodos(contributions, contributionLoader)
+  const entries = useMemo(
+    () => [...calendarEntries(model, allItems), ...todoEntries.map(entry => ({ ...entry, personal: undefined }))],
+    [model, allItems, todoEntries],
+  )
   const byDate = useMemo(() => {
     const map = new Map<string, CalendarEntry[]>()
     for (const entry of entries) {
@@ -188,6 +200,7 @@ export function WorkCalendar({ model, reportSource, editorSource }: {
         <button type="button" className={css.actionButton} onClick={() => { openAdd(selectedIso) }}>新建日程</button>
       </div>
       {loading && <p className={css.calendarNotice} role="status">正在加载个人日程…</p>}
+      {todosLoading && <p className={css.calendarNotice} role="status">正在读取待办…</p>}
       {reportLoading && <p className={css.calendarNotice} role="status">正在读取日报与周报提交状态…</p>}
       {reportError !== '' && <p className={css.calendarError} role="alert">{reportError}</p>}
       {error !== '' && form === undefined && <p className={css.calendarError} role="alert">{error}</p>}
@@ -239,7 +252,14 @@ export function WorkCalendar({ model, reportSource, editorSource }: {
                   return (
                     <li key={entry.key}>
                       {personal === undefined
-                        ? <div className={css.calendarDayRow} data-tone={entry.tone}>{content}</div>
+                        ? entry.panelId !== undefined && onOpenPanel !== undefined
+                          ? (
+                            <button type="button" className={css.calendarDayRow} data-tone={entry.tone}
+                              onClick={() => { onOpenPanel(entry.panelId ?? '') }}>
+                              {content}
+                            </button>
+                          )
+                          : <div className={css.calendarDayRow} data-tone={entry.tone}>{content}</div>
                         : (
                           <button type="button" className={css.calendarDayRow} data-tone={entry.tone}
                             onClick={() => { openEdit(personal) }}>
@@ -251,7 +271,7 @@ export function WorkCalendar({ model, reportSource, editorSource }: {
                 })}
               </ul>
             )}
-          <p className={css.calendarHint}>个人日程可在此新增或编辑；风险、任务与里程碑截止来自工作台投影，办理请回到来源工作台。</p>
+          <p className={css.calendarHint}>个人日程可在此新增或编辑；待办与里程碑截止来自待办汇总和各工作台，点击待办可进入对应工作台办理。</p>
         </aside>
       </div>
       <CalendarItemForm

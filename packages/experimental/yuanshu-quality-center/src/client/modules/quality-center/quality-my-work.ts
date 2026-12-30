@@ -10,8 +10,9 @@ import {
   type WorkbenchT,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { QualitySnapshot } from './model.ts'
-import { createQualitySource } from './source.ts'
 import { personalQualityWorkbench, type PersonalQualityWorkbench } from './quality-personal.ts'
+import { createQualityMyWorkSource } from './quality-my-work-source.ts'
+import { qualityDate } from './selectors.ts'
 
 const QUALITY_PANEL_ID = 'yuanshu-quality-center'
 const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>(
@@ -24,14 +25,18 @@ export type QualityContributionSource = (
 ) => Promise<QualitySnapshot>
 
 function toPluginItems(workbench: PersonalQualityWorkbench): readonly PluginWorkItem[] {
-  return workbench.items.map(item => ({
-    id: item.id,
-    title: item.title,
-    status: item.status,
-    summary: item.summary,
-    meta: [...item.tags, item.meta, item.side ?? ''].filter(part => part !== '').join(' · '),
-    tone: item.statusTone,
-  }))
+  return workbench.items.map((item) => {
+    const dueDate = qualityDate(item.record.deadline)
+    return {
+      id: item.id,
+      title: item.title,
+      status: item.status,
+      summary: item.summary,
+      meta: [...item.tags, item.meta, item.side ?? ''].filter(part => part !== '').join(' · '),
+      tone: item.statusTone,
+      ...(dueDate === undefined ? {} : { dueDate }),
+    }
+  })
 }
 
 function toContributionData(workbench: PersonalQualityWorkbench): MyWorkContributionData {
@@ -55,7 +60,7 @@ function toContributionData(workbench: PersonalQualityWorkbench): MyWorkContribu
  * @returns 供「我的工作」概览区块与待办汇总页使用的贡献数据源。
  */
 export function createQualityMyWorkContribution(
-  source: QualityContributionSource = createQualitySource(),
+  source: QualityContributionSource = createQualityMyWorkSource(),
 ): MyWorkContributionItemsSource {
   return {
     panelId: QUALITY_PANEL_ID,

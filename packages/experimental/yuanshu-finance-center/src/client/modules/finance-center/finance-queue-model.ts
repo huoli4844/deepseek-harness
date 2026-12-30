@@ -56,6 +56,8 @@ export interface FinanceWorkItem {
   readonly amountLabel?: string | undefined
   readonly summary: string
   readonly meta: string
+  /** 事项到期或计划付款日期（北京时间 YYYY-MM-DD）。 */
+  readonly dueDate?: string | undefined
   readonly tags: readonly string[]
   readonly fields: readonly FinanceQueueField[]
   readonly steps: readonly FinanceQueueStep[]

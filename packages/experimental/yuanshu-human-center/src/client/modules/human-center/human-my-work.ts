@@ -28,6 +28,7 @@ function toPluginItem(group: HrHomeTodoGroup, item: HrHomeTodoItem): PluginWorkI
       item.dueDate === undefined ? '' : `截止 ${item.dueDate}`,
     ].filter(part => part !== '').join(' · '),
     tone: item.overdue ? 'warn' : 'neutral',
+    ...(item.dueDate === undefined ? {} : { dueDate: item.dueDate }),
   }
 }
 

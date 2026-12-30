@@ -74,7 +74,7 @@ export function apply(ctx: Context): void {
     Icon: MyWorkIcon,
     component: MyWork,
   })
-  // 数字人待办提醒读取既有待办快照，点击后打开我的工作并切到本机待办页签。
+  // 数字人待办提醒读取既有待办快照，点击后打开我的工作并切到待办汇总页签。
   ctx.inject(['yuanshuAssistant'], (scope) => {
     const source = scope.yuanshuAssistant.reminders.source
     scope.effect(() => {
@@ -82,7 +82,7 @@ export function apply(ctx: Context): void {
         read: fetchTodoSnapshot,
         open: () => {
           ctx.layout.selectPanel(myWorkId)
-          requestMyWorkTab('local')
+          requestMyWorkTab('workbench')
         },
       })
       return () => { source.set(undefined) }

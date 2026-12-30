@@ -5,7 +5,6 @@ import {
   type PersonalAccess,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { fetchAllHrRecords } from './hr-derived-source.ts'
-import { HR_HOME_TODO_RESOURCES } from './hr-home-todo-resources.ts'
 import type { HrRecordRow, HrResourceSchema } from './hr-resource-model.ts'
 import { fetchHrSchema } from './hr-resource-source.ts'
 import { parseHrSchemaMap } from './hr-resource-viewmodel.ts'
@@ -27,6 +26,9 @@ export interface HumanMyWorkSourceDeps {
   readonly loadRows?: ((resource: string, signal: AbortSignal) => Promise<readonly HrRecordRow[]>) | undefined
   readonly readAccess?: ((signal: AbortSignal) => Promise<PersonalAccess>) | undefined
 }
+
+/** 人力待办我的工作只需要有归属字段的四类单据；其余单据没有负责人字段，只属于岗位公共待办。 */
+const HR_MY_WORK_RESOURCES = ['offboarding-tasks', 'onboarding-tasks', 'interviews', 'payroll-variance-tasks'] as const
 
 function errorState(error: unknown): 'denied' | 'failure' {
   return error instanceof BusinessReadError && [401, 403].includes(error.status) ? 'denied' : 'failure'
@@ -63,7 +65,7 @@ export function createHumanMyWorkSource(
         return { state: 'failure' }
       },
     )
-    const resourceTasks = HR_HOME_TODO_RESOURCES.map(async (resource) => {
+    const resourceTasks = HR_MY_WORK_RESOURCES.map(async (resource) => {
       try {
         rows[resource] = await loadRows(resource, signal)
         statuses[resource] = 'ready'

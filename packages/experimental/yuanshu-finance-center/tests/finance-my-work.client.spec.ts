@@ -1,6 +1,7 @@
 /** 财务待办贡献测试：提交付款申请与未付款发票等队列事项，受限时不输出伪造事项，跳转目标为财务工作台。 */
 import { expect, it } from 'vitest'
 import { createFinanceMyWorkContribution } from '../src/client/modules/finance-center/finance-my-work.ts'
+import { createFinanceMyWorkSource } from '../src/client/modules/finance-center/finance-my-work-source.ts'
 import type { FinanceSnapshot } from '../src/client/modules/finance-center/model.ts'
 
 const snapshot: FinanceSnapshot = {
@@ -38,10 +39,23 @@ it('核心来源全部受限或失败时返回对应状态且不输出待办', a
   expect(deniedResult.deniedText).toContain('无权查看财务待办')
 
   const mixed: FinanceSnapshot = {
-    projects: { state: 'failure' }, contracts: { state: 'ready', rows: [] },
-    invoices: { state: 'denied' }, requests: { state: 'denied' },
+    projects: { state: 'ready', rows: [] }, contracts: { state: 'ready', rows: [] },
+    invoices: { state: 'failure' }, requests: { state: 'denied' },
   }
   const failureResult = await createFinanceMyWorkContribution(async () => mixed, now).load(new AbortController().signal)
   expect(failureResult.state).toBe('failure')
   expect(failureResult.items).toEqual([])
+})
+
+it('轻量数据源只读取付款申请与发票，不触发项目预算与工资明细读取', async () => {
+  const requested: string[] = []
+  const source = createFinanceMyWorkSource(async (resource) => {
+    requested.push(resource)
+    return { items: [], total: 0 }
+  })
+  const snapshot = await source(new AbortController().signal)
+  expect(requested.sort()).toEqual(['invoices', 'payment-requests'])
+  expect(snapshot.requests).toEqual({ state: 'ready', rows: [] })
+  expect(snapshot.projects).toEqual({ state: 'ready', rows: [] })
+  expect(snapshot.expenditure).toBeUndefined()
 })

@@ -200,4 +200,18 @@ describe('待办汇总视图模型', () => {
     expect(quality?.stateText).toBe('质量待办权限受限')
     expect(quality?.items).toEqual([])
   })
+
+  it('汇总未完成时返回单一加载模型，不展示半成品分组与计数', () => {
+    const entries = [
+      sourceEntry('procurement', '采购待办', { state: 'ready', items: [{ id: 'order:1', title: 'PO-MINE' }] }),
+      sourceEntry('quality', '质量待办', { state: 'ready', items: [{ id: 'inspection:1', title: 'INSP-ME' }] }),
+    ]
+    const model = buildMyWorkAggregateModel(entries, { loading: true })
+    expect(model.loading).toBe(true)
+    expect(model.groups).toEqual([])
+    expect(model.filters).toEqual([])
+    expect(model.totalCount).toBeUndefined()
+    expect(model.sourceCount).toBe(2)
+    expect(model.emptyText).toContain('正在汇总')
+  })
 })
