@@ -34,6 +34,18 @@ export const managementColumns: Readonly<Record<Exclude<ManagementResource, 'ove
     { key: 'status', keys: ['gate_status', 'status'], label: '状态', dictionary: 'shaoshi_gate_status' }],
 }
 
+/** 后台字典短时不可用时的常见字段中文兜底；未知编码仍按原规则标记未定义。 */
+const DICTIONARY_LABELS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  ss_project_risk_level: { critical: '严重', high: '高', medium: '中', low: '低' },
+  ss_project_task_status: { pending: '待开始', in_progress: '进行中', completed: '已完成', blocked: '受阻', cancelled: '已取消' },
+  ss_project_acceptance_result: { pending: '待定', passed: '通过', conditional: '有条件通过', failed: '不通过' },
+  shaoshi_stage: {
+    presale: '启动前期需求', initiation: '立项', plan: '规划', execution: '执行与监控',
+    monitoring: '执行与监控', closure: '收尾',
+  },
+  shaoshi_status_59: { active: '有效/启用/执行中', cancelled: '已取消', completed: '已完成', paused: '已暂停', deleted: '已经删除' },
+}
+
 function nested(data: ProjectRecord | undefined, key: string): ProjectRecord | undefined {
   const value = data?.[key]
   return projectRecord(value) ? value : undefined
@@ -70,7 +82,7 @@ export function managementRows(resource: Exclude<ManagementResource, 'overview'>
         return [column.key, personCellText(value)]
       }
       const label = column.dictionary === undefined || value === undefined ? undefined
-        : result.dictionaries[column.dictionary]?.[String(value)]
+        : result.dictionaries[column.dictionary]?.[String(value)] ?? DICTIONARY_LABELS[column.dictionary]?.[String(value)]
       const display = column.dictionary !== undefined && value !== undefined
         ? label ?? `未定义标签（${value}）` : typeof value === 'string' ? formatBeijingDateTime(value) ?? value : value
       return [column.key, display]
@@ -112,7 +124,8 @@ export function managementOverview(card: ProjectCardData, result: ManagementResu
     return value === undefined ? undefined : `${value.toLocaleString('zh-CN')} ${field(finance, 'currency') ?? '（币种未提供）'}`
   }
   const label = (dictionary: string, value: string | number | undefined) => value === undefined ? undefined
-    : result.dictionaries[dictionary]?.[String(value)] ?? `未定义标签（${value}）`
+    : result.dictionaries[dictionary]?.[String(value)] ?? DICTIONARY_LABELS[dictionary]?.[String(value)]
+      ?? `未定义标签（${value}）`
   const progress = managementNumber(project?.progress_percent) ?? card.progressPercent
   const budget = managementNumber(finance?.budget_total) ?? managementNumber(finance?.budget_amount)
   const actual = managementNumber(finance?.actual_cost)
