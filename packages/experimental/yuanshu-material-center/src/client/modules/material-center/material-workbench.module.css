@@ -178,3 +178,23 @@
 .personalKpi, .listPanel, .detailPanel, .publicQueue, .personalNotice { box-shadow: 0 1px 2px color-mix(in srgb, var(--dsw-alias-label-primary) 5%, transparent); }
 .personalKpi strong { font-size: 13px; font-weight: 600; }
 .listHeader h2, .detailTitleRow h2 { font-size: 13px; font-weight: 600; }
+/* 个人待办按统一待办表格样式展示：筛选行、概览卡与可选择的表格行。 */
+.personalKpi { padding: 11px 13px; min-height: 68px; }
+.personalKpi span { font-size: 11px; }
+.personalKpi strong { font-size: 18px; line-height: 1.25; font-variant-numeric: tabular-nums; }
+.personalFilterBoard { display: grid; border-bottom: 0.5px solid var(--dsw-alias-border-l4); }
+.personalFilterRow { display: flex; align-items: flex-start; gap: 10px; padding: 8px 12px; }
+.personalFilterRow + .personalFilterRow { border-top: 0.5px solid var(--dsw-alias-border-l4); }
+.personalFilterLabel { flex: none; width: 56px; padding-top: 4px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.personalFilterOptions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }
+.personalFilter { padding: 3px 8px; border: 0; border-radius: var(--dsw-radius-sm); background: transparent; font-size: 12px; color: var(--dsw-alias-label-secondary); }
+.personalFilter[aria-pressed='true'] { background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-state-business-primary); font-weight: 500; }
+.personalTableHead { display: grid; grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr) 76px; align-items: center; gap: 10px; height: 32px; padding: 0 12px; background: var(--dsw-alias-bg-secondary); border-bottom: 0.5px solid var(--dsw-alias-border-l4); font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.listRowWrap { grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr) 76px; align-items: center; gap: 10px; padding: 0 12px; border-top: 0.5px solid var(--dsw-alias-border-l4); }
+.listRowSelect { grid-column: 1 / span 4; display: grid; grid-template-columns: minmax(170px, 1.7fr) 76px 96px minmax(140px, 1.4fr); align-items: center; gap: 10px; padding: 9px 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tableNameCell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tableInlineMeta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tableTypeCell, .tableSideCell { font-size: 12px; color: var(--dsw-alias-label-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tableDescCell { display: grid; gap: 1px; min-width: 0; }
+.tableDescCell .rowSummary, .tableDescCell .rowMeta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.tableActionCell { font-size: 11px; color: var(--dsw-alias-state-business-primary); text-align: right; white-space: nowrap; }

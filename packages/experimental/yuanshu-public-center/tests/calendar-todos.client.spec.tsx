@@ -28,6 +28,8 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
       id: 'local-1', title: '本机待办事项', dueAt: '2026-12-30', note: null, done: false,
       remindedAt: null, createdAt: '2026-12-29', updatedAt: '2026-12-29',
     }],
+    patchTodo: async () => undefined,
+    deleteTodo: async () => true,
     workbenchChinese: {},
     isHangyuTenant: () => false,
     calendarToday: () => new Date(2026, 11, 30),

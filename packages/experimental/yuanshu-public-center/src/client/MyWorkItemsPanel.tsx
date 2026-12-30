@@ -1,19 +1,24 @@
 /**
- * 待办汇总容器：复用共享加载器读取所有提供待办数据源的插件贡献，全部来源完成后一次性呈现。
+ * 待办汇总容器：合并各插件待办与本机待办，统一排序、筛选并交给表格视图呈现。
  *
- * 唯一持有待办汇总筛选状态的客户端模块；加载器由 MyWorkPanel 持有，概览区块与待办汇总页
- * 共用同一组请求，切换页签不重复加载；单个插件读取失败不影响其他插件。
+ * 加载器由 MyWorkPanel 持有，概览摘要与工作日历共用同一组请求；全部来源完成前保持
+ * 单一加载状态，完成后一次性渲染。本机待办支持完成与删除，插件待办只读跳转办理。
  */
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import type {
-  MyWorkContributionData,
-  MyWorkContributionEntry,
+import {
+  deleteTodo,
+  fetchTodos,
+  patchTodo,
+  type MyWorkContributionData,
+  type MyWorkContributionEntry,
+  type TodoItem,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import {
   createMyWorkContributionLoader,
   type MyWorkContributionLoader,
 } from './my-work-contribution-loader.ts'
-import { buildMyWorkAggregateModel } from './my-work-items-viewmodel.ts'
+import type { MyWorkTodoRow, MyWorkTodoStatusFilter } from './my-work-todo-model.ts'
+import { buildMyWorkTodoModel } from './my-work-todo-viewmodel.ts'
 import { MyWorkItemsView } from './components/MyWorkItemsView.tsx'
 
 /** 待办汇总容器属性。 */
@@ -36,9 +41,9 @@ function isVisible(contribution: MyWorkContributionEntry): boolean {
 }
 
 /**
- * 渲染插件待办汇总页。
+ * 渲染待办汇总页。
  * @param props - 已注册的插件贡献、主面板跳转回调与可选共享加载器。
- * @returns 插件待办汇总视图。
+ * @returns 插件与本机待办汇总视图。
  */
 export function MyWorkItemsPanel({ contributions, openPanel, loader, onRefresh }: MyWorkItemsPanelProps) {
   const sources = useMemo(
@@ -50,40 +55,77 @@ export function MyWorkItemsPanel({ contributions, openPanel, loader, onRefresh }
     if (loader === undefined) ownedLoader.dispose()
   }, [loader, ownedLoader])
   const [dataBySource, setDataBySource] = useState<ReadonlyMap<string, MyWorkContributionData>>(() => new Map())
+  const [localTodos, setLocalTodos] = useState<readonly TodoItem[]>([])
+  const [localFailed, setLocalFailed] = useState(false)
   const [loading, setLoading] = useState(true)
   const [reloadKey, setReloadKey] = useState(0)
-  const [filter, setFilter] = useState('all')
+  const [statusFilter, setStatusFilter] = useState<MyWorkTodoStatusFilter>('all')
+  const [sourceFilter, setSourceFilter] = useState('all')
   const [query, setQuery] = useState('')
   useEffect(() => {
     const controller = new AbortController()
     setLoading(true)
+    const loadLocal = fetchTodos().then(
+      items => ({ items, failed: false }),
+      () => ({ items: [] as readonly TodoItem[], failed: true }),
+    )
     const loadAll = async (): Promise<void> => {
-      const results = await Promise.allSettled(sources.map(async contribution => (
-        [contribution.id, await ownedLoader.load(contribution)] as const
-      )))
+      const [results, local] = await Promise.all([
+        Promise.allSettled(sources.map(async contribution => (
+          [contribution.id, await ownedLoader.load(contribution)] as const
+        ))),
+        loadLocal,
+      ])
       if (controller.signal.aborted) return
       const next = new Map<string, MyWorkContributionData>()
       for (const result of results) {
         if (result.status === 'fulfilled') next.set(result.value[0], result.value[1])
       }
       setDataBySource(next)
+      setLocalTodos(local.items)
+      setLocalFailed(local.failed)
       setLoading(false)
     }
     void loadAll()
     return () => { controller.abort() }
   }, [sources, reloadKey, ownedLoader])
-  const model = useMemo(() => buildMyWorkAggregateModel(
-    sources.map(contribution => ({
+  const model = useMemo(() => buildMyWorkTodoModel({
+    entries: sources.map(contribution => ({
       contribution,
       data: dataBySource.get(contribution.id) ?? { state: 'loading', items: [] },
     })),
-    { filter, query, loading },
-  ), [sources, dataBySource, filter, query, loading])
+    localTodos,
+    loading,
+    localFailed,
+    statusFilter,
+    sourceFilter,
+    query,
+  }), [sources, dataBySource, localTodos, loading, localFailed, statusFilter, sourceFilter, query])
   const refresh = useCallback(() => {
     if (onRefresh === undefined) ownedLoader.invalidate()
     setReloadKey(value => value + 1)
     onRefresh?.()
   }, [onRefresh, ownedLoader])
-  return <MyWorkItemsView model={model} onFilterChange={setFilter} onQueryChange={setQuery}
-    onRefresh={refresh} onOpenPanel={openPanel} />
+  const toggleLocal = useCallback((row: MyWorkTodoRow) => {
+    if (row.localId === undefined) return
+    const id = row.localId
+    void patchTodo(id, { done: !row.done, reminded: !row.done }).then((updated) => {
+      if (updated === undefined) return
+      setLocalTodos(previous => previous.map(item => item.id === updated.id ? updated : item))
+    }, (error: unknown) => {
+      console.warn('[yuanshu] local todo update failed', error instanceof Error ? error.name : 'unknown error')
+    })
+  }, [])
+  const removeLocal = useCallback((row: MyWorkTodoRow) => {
+    if (row.localId === undefined) return
+    const id = row.localId
+    void deleteTodo(id).then((removed) => {
+      if (removed) setLocalTodos(previous => previous.filter(item => item.id !== id))
+    }, (error: unknown) => {
+      console.warn('[yuanshu] local todo remove failed', error instanceof Error ? error.name : 'unknown error')
+    })
+  }, [])
+  return <MyWorkItemsView model={model} onStatusChange={setStatusFilter} onSourceChange={setSourceFilter}
+    onQueryChange={setQuery} onRefresh={refresh} onOpenPanel={openPanel}
+    onToggleLocal={toggleLocal} onDeleteLocal={removeLocal} />
 }

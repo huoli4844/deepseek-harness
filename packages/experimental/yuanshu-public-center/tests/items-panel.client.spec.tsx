@@ -6,6 +6,13 @@ import type {
   MyWorkContributionData,
   MyWorkContributionEntry,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+
+vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
+  fetchTodos: async () => [],
+  patchTodo: async () => undefined,
+  deleteTodo: async () => true,
+}))
+
 import { MyWorkItemsPanel } from '../src/client/MyWorkItemsPanel.tsx'
 
 afterEach(cleanup)
@@ -42,26 +49,26 @@ it('所有插件来源完成前只显示加载状态，完成后一次性渲染�
   ]
   render(<MyWorkItemsPanel contributions={entries} openPanel={() => true} />)
   expect(screen.getByRole('status').textContent).toContain('正在汇总各工作台待办')
-  expect(screen.queryByRole('button', { name: '采购待办 1' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '采购' })).toBeNull()
 
   await act(async () => {
     first.resolve({ state: 'ready', items: [{ id: 'order:1', title: 'PO-1', status: '待处理' }] })
     await Promise.resolve()
   })
   expect(screen.queryByText('PO-1')).toBeNull()
-  expect(screen.queryByRole('button', { name: '全部 1' })).toBeNull()
+  expect(screen.queryByRole('button', { name: '全部事项 1' })).toBeNull()
   expect(screen.getByRole('status').textContent).toContain('正在汇总各工作台待办')
 
   await act(async () => {
     second.resolve({ state: 'ready', items: [{ id: 'inspection:1', title: 'QC-1', status: '待检验' }] })
     await new Promise(done => setTimeout(done, 0))
   })
-  expect(screen.getByText('PO-1')).toBeTruthy()
-  expect(screen.getByText('QC-1')).toBeTruthy()
+  expect(screen.getAllByText('PO-1').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('QC-1').length).toBeGreaterThan(0)
   expect(screen.queryByRole('status')).toBeNull()
-  expect(screen.getByRole('button', { name: '全部 2' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: '采购待办 1' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: '质量待办 1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '全部事项 2' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '采购' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '质量' })).toBeTruthy()
 })
 
 it('单个来源失败时仍等待其他来源，完成后一起展示并保留失败说明', async () => {
@@ -77,10 +84,10 @@ it('单个来源失败时仍等待其他来源，完成后一起展示并保留�
     pending.resolve({ state: 'ready', items: [{ id: 'inspection:1', title: 'QC-1', status: '待检验' }] })
     await new Promise(done => setTimeout(done, 0))
   })
-  expect(screen.getByText('QC-1')).toBeTruthy()
-  expect(screen.getByText(/待办读取失败/u)).toBeTruthy()
-  expect(screen.getByRole('button', { name: '全部 —' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: '质量待办 1' })).toBeTruthy()
+  expect(screen.getAllByText('QC-1').length).toBeGreaterThan(0)
+  expect(screen.getByText(/1 个插件来源未就绪/u)).toBeTruthy()
+  expect(screen.getByRole('button', { name: '全部事项 1' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '质量' })).toBeTruthy()
   warn.mockRestore()
 })
 
@@ -93,11 +100,11 @@ it('点击刷新会重新等待全部来源并恢复稳定展示', async () => {
       : { state: 'ready', items: [{ id: 'inspection:2', title: 'QC-2', status: '待检验' }] }
   })]
   render(<MyWorkItemsPanel contributions={entries} openPanel={() => true} />)
-  expect(await screen.findByText('QC-1')).toBeTruthy()
+  expect((await screen.findAllByText('QC-1')).length).toBeGreaterThan(0)
   await act(async () => {
     fireEvent.click(screen.getByRole('button', { name: '刷新' }))
     await new Promise(done => setTimeout(done, 0))
   })
-  expect(await screen.findByText('QC-2')).toBeTruthy()
+  expect((await screen.findAllByText('QC-2')).length).toBeGreaterThan(0)
   expect(screen.queryByText('QC-1')).toBeNull()
 })

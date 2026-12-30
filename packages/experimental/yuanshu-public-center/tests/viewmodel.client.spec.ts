@@ -152,7 +152,6 @@ describe('待办汇总视图模型', () => {
       { id: 'all', label: '全部', count: 3 },
       { id: 'procurement', label: '采购待办', count: 1 },
       { id: 'quality', label: '质量待办', count: 2 },
-      { id: 'material', label: '物资待办', count: 0 },
     ])
     expect(model.groups.map(group => group.id)).toEqual(['procurement', 'quality'])
     expect(model.groups[1]?.items[0]?.key).toBe('quality:inspection:1')
@@ -171,9 +170,11 @@ describe('待办汇总视图模型', () => {
     const byPlugin = buildMyWorkAggregateModel(entries, { filter: 'procurement' })
     expect(byPlugin.groups.map(group => group.id)).toEqual(['procurement'])
     expect(byPlugin.groups[0]?.items.map(item => item.title)).toEqual(['PO-MINE'])
-    const emptyPlugin = buildMyWorkAggregateModel(entries, { filter: 'material' })
-    expect(emptyPlugin.groups.map(group => group.id)).toEqual(['material'])
-    expect(emptyPlugin.groups[0]?.items).toEqual([])
+    // 数量为 0 的插件不再生成筛选项，指向它的筛选回退为全部。
+    expect(byPlugin.filters.some(option => option.id === 'material')).toBe(false)
+    const zeroPlugin = buildMyWorkAggregateModel(entries, { filter: 'material' })
+    expect(zeroPlugin.filter).toBe('all')
+    expect(zeroPlugin.groups.map(group => group.id)).toEqual(['procurement', 'quality'])
     const searched = buildMyWorkAggregateModel(entries, { query: '来料' })
     expect(searched.groups.map(group => group.id)).toEqual(['quality'])
     const unmatched = buildMyWorkAggregateModel(entries, { query: '不存在' })

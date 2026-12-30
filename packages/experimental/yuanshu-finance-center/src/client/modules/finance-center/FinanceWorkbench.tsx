@@ -24,6 +24,9 @@ const FILTERS: readonly { readonly key: FinanceQueueFilter; readonly label: stri
   { key: 'projects', label: '项目预算' },
   { key: 'payroll', label: '工资批次' },
 ]
+const FILTER_LABEL: Readonly<Record<FinanceQueueFilter, string>> = {
+  all: '全部', payments: '付款申请', invoices: '发票', projects: '项目预算', payroll: '工资批次',
+}
 
 const FOCUS_LABELS: Readonly<Record<FinanceWorkItem['kind'], string>> = {
   'payment-pending': '待审批付款申请',
@@ -154,13 +157,28 @@ export function FinanceWorkbench({ queue, loading, initialFilter = 'all', initia
         <header className={css.queueHeader}>
           <div><h2>待办队列</h2><span>{loading ? '正在读取财务数据…'
             : `共 ${queue.items.length} 项${flat.length !== queue.items.length ? ` · 当前筛选 ${flat.length} 项` : ''}`}</span></div>
-          <div className={css.queueFilters} role="group" aria-label="工作项筛选">
-            {FILTERS.map(item => <button type="button" key={item.key} className={css.queueFilter}
-              aria-pressed={filter === item.key && focus === 'all'} onClick={() => { changeFilter(item.key) }}>
-              {item.label} ({queue.counts[item.key]})
-            </button>)}
-          </div>
         </header>
+        <div className={css.queueFilterBoard}>
+          <div className={css.queueFilterRow}>
+            <span className={css.queueFilterLabel}>事项状态</span>
+            <div className={css.queueFilterOptions} role="group" aria-label="财务待办状态筛选">
+              <button type="button" className={css.queueFilter} aria-pressed={!priorityOnly}
+                onClick={() => { if (priorityOnly) togglePriority() }}>全部状态</button>
+              <button type="button" className={css.queueFilter} aria-pressed={priorityOnly} onClick={togglePriority}>
+                只看逾期与临期
+              </button>
+            </div>
+          </div>
+          <div className={css.queueFilterRow}>
+            <span className={css.queueFilterLabel}>事项类型</span>
+            <div className={css.queueFilterOptions} role="group" aria-label="工作项筛选">
+              {FILTERS.map(item => <button type="button" key={item.key} className={css.queueFilter}
+                aria-pressed={filter === item.key && focus === 'all'} onClick={() => { changeFilter(item.key) }}>
+                {item.label} ({queue.counts[item.key]})
+              </button>)}
+            </div>
+          </div>
+        </div>
         <div className={css.queueTools}>
           <label className={css.queueSearch}>
             <span>搜索</span>
@@ -168,9 +186,6 @@ export function FinanceWorkbench({ queue, loading, initialFilter = 'all', initia
               placeholder="按标题、编号、状态或负责人搜索" value={query}
               onChange={(event) => { changeQuery(event.target.value) }} />
           </label>
-          <button type="button" className={css.priorityToggle} aria-pressed={priorityOnly} onClick={togglePriority}>
-            只看逾期与临期
-          </button>
           {focus !== 'all' && <span className={css.focusFilter} role="status">当前筛选：{FOCUS_LABELS[focus]}</span>}
           {hasFilter && <button type="button" className={css.auxButton} onClick={clearFilters}>清除筛选</button>}
         </div>
@@ -178,32 +193,42 @@ export function FinanceWorkbench({ queue, loading, initialFilter = 'all', initia
           : groups.length === 0 ? <FinanceEmptyState
             message={queue.items.length === 0 ? '当前期间暂无待处理的财务事项。' : '没有符合当前筛选的待办事项。'}
             actionLabel={hasFilter ? '清除筛选' : undefined} onAction={hasFilter ? clearFilters : undefined} />
-            : <div className={css.queueGroups}>
-              {pageGroups.map(group => <section key={group.key} className={css.queueGroup}>
-                <h3 className={css.queueGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>
-                  {group.label} · {group.total}
-                </h3>
-                {group.items.map(item => <button type="button" key={item.id} className={css.queueItem}
-                  aria-current={selected?.id === item.id ? 'true' : undefined}
-                  onClick={() => { selectItem(item.id) }}>
-                  <span className={css.queueItemMain}>
-                    <span className={css.queueItemTitle}>
-                      {item.title}
-                      <span className={css.queueTag} data-tone={item.statusTone}>{item.status}</span>
+            : <>
+              <div className={css.queueTableHead} aria-hidden="true">
+                <span>事项名称</span><span>事项类型</span><span>金额 / 提示</span><span>事项说明</span><span>操作</span>
+              </div>
+              <div className={css.queueGroups}>
+                {pageGroups.map(group => <section key={group.key} className={css.queueGroup}>
+                  <h3 className={css.queueGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>
+                    {group.label} · {group.total}
+                  </h3>
+                  {group.items.map(item => <button type="button" key={item.id} className={css.queueItem}
+                    aria-current={selected?.id === item.id ? 'true' : undefined}
+                    onClick={() => { selectItem(item.id) }}>
+                    <span className={css.tableNameCell}>
+                      <span className={css.queueItemTitle}>{item.title}</span>
+                      <span className={css.tableInlineMeta}>
+                        <span className={css.queueTag} data-tone={item.statusTone}>{item.status}</span>
+                      </span>
                     </span>
-                    <span className={css.queueItemSummary}>{item.summary}</span>
-                    <span className={css.queueItemMeta}>{item.meta}</span>
-                  </span>
-                  <span className={css.queueItemSide}>
-                    {item.amount !== undefined && <strong className={css.queueItemAmount}>{item.amount}</strong>}
-                    {item.amountLabel !== undefined && <small>{item.amountLabel}</small>}
-                    {item.tags.length > 0 && <span className={css.queueTags}>
-                      {item.tags.map(tag => <span key={tag} className={css.queueTag}>{tag}</span>)}
-                    </span>}
-                  </span>
-                </button>)}
-              </section>)}
-            </div>}
+                    <span className={css.tableTypeCell}>{FILTER_LABEL[item.filter]}</span>
+                    <span className={css.tableSideCell}>
+                      {item.amount !== undefined && <strong className={css.queueItemAmount}>{item.amount}</strong>}
+                      {item.amountLabel !== undefined && <small>{item.amountLabel}</small>}
+                      {item.amount === undefined && item.amountLabel === undefined && '— — —'}
+                    </span>
+                    <span className={css.tableDescCell}>
+                      <span className={css.queueItemSummary}>{item.summary}</span>
+                      <span className={css.queueItemMeta}>{item.meta}</span>
+                      {item.tags.length > 0 && <span className={css.queueTags}>
+                        {item.tags.map(tag => <span key={tag} className={css.queueTag}>{tag}</span>)}
+                      </span>}
+                    </span>
+                    <span className={css.tableActionCell}>查看</span>
+                  </button>)}
+                </section>)}
+              </div>
+            </>}
         {flat.length > 0 && <FinancePagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="待办队列分页" />}
       </section>

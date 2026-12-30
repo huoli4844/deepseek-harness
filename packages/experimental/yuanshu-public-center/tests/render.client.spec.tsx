@@ -28,6 +28,8 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', async () => {
       id: 'local-1', title: '本机待办事项', dueAt: '2026-12-30', note: null, done: false,
       remindedAt: null, createdAt: '2026-12-29', updatedAt: '2026-12-29',
     }],
+    patchTodo: async () => undefined,
+    deleteTodo: async () => true,
     workbenchChinese: {},
     isHangyuTenant: () => false,
     calendarToday: () => new Date(2026, 11, 30),
@@ -106,7 +108,7 @@ it('我的工作概览展示问候、岗位、决策、工作记录与里程碑�
   expect(onOpenWorkbench).toHaveBeenCalledWith('yuanshu-executive-center')
 
   fireEvent.click(screen.getByRole('tab', { name: '待办汇总' }))
-  expect(screen.getByTestId('local-todos-card')).toBeTruthy()
+  expect((await screen.findAllByText('本机待办事项')).length).toBeGreaterThan(0)
 })
 
 it('我的工作概览不再重复展示侧栏快捷入口与岗位卡片，保留工作记录摘要', async () => {
@@ -240,18 +242,18 @@ it('插件待办在概览统一渲染，并在待办汇总页支持插件筛选�
   fireEvent.click(screen.getByRole('button', { name: /PO-MINE/u }))
   expect(onOpenPanel).toHaveBeenCalledWith('yuanshu-procurement-center')
   fireEvent.click(screen.getByRole('button', { name: '查看全部待办' }))
-  expect(await screen.findByText('我的待办汇总')).toBeTruthy()
-  expect(await screen.findByRole('button', { name: '全部 2' })).toBeTruthy()
-  expect(await screen.findByRole('button', { name: '采购待办 1' })).toBeTruthy()
-  expect(screen.getByRole('button', { name: '质量待办 1' })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: '采购待办 1' }))
+  expect(await screen.findByText('事项列表')).toBeTruthy()
+  expect(await screen.findByRole('button', { name: /^全部事项/u })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: '采购' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '质量' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: '采购' }))
   expect(screen.queryByText('INSP-ME')).toBeNull()
-  expect(screen.getByText('PO-MINE')).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: '全部 2' }))
+  expect(screen.getAllByText('PO-MINE').length).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole('button', { name: '全部类型' }))
   fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'INSP' } })
-  expect(screen.getByText('INSP-ME')).toBeTruthy()
+  expect(screen.getAllByText('INSP-ME').length).toBeGreaterThan(0)
   expect(screen.queryByText('PO-MINE')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: /INSP-ME/u }))
+  fireEvent.click(screen.getByRole('button', { name: '办理 INSP-ME' }))
   expect(onOpenPanel).toHaveBeenCalledWith('yuanshu-quality-center')
 })
 

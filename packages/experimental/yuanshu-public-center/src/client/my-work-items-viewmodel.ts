@@ -80,11 +80,14 @@ export function buildMyWorkAggregateModel(
     : undefined
   const filters: MyWorkAggregateFilter[] = [
     { id: 'all', label: '全部', count: totalCount },
-    ...sources.map(({ entry }) => ({
-      id: entry.contribution.id,
-      label: entry.contribution.title,
-      count: entry.data.state === 'ready' ? entry.data.items.length : undefined,
-    })),
+    ...sources
+      .map(({ entry }) => ({
+        id: entry.contribution.id,
+        label: entry.contribution.title,
+        count: entry.data.state === 'ready' ? entry.data.items.length : undefined,
+      }))
+      // 数量为 0 的插件不显示筛选页签，避免无待办的来源占用界面。
+      .filter(option => option.count !== 0),
   ]
   const requested = options.filter ?? 'all'
   const filter = filters.some(option => option.id === requested) ? requested : 'all'

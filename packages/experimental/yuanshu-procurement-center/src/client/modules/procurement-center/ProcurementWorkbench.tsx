@@ -26,6 +26,9 @@ const LEDGER_ROUTE: Readonly<Record<ProcurementPersonalItem['kind'], Procurement
 const LEDGER_LABEL: Readonly<Record<ProcurementPersonalItem['kind'], string>> = {
   order: '采购订单台账', requisition: '请购单台账', supplier: '供应商档案',
 }
+const KIND_LABEL: Readonly<Record<ProcurementPersonalItem['kind'], string>> = {
+  order: '采购订单', requisition: '请购', supplier: '供应商',
+}
 
 function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
   return state === 'denied' ? '无法读取当前员工身份或权限，个人采购待办暂不可用。'
@@ -142,19 +145,6 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
     {queue.notices.length > 0 && <div className={css.personalNotices} role="status">
       {queue.notices.map(notice => <span key={notice.key}>{notice.label}：{notice.state === 'denied' ? '权限受限' : notice.state === 'failure' ? '读取失败' : '正在读取'}</span>)}
     </div>}
-    {showRisk && <div className={css.riskStrip} role="group" aria-label="风险事项筛选">
-      <span className={css.riskLabel}>风险提示</span>
-      {queue.riskCounts.overdue > 0 && <button type="button" className={css.riskChip} data-tone="danger"
-        aria-pressed={priority === 'overdue'} onClick={() => { selectPriority('overdue') }}>
-        已逾期 {queue.riskCounts.overdue} 项
-      </button>}
-      {queue.riskCounts.due > 0 && <button type="button" className={css.riskChip} data-tone="warn"
-        aria-pressed={priority === 'due'} onClick={() => { selectPriority('due') }}>
-        七日内到期 {queue.riskCounts.due} 项
-      </button>}
-      {priority !== 'all' && <span className={css.riskActive}>
-        已按{priority === 'overdue' ? '已逾期' : '七日内到期'}筛选，再次点击取消</span>}
-    </div>}
     <p className={css.riskNote}>{queue.queueNote}</p>
     {queue.publicItems.length > 0 && <section className={css.publicQueue} aria-label="公共队列 · 已批准待转订单请购">
       <header className={css.publicQueueHead}>
@@ -181,11 +171,33 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
     <div className={css.workbench}>
       <section className={css.listPanel} aria-label="我的采购待办队列">
         <header className={css.listHeader}><div><h2>我的采购待办</h2><span>共 {queue.items.length} 项{flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}</span></div></header>
-        <div className={css.personalFilters} role="group" aria-label="个人采购待办筛选">
-          {FILTERS.map(item => <button type="button" key={item.key} className={css.personalFilter}
-            aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
-            {item.label} ({countLabel(item.key)})
-          </button>)}
+        <div className={css.personalFilterBoard}>
+          {showRisk && (
+            <div className={css.personalFilterRow}>
+              <span className={css.personalFilterLabel}>事项状态</span>
+              <div className={css.personalFilterOptions} role="group" aria-label="风险事项筛选">
+                {queue.riskCounts.overdue > 0 && <button type="button" className={css.personalFilter} data-tone="danger"
+                  aria-pressed={priority === 'overdue'} onClick={() => { selectPriority('overdue') }}>
+                  已逾期 {queue.riskCounts.overdue} 项
+                </button>}
+                {queue.riskCounts.due > 0 && <button type="button" className={css.personalFilter} data-tone="warn"
+                  aria-pressed={priority === 'due'} onClick={() => { selectPriority('due') }}>
+                  七日内到期 {queue.riskCounts.due} 项
+                </button>}
+                {priority !== 'all' && <span className={css.riskActive}>
+                  已按{priority === 'overdue' ? '已逾期' : '七日内到期'}筛选，再次点击取消</span>}
+              </div>
+            </div>
+          )}
+          <div className={css.personalFilterRow}>
+            <span className={css.personalFilterLabel}>事项类型</span>
+            <div className={css.personalFilterOptions} role="group" aria-label="个人采购待办筛选">
+              {FILTERS.map(item => <button type="button" key={item.key} className={css.personalFilter}
+                aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
+                {item.label} ({countLabel(item.key)})
+              </button>)}
+            </div>
+          </div>
         </div>
         <div className={css.workbenchTools}>
           <label className={css.workbenchSearch}>
@@ -197,23 +209,33 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
         </div>
         {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的采购待办事项。'
           : '当前筛选下没有待处理事项，可清空搜索或取消风险筛选后查看。'}</p>
-          : <div className={css.listRows}>
-            {pageGroups.map(group => <section key={group.key} className={css.personalGroup}>
-              <h3 className={css.personalGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>{group.label} · {group.total}</h3>
-              {group.items.map(item => <button type="button" key={item.id} className={css.listRow}
-                aria-current={selected?.id === item.id ? 'true' : undefined} onClick={() => { setSelectedId(item.id); setQuestion('') }}>
-                <span className={css.rowMain}>
-                  <span className={css.rowTitle}>{item.title}
-                    <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
-                    {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+          : <>
+            <div className={css.personalTableHead} aria-hidden="true">
+              <span>事项名称</span><span>事项类型</span><span>截止 / 提示</span><span>事项说明</span><span>操作</span>
+            </div>
+            <div className={css.listRows}>
+              {pageGroups.map(group => <section key={group.key} className={css.personalGroup}>
+                <h3 className={css.personalGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>{group.label} · {group.total}</h3>
+                {group.items.map(item => <button type="button" key={item.id} className={css.listRow}
+                  aria-current={selected?.id === item.id ? 'true' : undefined} onClick={() => { setSelectedId(item.id); setQuestion('') }}>
+                  <span className={css.tableNameCell}>
+                    <span className={css.rowTitle}>{item.title}</span>
+                    <span className={css.tableInlineMeta}>
+                      <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
+                      {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+                    </span>
                   </span>
-                  <span className={css.rowSummary}>{item.summary}</span>
-                  <span className={css.rowMeta}>{item.meta}</span>
-                </span>
-                {item.side !== undefined && <span className={css.rowSide}>{item.side}</span>}
-              </button>)}
-            </section>)}
-          </div>}
+                  <span className={css.tableTypeCell}>{KIND_LABEL[item.kind]}</span>
+                  <span className={css.tableSideCell}>{item.side ?? '— — —'}</span>
+                  <span className={css.tableDescCell}>
+                    <span className={css.rowSummary}>{item.summary}</span>
+                    <span className={css.rowMeta}>{item.meta}</span>
+                  </span>
+                  <span className={css.tableActionCell}>查看</span>
+                </button>)}
+              </section>)}
+            </div>
+          </>}
         {flat.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="个人采购待办分页" />}
       </section>

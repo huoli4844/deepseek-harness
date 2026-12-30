@@ -17,6 +17,9 @@ const FILTERS: readonly { readonly key: MaterialPersonalFilter; readonly label: 
 const FILTER_SOURCE: Readonly<Record<Exclude<MaterialPersonalFilter, 'all'>, string>> = {
   arrival: 'arrivals', 'stock-check': 'stock-checks',
 }
+const KIND_LABEL: Readonly<Record<MaterialPersonalItem['kind'], string>> = {
+  arrival: '到货收货', 'stock-check': '盘点',
+}
 
 function identityStateText(state: 'loading' | 'denied' | 'failure'): string {
   return state === 'denied' ? '无法读取当前员工身份或权限，个人物资待办暂不可用。'
@@ -144,11 +147,26 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
     <div className={css.workbench}>
       <section className={css.listPanel} aria-label="我的物资待办队列">
         <header className={css.listHeader}><div><h2>我的物资待办</h2><span>共 {queue.items.length} 项{flat.length !== queue.items.length ? ` · 当前 ${flat.length} 项` : ''}</span></div></header>
-        <div className={css.personalFilters} role="group" aria-label="个人物资待办筛选">
-          {FILTERS.map(item => <button type="button" key={item.key} className={css.personalFilter}
-            aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
-            {item.label} ({countLabel(item.key)})
-          </button>)}
+        <div className={css.personalFilterBoard}>
+          <div className={css.personalFilterRow}>
+            <span className={css.personalFilterLabel}>事项状态</span>
+            <div className={css.personalFilterOptions} role="group" aria-label="个人物资待办状态筛选">
+              <button type="button" className={css.personalFilter} aria-pressed={!priorityOnly}
+                onClick={() => { if (priorityOnly) togglePriority() }}>全部状态</button>
+              <button type="button" className={css.personalFilter} aria-pressed={priorityOnly} onClick={togglePriority}>
+                只看逾期与临期
+              </button>
+            </div>
+          </div>
+          <div className={css.personalFilterRow}>
+            <span className={css.personalFilterLabel}>事项类型</span>
+            <div className={css.personalFilterOptions} role="group" aria-label="个人物资待办筛选">
+              {FILTERS.map(item => <button type="button" key={item.key} className={css.personalFilter}
+                aria-pressed={filter === item.key} onClick={() => { changeFilter(item.key) }}>
+                {item.label} ({countLabel(item.key)})
+              </button>)}
+            </div>
+          </div>
         </div>
         <div className={css.workbenchTools}>
           <label className={css.workbenchSearch}>
@@ -157,39 +175,47 @@ export function MaterialWorkbench({ snapshot, access, t, onAskAssistant, onReque
               placeholder="按标题、编号、状态或负责人搜索" value={query}
               onChange={(event) => { changeQuery(event.target.value) }} />
           </label>
-          <button type="button" className={css.priorityToggle} aria-pressed={priorityOnly} onClick={togglePriority}>
-            只看逾期与临期
-          </button>
         </div>
         {flat.length === 0 ? <p className={css.listState}>{queue.items.length === 0 ? '当前没有分配给你的物资待办事项，可通过上方办理动线查看台账或库存风险。' : '当前筛选下没有待处理事项。'}</p>
-          : <div className={css.listRows}>
-            {pageGroups.map(group => <section key={group.key} className={css.personalGroup}>
-              <h3 className={css.personalGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>{group.label} · {group.total}</h3>
-              {group.items.map((item) => {
-                const writeAction = onRequestWrite === undefined ? undefined
-                  : materialActionView(item.source, access, item.kind).action
-                const writeLabel = writeActionLabel(item.kind)
-                return <div key={item.id} className={css.listRowWrap} data-current={selected?.id === item.id ? 'true' : undefined}>
-                  <button type="button" className={css.listRowSelect}
-                    aria-current={selected?.id === item.id ? 'true' : undefined}
-                    onClick={() => { setSelectedId(item.id); setQuestion('') }}>
-                    <span className={css.rowMain}>
-                      <span className={css.rowTitle}>{item.title}
-                        <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
-                        {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+          : <>
+            <div className={css.personalTableHead} aria-hidden="true">
+              <span>事项名称</span><span>事项类型</span><span>截止 / 提示</span><span>事项说明</span><span>操作</span>
+            </div>
+            <div className={css.listRows}>
+              {pageGroups.map(group => <section key={group.key} className={css.personalGroup}>
+                <h3 className={css.personalGroupTitle} data-danger={group.key === 'overdue' ? 'true' : undefined}>{group.label} · {group.total}</h3>
+                {group.items.map((item) => {
+                  const writeAction = onRequestWrite === undefined ? undefined
+                    : materialActionView(item.source, access, item.kind).action
+                  const writeLabel = writeActionLabel(item.kind)
+                  return <div key={item.id} className={css.listRowWrap} data-current={selected?.id === item.id ? 'true' : undefined}>
+                    <button type="button" className={css.listRowSelect}
+                      aria-current={selected?.id === item.id ? 'true' : undefined}
+                      onClick={() => { setSelectedId(item.id); setQuestion('') }}>
+                      <span className={css.tableNameCell}>
+                        <span className={css.rowTitle}>{item.title}</span>
+                        <span className={css.tableInlineMeta}>
+                          <span className={css.rowTag} data-tone={item.statusTone}>{item.status}</span>
+                          {item.tags.map(tag => <span key={tag} className={css.rowTag} data-tone="accent">{tag}</span>)}
+                        </span>
                       </span>
-                      <span className={css.rowSummary}>{item.summary}</span>
-                      <span className={css.rowMeta}>{item.meta}</span>
-                    </span>
-                    {item.side !== undefined && <span className={css.rowSide}>{item.side}</span>}
-                  </button>
-                  {writeAction !== undefined && <button type="button" className={css.rowAction}
-                    aria-label={`${writeLabel} · ${item.title}`} title={`${writeLabel} · ${item.title}`}
-                    onClick={() => { onRequestWrite?.(writeAction) }}>{writeLabel}</button>}
-                </div>
-              })}
-            </section>)}
-          </div>}
+                      <span className={css.tableTypeCell}>{KIND_LABEL[item.kind]}</span>
+                      <span className={css.tableSideCell}>{item.side ?? '— — —'}</span>
+                      <span className={css.tableDescCell}>
+                        <span className={css.rowSummary}>{item.summary}</span>
+                        <span className={css.rowMeta}>{item.meta}</span>
+                      </span>
+                    </button>
+                    {writeAction !== undefined
+                      ? <button type="button" className={css.rowAction}
+                        aria-label={`${writeLabel} · ${item.title}`} title={`${writeLabel} · ${item.title}`}
+                        onClick={() => { onRequestWrite?.(writeAction) }}>{writeLabel}</button>
+                      : <span className={css.tableActionCell}>查看</span>}
+                  </div>
+                })}
+              </section>)}
+            </div>
+          </>}
         {flat.length > 0 && <ListPagination page={range.page} pageCount={range.pageCount}
           onPage={changePage} ariaLabel="个人物资待办分页" />}
       </section>

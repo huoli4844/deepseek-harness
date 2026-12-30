@@ -1,17 +1,14 @@
 /**
  * 我的工作页面容器：统一承载工作台概览、待办汇总和工作日历。
  *
- * 唯一持有状态与副作用的客户端模块；待办汇总读取各业务插件提交的待办贡献并复用
- * 元枢基础服务的 TodosCard 展示本机待办，不提供业务写接口。
+ * 唯一持有状态与副作用的客户端模块；待办汇总合并各业务插件提交的待办贡献与
+ * 本机待办并统一呈现，仅本机待办支持完成/删除，插件待办只读跳转办理。
  */
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   ManagementTabs,
-  TodosCard,
-  workbenchChinese,
   type MyWorkContributionEntry,
   type MyWorkContributionService,
-  type WorkbenchT,
 } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { MyWorkPanelId, MyWorkSnapshot, MyWorkSource } from './my-work-model.ts'
 import { buildMyWorkViewModel } from './my-work-viewmodel.ts'
@@ -22,10 +19,6 @@ import { MyWorkItemsPanel } from './MyWorkItemsPanel.tsx'
 import { createMyWorkContributionLoader } from './my-work-contribution-loader.ts'
 import { type MyWorkTabId, subscribeMyWorkTab, takeMyWorkTabRequest } from './my-work-tab.ts'
 import css from './public-center.module.css'
-
-/** 兼容元枢基础服务的文案翻译函数。 */
-const t: WorkbenchT = (key, params) => Object.entries(params ?? {}).reduce<string>(
-  (value, [name, item]) => value.replaceAll('{' + name + '}', String(item)), String(workbenchChinese[key]))
 
 /** 我的工作页面容器属性。 */
 export interface MyWorkPanelProps {
@@ -150,7 +143,6 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
           <div className={css.workbenchPane}>
             <MyWorkItemsPanel contributions={contributions} openPanel={openPanel}
               loader={contributionLoader} onRefresh={refresh} />
-            <TodosCard t={t} />
           </div>
         )}
         {tab === 'calendar' && (
