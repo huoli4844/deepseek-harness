@@ -12,7 +12,7 @@ import type {
   RawDecisionItem,
 } from './my-work-model.ts'
 import { fieldOf, formatLoadedAt, sectionOf } from './viewmodel-utils.ts'
-import { domainLabel, roleScopeText, severityLabel, workItemStatusLabel } from './my-work-labels.ts'
+import { displayWorkbenchName, domainLabel, roleScopeText, severityLabel, workItemStatusLabel, workbenchPanelId } from './my-work-labels.ts'
 import { buildMyWorkReports } from './my-work-report-viewmodel.ts'
 import type { MyWorkReportModel } from './my-work-report-viewmodel.ts'
 
@@ -180,17 +180,17 @@ export interface MyWorkViewModel {
 export interface BuildMyWorkViewModelOptions {
   readonly filter?: MyWorkItemFilter | undefined
   readonly selectedItemId?: string | undefined
+  /** 当前员工已启用的工作台主面板标识；未提供时按全部可用处理。 */
+  readonly availablePanels?: readonly string[] | undefined
 }
 
-/** 旧版后台仍可能返回“项目管理工作台”名称，展示时统一使用现行的“项目工作台”。 */
-function displayWorkbenchName(name: string | undefined): string | undefined {
-  return name === '项目管理工作台' ? '项目工作台' : name
-}
-
-/** 构造页首岗位与范围模型。 */
-function buildHeader(snapshot: MyWorkSnapshot): MyWorkHeaderModel {
+/** 构造页首岗位与范围模型；工作台标题仅在对应工作台已启用时展示。 */
+function buildHeader(snapshot: MyWorkSnapshot, availablePanels: readonly string[] | undefined): MyWorkHeaderModel {
   const state = sectionOf(snapshot.profile)
   const data = snapshot.profile.state === 'ready' ? snapshot.profile.data : undefined
+  const panelId = workbenchPanelId(data)
+  const workbenchVisible = availablePanels === undefined
+    || (panelId !== undefined && availablePanels.includes(panelId))
   return {
     state,
     roles: data === undefined ? [] : data.roles.map((role, index) => ({
@@ -198,7 +198,7 @@ function buildHeader(snapshot: MyWorkSnapshot): MyWorkHeaderModel {
       name: role.name,
       scope: roleScopeText(role),
     })),
-    workbench: displayWorkbenchName(data?.workbenchName),
+    workbench: workbenchVisible ? displayWorkbenchName(data?.workbenchName) : undefined,
     tenant: data?.tenantName,
     capabilityItems: data?.capabilities ?? [],
   }
@@ -350,7 +350,7 @@ export function buildMyWorkViewModel(
   const filter = options.filter ?? 'all'
   const reports = buildMyWorkReports(snapshot)
   return {
-    header: buildHeader(snapshot),
+    header: buildHeader(snapshot, options.availablePanels),
     briefing: buildBriefing(snapshot),
     items: buildItems(snapshot, filter, options.selectedItemId),
     milestones: buildMilestones(snapshot),

@@ -47,7 +47,7 @@ ctx.effect(() => ctx.yuanshuMyWorkContributions.register({
 
 `items.load(signal)` 返回 `{ state, items, summary?, loadingText?, emptyText?, deniedText?, failureText? }`；`state` 为 `loading` / `ready` / `denied` / `failure`，受限与失败不伪装成空集合；`items` 每项包含 `id`、`title`、可选 `status`、`summary`、`meta` 与 `tone`。宿主用共享组件 `PluginWorkItems` 在概览渲染区块，并在「待办汇总」页按插件分组统一展示；点击事项或分组入口调用 `openPanel(panelId)` 切换宿主主面板。`placement` 支持 `main`、`side`、`bottom`（默认 `main`），`order` 默认 `100`，越小越靠前；可选 `visible()` 返回 false 时宿主不渲染该贡献、也不纳入待办汇总。重复的 `id`、以及同时缺少 `component` 与 `items` 的注册会直接失败，插件卸载时通过 `ctx.effect` 自动注销。
 
-仍支持仅提供 `component` 的自定义区块：组件收到 `{ refresh, openPanel }`，可自行读取所属插件数据，宿主同样包装标题与错误边界；此类自定义区块不参与待办汇总（需参与汇总时提供 `items`）。权限与加载时机由租户插件运行时控制：只有当前员工、租户和角色被授权加载的业务插件才会执行其 `apply`，因此插件在自己的 `apply` 中注册贡献即可按权限自动出现在我的工作；数据读取遇到 403 或空数据时返回受限状态或空事项，不能伪造事项。其他插件接入时建议使用 `ctx.inject(['yuanshuMyWorkContributions'], scope => scope.effect(() => scope.yuanshuMyWorkContributions.register({ ... })))`，确保基础服务先就绪。
+仍支持仅提供 `component` 的自定义区块：组件收到 `{ refresh, openPanel }`，可自行读取所属插件数据，宿主同样包装标题与错误边界；此类自定义区块不参与待办汇总（需参与汇总时提供 `items`）。权限与加载时机由租户插件运行时控制：只有当前员工、租户和角色被授权加载的业务插件才会执行其 `apply`，因此插件在自己的 `apply` 中注册贡献即可按权限自动出现在我的工作；数据读取遇到 403 或空数据时返回受限状态或空事项，不能伪造事项。其他插件接入时建议使用 `ctx.inject(['yuanshuMyWorkContributions'], scope => scope.effect(() => scope.yuanshuMyWorkContributions.register({ ... })))`，确保基础服务先就绪。`src/client/index.ts` 订阅主面板插槽并把当前已注册的工作台面板传给 `MyWorkPanel`：经营工作台插件未启用时不请求简报、决策队列、工作台首页与里程碑投影，也不展示对应区块与日历截止事项；项目工作台和经营工作台都未启用时不展示可访问项目数量；页首工作台标题只在对应工作台面板已注册时展示。
 
 ## 跳转与只读边界
 

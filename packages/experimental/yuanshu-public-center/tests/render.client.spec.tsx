@@ -158,6 +158,34 @@ it('工作日历页签展示月视图、工作台里程碑与日报周报提交�
   fireEvent.click(screen.getByRole('button', { name: '关闭' }))
 })
 
+it('未启用经营工作台与项目工作台时隐藏相关概览区块与日历工作台事项', async () => {
+  const { unmount } = render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }}
+    availablePanels={['yuanshu-my-work']} onOpenWorkbench={() => true} />)
+  expect(await screen.findByRole('heading', { name: '今日工作概览' })).toBeTruthy()
+  expect(screen.getByText('公共中心 · 我的工作')).toBeTruthy()
+  expect(screen.queryByText(/项目工作台 · 我的工作/u)).toBeNull()
+  expect(screen.queryByRole('heading', { name: '待我决策' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '今日简报' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: '近期里程碑' })).toBeNull()
+  expect(screen.queryByText('可访问项目')).toBeNull()
+  expect(screen.queryByText(/AR-2026-0013/u)).toBeNull()
+  expect(screen.getByRole('heading', { name: '工作记录' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('tab', { name: '工作日历' }))
+  expect(await screen.findByRole('region', { name: '工作日历' })).toBeTruthy()
+  expect(screen.queryByText('M1 样件验证')).toBeNull()
+  unmount()
+
+  render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }}
+    availablePanels={['yuanshu-my-work', 'yuanshu-executive-center', 'yuanshu-project-management']}
+    onOpenWorkbench={() => true} />)
+  expect(await screen.findByRole('heading', { name: '下午好，李经理' })).toBeTruthy()
+  expect(screen.getByText('项目工作台 · 我的工作')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '待我决策' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '今日简报' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '近期里程碑' })).toBeTruthy()
+  expect(screen.getByText('可访问项目').textContent).toContain('20')
+})
+
 it('目标工作台不可用时我的工作给出说明而不是抛出异常', async () => {
   const first = render(<MyWorkPanel source={{ load: async () => readyMyWorkSnapshot() }} onOpenWorkbench={() => false} />)
   await screen.findByRole('heading', { name: '下午好，李经理' })

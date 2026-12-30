@@ -5,7 +5,15 @@
  * 不包含展示文案；各来源并行读取并独立降级，不补零、不伪造数据。
  */
 import type { LoadResult } from './model.ts'
-import type { MyWorkSnapshot, MyWorkSource, RawDailyReportSnapshot, RawWeeklyReportSnapshot } from './my-work-model.ts'
+import type {
+  MyWorkSnapshot,
+  MyWorkSource,
+  RawDailyReportSnapshot,
+  RawDecisionQueue,
+  RawMyWorkBriefing,
+  RawWeeklyReportSnapshot,
+  RawWorkbenchHome,
+} from './my-work-model.ts'
 import {
   parseBriefing,
   parseDecisionQueue,
@@ -16,9 +24,18 @@ import {
 import { parseDailyCalendar, parseDailyReport, parseWeeklyReport } from './my-work-report-parse.ts'
 import { isAuthCurrent, readAuth, readSource, resolveSourceDeps, type SourceOptions } from './source-shared.ts'
 
-/** 我的工作数据层选项，可注入当天日期用于接口路径与测试。 */
+/** 我的工作数据层选项，可注入当天日期、工作台授权范围用于接口路径与测试。 */
 export interface MyWorkSourceOptions extends SourceOptions {
   readonly today?: (() => string) | undefined
+  /** 是否读取经营工作台投影（简报、决策队列、工作台首页与里程碑）；未提供时读取。 */
+  readonly executiveWorkbench?: boolean | undefined
+  /** 是否读取可访问项目数量；未提供时读取。 */
+  readonly projectTotal?: boolean | undefined
+}
+
+/** 未启用对应工作台时返回权限受限结果，不发起后台请求。 */
+function deniedWorkbench<T>(): Promise<LoadResult<T>> {
+  return Promise.resolve({ state: 'denied' })
 }
 
 /** 宿主同源只读代理路径；工作台投影统一使用 REST 接口，不依赖未发布的 MCP 工具。 */
@@ -89,13 +106,16 @@ export function createLiveMyWorkSource(options: MyWorkSourceOptions = {}): MyWor
       const previousWeekStart = shiftDate(currentWeekStart, -7)
       const month = today.slice(0, 7)
       const previousMonth = shiftMonth(month, -1)
+      // 经营工作台与项目工作台未启用时不读取对应投影，避免展示超出当前插件授权范围的数据。
+      const executive = options.executiveWorkbench !== false
+      const projectCount = options.projectTotal !== false
       const [profile, briefing, decisions, home, projectTotal,
         dailyCalendarCurrent, dailyCalendarPrevious, weeklyCurrent, weeklyPrevious] = await Promise.all([
         read(ROUTES.profile, parseMyWorkProfile),
-        read(ROUTES.briefing, parseBriefing),
-        read(ROUTES.decisions, parseDecisionQueue),
-        read(ROUTES.home, parseWorkbenchHome),
-        read(ROUTES.projectTotal, parseProjectTotal),
+        executive ? read(ROUTES.briefing, parseBriefing) : deniedWorkbench<RawMyWorkBriefing>(),
+        executive ? read(ROUTES.decisions, parseDecisionQueue) : deniedWorkbench<RawDecisionQueue>(),
+        executive ? read(ROUTES.home, parseWorkbenchHome) : deniedWorkbench<RawWorkbenchHome>(),
+        projectCount ? read(ROUTES.projectTotal, parseProjectTotal) : deniedWorkbench<number>(),
         read(`/yuanshu-workbench/daily-reports/calendar?month=${encodeURIComponent(month)}`, parseDailyCalendar),
         read(`/yuanshu-workbench/daily-reports/calendar?month=${encodeURIComponent(previousMonth)}`, parseDailyCalendar),
         read(`/yuanshu-workbench/weekly-reports?period_start=${encodeURIComponent(currentWeekStart)}`, parseWeeklyReport),

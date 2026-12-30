@@ -3,7 +3,7 @@
  *
  * 纯函数，不依赖 React 或网络；未知英文编码返回 undefined，避免界面直接显示原值。
  */
-import type { RawMyWorkRole } from './my-work-model.ts'
+import type { MyWorkPanelId, RawMyWorkProfile, RawMyWorkRole } from './my-work-model.ts'
 
 const SCOPE_TYPE_LABELS: Readonly<Record<string, string>> = {
   company: '全公司', department: '部门', project: '项目', personal: '个人', all: '全部数据',
@@ -39,6 +39,53 @@ function mappedLabel(value: unknown, labels: Readonly<Record<string, string>>): 
   const mapped = labels[raw.toLowerCase()]
   if (mapped !== undefined) return mapped
   return /[\u4e00-\u9fff]/u.test(raw) ? raw : undefined
+}
+
+/** 后台工作台编码到主面板标识的映射；用于按当前员工生效插件过滤页首工作台标题。 */
+const WORKBENCH_PANEL_BY_CODE: Readonly<Record<string, MyWorkPanelId>> = {
+  procurement: 'yuanshu-procurement-center',
+  material: 'yuanshu-material-center',
+  quality: 'yuanshu-quality-center',
+  finance: 'yuanshu-finance-center',
+  hr: 'yuanshu-human-center',
+  human: 'yuanshu-human-center',
+  project: 'yuanshu-project-management',
+  projects: 'yuanshu-project-management',
+  executive: 'yuanshu-executive-center',
+}
+
+/** 后台工作台中文名称到主面板标识的兜底映射，兼容旧版未返回编码的响应。 */
+const WORKBENCH_PANEL_BY_NAME: Readonly<Record<string, MyWorkPanelId>> = {
+  '采购工作台': 'yuanshu-procurement-center',
+  '物资工作台': 'yuanshu-material-center',
+  '质量工作台': 'yuanshu-quality-center',
+  '财务工作台': 'yuanshu-finance-center',
+  '人力工作台': 'yuanshu-human-center',
+  '项目工作台': 'yuanshu-project-management',
+  '项目管理工作台': 'yuanshu-project-management',
+  '经营工作台': 'yuanshu-executive-center',
+}
+
+/**
+ * 旧版后台仍可能返回“项目管理工作台”名称，展示时统一使用现行的“项目工作台”。
+ * @param name - 后台返回的工作台名称。
+ * @returns 规范化后的展示名称。
+ */
+export function displayWorkbenchName(name: string | undefined): string | undefined {
+  return name === '项目管理工作台' ? '项目工作台' : name
+}
+
+/**
+ * 解析岗位档案对应的工作台主面板；无法识别时返回 undefined。
+ * @param data - 岗位档案投影。
+ * @returns 工作台主面板标识。
+ */
+export function workbenchPanelId(data: RawMyWorkProfile | undefined): MyWorkPanelId | undefined {
+  if (data === undefined) return undefined
+  const code = data.workbenchCode?.trim().toLowerCase()
+  if (code !== undefined && code !== '') return WORKBENCH_PANEL_BY_CODE[code]
+  const name = displayWorkbenchName(data.workbenchName?.trim())
+  return name === undefined ? undefined : WORKBENCH_PANEL_BY_NAME[name]
 }
 
 /**

@@ -9,7 +9,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type { MainPanelId } from '@deepseek-ai/dsh-client-ui-layout/client'
 import type { SidebarPanelIconOwnerProps } from '@deepseek-ai/dsh-client-ui-sidebar/client'
 import { IconLayersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { createElement, type ReactElement } from 'react'
+import { createElement, useSyncExternalStore, type ReactElement } from 'react'
 import { fetchTodoSnapshot, isHangyuTenant } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { requestMyWorkTab } from './my-work-tab.ts'
 import type { MyWorkPanelId } from './my-work-model.ts'
@@ -62,11 +62,27 @@ export function apply(ctx: Context): void {
       return false
     }
   }
-  const MyWork = () => createElement(MyWorkPanel, {
-    contributionService: ctx.get('yuanshuMyWorkContributions'),
-    onOpenPanel: openPanel,
-    onOpenWorkbench: (panelId: MyWorkPanelId) => openPanel(panelId),
-  })
+  // 主面板注册表反映当前员工已生效的工作台插件；订阅变化以便租户插件晚挂载后重新评估。
+  let mainPanels: readonly string[] = []
+  const readMainPanels = (): readonly string[] => {
+    const keys = ctx.slots.entries('main').flatMap((entry) => {
+      const key = entry.options.key
+      return key === undefined ? [] : [key]
+    })
+    return keys.length === mainPanels.length && keys.every((key, index) => key === mainPanels[index])
+      ? mainPanels
+      : (mainPanels = keys)
+  }
+  const subscribeMainPanels = (listener: () => void): (() => void) => ctx.slots.subscribe('main', listener)
+  const MyWork = () => {
+    const availablePanels = useSyncExternalStore(subscribeMainPanels, readMainPanels, readMainPanels)
+    return createElement(MyWorkPanel, {
+      contributionService: ctx.get('yuanshuMyWorkContributions'),
+      availablePanels,
+      onOpenPanel: openPanel,
+      onOpenWorkbench: (panelId: MyWorkPanelId) => openPanel(panelId),
+    })
+  }
   registerPanel(ctx, {
     id: myWorkId,
     order: 13,

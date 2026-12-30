@@ -4,13 +4,17 @@ import css from '../public-center.module.css'
 
 /**
  * 渲染我的工作总览头部。
- * @param props - 我的工作视图模型。
+ * @param props - 我的工作视图模型与项目数量展示开关。
  * @returns 个人工作总览头部元素。
  */
-export function MyWorkOverview({ model }: { readonly model: MyWorkViewModel }) {
+export function MyWorkOverview({ model, showProjectTotal = true, showExecutiveSections = true }: {
+  readonly model: MyWorkViewModel
+  readonly showProjectTotal?: boolean | undefined
+  readonly showExecutiveSections?: boolean | undefined
+}) {
   const roles = model.header.roles
   const scope = roles.map(role => role.scope).filter((value, index, list) => list.indexOf(value) === index).join('；')
-  const title = model.briefing.greeting ?? '今日工作概览'
+  const title = (showExecutiveSections ? model.briefing.greeting : undefined) ?? '今日工作概览'
   const eyebrow = model.header.workbench === undefined ? '公共中心 · 我的工作' : `${model.header.workbench} · 我的工作`
   const projectTotal = model.projectTotal.state === 'ready' && model.projectTotal.total !== undefined
     ? String(model.projectTotal.total)
@@ -28,7 +32,7 @@ export function MyWorkOverview({ model }: { readonly model: MyWorkViewModel }) {
         <p className={css.myWorkHeroNote}>{scope === '' ? '未读取到岗位数据范围，当前仅展示已授权数据' : `数据范围：${scope}`}</p>
       </div>
       <div className={css.myWorkHeroMeta}>
-        <span>可访问项目 <strong>{projectTotal}</strong></span>
+        {showProjectTotal && <span>可访问项目 <strong>{projectTotal}</strong></span>}
         <span>数据更新于 {model.loadedAt}</span>
       </div>
     </section>

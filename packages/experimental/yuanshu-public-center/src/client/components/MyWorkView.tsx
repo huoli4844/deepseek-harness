@@ -23,11 +23,15 @@ export interface MyWorkViewProps {
   readonly onOpenPanel?: ((panelId: string) => boolean) | undefined
   readonly onOpenWorkbench: (panelId: MyWorkPanelId, label: string) => void
   readonly onOpenTodoList: () => void
+  /** 经营工作台未启用时隐藏简报、决策与里程碑区块。 */
+  readonly showExecutiveSections?: boolean | undefined
+  /** 项目工作台与经营工作台均未启用时隐藏可访问项目数量。 */
+  readonly showProjectTotal?: boolean | undefined
 }
 
 /**
  * 渲染我的工作概览。
- * @param props - 视图模型与工作台跳转回调。
+ * @param props - 视图模型、工作台跳转回调与工作台区块可见性。
  * @returns 我的工作概览元素。
  */
 export function MyWorkView({
@@ -38,6 +42,8 @@ export function MyWorkView({
   onOpenPanel,
   onOpenWorkbench,
   onOpenTodoList,
+  showExecutiveSections = true,
+  showProjectTotal = true,
 }: MyWorkViewProps) {
   const refresh = onRefresh ?? noopRefresh
   const openPanel = onOpenPanel ?? noopOpenPanel
@@ -46,26 +52,33 @@ export function MyWorkView({
   }, [onOpenWorkbench])
   const itemContributions = contributions.filter(item => item.items !== undefined)
   const customContributions = contributions.filter(item => item.items === undefined)
+  const sideContributions = customContributions.filter(item => item.placement === 'side')
+  const showSide = showExecutiveSections || sideContributions.length > 0
   return (
     <div className={css.myWorkDash}>
-      <MyWorkOverview model={model} />
-      <div className={css.myWorkLayout}>
+      <MyWorkOverview model={model} showProjectTotal={showProjectTotal}
+        showExecutiveSections={showExecutiveSections} />
+      <div className={showSide ? css.myWorkLayout : `${css.myWorkLayout} ${css.myWorkLayoutSingle}`}>
         <div className={css.myWorkMain}>
           {itemContributions.length > 0 && (
             <MyWorkTodoSummary contributions={itemContributions} contributionLoader={contributionLoader}
               openPanel={openPanel} onOpenTodoList={onOpenTodoList} />
           )}
-          <DecisionSection model={model.decisions} onOpenMore={openExecutive} />
+          {showExecutiveSections && (
+            <DecisionSection model={model.decisions} onOpenMore={openExecutive} />
+          )}
           <ReportsSection model={model} />
           <MyWorkContributionList contributions={customContributions.filter(item => item.placement === 'main')}
             contributionLoader={contributionLoader} refresh={refresh} openPanel={openPanel} />
         </div>
-        <aside className={css.myWorkSide}>
-          <BriefingSection model={model.briefing} />
-          <MilestonesSection model={model.milestones} />
-          <MyWorkContributionList contributions={customContributions.filter(item => item.placement === 'side')}
-            contributionLoader={contributionLoader} refresh={refresh} openPanel={openPanel} />
-        </aside>
+        {showSide && (
+          <aside className={css.myWorkSide}>
+            {showExecutiveSections && <BriefingSection model={model.briefing} />}
+            {showExecutiveSections && <MilestonesSection model={model.milestones} />}
+            <MyWorkContributionList contributions={sideContributions}
+              contributionLoader={contributionLoader} refresh={refresh} openPanel={openPanel} />
+          </aside>
+        )}
       </div>
       <MyWorkContributionList contributions={customContributions.filter(item => item.placement === 'bottom')}
         contributionLoader={contributionLoader} refresh={refresh} openPanel={openPanel} />

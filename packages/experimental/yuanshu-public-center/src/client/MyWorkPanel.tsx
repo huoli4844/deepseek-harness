@@ -24,6 +24,8 @@ import css from './public-center.module.css'
 export interface MyWorkPanelProps {
   readonly onOpenWorkbench?: ((panelId: MyWorkPanelId) => boolean) | undefined
   readonly onOpenPanel?: ((panelId: string) => boolean) | undefined
+  /** 当前登录员工已启用的工作台主面板标识；未提供时不按插件权限过滤工作台区块。 */
+  readonly availablePanels?: readonly string[] | undefined
   readonly source?: MyWorkSource | undefined
   readonly contributionService?: MyWorkContributionService | undefined
 }
@@ -48,7 +50,7 @@ const TAB_ITEMS: readonly { readonly id: MyWorkTabId; readonly label: string }[]
  * @param props - 注入的工作台跳转回调与可替换数据源。
  * @returns 我的工作页面元素。
  */
-export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contributionService }: MyWorkPanelProps) {
+export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, availablePanels, source, contributionService }: MyWorkPanelProps) {
   const subscribeContributions = useCallback((listener: () => void) =>
     contributionService === undefined ? noContributionSubscribe() : contributionService.subscribe(listener),
   [contributionService])
@@ -64,9 +66,18 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
 
   useEffect(() => subscribeMyWorkTab((next) => { setTab(next) }), [])
 
+  const hasPanel = useCallback((panelId: MyWorkPanelId): boolean =>
+    availablePanels === undefined || availablePanels.includes(panelId), [availablePanels])
+  // 经营工作台与项目工作台未在当前员工生效插件内时，不读取其投影也不展示对应区块。
+  const executiveWorkbench = hasPanel('yuanshu-executive-center')
+  const projectWorkbench = executiveWorkbench || hasPanel('yuanshu-project-management')
+
   useEffect(() => {
     const controller = new AbortController()
-    const runner = source ?? createLiveMyWorkSource()
+    const runner = source ?? createLiveMyWorkSource({
+      executiveWorkbench,
+      projectTotal: projectWorkbench,
+    })
     setLoad({ kind: 'loading' })
     void runner.load(controller.signal).then((snapshot) => {
       if (!controller.signal.aborted) setLoad({ kind: 'ready', snapshot })
@@ -76,11 +87,13 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
       setLoad({ kind: 'failure' })
     })
     return () => { controller.abort() }
-  }, [source, reloadToken])
+  }, [source, reloadToken, executiveWorkbench, projectWorkbench])
 
   const model = useMemo(
-    () => load.kind === 'ready' ? buildMyWorkViewModel(load.snapshot, { filter: 'all' }) : undefined,
-    [load],
+    () => load.kind === 'ready'
+      ? buildMyWorkViewModel(load.snapshot, { filter: 'all', availablePanels })
+      : undefined,
+    [load, availablePanels],
   )
 
   const openWorkbench = useCallback((panelId: MyWorkPanelId, workbenchLabel: string) => {
@@ -135,7 +148,8 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
             {load.kind === 'ready' && model !== undefined && (
               <MyWorkView model={model} contributions={contributions} contributionLoader={contributionLoader}
                 onRefresh={refresh} onOpenPanel={openPanel} onOpenWorkbench={openWorkbench}
-                onOpenTodoList={openTodoList} />
+                onOpenTodoList={openTodoList} showExecutiveSections={executiveWorkbench}
+                showProjectTotal={projectWorkbench} />
             )}
           </>
         )}
@@ -156,7 +170,7 @@ export function MyWorkPanel({ onOpenWorkbench, onOpenPanel, source, contribution
             )}
             {load.kind === 'ready' && model !== undefined && (
               <WorkCalendar model={model} contributions={contributions} contributionLoader={contributionLoader}
-                onOpenPanel={openPanel} />
+                onOpenPanel={openPanel} showWorkbench={executiveWorkbench} />
             )}
           </>
         )}

@@ -70,6 +70,25 @@ describe('我的工作视图模型', () => {
     expect(vm.header.workbench).toBe('项目工作台')
   })
 
+  it('工作台标题仅在对应工作台面板可用时展示', () => {
+    const snapshot = readyMyWorkSnapshot()
+    if (snapshot.profile.state !== 'ready') throw new Error('测试快照岗位来源应为就绪')
+    expect(buildMyWorkViewModel(snapshot, { availablePanels: ['yuanshu-my-work'] }).header.workbench).toBeUndefined()
+    expect(buildMyWorkViewModel(snapshot, { availablePanels: ['yuanshu-project-management'] }).header.workbench)
+      .toBe('项目工作台')
+    const procurement: typeof snapshot = {
+      ...snapshot,
+      profile: {
+        state: 'ready',
+        data: { ...snapshot.profile.data, workbenchCode: 'procurement', workbenchName: '采购工作台' },
+      },
+    }
+    expect(buildMyWorkViewModel(procurement, { availablePanels: ['yuanshu-project-management'] }).header.workbench)
+      .toBeUndefined()
+    expect(buildMyWorkViewModel(procurement, { availablePanels: ['yuanshu-procurement-center'] }).header.workbench)
+      .toBe('采购工作台')
+  })
+
   it('风险任务支持按类型筛选并回退选中项，未知英文状态不直接展示', () => {
     const all = buildMyWorkViewModel(readyMyWorkSnapshot())
     expect(all.items.total).toBe(2)

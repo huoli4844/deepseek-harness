@@ -69,12 +69,17 @@ function reportLabel(status: CalendarReportStatus): string {
 }
 
 /** 把个人日程与工作台截止事项投影为按日期索引的日历条目。 */
-function calendarEntries(model: MyWorkViewModel, personal: readonly CalendarItem[]): readonly CalendarEntry[] {
+function calendarEntries(
+  model: MyWorkViewModel,
+  personal: readonly CalendarItem[],
+  showWorkbench: boolean,
+): readonly CalendarEntry[] {
   const entries: CalendarEntry[] = personal.map(item => ({
     key: `personal-${item.id}`, date: item.date, time: item.time ?? '全天',
     title: item.title, kindLabel: '日程', tone: 'event', detail: item.event.location || item.event.description || undefined,
     personal: item,
   }))
+  if (!showWorkbench) return entries
   for (const item of model.items.list) {
     if (item.deadline === undefined) continue
     entries.push({
@@ -98,13 +103,17 @@ function calendarEntries(model: MyWorkViewModel, personal: readonly CalendarItem
  * @param props - 我的工作视图模型，用于聚合工作台截止事项。
  * @returns 工作日历元素。
  */
-export function WorkCalendar({ model, contributions = [], contributionLoader, onOpenPanel, reportSource, editorSource }: {
+export function WorkCalendar({
+  model, contributions = [], contributionLoader, onOpenPanel, reportSource, editorSource, showWorkbench = true,
+}: {
   readonly model: MyWorkViewModel
   readonly contributions?: readonly MyWorkContributionEntry[] | undefined
   readonly contributionLoader?: MyWorkContributionLoader | undefined
   readonly onOpenPanel?: ((panelId: string) => boolean) | undefined
   readonly reportSource?: WorkCalendarReportSource | undefined
   readonly editorSource?: WorkCalendarReportEditorSource | undefined
+  /** 经营工作台未启用时不把其风险、任务与里程碑加入日历。 */
+  readonly showWorkbench?: boolean | undefined
 }) {
   const [reportTarget, setReportTarget] = useState<WorkReportTarget | undefined>(undefined)
   const [reportReload, setReportReload] = useState(0)
@@ -118,8 +127,8 @@ export function WorkCalendar({ model, contributions = [], contributionLoader, on
   } = useCalendarItems()
   const { entries: todoEntries, loading: todosLoading } = useCalendarTodos(contributions, contributionLoader)
   const entries = useMemo(
-    () => [...calendarEntries(model, allItems), ...todoEntries.map(entry => ({ ...entry, personal: undefined }))],
-    [model, allItems, todoEntries],
+    () => [...calendarEntries(model, allItems, showWorkbench), ...todoEntries.map(entry => ({ ...entry, personal: undefined }))],
+    [model, allItems, todoEntries, showWorkbench],
   )
   const byDate = useMemo(() => {
     const map = new Map<string, CalendarEntry[]>()

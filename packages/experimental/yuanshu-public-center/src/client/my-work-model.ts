@@ -27,6 +27,7 @@ export interface RawMyWorkRole {
 
 /** 岗位与范围档案投影。 */
 export interface RawMyWorkProfile {
+  readonly workbenchCode?: string | undefined
   readonly workbenchName?: string | undefined
   readonly tenantName?: string | undefined
   readonly roles: readonly RawMyWorkRole[]

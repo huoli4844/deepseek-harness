@@ -83,11 +83,13 @@ export function parseMyWorkProfile(body: unknown): RawMyWorkProfile | undefined 
   }
   const workbench = record(data.workbench)
   const tenant = record(data.tenant)
+  const workbenchCode = text(workbench?.code)
   const workbenchName = text(workbench?.name) ?? text(workbench?.title) ?? text(data.workbench)
   const tenantName = text(tenant?.name) ?? text(tenant?.title) ?? text(tenant?.tenant_name) ?? text(data.tenant)
   const capabilities = parseCapabilities(data.visible_capabilities)
   return {
     roles,
+    ...(workbenchCode === undefined ? {} : { workbenchCode }),
     ...(workbenchName === undefined ? {} : { workbenchName }),
     ...(tenantName === undefined ? {} : { tenantName }),
     ...(capabilities === undefined ? {} : { capabilities }),

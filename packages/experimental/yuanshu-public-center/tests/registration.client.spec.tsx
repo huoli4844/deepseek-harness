@@ -9,6 +9,7 @@ import type { MyWorkPanelId } from '../src/client/my-work-model.ts'
 
 interface CapturedPanelProps {
   readonly onOpenWorkbench?: ((panelId: MyWorkPanelId) => boolean) | undefined
+  readonly availablePanels?: readonly string[] | undefined
 }
 
 const captured = vi.hoisted(() => ({ myWorkProps: undefined as CapturedPanelProps | undefined }))
@@ -74,6 +75,7 @@ it('注册我的工作入口，跳转失败返回 false，卸载时全部释放'
   const main = slots.entries('main')[0]
   if (main === undefined) throw new Error('我的工作主面板未注册')
   renderToStaticMarkup(createElement(main.component as ComponentType))
+  expect(captured.myWorkProps?.availablePanels).toEqual(['yuanshu-my-work'])
 
   expect(captured.myWorkProps?.onOpenWorkbench?.('yuanshu-finance-center')).toBe(true)
   expect(selectPanel).toHaveBeenCalledWith('yuanshu-finance-center')

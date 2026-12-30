@@ -208,6 +208,30 @@ describe('我的工作数据层', () => {
     expect(snapshot.weeklyReport).toEqual({ state: 'denied' })
   })
 
+  it('未启用经营工作台与项目工作台时不请求对应投影并保持来源受限', async () => {
+    const responses = myWorkResponses()
+    const { fetchImpl, calls } = fakeFetch(url => responses[url] ?? json({}, 404))
+    const snapshot = await createLiveMyWorkSource({
+      fetch: fetchImpl, storage: authStorage(), ...fixedToday,
+      executiveWorkbench: false, projectTotal: false,
+    }).load(new AbortController().signal)
+    expect(calls.map(call => call.url)).toEqual([
+      '/yuanshu-workbench/identity/profile',
+      '/yuanshu-workbench/daily-reports/calendar?month=2026-12',
+      '/yuanshu-workbench/daily-reports/calendar?month=2026-11',
+      '/yuanshu-workbench/weekly-reports?period_start=2026-12-28',
+      '/yuanshu-workbench/weekly-reports?period_start=2026-12-21',
+      '/yuanshu-workbench/daily-reports/2026-12-29',
+    ])
+    expect(snapshot.profile.state).toBe('ready')
+    expect(snapshot.briefing).toEqual({ state: 'denied' })
+    expect(snapshot.decisions).toEqual({ state: 'denied' })
+    expect(snapshot.home).toEqual({ state: 'denied' })
+    expect(snapshot.projectTotal).toEqual({ state: 'denied' })
+    expect(snapshot.dailyReport.state).toBe('ready')
+    expect(snapshot.weeklyReport.state).toBe('ready')
+  })
+
   it('请求取消后向上传递取消信号，不伪装成业务失败', async () => {
     const controller = new AbortController()
     const fetchImpl: SourceFetch = async (_url, init) => {
