@@ -4,6 +4,7 @@ import type { ProcurementT, ReadResult } from './model.ts'
 import { procurementDate, procurementNumber } from './viewmodel.ts'
 import { procurementStatus } from './dashboard-labels.ts'
 import { moneyCents } from './dashboard-viewmodel.ts'
+import { admissionStatusLabel, supplierTypeLabel } from './supplier-labels.ts'
 
 /** 采购台账中的单个中文标签字段。 */
 export interface ProcurementField { readonly label: string; readonly value: string }
@@ -82,24 +83,6 @@ const URGENCY_LABELS: Readonly<Record<string, string>> = {
 function urgencyLabel(value: unknown): string {
   const raw = text(value)
   return raw === '' ? '—' : URGENCY_LABELS[raw.toLowerCase()] ?? raw
-}
-
-const ADMISSION_LABELS: Readonly<Record<string, string>> = {
-  pending: '待准入', approved: '已准入', rejected: '已驳回',
-}
-
-function admissionLabel(value: unknown): string {
-  const raw = text(value)
-  return raw === '' ? '—' : ADMISSION_LABELS[raw.toLowerCase()] ?? raw
-}
-
-const SUPPLIER_TYPE_LABELS: Readonly<Record<string, string>> = {
-  material: '原材料', service: '服务', engineering: '工程', equipment: '设备', other: '其他',
-}
-
-function supplierTypeLabel(value: unknown): string {
-  const raw = text(value)
-  return raw === '' ? '—' : SUPPLIER_TYPE_LABELS[raw.toLowerCase()] ?? raw
 }
 
 function buildItem(input: {
@@ -189,23 +172,24 @@ function quotationItems(data: ProcurementDashboardData | undefined): readonly Pr
 }
 
 function supplierItems(data: ProcurementDashboardData | undefined): readonly ProcurementListItem[] {
+  const dictionaries = data?.dictionaries
   return rows(data?.suppliers).map((row) => {
     const id = text(row.id)
     const name = text(row.name) || `供应商 #${id}`
     const admissionRaw = text(row.admission_status).toLowerCase()
-    const admission = admissionLabel(row.admission_status)
+    const admission = admissionStatusLabel(row.admission_status, dictionaries)
     const tone: ProcurementListItem['statusTone'] = admissionRaw === 'approved' ? 'ok' : admissionRaw === 'pending' ? 'warn' : admissionRaw === 'rejected' ? 'warn' : 'neutral'
     const rating = (key: string) => text(row[key]) === '' ? '—' : textOrDash(row[key])
     return buildItem({
       id, title: name, statusRaw: admissionRaw, status: admission, tone,
-      summary: `编码：${textOrDash(row.code)} · 类型：${supplierTypeLabel(row.supplier_type)} · 综合评分：${rating('total_score')}`,
+      summary: `编码：${textOrDash(row.code)} · 类型：${supplierTypeLabel(row.supplier_type, dictionaries)} · 综合评分：${rating('total_score')}`,
       meta: `负责人：${personOrUnassigned(row.owner_user_id)} · 分类：${textOrDash(row.category)} · 联系人：${textOrDash(row.contact_person)}`,
       fields: [
         { label: '供应商名称', value: name }, { label: '编码', value: textOrDash(row.code) }, { label: '简称', value: textOrDash(row.short_name) },
         { label: '准入状态', value: admission }, { label: '综合评分', value: rating('total_score') },
         { label: '质量评分', value: rating('quality_rating') }, { label: '交付评分', value: rating('delivery_rating') },
         { label: '价格评分', value: rating('price_rating') }, { label: '服务评分', value: rating('service_rating') },
-        { label: '供应商类型', value: supplierTypeLabel(row.supplier_type) }, { label: '分类', value: textOrDash(row.category) },
+        { label: '供应商类型', value: supplierTypeLabel(row.supplier_type, dictionaries) }, { label: '分类', value: textOrDash(row.category) },
         { label: '负责人', value: personOrUnassigned(row.owner_user_id) }, { label: '联系人', value: textOrDash(row.contact_person) },
         { label: '联系电话', value: textOrDash(row.contact_phone) }, { label: '联系邮箱', value: textOrDash(row.contact_email) },
         { label: '地址', value: textOrDash(row.address) }, { label: '付款条件', value: textOrDash(row.payment_terms) },

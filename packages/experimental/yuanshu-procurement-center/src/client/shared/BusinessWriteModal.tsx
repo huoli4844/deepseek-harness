@@ -37,14 +37,14 @@ function FieldInput({ field, fieldId, value, disabled, onChange }: {
   readonly onChange: (name: string, value: string | boolean) => void
 }) {
   if (field.type === 'checkbox') {
-    return <label className={css.checkField} htmlFor={fieldId}>
+    return <label className={`${css.checkField} ${css.wideField}`} htmlFor={fieldId}>
       <input id={fieldId} type="checkbox" checked={value === true} disabled={disabled}
         onChange={(event) => { onChange(field.name, event.currentTarget.checked) }} />
       <span>{field.label}</span>
     </label>
   }
   const text = typeof value === 'string' ? value : ''
-  return <label className={css.field} htmlFor={fieldId}>
+  return <label className={field.type === 'textarea' ? `${css.field} ${css.wideField}` : css.field} htmlFor={fieldId}>
     <span>{field.label}{field.required === true && <em className={css.required} aria-hidden="true">*</em>}</span>
     {field.type === 'textarea' ? <textarea id={fieldId} value={text} placeholder={field.placeholder} disabled={disabled}
       onChange={(event) => { onChange(field.name, event.currentTarget.value) }} />
@@ -92,7 +92,7 @@ export function BusinessWriteModal({ action, onClose, onSubmit }: {
       setPending(false)
     }
   }
-  return <WorkbenchModal open title={action.title} closeLabel="关闭" onClose={close} maxWidth={560}>
+  return <WorkbenchModal open title={action.title} closeLabel="关闭" onClose={close} maxWidth={720}>
     <div className={css.body}>
       {step === 'edit' && <>
         <p className={css.lead}>{action.description}</p>

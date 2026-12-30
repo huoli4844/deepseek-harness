@@ -1,7 +1,9 @@
 /** 采购写操作入口：为请购新建/编辑、订单交付确认、跟进记录与供应商编辑构造字段、二次确认动作和请求体。 */
 import { compactWriteBody, type BusinessWriteAction, type BusinessWriteValues } from '../../shared/business-write.ts'
 import { accessAllows, type PersonalAccess } from '../../shared/personal-identity.ts'
+import type { ProcurementDictionaries } from './dashboard-model.ts'
 import type { ProcurementListItem } from './procurement-workspace.ts'
+import { admissionStatusLabel, admissionStatusOptions, supplierTypeLabel, supplierTypeOptions } from './supplier-labels.ts'
 
 /** 采购业务写操作所需的后台权限编码。 */
 export const PROCUREMENT_WRITE_PERMISSIONS = {
@@ -177,14 +179,19 @@ export function orderFollowupAction(item: ProcurementListItem): BusinessWriteAct
 }
 
 /**
- * 构造供应商编辑动作；编码与名称为必填项，其他字段留空不提交。
+ * 构造供应商编辑动作；编码与名称为必填项，类型与准入状态使用保留原值的下拉选项。
  * @param item - 当前选中的供应商台账条目。
+ * @param dictionaries - 已加载的采购字典。
  * @returns 可交给通用写弹窗执行的供应商更新动作。
  */
-export function supplierEditAction(item: ProcurementListItem): BusinessWriteAction {
+export function supplierEditAction(item: ProcurementListItem, dictionaries?: ProcurementDictionaries): BusinessWriteAction {
   const id = numericId(item.record.id) ?? ''
   const record = item.record
   const text = (key: string) => recordText(record, key)
+  const supplierType = text('supplier_type')
+  const admissionStatus = text('admission_status')
+  const typeOptions = supplierTypeOptions(dictionaries)
+  const statusOptions = admissionStatusOptions(dictionaries)
   return {
     id: `supplier-edit:${id}`,
     title: `编辑供应商 · ${item.title}`,
@@ -200,8 +207,14 @@ export function supplierEditAction(item: ProcurementListItem): BusinessWriteActi
       { name: 'name', label: '供应商名称', type: 'text', required: true, placeholder: '最多 200 个字符' },
       { name: 'short_name', label: '简称', type: 'text' },
       { name: 'category', label: '分类', type: 'text', placeholder: '沿用现有供应商分类填写' },
-      { name: 'supplier_type', label: '供应商类型', type: 'text', placeholder: '沿用现有供应商类型填写' },
-      { name: 'admission_status', label: '准入状态', type: 'text', placeholder: '沿用现有准入状态填写' },
+      { name: 'supplier_type', label: '供应商类型', type: 'select',
+        options: supplierType !== '' && !typeOptions.some(option => option.value === supplierType)
+          ? [...typeOptions, { value: supplierType, label: supplierTypeLabel(supplierType, dictionaries) }]
+          : typeOptions },
+      { name: 'admission_status', label: '准入状态', type: 'select',
+        options: admissionStatus !== '' && !statusOptions.some(option => option.value === admissionStatus)
+          ? [...statusOptions, { value: admissionStatus, label: admissionStatusLabel(admissionStatus, dictionaries) }]
+          : statusOptions },
       { name: 'contact_person', label: '联系人', type: 'text' },
       { name: 'contact_phone', label: '联系电话', type: 'text' },
       { name: 'contact_email', label: '联系邮箱', type: 'text' },
@@ -267,16 +280,17 @@ export interface ProcurementActionView {
  * @param item - 请购、订单或供应商台账条目。
  * @param kind - 对象类型。
  * @param access - 当前员工身份与权限。
+ * @param dictionaries - 已加载的采购字典，用于供应商编辑下拉选项。
  * @returns 可用动作列表及不可用原因。
  */
 export function procurementActionView(item: ProcurementListItem, kind: 'order' | 'requisition' | 'supplier',
-  access: PersonalAccess | undefined): ProcurementActionView {
+  access: PersonalAccess | undefined, dictionaries?: ProcurementDictionaries): ProcurementActionView {
   if (kind === 'supplier') {
     if (numericId(item.record.id) === undefined) return { actions: [], hint: '该供应商记录缺少有效标识，暂不能编辑。' }
     if (!accessAllows(access, PROCUREMENT_WRITE_PERMISSIONS.supplierUpdate)) {
       return { actions: [], hint: '当前账号未授予供应商编辑操作权限。' }
     }
-    return { actions: [{ label: '编辑供应商', action: supplierEditAction(item) }] }
+    return { actions: [{ label: '编辑供应商', action: supplierEditAction(item, dictionaries) }] }
   }
   if (kind === 'requisition') {
     if (!canEditRequisition(item)) return { actions: [], hint: '仅草稿或待审批状态的请购单提供编辑入口。' }

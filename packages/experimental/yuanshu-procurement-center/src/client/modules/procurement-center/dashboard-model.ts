@@ -4,6 +4,12 @@ import type { ReadResult } from './model.ts'
 /** 后台正式返回的业务记录，具体字段在计算层按已核实契约读取。 */
 export type ProcurementRecord = Readonly<Record<string, unknown>>
 
+/** 供应商档案字段对应的后台字典编码。 */
+export type ProcurementDictionaryCode = 'ss_supplier_type' | 'shaoshi_admission_status'
+
+/** 按字典编码和后台存储值索引的中文标签。 */
+export type ProcurementDictionaries = Readonly<Record<ProcurementDictionaryCode, Readonly<Record<string, string>>>>
+
 /** 各分区独立授权和失败，明细不完整时不替代订单全集。 */
 export interface ProcurementDashboardData {
   readonly orders?: ReadResult<readonly ProcurementRecord[]>
@@ -13,6 +19,7 @@ export interface ProcurementDashboardData {
   readonly quotations?: ReadResult<readonly ProcurementRecord[]>
   readonly arrivals?: ReadResult<readonly ProcurementRecord[]>
   readonly suppliers?: ReadResult<readonly ProcurementRecord[]>
+  readonly dictionaries?: ProcurementDictionaries | undefined
 }
 
 /** 面板统计项，原始值参与排序和图形比例；行明细可下钻。 */

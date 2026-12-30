@@ -2,7 +2,9 @@
 import { ChartView } from '../../charts/ChartView.tsx'
 import type { ChartSpec } from '../../charts/ChartView.tsx'
 import type { SupplierScoreFilter, SupplierScoreKey, SupplierScoreRangeKey } from '../business-modules/supplier-viewmodel.ts'
+import type { ProcurementDictionaries } from './dashboard-model.ts'
 import type { SupplierInsightsModel } from './supplier-insights-viewmodel.ts'
+import { admissionStatusLabel, supplierTypeLabel } from './supplier-labels.ts'
 import css from './supplier-insights.module.css'
 
 const rangeLabels: Readonly<Record<SupplierScoreRangeKey, string>> = {
@@ -12,20 +14,17 @@ const rangeLabels: Readonly<Record<SupplierScoreRangeKey, string>> = {
 const scoreLabels: Readonly<Record<SupplierScoreKey, string>> = {
   quality: '质量评分', delivery: '交付评分', price: '价格评分', service: '服务评分', total: '综合评分',
 }
-const typeLabels: Readonly<Record<string, string>> = {
-  material: '原材料', service: '服务', engineering: '工程', equipment: '设备', other: '其他',
-}
-function supplierTypeLabel(code: string): string { return typeLabels[code.trim().toLowerCase()] ?? code }
 const stateLabels: Readonly<Record<Exclude<SupplierInsightsModel['state'], 'ready'>, string>> = {
   loading: '正在加载供应商档案', denied: '当前账号无供应商档案读取权限',
   failure: '供应商档案读取失败，请刷新重试', incomplete: '供应商档案字段不完整，无法统计',
 }
 
 /** 类型和准入筛选同时更新分类与五维评分曲线，图例控制单条线显隐。 */
-export function SupplierInsights({ model, filter, onFilter }: {
+export function SupplierInsights({ model, filter, onFilter, dictionaries }: {
   readonly model: SupplierInsightsModel
   readonly filter: SupplierScoreFilter
   readonly onFilter: (filter: SupplierScoreFilter) => void
+  readonly dictionaries?: ProcurementDictionaries | undefined
 }) {
   const categorySpec: ChartSpec | undefined = model.state === 'ready' && model.categories.length > 0
     ? { kind: 'line', title: '供应商分类分布', unit: '家', data: {
@@ -44,12 +43,13 @@ export function SupplierInsights({ model, filter, onFilter }: {
       <label>供应商类型 <select aria-label="供应商类型筛选" value={filter.type}
         onChange={(event) => { onFilter({ ...filter, type: event.currentTarget.value }) }}>
         <option value="">全部类型</option>
-        {model.types.map(type => <option value={type} key={type}>{supplierTypeLabel(type)}</option>)}
+        {model.types.map(type => <option value={type} key={type}>{supplierTypeLabel(type, dictionaries)}</option>)}
       </select></label>
       <label>准入状态 <select aria-label="准入状态筛选" value={filter.admission}
         onChange={(event) => { onFilter({ ...filter, admission: event.currentTarget.value }) }}>
-        <option value="">全部状态</option><option value="approved">已准入</option>
-        <option value="pending">待准入</option><option value="rejected">已驳回</option>
+        <option value="">全部状态</option><option value="approved">{admissionStatusLabel('approved', dictionaries)}</option>
+        <option value="pending">{admissionStatusLabel('pending', dictionaries)}</option>
+        <option value="rejected">{admissionStatusLabel('rejected', dictionaries)}</option>
         <option value="other">其他状态</option>
       </select></label>
       {model.state === 'ready' && <span>当前 {model.shown} 家 / 共 {model.total} 家</span>}

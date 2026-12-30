@@ -85,7 +85,7 @@ export function ProcurementWorkbench({ data, access, t, onAskAssistant, onReques
     else pageGroups.push({ key: entry.group.key, label: entry.group.label, total: entry.group.items.length, items: [entry.item] })
   }
   const selected = pageEntries.find(entry => entry.item.id === selectedId)?.item ?? pageEntries[0]?.item
-  const actions = selected === undefined ? undefined : procurementActionView(selected.source, selected.kind, access)
+  const actions = selected === undefined ? undefined : procurementActionView(selected.source, selected.kind, access, data?.dictionaries)
   const changeFilter = (next: ProcurementPersonalFilter): void => {
     setFilter(next); setPage(1); setSelectedId(''); setQuestion('')
   }

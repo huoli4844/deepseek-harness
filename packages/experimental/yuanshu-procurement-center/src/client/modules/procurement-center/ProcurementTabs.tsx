@@ -5,7 +5,7 @@ import { accessAllows, type PersonalAccess } from '../../shared/personal-identit
 import type { RecordWorkbenchAction, RecordWorkbenchRead } from '../../shared/RecordWorkbench.tsx'
 import { RecordWorkbench } from '../../shared/RecordWorkbench.tsx'
 import { SegmentedTabs } from '../../shared/SegmentedTabs.tsx'
-import type { ProcurementDashboardData } from './dashboard-model.ts'
+import type { ProcurementDictionaries, ProcurementDashboardData } from './dashboard-model.ts'
 import type { ProcurementLedgerTarget, ProcurementT } from './model.ts'
 import type { ProcurementListItem, ProcurementWorkspace } from './procurement-workspace.ts'
 import { procurementActionView, PROCUREMENT_WRITE_PERMISSIONS, requisitionCreateAction } from './procurement-write.ts'
@@ -48,11 +48,12 @@ function readState(state: 'ready' | 'loading' | 'denied' | 'failure' | undefined
 
 /** 为采购台账生成详情写操作按钮，复用状态与权限判断。 */
 function actionsForKind(kind: 'order' | 'requisition' | 'supplier', byId: ReadonlyMap<string, ProcurementListItem>,
-  access: PersonalAccess | undefined, onRequestWrite: (action: BusinessWriteAction) => void) {
+  access: PersonalAccess | undefined, onRequestWrite: (action: BusinessWriteAction) => void,
+  dictionaries?: ProcurementDictionaries) {
   return (item: { readonly id: string }) => {
     const source = byId.get(item.id)
     if (source === undefined) return undefined
-    const view = procurementActionView(source, kind, access)
+    const view = procurementActionView(source, kind, access, dictionaries)
     const actions: RecordWorkbenchAction[] = view.actions.map(entry => ({
       label: entry.label, primary: entry.label === '交付确认' || entry.label === '编辑请购' || entry.label === '编辑供应商',
       onClick: () => { onRequestWrite(entry.action) },
@@ -91,7 +92,7 @@ export function ProcurementSourcingTab({ data, workspace, access, onAskAssistant
       toolbarActions={[{ label: '新建请购', primary: true, disabled: !canCreate,
         title: canCreate ? undefined : '当前账号未授予请购新建操作权限。',
         onClick: () => { if (canCreate) onRequestWrite(createAction) } }]}
-      actionsFor={actionsForKind('requisition', requisitionMap, access, onRequestWrite)} />}
+      actionsFor={actionsForKind('requisition', requisitionMap, access, onRequestWrite, data?.dictionaries)} />}
     {sub === 'comparisons' && <RecordWorkbench key={`comparisons:${comparisonTarget?.nonce ?? 0}`} title="比价单" ariaLabel="比价单"
       read={readState(data?.comparisons?.state)} items={workspace.comparisons}
       note="只读视图：比价单用于核对关联请购与选定供应商；发起比价、维护报价与选定结果请回到现有寻源流程。"
@@ -139,7 +140,7 @@ export function ProcurementOrdersTab({ data, workspace, access, onAskAssistant, 
       note="订单台账用于核对供应商、交期、金额与明细；交付确认与新增跟进提交后按当前订单状态校验并自动刷新。"
       assistantName="采购助手" assistantPrompts={['汇总这张采购订单的交付进展', '列出这张采购订单的交付风险与跟进要点']}
       searchPlaceholder="搜索订单编码、供应商、买手或状态…" onAskAssistant={onAskAssistant}
-      actionsFor={actionsForKind('order', orderMap, access, onRequestWrite)} />}
+      actionsFor={actionsForKind('order', orderMap, access, onRequestWrite, data?.dictionaries)} />}
     {sub === 'followups' && <FollowupsNotice />}
   </>
 }
@@ -170,7 +171,8 @@ export function ProcurementSuppliersTab({ data, workspace, access, onAskAssistan
       note="供应商档案用于核对准入状态、评分、联系人与付款条件；档案修改需二次确认，提交成功后自动重新读取采购数据。"
       assistantName="采购助手" assistantPrompts={['汇总这家供应商的档案与评分要点', '核对这家供应商的准入状态与联系人信息']}
       searchPlaceholder="搜索供应商名称、编码、联系人、负责人或准入状态…" onAskAssistant={onAskAssistant}
-      actionsFor={actionsForKind('supplier', supplierMap, access, onRequestWrite)} />}
-    {sub === 'analysis' && <div className={css.analysisScroll}><SupplierInsights model={insights} filter={filter} onFilter={setFilter} /></div>}
+      actionsFor={actionsForKind('supplier', supplierMap, access, onRequestWrite, data?.dictionaries)} />}
+    {sub === 'analysis' && <div className={css.analysisScroll}><SupplierInsights model={insights} filter={filter}
+      onFilter={setFilter} dictionaries={data?.dictionaries} /></div>}
   </>
 }
