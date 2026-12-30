@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /** 元枢市场后台技能与智能体编辑删除的实际组件交互。 */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CatalogAdminDialog } from '../src/client/CatalogAdminDialog.tsx'
 import { SkillsMarket } from '../src/client/SkillsMarket.tsx'
@@ -46,6 +46,23 @@ function mockMarket() {
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
+
+it('市场卡片悬停展示完整详情并在移出后隐藏', async () => {
+  mockMarket()
+  render(<SkillsMarket t={t} loadPlugins={async () => []} loadAgentPresets={async () => []} />)
+  const name = await screen.findByText('周报助手')
+  const card = name.closest('article')
+  expect(card).not.toBeNull()
+  expect(screen.queryByRole('tooltip')).toBeNull()
+  if (card !== null) fireEvent.mouseEnter(card)
+  const tooltip = screen.getByRole('tooltip')
+  expect(within(tooltip).getByText('类型')).toBeTruthy()
+  expect(within(tooltip).getByText('元枢市场')).toBeTruthy()
+  expect(within(tooltip).getAllByText('1.2.0').length).toBeGreaterThan(0)
+  expect(within(tooltip).getByText('周报助手')).toBeTruthy()
+  if (card !== null) fireEvent.mouseLeave(card)
+  expect(screen.queryByRole('tooltip')).toBeNull()
+})
 
 it('后台技能卡片提供编辑操作并按变更字段提交后刷新市场', async () => {
   const fetchMock = mockMarket()

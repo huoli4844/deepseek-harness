@@ -275,6 +275,7 @@
 }
 
 .card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -291,6 +292,89 @@
 .card:hover {
   border-color: var(--work-accent);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--dsw-alias-label-primary) 8%, transparent);
+}
+
+/* 卡片悬停详情气泡：完整描述与元数据，跟随卡片展示且不拦截鼠标操作。 */
+.hoverDetail {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  gap: 8px;
+  width: min(340px, calc(100vw - 16px));
+  max-height: min(360px, calc(100vh - 16px));
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 10px 11px;
+  border: 0.5px solid color-mix(in srgb, var(--work-accent) 30%, var(--work-line));
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-primary);
+  color: var(--work-text);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--dsw-alias-label-primary) 16%, transparent);
+  text-align: left;
+}
+
+.hoverDetailHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hoverDetailHead strong {
+  min-width: 0;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.hoverDetailHead span {
+  flex: none;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  color: var(--work-muted);
+  background: var(--work-soft);
+}
+
+.hoverDetailDescription {
+  margin: 0;
+  color: var(--work-text);
+  font-size: 11px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.hoverDetailList {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.hoverDetailList > div {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.hoverDetailList dt {
+  color: var(--work-muted);
+  font-size: 11px;
+}
+
+.hoverDetailList dd {
+  margin: 0;
+  color: var(--work-text);
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.hoverDetailHint {
+  margin: 0;
+  padding-top: 6px;
+  border-top: 0.5px solid var(--work-line);
+  color: var(--work-muted);
+  font-size: 10px;
 }
 
 .cardTop {

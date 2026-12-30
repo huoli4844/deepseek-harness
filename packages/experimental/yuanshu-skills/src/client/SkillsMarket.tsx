@@ -16,6 +16,7 @@ import css from './skills.module.css'
 import { LocalPluginUploadDialog } from './LocalPluginUploadDialog.tsx'
 import { PluginManagementContainer } from './PluginManagementContainer.tsx'
 import { CatalogAdminDialog } from './CatalogAdminDialog.tsx'
+import { MarketHoverDetail, useMarketHoverDetail } from './MarketHoverDetail.tsx'
 import type { CatalogAdminMode, CatalogAdminTarget } from './catalog-admin-model.ts'
 
 const SECTIONS: readonly MarketTab[] = ['skills', 'agents', 'plugins', 'localSkills', 'localAgents', 'localPlugins']
@@ -67,7 +68,24 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload, onEdit, onDelet
   const edit = useCallback(() => { onEdit(card) }, [onEdit, card])
   const remove = useCallback(() => { onDelete(card) }, [onDelete, card])
   const mismatch = versionComparison(card.localVersion, card.remoteVersion).mismatch
-  return <article className={css.card}>
+  const hover = useMarketHoverDetail()
+  const displayName = card.name === '' ? card.id : card.name
+  const kindLabel = t(`skills.kind.${card.kind}`)
+  const detailFields = [
+    { label: t('skills.detail.kind'), value: kindLabel },
+    { label: t('skills.detail.source'), value: card.local ? t('skills.detail.sourceLocal') : t('skills.detail.sourceMarket') },
+    { label: t('skills.detail.version'), value: card.version === '' ? '— — —' : card.version },
+    { label: t('skills.detail.updatedAt'), value: card.updatedAt === '' ? '— — —' : card.updatedAt },
+    { label: t('skills.detail.status'), value: card.status === '' ? '— — —' : card.status },
+    { label: t('skills.detail.id'), value: card.id },
+    { label: t('skills.detail.installState'), value: card.installed ? t('skills.installed') : t('skills.detail.notInstalled') },
+    ...(card.enabled === undefined ? [] : [{ label: t('skills.detail.enabledState'), value: card.enabled ? t('skills.enabled') : t('skills.disabled') }]),
+    ...(card.localVersion === '' ? [] : [{ label: t('skills.versionLocalLabel'), value: card.localVersion }]),
+    ...(card.remoteVersion === '' ? [] : [{ label: t('skills.versionRemoteLabel'), value: card.remoteVersion }]),
+    ...(card.tags.length === 0 ? [] : [{ label: t('skills.detail.tags'), value: card.tags.join(' · ') }]),
+  ]
+  return <article ref={hover.cardRef} className={css.card} onMouseEnter={hover.show} onMouseLeave={hover.hide}
+    onFocus={hover.show} onBlur={hover.hide}>
     <span className={css.cardTop}>
       <button type="button" className={css.cardMain} onClick={open}>
         <span className={`${css.tile} ${css[card.kind]}`} aria-hidden="true">
@@ -111,6 +129,9 @@ function MarketCardView({ card, t, onOpen, onUpload, onDownload, onEdit, onDelet
       actionLabel={card.local ? t('skills.uploadNewVersion') : t('skills.downloadNewVersion')}
       onAction={card.local ? upload : download}
     />}
+    <MarketHoverDetail open={hover.open} position={hover.position} tooltipRef={hover.tooltipRef}
+      title={displayName} kindLabel={kindLabel} description={card.description} fields={detailFields}
+      hint={t('skills.detail.hint')} />
   </article>
 }
 
