@@ -1,7 +1,7 @@
 /** 财务队列投影的格式化、日期与关联证据辅助函数，不访问网络或界面。 */
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { FinancePaymentTarget, FinanceQueueEvidence, FinanceQueueField, FinanceQueueGroupKey, FinanceQueueStep } from './finance-queue-model.ts'
-import type { FinanceBoard, FinanceProject, FinanceState } from './model.ts'
+import type { FinanceBoard, FinanceDictionaries, FinanceProject, FinanceState } from './model.ts'
 import { financeLabel, financeMoney } from './presentation.ts'
 
 /** 队列时间分组标签。 */
@@ -136,27 +136,29 @@ export function requestCode(row: BusinessRecord): string {
 }
 
 /** 从合同记录生成工作项证据。 */
-export function contractEvidence(contract: BusinessRecord): FinanceQueueEvidence {
+export function contractEvidence(contract: BusinessRecord, dictionaries?: FinanceDictionaries): FinanceQueueEvidence {
   const code = text(contract.code ?? contract.contract_no ?? contract.name) ?? `#${text(contract.id) ?? '?'}`
   const status = text(contract.status)
   const amount = number(contract.total_amount ?? contract.amount)
-  const meta = [status === undefined ? undefined : financeLabel(status), amount === undefined ? undefined : `合同金额 ${money(amount)}`]
+  const meta = [status === undefined ? undefined
+    : financeLabel(status, dictionaries?.shaoshi_canonical_status), amount === undefined ? undefined : `合同金额 ${money(amount)}`]
     .filter((item): item is string => item !== undefined).join(' · ') || undefined
   const description = [
     dateKey(contract.sign_date) === undefined ? undefined : `签订 ${dateKey(contract.sign_date)}`,
-    text(contract.contract_type) === undefined ? undefined : financeLabel(text(contract.contract_type) ?? ''),
+    text(contract.contract_type) === undefined ? undefined
+      : financeLabel(text(contract.contract_type) ?? '', dictionaries?.ss_init_admin_11_main_contract_type),
   ].filter((item): item is string => item !== undefined).join(' · ') || '当前工作项关联的合同'
   return { key: `contract-${code}`, title: `合同 ${code}`, ...(meta === undefined ? {} : { meta }), description }
 }
 
 /** 从发票记录生成工作项证据。 */
-export function invoiceEvidence(invoice: BusinessRecord): FinanceQueueEvidence {
+export function invoiceEvidence(invoice: BusinessRecord, dictionaries?: FinanceDictionaries): FinanceQueueEvidence {
   const code = text(invoice.invoice_no ?? invoice.code) ?? `#${text(invoice.id) ?? '?'}`
   const status = text(invoice.payment_status)
   const amount = rowNumber(invoice, 'invoice_amount') ?? rowNumber(invoice, 'total_amount')
   const remaining = rowNumber(invoice, 'remaining_amount')
   const meta = [
-    status === undefined ? undefined : financeLabel(status),
+    status === undefined ? undefined : financeLabel(status, dictionaries?.shaoshi_payment_status_2),
     amount === undefined ? undefined : `发票金额 ${money(amount, currencyOf(invoice))}`,
     remaining !== undefined && remaining > 0 ? `剩余 ${money(remaining, currencyOf(invoice))}` : undefined,
   ].filter((item): item is string => item !== undefined).join(' · ') || undefined
@@ -167,18 +169,20 @@ export function invoiceEvidence(invoice: BusinessRecord): FinanceQueueEvidence {
 }
 
 /** 从付款申请记录生成工作项证据。 */
-export function requestEvidence(row: BusinessRecord): FinanceQueueEvidence {
+export function requestEvidence(row: BusinessRecord, dictionaries?: FinanceDictionaries): FinanceQueueEvidence {
   const code = requestCode(row)
   const status = text(row.status)
   const amount = rowNumber(row, 'apply_amount')
   const paid = rowNumber(row, 'paid_amount')
-  const meta = [status === undefined ? undefined : financeLabel(status),
-    amount === undefined ? undefined : `申请 ${money(amount, currencyOf(row))}`,
-    paid === undefined ? undefined : `已付 ${money(paid, currencyOf(row))}`]
+  const meta = [status === undefined ? undefined
+    : financeLabel(status, dictionaries?.ss_payment_request_status),
+  amount === undefined ? undefined : `申请 ${money(amount, currencyOf(row))}`,
+  paid === undefined ? undefined : `已付 ${money(paid, currencyOf(row))}`]
     .filter((item): item is string => item !== undefined).join(' · ') || undefined
   return { key: `request-${code}`, title: `付款申请 ${code}`, ...(meta === undefined ? {} : { meta }),
     description: [dateKey(row.payment_date) === undefined ? undefined : `计划付款 ${dateKey(row.payment_date)}`,
-      text(row.payment_type) === undefined ? undefined : financeLabel(text(row.payment_type) ?? '')]
+      text(row.payment_type) === undefined ? undefined
+        : financeLabel(text(row.payment_type) ?? '', dictionaries?.ss_payment_type)]
       .filter((item): item is string => item !== undefined).join(' · ') || '当前工作项关联的付款申请' }
 }
 

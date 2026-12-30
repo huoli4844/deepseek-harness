@@ -1,6 +1,6 @@
 /** 财务明细卡片投影：把合同、发票、付款申请与项目预算转为摘要卡片，不访问网络。 */
 import type { BusinessRecord } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import type { FinanceBoard, FinanceDetailId } from './model.ts'
+import type { FinanceBoard, FinanceDetailId, FinanceDictionaries } from './model.ts'
 import { financeLabel, financeMoney } from './presentation.ts'
 import { projectBudgetState } from './finance-queue-helpers.ts'
 
@@ -71,17 +71,18 @@ function projectCards(board: FinanceBoard): readonly FinanceDetailCard[] {
   })
 }
 
-function contractCards(rows: readonly BusinessRecord[]): readonly FinanceDetailCard[] {
+function contractCards(rows: readonly BusinessRecord[], dictionaries?: FinanceDictionaries): readonly FinanceDetailCard[] {
   return rows.map((row, index) => {
     const key = text(row.id) ?? index
     const heading = text(row.name) ?? text(row.title) ?? text(row.contract_no) ?? text(row.code) ?? `合同 #${String(key)}`
     const status = text(row.status)
+    const type = text(row.contract_type)
     return {
-      key, heading, statusLabel: status === undefined ? undefined : financeLabel(status),
+      key, heading, statusLabel: status === undefined ? undefined : financeLabel(status, dictionaries?.shaoshi_canonical_status),
       fields: [
         ...field('合同编号', text(row.code ?? row.contract_no)),
-        ...recordField(row, [['contract_type', '合同类型'], ['sign_date', '签订日期']]).map(item =>
-          item.label === '合同类型' ? { label: item.label, value: financeLabel(item.value) } : item),
+        ...field('合同类型', type === undefined ? undefined : financeLabel(type, dictionaries?.ss_init_admin_11_main_contract_type)),
+        ...recordField(row, [['sign_date', '签订日期']]),
         ...field('合同金额（元）', money(row.total_amount ?? row.amount)),
         ...field('创建时间', date(row.created_at)),
       ],
@@ -89,35 +90,36 @@ function contractCards(rows: readonly BusinessRecord[]): readonly FinanceDetailC
   })
 }
 
-function invoiceCards(rows: readonly BusinessRecord[]): readonly FinanceDetailCard[] {
+function invoiceCards(rows: readonly BusinessRecord[], dictionaries?: FinanceDictionaries): readonly FinanceDetailCard[] {
   return rows.map((row, index) => {
     const key = text(row.id) ?? index
     const heading = text(row.invoice_no) ?? text(row.code) ?? text(row.title) ?? `发票 #${String(key)}`
     const status = text(row.payment_status)
+    const type = text(row.invoice_type)
     return {
-      key, heading, statusLabel: status === undefined ? undefined : financeLabel(status),
+      key, heading, statusLabel: status === undefined ? undefined : financeLabel(status, dictionaries?.shaoshi_payment_status_2),
       fields: [
         ...field('发票金额（元）', money(row.invoice_amount ?? row.amount)),
         ...field('开票日期', date(row.invoice_date ?? row.created_at)),
-        ...recordField(row, [['invoice_type', '发票类型']]),
+        ...field('发票类型', type === undefined ? undefined : financeLabel(type, dictionaries?.ss_invoice_type)),
         ...field('项目', text(row.project_name ?? row.project_code)),
       ],
     }
   })
 }
 
-function requestCards(rows: readonly BusinessRecord[]): readonly FinanceDetailCard[] {
+function requestCards(rows: readonly BusinessRecord[], dictionaries?: FinanceDictionaries): readonly FinanceDetailCard[] {
   return rows.map((row, index) => {
     const key = text(row.id) ?? index
     const heading = text(row.code) ?? text(row.payment_no) ?? text(row.title) ?? `付款申请 #${String(key)}`
     const status = text(row.status)
     const type = text(row.payment_type)
     return {
-      key, heading, statusLabel: status === undefined ? undefined : financeLabel(status),
+      key, heading, statusLabel: status === undefined ? undefined : financeLabel(status, dictionaries?.ss_payment_request_status),
       fields: [
         ...field('申请金额（元）', money(row.apply_amount)),
         ...field('已付金额（元）', money(row.paid_amount)),
-        ...field('付款类型', type === undefined ? undefined : financeLabel(type)),
+        ...field('付款类型', type === undefined ? undefined : financeLabel(type, dictionaries?.ss_payment_type)),
         ...field('币种', text(row.currency)),
         ...field('付款日期', date(row.payment_date ?? row.paid_at)),
         ...field('创建时间', date(row.created_at)),
@@ -147,7 +149,7 @@ function isInvoiceDetail(detail: FinanceDetailId): boolean {
  */
 export function financeDetailCards(board: FinanceBoard, detail: FinanceDetailId): readonly FinanceDetailCard[] {
   if (isProjectDetail(detail)) return projectCards(board)
-  if (isContractDetail(detail)) return contractCards(board.contracts)
-  if (isInvoiceDetail(detail)) return invoiceCards(board.invoices)
-  return requestCards(board.requests)
+  if (isContractDetail(detail)) return contractCards(board.contracts, board.dictionaries)
+  if (isInvoiceDetail(detail)) return invoiceCards(board.invoices, board.dictionaries)
+  return requestCards(board.requests, board.dictionaries)
 }

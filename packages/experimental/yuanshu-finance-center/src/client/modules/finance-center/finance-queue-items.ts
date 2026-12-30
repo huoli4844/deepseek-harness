@@ -23,10 +23,11 @@ function linkedInvoices(board: FinanceBoard, row: BusinessRecord): readonly Busi
 function paymentEvidence(board: FinanceBoard, row: BusinessRecord): readonly FinanceQueueEvidence[] {
   const contract = linkedContract(board, row)
   const invoices = linkedInvoices(board, row)
+  const dictionaries = board.dictionaries
   const evidence: FinanceQueueEvidence[] = []
-  if (contract !== undefined) evidence.push(contractEvidence(contract))
+  if (contract !== undefined) evidence.push(contractEvidence(contract, dictionaries))
   if (invoices.length > 0) {
-    for (const invoice of invoices.slice(0, 3)) evidence.push(invoiceEvidence(invoice))
+    for (const invoice of invoices.slice(0, 3)) evidence.push(invoiceEvidence(invoice, dictionaries))
   } else if (text(row.invoice_no) !== undefined) {
     evidence.push({ key: 'invoice-reference', title: `发票 ${text(row.invoice_no) ?? ''}`,
       ...(rowNumber(row, 'invoice_amount') === undefined ? {} : { meta: `发票金额 ${money(rowNumber(row, 'invoice_amount'), currencyOf(row))}` }),
@@ -34,7 +35,7 @@ function paymentEvidence(board: FinanceBoard, row: BusinessRecord): readonly Fin
   } else {
     evidence.push({ key: 'invoice-reference', title: '关联发票', description: '当前可见发票中未匹配到关联发票' })
   }
-  evidence.push(requestEvidence(row))
+  evidence.push(requestEvidence(row, dictionaries))
   return evidence
 }
 
@@ -57,7 +58,7 @@ export function paymentItem(row: BusinessRecord, board: FinanceBoard, kind: 'pay
   const invoices = linkedInvoices(board, row)
   const type = text(row.payment_type)
   const tags = [
-    ...(type === undefined ? [] : [financeLabel(type)]),
+    ...(type === undefined ? [] : [financeLabel(type, board.dictionaries?.ss_payment_type)]),
     ...(currency !== undefined && currency !== 'CNY' ? [currency] : []),
   ]
   const summary = pending
@@ -73,7 +74,7 @@ export function paymentItem(row: BusinessRecord, board: FinanceBoard, kind: 'pay
     ...(amountValue === undefined ? {} : { amount: money(amountValue, currency) }),
     amountLabel, summary, meta, tags,
     fields: fieldsOf([
-      ['付款类型', type === undefined ? undefined : financeLabel(type)],
+      ['付款类型', type === undefined ? undefined : financeLabel(type, board.dictionaries?.ss_payment_type)],
       ['币种', currency],
       ['申请金额', money(apply, currency)],
       ['已付金额', money(paid, currency)],
@@ -105,7 +106,7 @@ export function invoiceItem(row: BusinessRecord, board: FinanceBoard, today: str
   const id = text(row.id) ?? '?'
   const code = text(row.invoice_no ?? row.code) ?? `#${id}`
   const status = text(row.payment_status)
-  const statusLabel = status === undefined ? '状态待核实' : financeLabel(status)
+  const statusLabel = status === undefined ? '状态待核实' : financeLabel(status, board.dictionaries?.shaoshi_payment_status_2)
   const currency = currencyOf(row)
   const invoiceAmount = rowNumber(row, 'invoice_amount') ?? rowNumber(row, 'total_amount')
   const remaining = rowNumber(row, 'remaining_amount')
@@ -113,15 +114,17 @@ export function invoiceItem(row: BusinessRecord, board: FinanceBoard, today: str
   const request = linkedRequest(board, row)
   const due = request === undefined ? undefined : dateKey(request.payment_date)
   const contract = linkedContract(board, row)
+  const dictionaries = board.dictionaries
   const evidence: FinanceQueueEvidence[] = []
-  if (contract !== undefined) evidence.push(contractEvidence(contract))
-  if (request !== undefined) evidence.push(requestEvidence(request))
+  if (contract !== undefined) evidence.push(contractEvidence(contract, dictionaries))
+  if (request !== undefined) evidence.push(requestEvidence(request, dictionaries))
   evidence.push({
     key: 'invoice-facts', title: `发票 ${code}`,
     ...(invoiceAmount === undefined ? {} : { meta: `发票金额 ${money(invoiceAmount, currency)}` }),
     description: formatSummary([dateKey(row.invoice_date ?? row.created_at) === undefined ? undefined
       : `开票 ${dateKey(row.invoice_date ?? row.created_at)}`,
-    text(row.invoice_type) === undefined ? undefined : financeLabel(text(row.invoice_type) ?? ''),
+    text(row.invoice_type) === undefined ? undefined
+      : financeLabel(text(row.invoice_type) ?? '', dictionaries?.ss_invoice_type),
     text(row.project_name ?? row.project_code)]) || '发票状态与金额来自当前财务数据',
   })
   const projectName = text(row.project_name ?? row.project_code)
@@ -132,13 +135,14 @@ export function invoiceItem(row: BusinessRecord, board: FinanceBoard, today: str
     amountLabel: remaining !== undefined && remaining > 0 ? '剩余未付' : '发票金额',
     summary: `开票 ${dateKey(row.invoice_date ?? row.created_at) ?? '日期待核实'}${projectName === undefined ? '' : ` · ${projectName}`}`,
     meta: `发票 ${code} · 关联付款申请 ${request === undefined ? '未匹配' : requestCode(request)}`,
-    tags: [status === undefined ? '状态待核实' : financeLabel(status), ...(currency !== undefined && currency !== 'CNY' ? [currency] : [])],
+    tags: [status === undefined ? '状态待核实' : statusLabel, ...(currency !== undefined && currency !== 'CNY' ? [currency] : [])],
     fields: fieldsOf([
       ['发票金额', money(invoiceAmount, currency)],
       ['已付金额', money(rowNumber(row, 'paid_amount'), currency)],
       ['剩余未付', money(remaining, currency)],
       ['开票日期', dateKey(row.invoice_date ?? row.created_at)],
-      ['发票类型', text(row.invoice_type) === undefined ? undefined : financeLabel(text(row.invoice_type) ?? '')],
+      ['发票类型', text(row.invoice_type) === undefined ? undefined
+        : financeLabel(text(row.invoice_type) ?? '', dictionaries?.ss_invoice_type)],
       ['项目', projectName],
       ['关联合同', contract === undefined ? undefined : `合同 ${text(contract.code ?? contract.contract_no ?? contract.id) ?? '已匹配'}`],
       ['关联付款申请', request === undefined ? undefined : `付款申请 ${requestCode(request)}`],

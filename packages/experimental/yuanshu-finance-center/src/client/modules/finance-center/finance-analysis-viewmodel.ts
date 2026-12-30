@@ -94,7 +94,8 @@ function chartView(series: FinanceSeries): FinanceAnalysisChart {
 }
 
 function distributionView(id: FinanceDetailId, title: string, hint: string, source: string, unit: string,
-  state: FinanceState, buckets: readonly FinanceBucket[]): FinanceAnalysisDistribution {
+  state: FinanceState, buckets: readonly FinanceBucket[],
+  dictionary?: Readonly<Record<string, string>>): FinanceAnalysisDistribution {
   return {
     id,
     title,
@@ -104,7 +105,7 @@ function distributionView(id: FinanceDetailId, title: string, hint: string, sour
     sourceLabel: source,
     unit,
     groups: state === 'ready'
-      ? buckets.map(bucket => ({ key: bucket.key, label: financeLabel(bucket.key), count: bucket.count }))
+      ? buckets.map(bucket => ({ key: bucket.key, label: financeLabel(bucket.key, dictionary), count: bucket.count }))
       : [],
   }
 }
@@ -152,15 +153,15 @@ export function financeAnalysisView(board: FinanceBoard): FinanceAnalysisBoard {
     charts: board.charts.map(chartView),
     distributions: [
       distributionView('contractStatuses', '合同执行状态', '按合同当前状态统计份数', '合同台账', '份',
-        contractState, board.contractStatuses),
+        contractState, board.contractStatuses, board.dictionaries?.shaoshi_canonical_status),
       distributionView('contractTypes', '合同类型分布', '按合同类型统计份数', '合同台账', '份',
-        contractState, board.contractTypes),
+        contractState, board.contractTypes, board.dictionaries?.ss_init_admin_11_main_contract_type),
       distributionView('requestStatuses', '付款申请状态', '按申请当前状态统计单数', '付款申请台账', '笔',
-        requestState, board.requestStatuses),
+        requestState, board.requestStatuses, board.dictionaries?.ss_payment_request_status),
       distributionView('requestTypes', '付款申请类型分布', '按申请类型统计单数', '付款申请台账', '笔',
-        requestState, board.requestTypes),
+        requestState, board.requestTypes, board.dictionaries?.ss_payment_type),
       distributionView('invoiceStatuses', '发票付款状态', '按发票付款状态统计张数，不代表实际收款', '发票台账', '张',
-        invoiceState, board.invoiceStatuses),
+        invoiceState, board.invoiceStatuses, board.dictionaries?.shaoshi_payment_status_2),
     ],
     attention: attentionView(board),
     note: '统计说明：应发工资不等于实发；待付款不推断为已到期应付款；公司级营收、利润、现金流、应收账龄与回款率暂未提供，不填零也不由单据金额推算。',

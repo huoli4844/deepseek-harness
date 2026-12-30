@@ -70,5 +70,6 @@ export function financeBoard(snapshot: FinanceSnapshot | undefined, now: Date, m
   contractStatuses: dashboard.contractStatuses, contractTypes: dashboard.contractTypes,
   requestStatuses: dashboard.requestStatuses, invoiceStatuses: dashboard.invoiceStatuses,
   requestTypes: dashboard.requestTypes,
-  attention: dashboard.attention }
+  attention: dashboard.attention,
+  ...(snapshot?.dictionaries === undefined ? {} : { dictionaries: snapshot.dictionaries }) }
 }

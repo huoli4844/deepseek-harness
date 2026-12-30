@@ -6,12 +6,22 @@ import type { loadBudgetPortfolio } from '@deepseek-ai/dsh-yuanshu-platform-core
 export type FinanceProject = Awaited<ReturnType<typeof loadBudgetPortfolio>>[number]
 export type FinanceRead<T> = { readonly state: 'ready'; readonly rows: readonly T[] }
   | { readonly state: 'loading' | 'denied' | 'failure' }
+
+/** 财务展示使用的后台正式字典编码。 */
+export type FinanceDictionaryCode =
+  | 'ss_invoice_type' | 'ss_payment_type' | 'shaoshi_payment_status_2'
+  | 'ss_payment_request_status' | 'ss_init_admin_11_main_contract_type' | 'shaoshi_canonical_status'
+
+/** 按字段隔离的财务字典映射；加载失败时保持空映射并由静态中文兜底。 */
+export type FinanceDictionaries = Readonly<Record<FinanceDictionaryCode, Readonly<Record<string, string>>>>
+
 export interface FinanceSnapshot {
   readonly expenditure?: ExpenditureEvidence
   readonly projects: FinanceRead<FinanceProject>
   readonly contracts: FinanceRead<BusinessRecord>
   readonly invoices: FinanceRead<BusinessRecord>
   readonly requests: FinanceRead<BusinessRecord>
+  readonly dictionaries?: FinanceDictionaries | undefined
 }
 export type FinanceState = 'loading' | 'ready' | 'denied' | 'failure' | 'missing' | 'unsupported'
 export interface FinanceMetric {
@@ -40,6 +50,7 @@ export interface FinanceBoard {
   readonly invoiceStatuses: readonly FinanceBucket[]
   readonly requestTypes: readonly FinanceBucket[]
   readonly attention: readonly FinanceAttention[]
+  readonly dictionaries?: FinanceDictionaries | undefined
 }
 /** 分组明确保留原始枚举值，展示层只翻译已核实的编码。 */
 export interface FinanceBucket { readonly key: string; readonly count: number; readonly amount?: number }
