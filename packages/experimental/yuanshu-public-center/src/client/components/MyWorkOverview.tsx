@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react'
 import {
   IconCheckCircleOutlineRegular,
+  IconLayersOutlineRegular,
   IconListPenOutlineRegular,
   IconPlanOutlineRegular,
   IconWarningTriangleOutlineRegular,
@@ -23,6 +24,9 @@ const PLACEHOLDER = '— — —'
 
 function kpiTiles(model: MyWorkViewModel): readonly OverviewKpi[] {
   const itemsReady = model.items.state === 'ready'
+  const decisionsReady = model.decisions.state === 'ready'
+  const workflowsReady = model.workflows.state === 'ready'
+  const projectsReady = model.projectTotal.state === 'ready' && model.projectTotal.total !== undefined
   const milestonesReady = model.milestones.state === 'ready'
   return [
     {
@@ -32,22 +36,28 @@ function kpiTiles(model: MyWorkViewModel): readonly OverviewKpi[] {
       tone: 'accent', icon: <IconListPenOutlineRegular size={18} aria-hidden />,
     },
     {
-      key: 'risks', label: '风险事项', filter: 'risk',
-      value: itemsReady ? String(model.items.riskCount) : PLACEHOLDER,
-      hint: itemsReady ? '当前岗位投影风险项' : '来源：工作台风险与任务投影',
+      key: 'decisions', label: '待我决策',
+      value: decisionsReady ? String(model.decisions.rows.length) : PLACEHOLDER,
+      hint: decisionsReady ? '岗位决策队列' : '来源：岗位决策队列',
       tone: 'warn', icon: <IconWarningTriangleOutlineRegular size={18} aria-hidden />,
     },
     {
-      key: 'tasks', label: '待办任务', filter: 'task',
-      value: itemsReady ? String(model.items.taskCount) : PLACEHOLDER,
-      hint: itemsReady ? '当前岗位投影任务项' : '来源：工作台风险与任务投影',
-      tone: 'info', icon: <IconCheckCircleOutlineRegular size={18} aria-hidden />,
+      key: 'workflows', label: '岗位工作方法',
+      value: workflowsReady ? String(model.workflows.rows.length) : PLACEHOLDER,
+      hint: workflowsReady ? '来自岗位工作投影' : '来源：岗位工作投影',
+      tone: 'info', icon: <IconLayersOutlineRegular size={18} aria-hidden />,
+    },
+    {
+      key: 'projects', label: '我的项目',
+      value: projectsReady ? String(model.projectTotal.total) : PLACEHOLDER,
+      hint: projectsReady ? '当前可访问项目总数' : '来源：项目运营接口',
+      tone: 'success', icon: <IconPlanOutlineRegular size={18} aria-hidden />,
     },
     {
       key: 'milestones', label: '近期里程碑',
       value: milestonesReady ? String(model.milestones.rows.length) : PLACEHOLDER,
       hint: milestonesReady ? '来自工作台里程碑日历' : '来源：工作台里程碑日历',
-      tone: 'success', icon: <IconPlanOutlineRegular size={18} aria-hidden />,
+      tone: 'success', icon: <IconCheckCircleOutlineRegular size={18} aria-hidden />,
     },
   ]
 }

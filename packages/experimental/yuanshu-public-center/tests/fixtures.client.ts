@@ -51,6 +51,61 @@ export function readyMyWorkSnapshot(): MyWorkSnapshot {
         rows: [{ title: 'M1 样件验证', detail: '计划日期 2026-12-25 · 阶段评审' }],
       },
     },
+    decisions: {
+      state: 'ready',
+      data: {
+        name: '采购工作台',
+        rows: [{ title: 'AR-2026-0013 待检待入库', detail: '到货物料尚未完成检验与入库 · 2026-12-24' }],
+      },
+    },
+    workflows: {
+      state: 'ready',
+      data: {
+        name: '采购',
+        rows: [{ title: '生成催货计划', detail: '把延期订单变成带时间点和话术的催货计划。' }],
+      },
+    },
+    projectTotal: { state: 'ready', data: 20 },
+    dailyReport: {
+      state: 'ready',
+      data: {
+        today: '2026-12-30',
+        days: [{ date: '2026-12-29', status: 'submitted' }],
+        report: {
+          workDate: '2026-12-29',
+          status: 'submitted',
+          completedWork: '完成我的工作日报接入',
+          inProgressWork: '开发周报摘要',
+          plannedWork: '联调工作台投影接口',
+          issuesAndRisks: '',
+          needSupport: '',
+          submittedAt: '2026-12-29T10:30:00+08:00',
+        },
+      },
+    },
+    weeklyReport: {
+      state: 'ready',
+      data: {
+        currentWeekStart: '2026-12-28',
+        weeks: [
+          { weekStart: '2026-12-28', report: null },
+          {
+            weekStart: '2026-12-21',
+            report: {
+              periodStart: '2026-12-21',
+              periodEnd: '2026-12-27',
+              status: 'submitted',
+              progressSummary: '完成工作台改造',
+              completedWork: '接入日报与周报',
+              plannedWork: '验证接口',
+              issuesAndRisks: '',
+              needSupport: '',
+              submittedAt: '2026-12-24T15:56:07+08:00',
+            },
+          },
+        ],
+      },
+    },
     loadedAt: FIXED_LOADED_AT,
   }
 }
@@ -63,6 +118,11 @@ export function deniedMyWorkSnapshot(): MyWorkSnapshot {
     briefing: denied(),
     items: denied(),
     milestones: denied(),
+    decisions: denied(),
+    workflows: denied(),
+    projectTotal: denied(),
+    dailyReport: denied(),
+    weeklyReport: denied(),
     loadedAt: FIXED_LOADED_AT,
   }
 }
@@ -74,6 +134,20 @@ export function emptyMyWorkSnapshot(): MyWorkSnapshot {
     briefing: { state: 'ready', data: { name: '', rows: [] } },
     items: { state: 'ready', data: { name: '', items: [] } },
     milestones: { state: 'ready', data: { name: '', rows: [] } },
+    decisions: { state: 'ready', data: { name: '', rows: [] } },
+    workflows: { state: 'ready', data: { name: '', rows: [] } },
+    projectTotal: { state: 'ready', data: 0 },
+    dailyReport: { state: 'ready', data: { today: '2026-12-30', days: [], report: null } },
+    weeklyReport: {
+      state: 'ready',
+      data: {
+        currentWeekStart: '2026-12-28',
+        weeks: [
+          { weekStart: '2026-12-28', report: null },
+          { weekStart: '2026-12-21', report: null },
+        ],
+      },
+    },
     loadedAt: FIXED_LOADED_AT,
   }
 }

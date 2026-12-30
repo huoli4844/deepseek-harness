@@ -63,12 +63,67 @@ export interface RawWorkItems {
   readonly items: readonly RawWorkItem[]
 }
 
+/** 日报月历中的单日保存状态。 */
+export interface RawDailyReportDay {
+  readonly date: string
+  readonly status: 'draft' | 'submitted'
+}
+
+/** 本人日报正文与提交状态。 */
+export interface RawDailyReport {
+  readonly workDate: string
+  readonly status: 'draft' | 'submitted'
+  readonly completedWork: string
+  readonly inProgressWork: string
+  readonly plannedWork: string
+  readonly issuesAndRisks: string
+  readonly needSupport: string
+  readonly submittedAt?: string | undefined
+}
+
+/** 日报读取结果：近两月已保存日期列表与最近一份日报详情。 */
+export interface RawDailyReportSnapshot {
+  readonly today: string
+  readonly days: readonly RawDailyReportDay[]
+  readonly report: RawDailyReport | null
+}
+
+/** 本人周报正文与提交状态。 */
+export interface RawWeeklyReport {
+  readonly periodStart: string
+  readonly periodEnd: string
+  readonly status: 'draft' | 'submitted'
+  readonly progressSummary: string
+  readonly completedWork: string
+  readonly plannedWork: string
+  readonly issuesAndRisks: string
+  readonly needSupport: string
+  readonly submittedAt?: string | undefined
+}
+
+/** 单个自然周的周报读取结果。 */
+export interface RawWeeklyReportWeek {
+  readonly weekStart: string
+  readonly report: RawWeeklyReport | null
+}
+
+/** 周报读取结果：本周与上一周的周报快照。 */
+export interface RawWeeklyReportSnapshot {
+  readonly currentWeekStart: string
+  readonly weeks: readonly RawWeeklyReportWeek[]
+}
+
 /** 我的工作一次加载得到的各来源结果，任一来源失败只降级对应区域。 */
 export interface MyWorkSnapshot {
   readonly profile: LoadResult<RawMyWorkProfile>
   readonly briefing: LoadResult<RawHomeRows>
   readonly items: LoadResult<RawWorkItems>
   readonly milestones: LoadResult<RawHomeRows>
+  readonly decisions: LoadResult<RawHomeRows>
+  readonly workflows: LoadResult<RawHomeRows>
+  readonly projectTotal: LoadResult<number>
+  readonly dailyReport: LoadResult<RawDailyReportSnapshot>
+  readonly weeklyReport: LoadResult<RawWeeklyReportSnapshot>
   readonly loadedAt: number
 }
 

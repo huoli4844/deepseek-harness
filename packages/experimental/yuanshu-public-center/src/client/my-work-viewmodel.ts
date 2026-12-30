@@ -4,10 +4,11 @@
  * 纯函数，不依赖 React、网络或展示组件；所有展示值只来自宿主投影真实返回字段，
  * 缺失字段保持 undefined，由展示层渲染占位符并标注业务来源。
  */
-import type { FieldModel, LoadedSectionState } from './model.ts'
+import type { FieldModel, LoadedSectionState, LoadResult } from './model.ts'
 import type {
   MyWorkPanelId,
   MyWorkSnapshot,
+  RawHomeRows,
   RawMyWorkProfile,
   RawMyWorkRole,
 } from './my-work-model.ts'
@@ -22,6 +23,11 @@ const SOURCES = {
   briefing: '岗位简报',
   items: '工作台风险与任务投影',
   milestones: '工作台里程碑日历',
+  decisions: '岗位决策队列',
+  workflows: '岗位工作投影',
+  projects: '项目运营接口',
+  dailyReport: '工作日报接口',
+  weeklyReport: '工作周报接口',
 } as const
 
 /** 快捷入口目录，顺序与岗位工作台侧栏一致。 */
@@ -51,6 +57,7 @@ export interface MyWorkHeaderModel {
   readonly workbench: FieldModel
   readonly tenant: FieldModel
   readonly capabilities: FieldModel
+  readonly capabilityItems: readonly string[]
 }
 
 /** 每日简报单张摘要卡。 */
@@ -122,12 +129,52 @@ export interface QuickEntryModel {
   readonly panelId: MyWorkPanelId
 }
 
+/** 通用工作台投影行列表模型，用于待我决策、岗位工作方法与近期里程碑。 */
+export interface MyWorkRowsModel {
+  readonly state: LoadedSectionState
+  readonly rows: readonly MilestoneRowModel[]
+  readonly placeholder: FieldModel
+  readonly note: string
+}
+
+/** 项目运营计数模型。 */
+export interface MyWorkProjectTotalModel {
+  readonly state: LoadedSectionState
+  readonly total: number | undefined
+  readonly field: FieldModel
+  readonly note: string
+}
+
+/** 日报或周报正文块。 */
+export interface ReportSectionModel {
+  readonly label: string
+  readonly text: string
+}
+
+/** 日报或周报展示模型。 */
+export interface MyWorkReportModel {
+  readonly state: LoadedSectionState
+  readonly title: string
+  readonly period: string
+  readonly status: string | undefined
+  readonly statusTone: 'submitted' | 'draft' | 'missing' | 'unknown'
+  readonly submittedAt: string | undefined
+  readonly sections: readonly ReportSectionModel[]
+  readonly emptyText: string | undefined
+  readonly note: string
+}
+
 /** 我的工作完整视图模型。 */
 export interface MyWorkViewModel {
   readonly header: MyWorkHeaderModel
   readonly briefing: MyWorkBriefingModel
   readonly items: MyWorkItemsModel
   readonly milestones: MyWorkMilestonesModel
+  readonly decisions: MyWorkRowsModel
+  readonly workflows: MyWorkRowsModel
+  readonly projectTotal: MyWorkProjectTotalModel
+  readonly dailyReport: MyWorkReportModel
+  readonly weeklyReport: MyWorkReportModel
   readonly quickEntries: readonly QuickEntryModel[]
   readonly aggregationNote: string
   readonly loadedAt: string
@@ -161,14 +208,9 @@ function displayWorkbenchName(name: string | undefined): string | undefined {
 function buildHeader(snapshot: MyWorkSnapshot): MyWorkHeaderModel {
   const state = sectionOf(snapshot.profile)
   const data: RawMyWorkProfile | undefined = snapshot.profile.state === 'ready' ? snapshot.profile.data : undefined
-  const capabilities = data?.capabilities
-  let capabilityText: string | undefined
-  if (capabilities !== undefined && capabilities.length > 0) {
-    const shown = capabilities.slice(0, 6).join('、')
-    capabilityText = capabilities.length > 6
-      ? `${capabilities.length} 项：${shown} 等`
-      : `${capabilities.length} 项：${shown}`
-  }
+  const capabilities = data?.capabilities ?? []
+  const capabilityItems = capabilities
+  const capabilityText = capabilityItems.length === 0 ? undefined : `${capabilityItems.length} 项`
   return {
     state,
     roles: data === undefined ? [] : data.roles.map((role, index) => ({
@@ -181,6 +223,7 @@ function buildHeader(snapshot: MyWorkSnapshot): MyWorkHeaderModel {
     workbench: fieldOf(displayWorkbenchName(data?.workbenchName), SOURCES.profile),
     tenant: fieldOf(data?.tenantName, SOURCES.profile),
     capabilities: fieldOf(capabilityText, SOURCES.profile),
+    capabilityItems,
   }
 }
 
@@ -283,6 +326,176 @@ function buildMilestones(snapshot: MyWorkSnapshot): MyWorkMilestonesModel {
   }
 }
 
+/** 构造通用工作台投影行列表。 */
+function buildRowsSection(
+  result: LoadResult<RawHomeRows>,
+  source: string,
+  idPrefix: string,
+  note: string,
+): MyWorkRowsModel {
+  const rows: MilestoneRowModel[] = result.state === 'ready'
+    ? result.data.rows.map((row, index) => ({
+      id: `${idPrefix}-${index}`,
+      title: row.title,
+      detail: fieldOf(row.detail.trim() === '' ? undefined : row.detail, source),
+    }))
+    : []
+  return {
+    state: sectionOf(result),
+    rows,
+    placeholder: fieldOf(undefined, source),
+    note,
+  }
+}
+
+/** 构造项目运营数量模型。 */
+function buildProjectTotal(snapshot: MyWorkSnapshot): MyWorkProjectTotalModel {
+  const total = snapshot.projectTotal.state === 'ready' ? snapshot.projectTotal.data : undefined
+  return {
+    state: sectionOf(snapshot.projectTotal),
+    total,
+    field: fieldOf(total === undefined ? undefined : `${total} 个`, SOURCES.projects),
+    note: '来源：项目运营接口返回的当前可访问项目总数；不推断未授权项目。',
+  }
+}
+
+/** 格式化后台提交时间；无法解析时保留原文。 */
+function formatReportTime(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined
+  const timestamp = Date.parse(value)
+  if (!Number.isFinite(timestamp)) return value
+  return new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai',
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date(timestamp))
+}
+
+/** 按日期偏移计算周报周期结束日。 */
+function addDays(date: string, days: number): string {
+  const value = new Date(`${date}T00:00:00Z`)
+  value.setUTCDate(value.getUTCDate() + days)
+  return value.toISOString().slice(0, 10)
+}
+
+/** 过滤空正文并生成报告内容块。 */
+function reportSections(entries: readonly (readonly [string, string])[]): readonly ReportSectionModel[] {
+  return entries
+    .map(([label, text]) => ({ label, text: text.trim() }))
+    .filter(section => section.text !== '')
+}
+
+/** 构造日报展示模型。 */
+function buildDailyReport(snapshot: MyWorkSnapshot): MyWorkReportModel {
+  const state = sectionOf(snapshot.dailyReport)
+  const note = '来源：工作日报接口；仅展示当前员工本人已保存的日报。'
+  if (snapshot.dailyReport.state !== 'ready') {
+    return {
+      state,
+      title: '我的日报',
+      period: '',
+      status: undefined,
+      statusTone: 'unknown',
+      submittedAt: undefined,
+      sections: [],
+      emptyText: undefined,
+      note,
+    }
+  }
+  const { today, days, report } = snapshot.dailyReport.data
+  if (report === null) {
+    return {
+      state: 'ready',
+      title: '我的日报',
+      period: `今日 ${today}`,
+      status: '未填写',
+      statusTone: 'missing',
+      submittedAt: undefined,
+      sections: [],
+      emptyText: days.length === 0
+        ? '近两月暂无已保存的日报记录。'
+        : '未读取到最近一份日报详情，请稍后刷新重试。',
+      note: days.length === 0 ? `${note}近两月未查询到已保存日报。` : `${note}近两月查询到 ${days.length} 天已保存日报。`,
+    }
+  }
+  const sections = reportSections([
+    ['今日完成', report.completedWork],
+    ['进行中工作', report.inProgressWork],
+    ['明日计划', report.plannedWork],
+    ['问题与风险', report.issuesAndRisks],
+    ['需要支持', report.needSupport],
+  ])
+  return {
+    state: 'ready',
+    title: '我的日报',
+    period: `最近日报 ${report.workDate}`,
+    status: report.status === 'submitted' ? '已提交' : '草稿',
+    statusTone: report.status,
+    submittedAt: formatReportTime(report.submittedAt),
+    sections,
+    emptyText: sections.length === 0 ? '日报已保存，但正文内容为空。' : undefined,
+    note: days.length === 0 ? note : `${note}近两月共 ${days.length} 天已保存日报。`,
+  }
+}
+
+/** 构造周报展示模型。 */
+function buildWeeklyReport(snapshot: MyWorkSnapshot): MyWorkReportModel {
+  const state = sectionOf(snapshot.weeklyReport)
+  const note = '来源：工作周报接口；已检查本周与上一周，仅展示当前员工本人周报。'
+  if (snapshot.weeklyReport.state !== 'ready') {
+    return {
+      state,
+      title: '我的周报',
+      period: '',
+      status: undefined,
+      statusTone: 'unknown',
+      submittedAt: undefined,
+      sections: [],
+      emptyText: undefined,
+      note,
+    }
+  }
+  const { currentWeekStart, weeks } = snapshot.weeklyReport.data
+  const current = weeks.find(week => week.weekStart === currentWeekStart)
+  const found = current !== undefined && current.report !== null ? current : weeks.find(week => week.report !== null)
+  if (found === undefined || found.report === null) {
+    return {
+      state: 'ready',
+      title: '我的周报',
+      period: `本周 ${currentWeekStart} 至 ${addDays(currentWeekStart, 6)}`,
+      status: '未填写',
+      statusTone: 'missing',
+      submittedAt: undefined,
+      sections: [],
+      emptyText: '本周及上一周暂无已保存的周报记录。',
+      note,
+    }
+  }
+  const report = found.report
+  const periodStart = report.periodStart === '' ? found.weekStart : report.periodStart
+  const periodEnd = report.periodEnd === '' ? addDays(found.weekStart, 6) : report.periodEnd
+  const sections = reportSections([
+    ['进展摘要', report.progressSummary],
+    ['已完成工作', report.completedWork],
+    ['计划工作', report.plannedWork],
+    ['问题与风险', report.issuesAndRisks],
+    ['需要支持', report.needSupport],
+  ])
+  return {
+    state: 'ready',
+    title: '我的周报',
+    period: found.weekStart === currentWeekStart
+      ? `本周 ${periodStart} 至 ${periodEnd}`
+      : `最近周报 ${periodStart} 至 ${periodEnd}`,
+    status: report.status === 'submitted' ? '已提交' : '草稿',
+    statusTone: report.status,
+    submittedAt: formatReportTime(report.submittedAt),
+    sections,
+    emptyText: sections.length === 0 ? '周报已保存，但正文内容为空。' : undefined,
+    note,
+  }
+}
+
 /**
  * 构造我的工作完整视图模型。
  * @param snapshot - 数据层加载得到的原始快照。
@@ -299,8 +512,23 @@ export function buildMyWorkViewModel(
     briefing: buildBriefing(snapshot),
     items: buildItems(snapshot, filter, options.selectedItemId),
     milestones: buildMilestones(snapshot),
+    decisions: buildRowsSection(
+      snapshot.decisions,
+      SOURCES.decisions,
+      'decision',
+      '来源：岗位决策队列投影；展示待我决策事项，严重度、推荐动作与业务对象以来源工作台为准。',
+    ),
+    workflows: buildRowsSection(
+      snapshot.workflows,
+      SOURCES.workflows,
+      'workflow',
+      '来源：岗位工作投影返回的岗位工作方法；未返回条目不补造。',
+    ),
+    projectTotal: buildProjectTotal(snapshot),
+    dailyReport: buildDailyReport(snapshot),
+    weeklyReport: buildWeeklyReport(snapshot),
     quickEntries: MY_WORK_QUICK_ENTRIES,
-    aggregationNote: '跨工作台个人队列聚合后续可由统一接口补齐；当前页面展示当前岗位投影真实返回的简报、风险、任务与里程碑，不推断其他工作台待办。',
+    aggregationNote: '跨工作台个人队列聚合后续可由统一接口补齐；当前页面展示当前岗位投影、项目运营接口、工作日报与工作周报真实返回的数据，不推断其他工作台待办。',
     loadedAt: formatLoadedAt(snapshot.loadedAt),
   }
 }

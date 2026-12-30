@@ -4,7 +4,7 @@
  * 纯展示组件，只消费视图模型和注入回调；不请求数据，不复制其他工作台页面。
  */
 import type { MyWorkPanelId } from '../my-work-model.ts'
-import type { MyWorkItemFilter, MyWorkViewModel } from '../my-work-viewmodel.ts'
+import type { MyWorkItemFilter, MyWorkReportModel, MyWorkRowsModel, MyWorkViewModel } from '../my-work-viewmodel.ts'
 import { FieldCard, InfoField, SectionCard, SectionNotice, fieldValueText } from './Primitives.tsx'
 import { MyWorkOverview } from './MyWorkOverview.tsx'
 import css from '../public-center.module.css'
@@ -46,6 +46,11 @@ function ProfileSection({ model }: { readonly model: MyWorkViewModel['header'] }
               <FieldCard label="租户" field={model.tenant} />
               <FieldCard label="可访问能力" field={model.capabilities} />
             </div>
+            {model.capabilityItems.length > 0 && (
+              <ul className={css.permissionList} aria-label="可访问能力列表">
+                {model.capabilityItems.map(item => <li key={item} className={css.permissionTag}>{item}</li>)}
+              </ul>
+            )}
           </div>
         )}
     </SectionCard>
@@ -69,6 +74,70 @@ function BriefingSection({ model }: { readonly model: MyWorkViewModel['briefing'
               {model.cards.map(card => <FieldCard key={card.id} label={card.title} field={card.field} />)}
             </div>
           )}
+    </SectionCard>
+  )
+}
+
+/** 渲染通用工作台投影行列表，用于待我决策、岗位工作方法等独立来源。 */
+function RowsSection({ title, model }: { readonly title: string; readonly model: MyWorkRowsModel }) {
+  return (
+    <SectionCard title={title} note={model.note}>
+      {model.state !== 'ready'
+        ? <SectionNotice state={model.state} what={title} />
+        : model.rows.length === 0
+          ? (
+            <dl className={css.fieldList}>
+              <InfoField label={title} field={model.placeholder} />
+            </dl>
+          )
+          : (
+            <ul className={css.list} aria-label={`${title}列表`}>
+              {model.rows.map(row => (
+                <li key={row.id} className={css.rowItem}>
+                  <strong className={css.rowTitle}>{row.title}</strong>
+                  <span className={css.rowDetail}>
+                    {fieldValueText(row.detail)}
+                    <small className={css.source}>来源：{row.detail.source}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+    </SectionCard>
+  )
+}
+
+/** 渲染我的日报或我的周报摘要卡片。 */
+function ReportCard({ model }: { readonly model: MyWorkReportModel }) {
+  return (
+    <SectionCard title={model.title} note={model.note}>
+      {model.state !== 'ready'
+        ? <SectionNotice state={model.state} what={model.title} />
+        : (
+          <div className={css.stackTight}>
+            <div className={css.reportMeta}>
+              <span className={css.reportPeriod}>{model.period}</span>
+              {model.status !== undefined && (
+                <span className={css.reportStatus} data-status={model.statusTone}>{model.status}</span>
+              )}
+              {model.submittedAt !== undefined && (
+                <span className={css.reportTime}>提交时间：{model.submittedAt}</span>
+              )}
+            </div>
+            {model.emptyText !== undefined
+              ? <p className={css.hint}>{model.emptyText}</p>
+              : (
+                <div className={css.reportSections}>
+                  {model.sections.map(section => (
+                    <div key={section.label} className={css.reportSection}>
+                      <span className={css.reportSectionLabel}>{section.label}</span>
+                      <p className={css.reportSectionText}>{section.text}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+          </div>
+        )}
     </SectionCard>
   )
 }
@@ -111,18 +180,18 @@ function PriorityItemsSection({ model, onOpenItems }: {
     .sort((first, second) => Number(second.kind === 'risk') - Number(first.kind === 'risk'))
     .slice(0, 5)
   return (
-    <SectionCard title="优先事项" note={model.note}>
+    <SectionCard title="工作台事项" note={model.note}>
       {model.state !== 'ready'
-        ? <SectionNotice state={model.state} what="优先事项" />
+        ? <SectionNotice state={model.state} what="工作台事项" />
         : focus.length === 0
           ? (
             <dl className={css.fieldList}>
-              <InfoField label="优先事项" field={model.placeholder} />
+              <InfoField label="工作台事项" field={model.placeholder} />
             </dl>
           )
           : (
             <>
-              <ul className={css.list} aria-label="优先事项列表">
+              <ul className={css.list} aria-label="工作台事项列表">
                 {focus.map((item) => {
                   const content = <>
                     <div className={css.itemHeader}>
@@ -192,17 +261,25 @@ export function MyWorkView({ model, onOpenWorkbench, onOpenItems }: MyWorkViewPr
   return (
     <div className={css.myWorkDash}>
       <MyWorkOverview model={model} onOpenItems={onOpenItems} />
+      <div className={css.myWorkReports}>
+        <ReportCard model={model.dailyReport} />
+        <ReportCard model={model.weeklyReport} />
+      </div>
       <div className={css.myWorkGrid}>
-        <PriorityItemsSection model={model.items} onOpenItems={onOpenItems} />
+        <RowsSection title="待我决策" model={model.decisions} />
         <div className={css.myWorkSide}>
           <BriefingSection model={model.briefing} />
           <MilestonesSection model={model.milestones} />
         </div>
       </div>
       <div className={css.myWorkBottom}>
+        <div className={css.myWorkColumn}>
+          <PriorityItemsSection model={model.items} onOpenItems={onOpenItems} />
+          <RowsSection title="岗位工作方法" model={model.workflows} />
+        </div>
         <ProfileSection model={model.header} />
-        <QuickEntriesSection entries={model.quickEntries} onOpenWorkbench={onOpenWorkbench} />
       </div>
+      <QuickEntriesSection entries={model.quickEntries} onOpenWorkbench={onOpenWorkbench} />
     </div>
   )
 }
