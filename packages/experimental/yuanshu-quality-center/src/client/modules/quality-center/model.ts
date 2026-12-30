@@ -21,7 +21,17 @@ export type QualityRead = { readonly state: 'ready'; readonly rows: readonly Qua
 /** 当前登录员工身份；个人工作台据此匹配负责人和检验人。 */
 export type QualityIdentity = { readonly state: 'ready'; readonly userId: number }
   | { readonly state: 'loading' | 'denied' | 'failure' }
-export type QualitySnapshot = Readonly<Record<QualityResource, QualityRead>> & { readonly identity: QualityIdentity }
+/** 质量展示使用的后台正式字段字典编码。 */
+export type QualityDictionaryCode =
+  | 'ss_inspection_type' | 'shaoshi_status_131' | 'shaoshi_status_76' | 'ss_incoming_inspection_conclusion'
+  | 'ss_nonconformance_status' | 'ss_quality_severity' | 'qwh_ncm_disposition_method' | 'ss_ncm_defect_type'
+  | 'ss_quality_exception_status' | 'ss_quality_exception_category' | 'shaoshi_inspection_status'
+/** 按字段隔离的质量字典映射；加载失败时由静态中文兜底。 */
+export type QualityDictionaries = Readonly<Record<QualityDictionaryCode, Readonly<Record<string, string>>>>
+export type QualitySnapshot = Readonly<Record<QualityResource, QualityRead>> & {
+  readonly identity: QualityIdentity
+  readonly dictionaries?: QualityDictionaries | undefined
+}
 export type QualityState = 'loading' | 'ready' | 'denied' | 'failure' | 'missing' | 'unsupported' | 'empty'
 export type MetricId = 'records' | 'inspected' | 'defective' | 'exceptions' | 'inspectedTrend' | 'defectiveTrend'
   | 'conclusions' | 'dispositions' | 'flow' | 'completion' | 'categories' | 'severity'

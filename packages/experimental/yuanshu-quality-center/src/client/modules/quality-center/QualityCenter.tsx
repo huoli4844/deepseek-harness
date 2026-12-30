@@ -130,7 +130,8 @@ export function QualityCenter({ t, source = createQualitySource(), write = write
       {tab === 'workbench' && workbenchView === 'analysis' && <>
         <QualityKpis metrics={model.kpis} t={t} onDetails={setSelected} />
         <div className={css.scroll}><div className={css.grid}>
-          {model.charts.map(metric => <QualityChartCard key={metric.id} metric={metric} t={t} onDetails={setSelected} />)}
+          {model.charts.map(metric => <QualityChartCard key={metric.id} metric={metric} t={t}
+            dictionaries={snapshot?.dictionaries} onDetails={setSelected} />)}
           <QualityAttention metrics={model.risks} t={t} onDetails={setSelected} onOpenLedger={openAttentionLedger} />
         </div></div>
       </>}
@@ -150,7 +151,8 @@ export function QualityCenter({ t, source = createQualitySource(), write = write
           onRequestWrite={setWriteAction} view={closureView} onViewChange={setClosureView} />
       </div>}
     </div>
-    {selected && <QualityDetails key={selected.id} metric={selected} t={t} onClose={closeDetails} />}
+    {selected && <QualityDetails key={selected.id} metric={selected} t={t}
+      dictionaries={snapshot?.dictionaries} onClose={closeDetails} />}
     {writeAction && <BusinessWriteModal key={writeAction.id} action={writeAction} onClose={closeWrite}
       onSubmit={submitWrite} />}
   </div>
