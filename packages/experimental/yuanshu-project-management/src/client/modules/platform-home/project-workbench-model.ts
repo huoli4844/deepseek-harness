@@ -67,7 +67,7 @@ export interface PersonalStats {
   readonly value?: string | undefined
 }
 
-/** 我的工作台视图模型。 */
+/** 我的事项视图模型。 */
 export interface PersonalWorkbenchView {
   readonly stats: readonly PersonalStats[]
   readonly statsAvailable: boolean
@@ -75,7 +75,7 @@ export interface PersonalWorkbenchView {
   readonly hasPersonalField: boolean
 }
 
-/** 我的工作台各分组数量文案，未返回字段时标注暂未提供。 */
+/** 我的事项各分组数量文案，未返回字段时标注暂未提供。 */
 export interface PersonalCounts {
   readonly tasks: string
   readonly risks: string
@@ -93,6 +93,24 @@ export interface ControlledDocumentRow {
 /** 受控文档分页读取结果；空列表与失败严格分开。 */
 export interface ControlledDocumentsResult {
   readonly rows: readonly ControlledDocumentRow[]
+  readonly total?: number | undefined
+  readonly error?: string | undefined
+}
+
+/** 设备工时记录：字段来自设备工时查询接口的正式请求字段，不补充未定义字段。 */
+export interface EquipmentHoursItem {
+  readonly id: string
+  readonly equipmentId?: string | undefined
+  readonly stepId?: string | undefined
+  readonly start?: string | undefined
+  readonly end?: string | undefined
+  readonly minutes?: number | undefined
+  readonly reason?: string | undefined
+}
+
+/** 设备工时读取结果；空列表与读取失败严格分开。 */
+export interface EquipmentHoursResult {
+  readonly items: readonly EquipmentHoursItem[]
   readonly total?: number | undefined
   readonly error?: string | undefined
 }

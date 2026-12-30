@@ -72,7 +72,7 @@ function mockFetch(options?: { readonly personal?: boolean }) {
   return fetcher
 }
 
-it('渲染七个一级页签，工作台缺失个人字段时说明，项目分析展示真实指标与助手入口', async () => {
+it('渲染七个一级页签，驾驶舱展示项目推进与缺失说明，项目分析展示真实指标与助手入口', async () => {
   seedSession()
   mockFetch()
   const ask = vi.fn()
@@ -82,16 +82,22 @@ it('渲染七个一级页签，工作台缺失个人字段时说明，项目分�
     '工作台', '项目总览', '任务与执行', '风险与变更', '交付与验收', '文档与流程', '设备工时',
   ])
   expect(within(nav).queryByRole('tab', { name: '业务流程' })).toBeNull()
-  expect(await screen.findByText('当前没有分配给你的任务。')).toBeDefined()
+  expect(await screen.findByRole('heading', { name: '项目驾驶舱' })).toBeDefined()
+  const kpis = screen.getByRole('region', { name: '项目关键指标' })
+  expect(within(kpis).getByText('在管项目')).toBeDefined()
+  expect(within(kpis).getAllByText('2 个').length).toBeGreaterThan(0)
+  expect(screen.getByRole('region', { name: '项目推进' })).toBeDefined()
+  expect(screen.getByText('当前没有分配给你的任务。')).toBeDefined()
   expect(screen.getByText('当前没有分配给你的风险。')).toBeDefined()
   expect(screen.queryByText('当前岗位投影未返回个人任务、风险、门禁或里程碑字段')).toBeNull()
-  expect(screen.queryByText('在管项目')).toBeNull()
   fireEvent.click(await screen.findByRole('tab', { name: '项目分析' }))
   expect(await screen.findByText('在管项目')).toBeDefined()
   expect(screen.getAllByText('2 个').length).toBeGreaterThan(0)
   expect(screen.getByText('1 / 2 项')).toBeDefined()
   expect(screen.getByText('项目健康度/毛利')).toBeDefined()
   expect(screen.getAllByText(/暂未开放/).length).toBeGreaterThan(0)
+  expect(screen.queryByRole('region', { name: '项目进度一览' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '项目分析关注事项' })).toBeNull()
   expect(document.body.textContent).not.toMatch(/B 类|C 类|字段待定|待抓样|待接入|接口契约|字段契约|Schema/)
   fireEvent.click(screen.getByText('项目助手', { selector: 'summary' }))
   fireEvent.click(screen.getByRole('button', { name: '解读当前项目分析指标' }))
@@ -104,17 +110,18 @@ it('工作台二级页签提供业务流程视图并加载研发流程图谱', a
   mockFetch()
   render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
   const views = await screen.findByRole('tablist', { name: '项目工作台视图' })
-  expect(within(views).getAllByRole('tab').map(item => item.textContent)).toEqual(['我的工作台', '项目分析', '业务流程'])
+  expect(within(views).getAllByRole('tab').map(item => item.textContent)).toEqual(['项目驾驶舱', '项目分析', '业务流程'])
   fireEvent.click(within(views).getByRole('tab', { name: '业务流程' }))
   expect((await screen.findByTestId('role-business-flow')).textContent).toBe('engineering')
 })
 
-it('我的工作台只使用返回的个人字段，并带入当前事项向项目助手提问', async () => {
+it('我的事项只使用返回的个人字段，并带入当前事项向项目助手提问', async () => {
   seedSession()
   mockFetch({ personal: true })
   const ask = vi.fn()
   render(<ProjectWorkbench t={t} onAskAssistant={ask} />)
-  expect(await screen.findByRole('heading', { name: '项目组合总览' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: '项目驾驶舱' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '我的事项' })).toBeTruthy()
   expect(screen.getByRole('heading', { name: '我的任务 · 1' })).toBeTruthy()
   const search = screen.getByLabelText('搜索我的个人事项')
   fireEvent.change(search, { target: { value: '不存在' } })
@@ -139,6 +146,9 @@ it('项目总览、任务门禁、工程变更边界、受控文档与 SOP 页�
   fireEvent.click(within(nav).getByRole('tab', { name: '项目总览' }))
   expect(await screen.findByRole('button', { name: /项目甲/ })).toBeDefined()
   const details = await screen.findByRole('region', { name: '项目管理详情' })
+  expect(within(details).getAllByRole('tab').map(item => item.textContent)).toEqual([
+    '项目概览', '项目里程碑', '成本核算', '项目采购', '关系维护',
+  ])
   fireEvent.click(within(details).getByRole('tab', { name: '项目里程碑' }))
   expect(await screen.findByText('M1 样件验证')).toBeDefined()
   await waitFor(() => { expect(fetcher.mock.calls.map(call => call[0])).toContain('/yuanshu-workbench/projects/A/milestones') })
@@ -165,12 +175,18 @@ it('项目总览、任务门禁、工程变更边界、受控文档与 SOP 页�
     expect(fetcher.mock.calls.some(call => call[0].includes('keyword=%E7%A8%8B%E5%BA%8F'))).toBe(true)
   })
   fireEvent.click(screen.getByRole('tab', { name: 'SOP 与流程' }))
-  expect(screen.getByRole('region', { name: '项目管理标准流程 SOP' })).toBeDefined()
+  const sop = screen.getByRole('region', { name: '项目管理标准流程 SOP' })
+  expect(sop).toBeDefined()
+  expect(within(sop).getByRole('tab', { name: /需求分析/ })).toBeDefined()
+  expect(within(sop).getByRole('tab', { name: /复盘沉淀/ })).toBeDefined()
+  expect(within(sop).getByText('责任角色')).toBeDefined()
 
   fireEvent.click(within(nav).getByRole('tab', { name: '设备工时' }))
-  const equipment = screen.getByRole('region', { name: '设备工时' })
-  expect(within(equipment).getByText('暂未开放')).toBeDefined()
-  expect(equipment.textContent).toContain('设备工时数据暂未开放')
-  expect(equipment.textContent).toContain('— — —')
+  const equipment = await screen.findByRole('region', { name: '设备工时' })
+  expect(await within(equipment).findByText('当前项目暂无设备工时记录。')).toBeDefined()
+  await waitFor(() => {
+    expect(fetcher.mock.calls.map(call => call[0])).toContain('/yuanshu-workbench/projects/A/equipment-hours')
+  })
+  expect(equipment.textContent).not.toContain('设备工时数据暂未开放')
   expect(equipment.textContent).not.toMatch(/契约|字段待定|B 类|projects\//)
 })

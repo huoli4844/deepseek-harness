@@ -46,6 +46,7 @@ it('关注事项与指标下钻到项目列表筛选，未开放指标不提供�
   expect(metricNavigation('active')).toEqual({ tab: 'overview', projectFilter: 'active' })
   expect(metricNavigation('completed')).toEqual({ tab: 'overview', projectFilter: 'completed' })
   expect(metricNavigation('riskHigh')).toEqual({ tab: 'overview', projectFilter: 'high-risk' })
+  expect(metricNavigation('riskMedium')).toEqual({ tab: 'overview', projectFilter: 'medium-risk' })
   expect(metricNavigation('overdueMilestones')).toEqual({ tab: 'overview', projectFilter: 'overdue' })
   expect(metricNavigation('laborHours')).toBeUndefined()
 })

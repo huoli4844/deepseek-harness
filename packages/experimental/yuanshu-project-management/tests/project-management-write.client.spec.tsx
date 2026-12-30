@@ -198,14 +198,15 @@ it('项目任务支持新增，提交路径与请求体来自确认表单', asyn
   })
 })
 
-it('项目概览提供新增与编辑项目入口，编辑回执关闭后才刷新工作台', async () => {
+it('项目概览仅保留编辑项目入口，编辑回执关闭后才刷新工作台', async () => {
   seedSession()
   mockFetch()
   const write = vi.fn(async () => undefined)
   const refresh = vi.fn()
   render(<ProjectManagementDetails card={card} tab="overview" t={t} onTabChange={() => { }}
     write={write} onRefreshHome={refresh} />)
-  expect(await screen.findByRole('button', { name: '新增项目' })).toBeTruthy()
+  expect(await screen.findByRole('button', { name: '编辑项目' })).toBeTruthy()
+  expect(screen.queryByRole('button', { name: '新增项目' })).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: '编辑项目' }))
   const dialog = within(await screen.findByRole('dialog', { name: /编辑项目/ }))
   expect(dialog.getByLabelText<HTMLInputElement>(/项目编码/).value).toBe('A')

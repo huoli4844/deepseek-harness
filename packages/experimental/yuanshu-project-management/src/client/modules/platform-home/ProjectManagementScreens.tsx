@@ -35,9 +35,6 @@ export function ProjectOverviewScreen({ view, onTabChange, actions }: {
           : `${view.next.name}${view.next.planDate === undefined ? '' : ` · ${view.next.planDate}`}`}</p>
         <p>逾期里程碑：{view.overdue === undefined ? '— — — 明细暂未提供 · 项目档案' : view.overdue}</p>
         <div className={css.links}>
-          <button type="button" onClick={() => { onTabChange('tasks') }}>检查任务与交付物</button>
-          <button type="button" onClick={() => { onTabChange('governance') }}>检查风险与变更影响</button>
-          <button type="button" onClick={() => { onTabChange('delivery') }}>跟踪交付与验收整改</button>
           <button type="button" onClick={() => { onTabChange('cost') }}>核对预算与实际成本</button>
         </div>
       </section>

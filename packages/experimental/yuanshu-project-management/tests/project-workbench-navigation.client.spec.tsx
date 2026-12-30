@@ -64,11 +64,11 @@ function mockFetch(payload: unknown = baseHome) {
   return fetcher
 }
 
-it('我的工作台快捷入口与个人事项办理直接进入对应页签并带入项目上下文', async () => {
+it('快捷办理与个人事项办理直接进入对应页签并带入项目上下文', async () => {
   seedSession()
   mockFetch()
   render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
-  expect(await screen.findByRole('heading', { name: '项目经理快捷入口' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: '快捷办理' })).toBeTruthy()
   const nav = screen.getByRole('tablist', { name: '项目工作台导航' })
   fireEvent.click(screen.getByRole('button', { name: /我的风险/ }))
   expect(within(nav).getByRole('tab', { name: '风险与变更' }).getAttribute('aria-selected')).toBe('true')
@@ -94,13 +94,13 @@ it('个人里程碑办理进入项目总览并打开所选项目的里程碑页�
   expect(within(details).getByRole('tab', { name: '项目里程碑' }).getAttribute('aria-selected')).toBe('true')
 })
 
-it('项目分析关注项下钻项目列表筛选，项目总览支持筛选、搜索与清除', async () => {
+it('项目分析指标下钻项目列表筛选，项目总览支持筛选、搜索与清除', async () => {
   seedSession()
   mockFetch()
   render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
   const views = await screen.findByRole('tablist', { name: '项目工作台视图' })
   fireEvent.click(within(views).getByRole('tab', { name: '项目分析' }))
-  fireEvent.click(await screen.findByRole('button', { name: '查看高风险项目' }))
+  fireEvent.click(await screen.findByRole('button', { name: /高风险项目/ }))
   const nav = screen.getByRole('tablist', { name: '项目工作台导航' })
   expect(within(nav).getByRole('tab', { name: '项目总览' }).getAttribute('aria-selected')).toBe('true')
   expect(screen.getByRole('button', { name: /高风险/ }).getAttribute('aria-pressed')).toBe('true')
@@ -118,25 +118,25 @@ it('项目分析关注项下钻项目列表筛选，项目总览支持筛选、�
   expect(await screen.findByRole('button', { name: /项目甲/ })).toBeTruthy()
 })
 
-it('我的工作台个人字段缺失时提供项目总览与项目分析入口', async () => {
+it('个人字段缺失时驾驶舱保留紧凑说明，项目总览与项目分析可从页签进入', async () => {
   seedSession()
   mockFetch({
     ...baseHome, items: undefined, my_tasks: undefined, my_task_stats: undefined, risks: undefined, gates: undefined, milestones: undefined,
   })
   render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
-  await screen.findByRole('button', { name: '查看项目总览 →' })
+  expect(await screen.findByText(/当前工作台未返回个人待办明细/)).toBeTruthy()
   expect(screen.queryByText('暂未提供')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: '查看项目总览 →' }))
   const nav = screen.getByRole('tablist', { name: '项目工作台导航' })
+  fireEvent.click(within(nav).getByRole('tab', { name: '项目总览' }))
   expect(within(nav).getByRole('tab', { name: '项目总览' }).getAttribute('aria-selected')).toBe('true')
 
   fireEvent.click(within(nav).getByRole('tab', { name: '工作台' }))
-  fireEvent.click(await screen.findByRole('button', { name: '查看项目分析 →' }))
-  const views = screen.getByRole('tablist', { name: '项目工作台视图' })
+  const views = await screen.findByRole('tablist', { name: '项目工作台视图' })
+  fireEvent.click(within(views).getByRole('tab', { name: '项目分析' }))
   expect(within(views).getByRole('tab', { name: '项目分析' }).getAttribute('aria-selected')).toBe('true')
 })
 
-it('项目组合总览按关注优先级只展示前六个项目，并可进入项目总览查看全部', async () => {
+it('项目推进清单按关注优先级只展示前六个项目，并可进入项目总览查看全部', async () => {
   seedSession()
   const many = Array.from({ length: 8 }, (_, index) => ({
     code: `P${index + 1}`, name: `项目${index + 1}`, stage: 'execution', status: 'active',
@@ -147,10 +147,10 @@ it('项目组合总览按关注优先级只展示前六个项目，并可进入�
     my_tasks: undefined, my_task_stats: undefined, risks: undefined, gates: undefined, milestones: undefined,
   })
   render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
-  const progress = await screen.findByRole('region', { name: '项目进度' })
-  expect(within(progress).getAllByRole('button', { name: /项目\d/ }).length).toBe(6)
-  expect(within(progress).getByRole('button', { name: /项目8/ })).toBeTruthy()
-  expect(within(progress).queryByRole('button', { name: /项目7/ })).toBeNull()
+  const progress = await screen.findByRole('region', { name: '项目推进' })
+  expect(within(progress).getAllByRole('button', { name: /^查看项目 项目\d+$/ }).length).toBe(6)
+  expect(within(progress).getByRole('button', { name: '查看项目 项目8' })).toBeTruthy()
+  expect(within(progress).queryByRole('button', { name: '查看项目 项目7' })).toBeNull()
   fireEvent.click(within(progress).getByRole('button', { name: '查看全部 8 个项目 →' }))
   const nav = screen.getByRole('tablist', { name: '项目工作台导航' })
   expect(within(nav).getByRole('tab', { name: '项目总览' }).getAttribute('aria-selected')).toBe('true')
@@ -208,7 +208,7 @@ it('项目选择器支持按名称或编码查找并切换项目', async () => {
   expect(screen.getByText('没有匹配的项目')).toBeTruthy()
 })
 
-it('项目分析进度一览按关注优先级展示前六个并提供查看全部入口', async () => {
+it('项目分析只展示分组指标与未开放指标，不重复项目进度与关注事项', async () => {
   seedSession()
   const many = Array.from({ length: 8 }, (_, index) => ({
     code: `P${index + 1}`, name: `项目${index + 1}`, stage: 'execution', status: 'active',
@@ -218,13 +218,13 @@ it('项目分析进度一览按关注优先级展示前六个并提供查看全�
   render(<ProjectWorkbench t={t} onAskAssistant={vi.fn()} />)
   const views = await screen.findByRole('tablist', { name: '项目工作台视图' })
   fireEvent.click(within(views).getByRole('tab', { name: '项目分析' }))
-  const progress = await screen.findByRole('region', { name: '项目进度一览' })
-  expect(within(progress).getAllByRole('button', { name: /^查看项目 / }).length).toBe(6)
-  expect(within(progress).getByText(/当前展示前 6 个/)).toBeTruthy()
-  expect(within(progress).getAllByText(/项目8/).length).toBeGreaterThan(0)
-  fireEvent.click(within(progress).getByRole('button', { name: '查看全部 8 个项目 →' }))
-  const nav = screen.getByRole('tablist', { name: '项目工作台导航' })
-  expect(within(nav).getByRole('tab', { name: '项目总览' }).getAttribute('aria-selected')).toBe('true')
+  expect(await screen.findByRole('region', { name: '项目分析指标 · 项目与进度' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '项目分析指标 · 风险与逾期' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '项目分析指标 · 资金与成本' })).toBeTruthy()
+  expect(screen.getByRole('region', { name: '暂未开放指标' })).toBeTruthy()
+  expect(screen.queryByRole('region', { name: '项目进度一览' })).toBeNull()
+  expect(screen.queryByRole('region', { name: '项目分析关注事项' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /^查看项目 / })).toBeNull()
 })
 
 it('项目列表超过一页时提供可点击页码与输入页码跳转', async () => {

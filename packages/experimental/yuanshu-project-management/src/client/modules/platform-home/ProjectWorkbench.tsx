@@ -90,7 +90,8 @@ export function ProjectWorkbench({ t, onAskAssistant, onTemplateDraft }: {
         onSelectProject={selectProject} onProjectTabChange={setProjectTab} view={deliveryView} onViewChange={setDeliveryView} />}
       {tab === 'docs' && <ProjectDocsPanel t={t} projects={projects} project={project}
         onSelectProject={selectProject} onTemplateDraft={onTemplateDraft} view={docsView} onViewChange={setDocsView} />}
-      {tab === 'equipment' && <ProjectEquipmentHoursPanel />}
+      {tab === 'equipment' && <ProjectEquipmentHoursPanel t={t} projects={projects} project={project}
+        onSelectProject={selectProject} />}
     </div>}
   </div>
 }

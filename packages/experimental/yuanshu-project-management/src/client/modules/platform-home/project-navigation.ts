@@ -43,7 +43,7 @@ export const PROJECT_LIST_FILTERS: readonly { readonly id: ProjectListFilter; re
   { id: 'completed', label: '已完成' },
 ]
 
-/** 我的工作台快捷入口，按项目经理每日查看与办理顺序排列。 */
+/** 快捷办理入口，按项目经理每日查看与办理顺序排列。 */
 export const PROJECT_QUICK_LINKS: readonly ProjectQuickLink[] = [
   { id: 'tasks', label: '我的任务', hint: '核对并更新我名下的任务',
     target: { tab: 'tasks', taskView: 'tasks' }, countKey: 'tasks' },
@@ -143,6 +143,8 @@ export function metricNavigation(key: string): ProjectNavigationTarget | undefin
       return { tab: 'overview', projectFilter: 'completed' }
     case 'riskHigh':
       return { tab: 'overview', projectFilter: 'high-risk' }
+    case 'riskMedium':
+      return { tab: 'overview', projectFilter: 'medium-risk' }
     case 'overdueMilestones':
     case 'overdueProjects':
       return { tab: 'overview', projectFilter: 'overdue' }

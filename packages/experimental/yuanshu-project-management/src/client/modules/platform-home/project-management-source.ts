@@ -1,9 +1,12 @@
 /** 项目管理专题的数据入口；只访问已鉴权的宿主代理，不直连后台或 MCP。 */
 import type { ProjectRecord } from './project-detail-model.ts'
-import type { ManagementResource, ManagementResult } from './project-management-model.ts'
+import type { ManagementResource, ManagementResult, ProjectDictionaries } from './project-management-model.ts'
+
+/** 项目主档新建与编辑所需的正式字典，项目列表新增与项目概览编辑共用同一组选项。 */
+export const PROJECT_BASIC_DICTIONARY_NAMES = ['shaoshi_status_59', 'shaoshi_stage', 'ss_project_risk_level'] as const
 
 const dictionaries: Readonly<Record<ManagementResource, readonly string[]>> = {
-  overview: ['shaoshi_status_59', 'shaoshi_stage', 'ss_project_risk_level'],
+  overview: PROJECT_BASIC_DICTIONARY_NAMES,
   tasks: ['ss_project_task_status', 'ss_project_risk_level'],
   risks: ['ss_project_risk_status', 'ss_project_risk_level'],
   changes: ['ss_project_change_status'], deliveries: ['ss_project_delivery_status'],
@@ -53,6 +56,20 @@ export function projectDictionary(data: unknown): Readonly<Record<string, string
 /** 分页资源由后台分页；无分页参数的任务和风险列表由客户端分页。 */
 export function managementResourcePaged(resource: ManagementResource): boolean {
   return resource === 'changes' || resource === 'deliveries' || resource === 'acceptances'
+}
+
+/**
+ * 独立读取项目主档表单字典；单项失败时该项保持空映射，由表单降级为文本输入，不阻断项目列表。
+ * @param names - 需要读取的正式字典名称。
+ * @param signal - 请求取消信号。
+ * @returns 原值到中文标签的字典映射。
+ */
+export async function loadProjectDictionaries(names: readonly string[], signal: AbortSignal): Promise<ProjectDictionaries> {
+  const results = await Promise.allSettled(names.map(name => request(`dicts/${name}`, signal)))
+  return Object.fromEntries(names.map((name, index) => {
+    const result = results[index]
+    return [name, result?.status === 'fulfilled' ? projectDictionary(result.value) : {}]
+  }))
 }
 
 /** 独立读取专题与字典，字典或财务失败不阻断其他数据展示。 */

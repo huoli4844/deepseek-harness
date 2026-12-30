@@ -1,8 +1,8 @@
-/** 项目总览页签：项目卡搜索、业务筛选、分页、项目助手与所选项目详情入口。 */
+/** 项目总览页签：项目列表上方的新建入口与搜索筛选，所选项目的详情与阶段模板入口。 */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { StageTemplateDraft } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import { RecordPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
-import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { BusinessWriteModal, RecordPagination, pageWindow, writeBusinessResource } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import type { BusinessWriteAction, BusinessWriteValues, WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ProjectCardData } from './ProjectCardList.tsx'
 import { ProjectCardList } from './ProjectCardList.tsx'
 import { ProjectSelectionDetails } from './ProjectSelectionDetails.tsx'
@@ -11,6 +11,9 @@ import type { ProjectListFilter } from './project-navigation.ts'
 import { filterProjects, projectFilterCounts, PROJECT_LIST_FILTERS } from './project-navigation.ts'
 import { projectAssistantContext } from './project-workbench-viewmodel.ts'
 import type { ProjectHome } from './project-home-model.ts'
+import type { ProjectDictionaries } from './project-management-model.ts'
+import { loadProjectDictionaries, PROJECT_BASIC_DICTIONARY_NAMES } from './project-management-source.ts'
+import { projectBasicAction, projectBasicCreateAvailability } from './project-basic-write.ts'
 import { MissingValue } from './ProjectWorkbenchParts.tsx'
 import { ProjectAssistant } from './ProjectAssistant.tsx'
 import css from './project-workbench.module.css'
@@ -19,12 +22,12 @@ const PROJECT_PROMPTS = ['汇总当前项目的进度、风险与交付', '生�
 
 /**
  * 渲染项目总览：项目列表复用项目卡、项目详情与阶段模板入口，并支持搜索、筛选与分页。
- * @param props - 本地化函数、首页数据、当前项目、详情页签与项目列表筛选状态。
+ * @param props - 本地化函数、首页数据、当前项目、详情页签、项目列表筛选状态与写操作提交入口。
  * @returns 项目总览页签内容。
  */
 export function ProjectOverviewPanel({
   t, home, project, onSelectProject, projectTab, onProjectTabChange, projectFilter, onProjectFilterChange,
-  onTemplateDraft, onAskAssistant, onRefreshHome,
+  onTemplateDraft, onAskAssistant, onRefreshHome, write = writeBusinessResource,
 }: {
   readonly t: WorkbenchT
   readonly home: ProjectHome
@@ -37,12 +40,42 @@ export function ProjectOverviewPanel({
   readonly onTemplateDraft?: StageTemplateDraft | undefined
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly onRefreshHome?: (() => void) | undefined
+  /** 新建项目提交入口；测试可注入替身，默认经宿主同源写代理提交。 */
+  readonly write?: typeof writeBusinessResource
 }) {
   const projects = home.projects ?? []
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
+  const [dictionaries, setDictionaries] = useState<ProjectDictionaries>({})
+  const [dictionaryReady, setDictionaryReady] = useState(false)
+  const [writeAction, setWriteAction] = useState<BusinessWriteAction>()
+  const [refreshHomePending, setRefreshHomePending] = useState(false)
   const detailRef = useRef<HTMLDivElement>(null)
   useEffect(() => { setPage(1) }, [projectFilter, query])
+  useEffect(() => {
+    const controller = new AbortController()
+    void loadProjectDictionaries(PROJECT_BASIC_DICTIONARY_NAMES, controller.signal).then((data) => {
+      if (controller.signal.aborted) return
+      setDictionaries(data)
+      setDictionaryReady(true)
+    })
+    return () => { controller.abort() }
+  }, [])
+  const requestWrite = useCallback((action: BusinessWriteAction) => { setWriteAction(action) }, [])
+  const closeWrite = useCallback(() => {
+    setWriteAction(undefined)
+    if (refreshHomePending) {
+      setRefreshHomePending(false)
+      onRefreshHome?.()
+    }
+  }, [refreshHomePending, onRefreshHome])
+  const submitWrite = useCallback(async (values: BusinessWriteValues): Promise<string> => {
+    if (writeAction === undefined) throw new Error('没有可执行的写操作。')
+    await write(writeAction.path, writeAction.method, writeAction.buildBody(values))
+    if (writeAction.id === 'project-basic:create') setRefreshHomePending(true)
+    return writeAction.successText
+  }, [writeAction, write])
+  const createAction = projectBasicAction(projectBasicCreateAvailability(dictionaries))
   const selectAndReveal = useCallback((code: string) => {
     onSelectProject(code)
     // 项目卡与详情在长页面中可能相隔一屏，选中后直接滚动到详情便于立即查看。
@@ -66,6 +99,15 @@ export function ProjectOverviewPanel({
     if (Number.isInteger(next) && next >= 1 && next <= range.pageCount) setPage(next)
   }, [range.pageCount])
   return <div className={css.stack}>
+    <div className={css.listHeader}>
+      <div className={css.listHeaderMain}>
+        <h3>项目列表</h3>
+        {home.projects !== undefined && <span className={css.muted}>共 {projects.length} 个项目</span>}
+      </div>
+      {createAction !== undefined && <button type="button" className={css.primaryAction} disabled={!dictionaryReady}
+        title={dictionaryReady ? createAction.title : '正在加载项目字段字典'}
+        onClick={() => { requestWrite(createAction) }}>{createAction.title}</button>}
+    </div>
     {projects.length > 0
       ? <>
         <div className={css.listTools} aria-label="项目列表筛选">
@@ -80,7 +122,6 @@ export function ProjectOverviewPanel({
               {item.label}<small>{counts[item.id]}</small>
             </button>)}
           </div>
-          <span className={css.muted}>在当前项目列表中筛选，共 {projects.length} 个项目</span>
         </div>
         {filtered.length === 0
           ? <div className={css.missingBlock}>
@@ -89,12 +130,11 @@ export function ProjectOverviewPanel({
           </div>
           : <>
             <ProjectCardList t={t} cards={visibleCards} selectedCode={project?.code ?? ''} onSelect={selectAndReveal} />
-            <div className={css.paginationRow}>
-              <span className={css.muted}>筛选结果 {filtered.length} 个项目</span>
-              {range.pageCount > 1 && <RecordPagination page={range.page} pageCount={range.pageCount}
+            {range.pageCount > 1 && <div className={`${css.paginationRow} ${css.listPagination}`}>
+              <RecordPagination page={range.page} pageCount={range.pageCount}
                 canGoNext={range.page < range.pageCount} resource="record" t={t} ariaLabel="项目列表分页"
-                onPage={changePage} />}
-            </div>
+                onPage={changePage} />
+            </div>}
           </>}
       </>
       : home.rows.length > 0
@@ -113,5 +153,7 @@ export function ProjectOverviewPanel({
       <ProjectSelectionDetails t={t} card={project} tab={projectTab} onTabChange={onProjectTabChange}
         onTemplateDraft={onTemplateDraft} onRefreshHome={onRefreshHome} />
     </div>}
+    {writeAction !== undefined && <BusinessWriteModal key={writeAction.id} action={writeAction}
+      onClose={closeWrite} onSubmit={submitWrite} />}
   </div>
 }

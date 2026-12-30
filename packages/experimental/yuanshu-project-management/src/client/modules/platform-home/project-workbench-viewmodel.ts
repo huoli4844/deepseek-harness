@@ -1,10 +1,12 @@
 /** 项目管理工作台展示计算：指标、个人待办、关注事项与受控文档表格；纯函数，不访问网络或 React。 */
+import { formatBeijingDateTime } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import type { ProjectCardData } from './ProjectCardList.tsx'
 import type { ProjectHome, ProjectHomeMetrics } from './project-home-model.ts'
 import { effectiveProjectMetrics } from './project-metrics.ts'
 import type { ProjectRecord } from './project-detail-model.ts'
 import type {
-  AttentionView, ControlledDocumentsResult, MetricView, PersonalCounts, PersonalRow, PersonalSection, PersonalWorkbenchView,
+  AttentionView, ControlledDocumentsResult, EquipmentHoursResult, MetricView, PersonalCounts, PersonalRow, PersonalSection,
+  PersonalWorkbenchView,
 } from './project-workbench-model.ts'
 import { CONTROLLED_DOCUMENTS_PAGE_SIZE } from './project-workbench-source.ts'
 import { projectRecord } from './project-management-source.ts'
@@ -14,7 +16,7 @@ import type { ManagementColumn, ManagementRow } from './project-management-model
 /** 项目工作台聚合指标的数据来源名称，展示层占位与说明共用。 */
 export const ANALYSIS_SOURCE = '项目卡与项目统计'
 /** 个人待办字段的数据来源名称，展示层占位与说明共用。 */
-export const PERSONAL_SOURCE = '我的工作台'
+export const PERSONAL_SOURCE = '我的事项'
 const TASK_STATS: readonly (readonly [string, string])[] = [
   ['合计', 'total'], ['待处理', 'pending'], ['进行中', 'in_progress'], ['已完成', 'completed'], ['已逾期', 'overdue'], ['已取消', 'cancelled'],
 ]
@@ -77,6 +79,7 @@ export function projectAnalysisMetrics(
     metric('active', '进行中项目', value => countText(value, '个'), '状态为进行中的项目'),
     metric('completed', '已完成项目', value => countText(value, '个'), '状态为已完成的项目'),
     metric('riskHigh', '高风险项目', value => countText(value, '个'), '风险等级为高的项目'),
+    metric('riskMedium', '中风险项目', value => countText(value, '个'), '风险等级为中的项目'),
     { key: 'avgProgress', label: '平均进度', value: avgProgress === undefined ? undefined : `${avgProgress}%`,
       status: avgProgress === undefined ? 'pending' : 'ready', source: ANALYSIS_SOURCE },
     { key: 'milestones', label: '里程碑完成', value: milestones,
@@ -91,24 +94,12 @@ export function projectAnalysisMetrics(
   ]
 }
 
-/** 生成项目分析关注事项；优先使用宿主统计和项目卡可推导计数，未开放指标保留业务状态。 */
-export function projectAnalysisAttention(
-  metrics: ProjectHomeMetrics | undefined,
-  projects?: readonly ProjectCardData[],
-): readonly AttentionView[] {
-  const actual = effectiveProjectMetrics(metrics, projects)
-  const next = actual?.nextNode
-  const nextText = next !== undefined && typeof next.name === 'string' && typeof next.planDate === 'string'
-    ? `${next.project} · ${next.name} · ${next.planDate}` : undefined
-  const item = (key: string, label: string, value: string | undefined, hint: string): AttentionView => ({
-    key, label, value, hint, status: value === undefined ? 'pending' : 'ready', source: ANALYSIS_SOURCE,
-  })
+/**
+ * 生成项目分析暂未开放指标说明；已开放指标只在指标卡展示，不在本区重复。
+ * @returns 暂未开放指标的标签、口径说明与数据状态。
+ */
+export function projectAnalysisBoundaries(): readonly AttentionView[] {
   return [
-    item('highRisk', '高风险项目', countText(actual?.riskHigh, '个'), '风险等级为高的项目数，优先核查交付与资源'),
-    item('mediumRisk', '中风险项目', countText(actual?.riskMedium, '个'), '风险等级为中的项目数，持续跟踪风险变化'),
-    item('overdueMilestones', '逾期里程碑', countText(actual?.overdueMilestones, '项'), '计划日期已过且未完成的里程碑'),
-    item('overdueProjects', '涉及逾期项目', countText(actual?.overdueProjects, '个'), '存在逾期里程碑的项目数'),
-    item('nextNode', '最近未完成节点', nextText, '按计划日期最早的未完成里程碑'),
     { key: 'health', label: '项目健康度/毛利', hint: '跨项目健康度与毛利需财务与项目联合统计，当前暂不展示', status: 'not-connected', source: '财务与项目联合统计' },
     { key: 'trend', label: '项目任务完成趋势', hint: '跨项目任务完成趋势需统一统计口径与历史记录，当前暂不展示', status: 'not-connected', source: '跨项目任务统计' },
   ]
@@ -221,8 +212,8 @@ export function personalWorkbenchView(home: ProjectHome): PersonalWorkbenchView 
 }
 
 /**
- * 汇总我的工作台各分组的数量文案，未返回的分组标注暂未提供。
- * @param sections - 我的工作台分组。
+ * 汇总我的事项各分组的数量文案，未返回的分组标注暂未提供。
+ * @param sections - 我的事项分组。
  * @returns 各分组数量文案。
  */
 export function personalSectionCounts(sections: readonly PersonalSection[]): PersonalCounts {
@@ -265,4 +256,37 @@ export function controlledDocumentRows(result: ControlledDocumentsResult | undef
 /** 按每页条数计算受控文档服务端分页总页数；缺总数时不推算。 */
 export function controlledDocumentPageCount(total: number | undefined): number | undefined {
   return total === undefined ? undefined : Math.max(1, Math.ceil(total / CONTROLLED_DOCUMENTS_PAGE_SIZE))
+}
+
+/** 设备工时表格列：仅展示设备工时接口正式字段。 */
+export const equipmentHourColumns: readonly ManagementColumn[] = [
+  { key: 'equipmentId', label: '设备标识' },
+  { key: 'stepId', label: '步骤标识' },
+  { key: 'start', label: '开始时间' },
+  { key: 'end', label: '结束时间' },
+  { key: 'minutes', label: '工时（分钟）' },
+  { key: 'reason', label: '原因', width: 220 },
+]
+
+function equipmentTimeText(value: string | undefined): string | undefined {
+  return value === undefined ? undefined : formatBeijingDateTime(value) ?? value
+}
+
+/**
+ * 将设备工时结果转换为表格行；缺字段保持空值由表格占位。
+ * @param result - 设备工时读取结果。
+ * @returns 设备工时表格行。
+ */
+export function equipmentHourRows(result: EquipmentHoursResult | undefined): readonly ManagementRow[] {
+  return (result?.items ?? []).map(item => ({
+    key: item.id,
+    cells: {
+      equipmentId: item.equipmentId,
+      stepId: item.stepId,
+      start: equipmentTimeText(item.start),
+      end: equipmentTimeText(item.end),
+      minutes: item.minutes,
+      reason: item.reason,
+    },
+  }))
 }

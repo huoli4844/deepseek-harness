@@ -42,12 +42,7 @@ const RISK_TONES: Record<string, 'ok' | 'warn' | 'danger'> = {
   low: 'ok', medium: 'warn', high: 'danger',
 }
 
-/** 金额以元为单位展示，保留千分位；缺失时回退占位符规则。 */
-function formatAmount(value: number | undefined, fallback: string): string {
-  return value === undefined ? fallback : `¥${value.toLocaleString('zh-CN')}`
-}
-
-/** 渲染单张项目卡。 */
+/** 渲染单张项目卡：只保留列表定位所需的身份、阶段、风险与进度，金额和交付日期在详情中查看。 */
 function ProjectCard({ t, card, selected, onSelect }: {
   readonly t: WorkbenchT
   readonly card: ProjectCardData
@@ -84,10 +79,6 @@ function ProjectCard({ t, card, selected, onSelect }: {
         <span className={cardCss.progressTrack}><span style={{ width: `${Math.min(100, Math.max(0, card.progressPercent))}%` }} /></span>
         <small>{card.progressPercent}%</small>
       </div>}
-      <div className={cardCss.homeProjectCardBrief}>
-        <span>{t('prj.card.contract')} {formatAmount(card.contractAmount, '— — —')}</span>
-        <span>{t('prj.card.delivery')} {card.endDate ?? '— — —'}</span>
-      </div>
     </button>
   </li>
 }

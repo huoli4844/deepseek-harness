@@ -13,7 +13,7 @@ import {
 } from './project-management-viewmodel.ts'
 import { isProjectCreateResource, isProjectWriteResource, PROJECT_CREATE_LABELS, PROJECT_WRITE_LABELS,
   projectCreateAvailability, projectWriteAvailability, type ProjectWriteAvailability } from './project-write.ts'
-import { projectBasicCreateAvailability, projectBasicUpdateAvailability } from './project-basic-write.ts'
+import { projectBasicUpdateAvailability } from './project-basic-write.ts'
 import { ProjectManagementTable, ProjectOverviewScreen } from './ProjectManagementScreens.tsx'
 import css from './project-management.module.css'
 
@@ -78,16 +78,11 @@ export function ProjectManagementDetails({ card, tab, t, onTabChange, write = wr
     return writeAction.successText
   }, [writeAction, write])
   const overviewActions = result === undefined || resource !== 'overview' ? undefined : (() => {
-    const createEntry = projectBasicCreateAvailability(result.dictionaries)
     const updateEntry = projectBasicUpdateAvailability(managementProjectRecord(result), card.code, result.dictionaries)
-    return <>
-      {'action' in createEntry && <button type="button" className={css.primaryAction}
-        onClick={() => { requestWrite(createEntry.action) }}>{createEntry.action.title}</button>}
-      {'action' in updateEntry
-        ? <button type="button" className={css.rowAction}
-          onClick={() => { requestWrite(updateEntry.action) }}>{updateEntry.action.title}</button>
-        : <span className={css.actionUnavailable} title={updateEntry.reason}>暂不可编辑项目</span>}
-    </>
+    return 'action' in updateEntry
+      ? <button type="button" className={css.rowAction}
+        onClick={() => { requestWrite(updateEntry.action) }}>{updateEntry.action.title}</button>
+      : <span className={css.actionUnavailable} title={updateEntry.reason}>暂不可编辑项目</span>
   })()
   return <div className={css.container}>
     {resources[tab].length > 1 && <div className={css.switcher} aria-label="管理专题">

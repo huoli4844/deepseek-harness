@@ -1,20 +1,20 @@
-/** 项目工作台视图模型：指标、个人字段、关注事项与受控文档表格的纯函数验证。 */
+/** 项目工作台视图模型：指标、个人字段、未开放指标与受控文档表格的纯函数验证。 */
 import { expect, it } from 'vitest'
 import type { ProjectHome } from '../src/client/modules/platform-home/project-home-model.ts'
 import {
   analysisAssistantContext, controlledDocumentPageCount, controlledDocumentRows, personalSectionCounts, personalWorkbenchView,
-  projectAnalysisAttention, projectAnalysisMetrics, projectAssistantContext,
+  projectAnalysisBoundaries, projectAnalysisMetrics, projectAssistantContext,
 } from '../src/client/modules/platform-home/project-workbench-viewmodel.ts'
 
 const baseHome: ProjectHome = { name: '', employee: { tenantId: '3', userId: 42 }, rows: [], items: [] }
 
-it('聚合指标缺失时全部保持空值占位，不编造为零', () => {
+it('聚合指标缺失时全部保持空值占位，未开放指标只保留健康度与任务趋势', () => {
   const metrics = projectAnalysisMetrics(undefined)
   expect(metrics.length).toBeGreaterThan(0)
   expect(metrics.every(item => item.value === undefined && item.status === 'pending')).toBe(true)
-  const attention = projectAnalysisAttention(undefined)
-  expect(attention.filter(item => item.status === 'not-connected').map(item => item.key)).toEqual(['health', 'trend'])
-  expect(attention.find(item => item.key === 'health')?.value).toBeUndefined()
+  const boundaries = projectAnalysisBoundaries()
+  expect(boundaries.map(item => item.key)).toEqual(['health', 'trend'])
+  expect(boundaries.every(item => item.status === 'not-connected')).toBe(true)
 })
 
 it('宿主汇总缺失时只从已加载项目卡推导可核对指标', () => {
@@ -32,33 +32,29 @@ it('宿主汇总缺失时只从已加载项目卡推导可核对指标', () => {
   expect(value('active')).toBe('1 个')
   expect(value('completed')).toBe('1 个')
   expect(value('riskHigh')).toBe('1 个')
+  expect(value('riskMedium')).toBe('1 个')
   expect(value('avgProgress')).toBe('50%')
   expect(value('milestones')).toBe('3 / 4 项')
   expect(value('overdueMilestones')).toBe('1 项')
   expect(value('overdueProjects')).toBe('1 个')
   expect(value('contractTotal')).toBe('¥300')
   expect(value('laborHours')).toBe('30 小时')
-  expect(projectAnalysisAttention(undefined, projects).find(item => item.key === 'mediumRisk')?.value).toBe('1 个')
 })
 
 it('聚合指标按真实数值格式化，跨项目健康度保持待接入', () => {
   const metrics = projectAnalysisMetrics({
-    total: 2, active: 2, completed: 1, riskHigh: 1, avgProgress: 50, milestoneDone: 1, milestoneTotal: 2,
+    total: 2, active: 2, completed: 1, riskHigh: 1, riskMedium: 1, avgProgress: 50, milestoneDone: 1, milestoneTotal: 2,
     overdueMilestones: 1, overdueProjects: 1, contractTotal: 1200, budgetTotal: 1000, actualTotal: 400,
     laborHours: 10, laborCost: 200, nextNode: { name: '样件验证', planDate: '2026-12-20', project: '项目甲' },
   })
   const value = (key: string) => metrics.find(item => item.key === key)?.value
   expect(value('total')).toBe('2 个')
+  expect(value('riskMedium')).toBe('1 个')
   expect(value('avgProgress')).toBe('50%')
   expect(value('milestones')).toBe('1 / 2 项')
   expect(value('contractTotal')).toBe('¥1,200')
   expect(value('laborHours')).toBe('10 小时')
-  const attention = projectAnalysisAttention({
-    riskHigh: 1, overdueMilestones: 1, overdueProjects: 1,
-    nextNode: { name: '样件验证', planDate: '2026-12-20', project: '项目甲' },
-  })
-  expect(attention.find(item => item.key === 'nextNode')?.value).toBe('项目甲 · 样件验证 · 2026-12-20')
-  expect(attention.find(item => item.key === 'health')?.status).toBe('not-connected')
+  expect(projectAnalysisBoundaries().find(item => item.key === 'health')?.status).toBe('not-connected')
 })
 
 it('岗位投影未返回个人字段时把各分组标为不可用，不把聚合指标当个人待办', () => {

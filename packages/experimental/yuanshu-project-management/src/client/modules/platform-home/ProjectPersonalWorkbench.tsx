@@ -1,4 +1,4 @@
-/** 我的工作台容器：按项目经理每日事项组织个人任务、风险、门禁与里程碑，支持分类、搜索、分页和下钻办理。 */
+/** 我的事项容器：按项目经理每日事项组织个人任务、风险、门禁与里程碑，支持分类、搜索、分页和下钻办理。 */
 import { useCallback, useMemo, useState } from 'react'
 import type { WorkbenchT } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
 import { RecordPagination, pageWindow } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
@@ -7,9 +7,8 @@ import type { ProjectHome } from './project-home-model.ts'
 import type { PersonalRow } from './project-workbench-model.ts'
 import type { PersonalCountKey, ProjectNavigationTarget } from './project-navigation.ts'
 import { personalRowNavigation, personalSectionActionLabel } from './project-navigation.ts'
-import { PERSONAL_SOURCE, personalSectionCounts, personalWorkbenchView } from './project-workbench-viewmodel.ts'
+import { PERSONAL_SOURCE, personalWorkbenchView } from './project-workbench-viewmodel.ts'
 import { MissingValue } from './ProjectWorkbenchParts.tsx'
-import { ProjectQuickLinks } from './ProjectQuickLinks.tsx'
 import { ProjectAssistant } from './ProjectAssistant.tsx'
 import css from './project-workbench.module.css'
 
@@ -36,20 +35,18 @@ function matchesRow(row: PersonalRow, query: string): boolean {
 }
 
 /**
- * 渲染我的工作台：快捷入口、个人任务、风险、门禁、里程碑列表与详情。
- * @param props - 本地化函数、工作台首页数据、项目卡、工作台助手回调、页签下钻回调与项目分析切换回调。
- * @returns 个人工作台子页签内容。
+ * 渲染我的事项：个人任务、风险、门禁、里程碑列表与详情；字段缺失时以紧凑说明提示。
+ * @param props - 本地化函数、工作台首页数据、项目卡、工作台助手回调与页签下钻回调。
+ * @returns 个人事项区块。
  */
-export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, onNavigate, onOpenAnalysis }: {
+export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, onNavigate }: {
   readonly t: WorkbenchT
   readonly home: ProjectHome
   readonly projects: readonly ProjectCardData[]
   readonly onAskAssistant?: ((prompt: string) => void) | undefined
   readonly onNavigate?: ((target: ProjectNavigationTarget) => void) | undefined
-  readonly onOpenAnalysis?: (() => void) | undefined
 }) {
   const view = useMemo(() => personalWorkbenchView(home), [home])
-  const counts = useMemo(() => personalSectionCounts(view.sections), [view.sections])
   const [selectedKey, setSelectedKey] = useState<string>()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<CategoryFilter>('all')
@@ -81,28 +78,19 @@ export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, on
     setSelectedKey(undefined)
   }, [range.pageCount])
   if (!view.hasPersonalField) {
-    return <div className={css.personalWorkbench}>
-      <ProjectQuickLinks onNavigate={onNavigate} counts={counts} />
-      <section className={css.notice} aria-label="我的工作台">
-        <header className={css.noticeHead}><h2>我的工作台</h2><span className={css.badge} data-status="pending">明细暂未提供</span></header>
-        <p className={css.noticeText}>当前工作台暂未返回你的个人任务、风险、门禁或里程碑；下方项目组合总览展示项目整体指标与项目进度，不把它们当作个人待办。</p>
-        {(onNavigate !== undefined || onOpenAnalysis !== undefined) && <div className={css.portfolioActions}>
-          {onNavigate !== undefined && <button type="button" className={css.portfolioAction}
-            onClick={() => { onNavigate({ tab: 'overview', projectFilter: 'all' }) }}>
-            查看项目总览 →
-          </button>}
-          {onOpenAnalysis !== undefined && <button type="button" className={css.portfolioAction}
-            onClick={onOpenAnalysis}>
-            查看项目分析 →
-          </button>}
-        </div>}
-        <div className={css.missingBlock}><MissingValue status="pending" source={PERSONAL_SOURCE} /></div>
-      </section>
-      <ProjectAssistant title="我的工作台" prompts={DEFAULT_PROMPTS} onAskAssistant={onAskAssistant} />
-    </div>
+    return <section className={css.personalCompact} aria-label="我的事项">
+      <header className={css.personalCompactHead}>
+        <div>
+          <h2>我的事项</h2>
+          <span>个人任务、风险、门禁与里程碑</span>
+        </div>
+        <MissingValue status="pending" source={PERSONAL_SOURCE} />
+      </header>
+      <p className={css.muted}>当前工作台未返回个人待办明细；可经上方「快捷办理」直接进入我的任务、我的风险、我的门禁或我的里程碑办理。</p>
+      <ProjectAssistant title="我的事项" prompts={DEFAULT_PROMPTS} onAskAssistant={onAskAssistant} />
+    </section>
   }
   return <div className={css.personalWorkbench}>
-    <ProjectQuickLinks onNavigate={onNavigate} counts={counts} />
     {view.statsAvailable && <section className={css.section} aria-label="我的任务统计">
       <h3>任务统计</h3>
       <div className={css.statsGrid}>
@@ -115,7 +103,7 @@ export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, on
     <div className={css.split}>
       <section className={css.listPanel} aria-label="我的个人事项">
         <header className={css.panelHeader}>
-          <h2>我的工作台</h2>
+          <h2>我的事项</h2>
           <span>任务、风险、门禁与里程碑 · 共 {totalRows} 项</span>
         </header>
         <div className={css.panelBody}>
@@ -167,7 +155,7 @@ export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, on
       <aside className={css.detailPanel} aria-label="个人事项详情">
         <header className={css.panelHeader}>
           <h2>{selected?.title ?? '个人事项详情'}</h2>
-          <span>{selected === undefined ? '我的工作台' : '已带入当前个人事项'}</span>
+          <span>{selected === undefined ? '我的事项' : '已带入当前个人事项'}</span>
         </header>
         <div className={css.panelBody}>
           {selected === undefined
@@ -182,7 +170,7 @@ export function ProjectPersonalWorkbench({ t, home, projects, onAskAssistant, on
                 {personalSectionActionLabel(selectedEntry.section.key)}
               </button>}
             </>}
-          <ProjectAssistant title={selected?.title ?? '我的工作台'} prompts={DEFAULT_PROMPTS}
+          <ProjectAssistant title={selected?.title ?? '我的事项'} prompts={DEFAULT_PROMPTS}
             context={selected?.context} onAskAssistant={onAskAssistant} />
         </div>
       </aside>
