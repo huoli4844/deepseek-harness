@@ -4,9 +4,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--dsw-space-2, 8px) var(--dsw-space-3, 12px);
+  gap: 6px 10px;
   min-width: 0;
-  padding: var(--dsw-space-3, 12px) 14px;
+  padding: 9px 12px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-left: 3px solid var(--dsw-alias-state-business-primary);
   border-radius: var(--dsw-radius-md);
@@ -16,6 +16,7 @@
 
 .commandMain {
   display: grid;
+  flex: 1 1 320px;
   gap: 3px;
   min-width: 0;
 }
@@ -38,7 +39,7 @@
 .identityChip {
   display: inline-flex;
   align-items: center;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border: 0.5px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 35%, var(--dsw-alias-border-l4));
   border-radius: 999px;
   background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, var(--dsw-alias-bg-primary));
@@ -50,7 +51,7 @@
 .scopeChip {
   display: inline-flex;
   align-items: center;
-  padding: 1px 7px;
+  padding: 1px 6px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: 999px;
   background: var(--dsw-alias-bg-primary);
@@ -62,12 +63,13 @@
 .commandSummary {
   margin: 0;
   color: var(--dsw-alias-label-secondary);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.45;
 }
 
 .commandActions {
   display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--dsw-space-2, 8px);
@@ -110,10 +112,12 @@
 
 .kpiCard {
   display: grid;
-  align-content: start;
-  gap: 2px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
   min-width: 0;
-  padding: 10px 12px;
+  padding: 9px 12px;
   border: 0.5px solid var(--dsw-alias-border-l4);
   border-radius: var(--dsw-radius-md);
   background: var(--dsw-alias-bg-primary);
@@ -129,6 +133,7 @@
 }
 
 .kpiLabel {
+  grid-column: 1;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -151,6 +156,8 @@
 .kpiCard[data-tone='warn'] .kpiDot { background: var(--dsw-alias-state-warn-primary); }
 
 .kpiValue {
+  grid-column: 2;
+  grid-row: 1;
   color: var(--dsw-alias-label-primary);
   font-size: 18px;
   font-weight: 600;
@@ -159,6 +166,7 @@
 }
 
 .kpiNote {
+  grid-column: 1 / -1;
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
   line-height: 1.45;

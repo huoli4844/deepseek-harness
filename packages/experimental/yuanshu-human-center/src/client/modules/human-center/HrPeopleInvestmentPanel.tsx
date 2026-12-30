@@ -8,12 +8,12 @@ import css from './human-center.module.css'
 const EMPTY = '— — —'
 
 const PERSON_COLUMNS: readonly ArchiveColumn[] = [
-  { key: 'name', label: '人员（项目账号）', width: 150 },
-  { key: 'projects', label: '当前项目分配', width: 220 },
-  { key: 'load', label: '分配比例合计（%）', width: 140 },
-  { key: 'hours', label: '已批准工时', width: 110 },
-  { key: 'pending', label: '已提交待审工时', width: 130 },
-  { key: 'issue', label: '负荷提示', width: 200 },
+  { key: 'name', label: '人员（项目账号）', width: 128 },
+  { key: 'projects', label: '当前项目分配', width: 132 },
+  { key: 'load', label: '分配比例合计（%）', width: 128 },
+  { key: 'hours', label: '已批准工时', width: 102 },
+  { key: 'pending', label: '已提交待审工时', width: 108 },
+  { key: 'issue', label: '负荷提示', width: 98 },
 ]
 
 function cellText(value: unknown): string | number {
@@ -81,8 +81,10 @@ export function HrPeopleInvestmentPanel({ board }: { readonly board: HumanDecisi
       </header>
       {personRows.length === 0
         ? <p className={css.explanation}>暂无可核实的人员项目投入数据。</p>
-        : <HrArchiveTable columns={PERSON_COLUMNS} rows={personRows} initialSort={{ key: 'hours', direction: 'desc' }}
-          ariaLabel="人员投入负荷明细分页" />}
+        : <div className={css.hrPeopleTable}>
+          <HrArchiveTable columns={PERSON_COLUMNS} rows={personRows} initialSort={{ key: 'hours', direction: 'desc' }}
+            ariaLabel="人员投入负荷明细分页" />
+        </div>}
     </section>
   </>
 }

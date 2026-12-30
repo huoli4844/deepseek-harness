@@ -1,7 +1,7 @@
 /** 人力运营总览：KPI 卡片、两栏图表、用工关注与资源入口的布局。 */
 .root {
   display: grid;
-  gap: var(--dsw-space-3, 12px);
+  gap: var(--dsw-space-2, 8px);
   min-width: 0;
   --ops-accent: var(--dsw-alias-state-business-primary);
   --ops-info: var(--dsw-alias-state-info-primary);
@@ -34,7 +34,7 @@
 .panelHeader h2 {
   margin: 0;
   color: var(--dsw-alias-label-primary);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 .sectionHeader span,
