@@ -7,6 +7,7 @@ import { ChatPanel } from '../src/client/modules/im/ChatPanel.tsx'
 import { ContactCard } from '../src/client/modules/im/ContactCard.tsx'
 import { ContactsPane } from '../src/client/modules/im/ContactsPane.tsx'
 import { ConversationList, RowMenu } from '../src/client/modules/im/ConversationList.tsx'
+import { GroupAvatar, clearGroupAvatarCache, groupLayout } from '../src/client/modules/im/GroupAvatar.tsx'
 import { ComposerTools } from '../src/client/modules/im/ComposerTools.tsx'
 import { StatusPane } from '../src/client/modules/im/StatusPane.tsx'
 import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary }
@@ -20,7 +21,7 @@ const conv = '504af757-30c3-4619-98be-12675816ffff'
 const item = { message_id: conv, conversation_id: member, sender_id: 12, sender_name: '员工',
   sender_avatar: '', seq: 1, content: '一条消息', recalled: false, created_at: '2026-12-01T01:00:00Z' }
 const page = { membership_id: member, version: 1, next_seq: 1, reset: false, has_more: false, items: [item] }
-afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+afterEach(() => { vi.unstubAllGlobals(); localStorage.clear(); clearGroupAvatarCache() })
 
 const room = (overrides: Partial<Room>): Room => ({
   id: member, kind: 'group', name: '研发中心', avatar: '', notice: '', owner_id: 1, admin: false,
@@ -144,6 +145,7 @@ it('会话列表展示未读徽标与免打扰标记，空结果不编造会话'
   const html = renderToString(createElement(ConversationList, {
     rooms: [a, muted], keyword: '', selected: '', onKeyword: () => {},
     onSelect: () => {}, onCreate: () => {}, onAct: () => {}, onRead: () => {},
+    onGroupMembers: () => Promise.resolve([]),
   }))
   expect(html).toContain('研发中心')
   expect(html).toContain('2')
@@ -151,6 +153,7 @@ it('会话列表展示未读徽标与免打扰标记，空结果不编造会话'
   const empty = renderToString(createElement(ConversationList, {
     rooms: [], keyword: '', selected: '', onKeyword: () => {},
     onSelect: () => {}, onCreate: () => {}, onAct: () => {}, onRead: () => {},
+    onGroupMembers: () => Promise.resolve([]),
   }))
   expect(empty).toContain('没有匹配的会话')
 })
@@ -242,6 +245,25 @@ it('输入 @ 后弹出成员选人浮层，按关键词过滤且不含自己', (
   expect(html).toContain('选择提醒的人')
   expect(html).toContain('韩信')
   expect(html).not.toContain('王芳')
+})
+
+it('群聊聚合头像最多九宫格，布局按人数取列，加载中回退群名首字', () => {
+  const people = Array.from({ length: 12 }, (_, at) => ({
+    id: at + 1, name: `成员${at + 1}`, avatar: '', department: '试制测试组', position: '工程师', admin: false,
+  }))
+  expect(groupLayout(people).tiles).toHaveLength(9)
+  expect(groupLayout(people).cols).toBe(3)
+  expect(groupLayout(people.slice(0, 4)).cols).toBe(2)
+  expect(groupLayout(people.slice(0, 2)).cols).toBe(2)
+  expect(groupLayout(people.slice(0, 1)).cols).toBe(1)
+  const groupRoom = room({ kind: 'group', name: '研发中心' })
+  const html = renderToString(createElement(GroupAvatar, {
+    room: groupRoom, load: () => Promise.resolve(people),
+  }))
+  expect(html).toContain('研')
+  const tiles = groupLayout(people).tiles
+  expect(tiles[0]?.name).toBe('成员1')
+  expect(tiles[8]?.name).toBe('成员9')
 })
 
 it('输入工具条提供表情、表情包、文件、截图与语音五个微信式入口', () => {
