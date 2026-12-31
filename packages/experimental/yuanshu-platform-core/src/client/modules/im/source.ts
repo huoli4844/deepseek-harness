@@ -47,7 +47,7 @@ export interface ChatSource {
   wait(signal: AbortSignal): Promise<{ changed: boolean; session_id: string }>
   sync(c: Room, state: WindowState | undefined, signal: AbortSignal): Promise<WindowState>
   older(c: Room, before: number, signal: AbortSignal): Promise<readonly Line[]>
-  send(c: Room, content: string, key: string, replyTo: string, signal: AbortSignal): Promise<Line>
+  send(c: Room, content: string, key: string, replyTo: string, mentions: readonly number[], signal: AbortSignal): Promise<Line>
   upload(c: Room, file: File, key: string, signal: AbortSignal): Promise<Line>
   download(c: Room, message: string, signal: AbortSignal): Promise<Blob>
   read(c: Room, through: number, signal: AbortSignal): Promise<true>
@@ -117,10 +117,11 @@ export function createChatSource(): ChatSource {
     },
     older: async (c: Room, before: number, signal: AbortSignal) =>
       z.array(line).parse(await call(base(c) + '/messages?before_seq=' + String(before), signal)),
-    send: async (c: Room, content: string, key: string, replyTo: string, signal: AbortSignal) =>
+    send: async (c: Room, content: string, key: string, replyTo: string, mentions: readonly number[], signal: AbortSignal) =>
       line.parse(await call(base(c) + '/messages', signal, 'POST', {
         membership_id: c.membership_id, client_msg_id: key, content,
         ...(replyTo !== '' && { reply_to_message_id: replyTo }),
+        ...(mentions.length > 0 && { mentions }),
       })),
     upload: async (c: Room, file: File, key: string, signal: AbortSignal) => {
       const form = new FormData()

@@ -9,6 +9,9 @@ import { MembersDrawer } from './MembersDrawer.tsx'
 import { ThreadView } from './ThreadView.tsx'
 import css from './chat.module.css'
 
+/** 已加载过的图片消息对象地址，按会话与消息缓存避免重复下载。 */
+const imageCache = new Map<string, string>()
+
 interface Props {
   readonly room: Room
   readonly source: ChatSource
@@ -37,6 +40,9 @@ export function Thread(props: Props) {
   const [drawer, setDrawer] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [quote, setQuote] = useState<Line | undefined>(undefined)
+  const [atOpen, setAtOpen] = useState(false)
+  const [candidates, setCandidates] = useState<readonly Person[]>([])
+  const [mentionIds, setMentionIds] = useState<readonly number[]>([])
   const attempt = useRef({ value: '', key: '' })
   const current = useRef<WindowState | undefined>(undefined)
   const readAt = useRef(0)
@@ -102,24 +108,26 @@ export function Thread(props: Props) {
     setSending(true)
     setError('')
     const key = attempt.current.key
-    void source.send(room, draft, key, quote?.message_id ?? '', signal).then(() => {
+    void source.send(room, draft, key, quote?.message_id ?? '', mentionIds, signal).then(() => {
       attempt.current = { value: '', key: '' }
       bottom.current = true
       setDraft('')
       setQuote(undefined)
+      setMentionIds([])
+      setAtOpen(false)
       bump()
       onChanged()
     }, () => {
       setError('发送未确认，请检查后重试')
     }).finally(finish)
-  }, [guard, draft, sending, source, room, quote, bump, onChanged, finish])
+  }, [guard, draft, sending, source, room, quote, mentionIds, bump, onChanged, finish])
   // 表情包等工具直接以给定文本发送，不经过草稿与发送按钮。
   const sendText = useCallback((text: string) => {
     const signal = guard()
     if (signal === undefined || text.trim() === '' || sending) return
     setSending(true)
     setError('')
-    void source.send(room, text, randomUUID(), '', signal).then(() => {
+    void source.send(room, text, randomUUID(), '', [], signal).then(() => {
       bottom.current = true
       bump()
       onChanged()
@@ -201,6 +209,31 @@ export function Thread(props: Props) {
   const loadOlder = useCallback(() => { setOlder(true) }, [])
   const pickQuote = useCallback((line: Line) => { setQuote(line) }, [])
   const clearQuote = useCallback(() => { setQuote(undefined) }, [])
+  // 输入 @ 后拉取成员供选人浮层；图片消息经缓存通道换取对象地址。
+  const openAt = useCallback(() => {
+    setAtOpen(true)
+    const signal = guard()
+    if (signal === undefined) return
+    void source.members(room, signal).then(setCandidates, () => { setCandidates([]) })
+  }, [guard, source, room])
+  const closeAt = useCallback(() => { setAtOpen(false) }, [])
+  const pickMention = useCallback((person: Person) => {
+    const at = draft.lastIndexOf('@')
+    setDraft(at >= 0 ? `${draft.slice(0, at)}@${person.name} ` : `${draft}@${person.name} `)
+    setMentionIds(ids => ids.includes(person.id) ? ids : [...ids, person.id])
+    setAtOpen(false)
+  }, [draft])
+  const image = useCallback((target: Line) => {
+    const cached = imageCache.get(`${room.id}:${target.message_id}`)
+    if (cached !== undefined) return Promise.resolve(cached)
+    const signal = guard()
+    if (signal === undefined) return Promise.reject(new Error('unmounted'))
+    return source.download(room, target.message_id, signal).then((blob) => {
+      const url = URL.createObjectURL(blob)
+      imageCache.set(`${room.id}:${target.message_id}`, url)
+      return url
+    })
+  }, [guard, source, room])
   return <section className={css.thread}>
     <header className={css.threadHead}>
       <button type="button" className={css.toolBtn} aria-label="返回会话列表" onClick={onBack}>
@@ -220,6 +253,8 @@ export function Thread(props: Props) {
           olderLoading={older} draft={draft} sending={sending} uploading={uploading} error={error} userId={userId}
           quote={quote} onDraft={setDraft} onSend={send} onSendText={sendText} onFile={upload} onDownload={download}
           onRecall={recall} onError={setError}
+          atMenu={atOpen} candidates={candidates} onAt={openAt} onPickMention={pickMention} onCloseAt={closeAt}
+          onImage={image}
           onQuote={pickQuote} onCancelQuote={clearQuote}
           onOlder={loadOlder}
           onRetry={bump} />

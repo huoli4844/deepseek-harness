@@ -1,7 +1,7 @@
-/** 消息流与输入区展示：气泡、附件卡片、引用条、右键操作菜单与日期分隔。 */
-import { useCallback, useState } from 'react'
+/** 消息流与输入区展示：气泡、图片预览、附件卡片、引用条、右键操作菜单、@ 选人与日期分隔。 */
+import { useCallback, useEffect, useState } from 'react'
 import { IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { Line, Room, WindowState } from './model.ts'
+import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
 import { ComposerTools } from './ComposerTools.tsx'
 import { categoryLabel, formatClock, formatDay, formatSize, quoteSummary, sameDay } from './viewmodel.ts'
@@ -33,6 +33,14 @@ interface Props {
   readonly onCancelQuote: () => void
   readonly onOlder: () => void
   readonly onRetry: () => void
+  /** 输入 @ 后请求打开选人浮层并加载成员。 */
+  readonly atMenu: boolean
+  readonly candidates: readonly Person[]
+  readonly onAt: () => void
+  readonly onPickMention: (person: Person) => void
+  readonly onCloseAt: () => void
+  /** 图片消息按需换取对象地址，实现缩略图与灯箱预览。 */
+  readonly onImage: (line: Line) => Promise<string>
 }
 
 /**
@@ -43,7 +51,17 @@ interface Props {
 export function ThreadView(props: Props) {
   const items = props.state?.items ?? []
   const [menu, setMenu] = useState<{ line: Line; x: number; y: number }>()
+  const [preview, setPreview] = useState<{ url: string; line: Line }>()
   const closeMenu = useCallback(() => { setMenu(undefined) }, [])
+  const closePreview = useCallback(() => { setPreview(undefined) }, [])
+  const openPreview = useCallback((target: Line, url: string) => { setPreview({ url, line: target }) }, [])
+  const mentionQuery = (() => {
+    const at = props.draft.lastIndexOf('@')
+    return at >= 0 ? props.draft.slice(at + 1) : ''
+  })()
+  const mentionList = props.atMenu
+    ? props.candidates.filter(person => person.id !== props.userId && person.name.includes(mentionQuery))
+    : []
   return <>
     {props.room.notice !== '' && <p className={css.notice} role="note">公告：{props.room.notice}</p>}
     <div className={css.history}>
@@ -51,7 +69,7 @@ export function ThreadView(props: Props) {
         onClick={props.onRetry}><IconRefreshOutlineRegular size={13} /> 加载失败，重试</button></p>}
       {props.hasOlder && <p className={css.flowHint}><button type="button" className={css.linkBtn}
         disabled={props.olderLoading} onClick={props.onOlder}>查看更早消息</button></p>}
-      {items.map((line, at) => message(line, at > 0 ? items[at - 1] : undefined, props, setMenu))}
+      {items.map((line, at) => message(line, at > 0 ? items[at - 1] : undefined, props, setMenu, openPreview))}
       {items.length === 0 && !props.failed && <p className={css.emptyFlow} role="status">还没有消息，发第一条吧</p>}
     </div>
     {props.error !== '' && <p className={css.errorLine} role="alert">{props.error}</p>}
@@ -65,7 +83,11 @@ export function ThreadView(props: Props) {
       <div className={css.composer}>
         <textarea className={css.inputArea} aria-label="消息内容" placeholder="输入消息…" maxLength={4000}
           disabled={props.sending} value={props.draft} rows={4}
-          onChange={(e) => { props.onDraft(e.target.value) }}
+          onChange={(e) => {
+            const value = e.target.value
+            props.onDraft(value)
+            if (value.endsWith('@') && !props.draft.endsWith('@')) props.onAt()
+          }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); props.onSend() }
           }} />
@@ -75,21 +97,44 @@ export function ThreadView(props: Props) {
           <button type="button" className={css.sendBtn} disabled={props.sending || props.draft.trim() === ''}
             onClick={props.onSend}>{props.sending ? '发送中…' : '发送'}</button>
         </div>
+        {props.atMenu && mentionList.length > 0 && <div className={css.mentionPanel} role="listbox" aria-label="选择提醒的人">
+          {mentionList.map(person => <button type="button" key={person.id} role="option" aria-selected={false}
+            className={css.mentionRow} onClick={() => { props.onPickMention(person) }}>
+            <Avatar name={person.name} />
+            <span className={css.mentionText}>
+              <b>@{person.name}</b>
+              <small>{person.department}{person.position !== '' && ` · ${person.position}`}</small>
+            </span>
+          </button>)}
+        </div>}
+        {props.atMenu && <div className={css.menuBackdrop} onClick={props.onCloseAt} />}
       </div>
     </div>
     {menu !== undefined && <MessageMenu line={menu.line} mine={menu.line.sender_id === props.userId}
       x={menu.x} y={menu.y} onDownload={props.onDownload} onRecall={props.onRecall}
       onQuote={props.onQuote} onClose={closeMenu} />}
+    {preview !== undefined && <div className={css.lightbox} role="dialog" aria-label="图片预览"
+      onClick={closePreview}>
+      <div className={css.lightboxBar} onClick={(e) => { e.stopPropagation() }}>
+        <span className={css.lightboxName}>{preview.line.file_name ?? '图片'}</span>
+        <button type="button" className={css.linkBtn} onClick={() => { props.onDownload(preview.line) }}>下载</button>
+        <button type="button" className={css.linkBtn} onClick={closePreview}>关闭</button>
+      </div>
+      <img className={css.lightboxImg} src={preview.url} alt="图片预览"
+        onClick={(e) => { e.stopPropagation() }} />
+    </div>}
   </>
 }
 
 function message(line: Line, previous: Line | undefined, props: Props,
-  setMenu: (menu: { line: Line; x: number; y: number }) => void) {
+  setMenu: (menu: { line: Line; x: number; y: number }) => void,
+  openPreview: (target: Line, url: string) => void) {
   if (line.recalled) return <p key={line.message_id} className={css.recall} role="note">
     {line.sender_name} 撤回了一条消息</p>
   const divider = previous === undefined || !sameDay(previous.created_at, line.created_at)
   const mine = line.sender_id === props.userId
   const attachment = line.file_name !== undefined && line.file_name !== ''
+  const picture = attachment && line.category === 'image'
   const stamp = `${formatDay(line.created_at)} ${formatClock(line.created_at)}`
   return <>
     {divider && <p key={`${line.message_id}-day`} className={css.dayDiv}>{formatDay(line.created_at)}</p>}
@@ -98,7 +143,9 @@ function message(line: Line, previous: Line | undefined, props: Props,
       <Avatar name={line.sender_name} />
       <div className={css.msgBody}>
         <p className={css.msgMeta}>{mine ? '我' : line.sender_name}</p>
-        {attachment && <FileCard line={line} onDownload={props.onDownload} />}
+        {picture && <ImageBubble line={line} load={props.onImage}
+          onOpen={openPreview} onDownload={props.onDownload} />}
+        {attachment && !picture && <FileCard line={line} onDownload={props.onDownload} />}
         {!attachment && <div className={mine ? css.bubbleMine : css.bubble}
           title={stamp}>
           {line.reply_content !== undefined && <span className={css.quoteRef} role="note">
@@ -152,4 +199,30 @@ function FileCard(props: { readonly line: Line; readonly onDownload: (line: Line
     <button type="button" className={css.linkBtn} aria-label={`下载 ${props.line.file_name}`}
       onClick={() => { props.onDownload(props.line) }}>下载</button>
   </div>
+}
+
+/** 图片消息气泡：按需换取缩略图，加载失败回退文件卡片，点击打开灯箱。 */
+function ImageBubble(props: {
+  readonly line: Line
+  readonly load: (line: Line) => Promise<string>
+  readonly onOpen: (line: Line, url: string) => void
+  readonly onDownload: (line: Line) => void
+}) {
+  const [url, setUrl] = useState<string>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let alive = true
+    props.load(props.line).then((next) => {
+      if (alive) setUrl(next)
+    }, () => {
+      if (alive) setFailed(true)
+    })
+    return () => { alive = false }
+  }, [props.load, props.line])
+  if (failed) return <FileCard line={props.line} onDownload={props.onDownload} />
+  if (url === undefined) return <div className={css.imgPending} role="img" aria-label="图片加载中">…</div>
+  return <button type="button" className={css.imgThumbWrap} aria-label={`查看图片 ${props.line.file_name ?? ''}`}
+    onClick={() => { props.onOpen(props.line, url) }}>
+    <img className={css.imgThumb} src={url} alt={props.line.file_name ?? '图片消息'} />
+  </button>
 }

@@ -196,8 +196,52 @@ it('引用摘要附件给文件名、文本截断，气泡渲染服务端引用�
     uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
     onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onImage: () => Promise.resolve(''),
   }))
   expect(html).toContain('被引用的原话')
+})
+
+it('图片消息渲染缩略图占位，非图片附件仍是文件卡片', () => {
+  const shot = { ...item, file_name: '截图 20261231-2348.png', file_size: 88914, category: 'image' as const }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [shot] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onImage: () => Promise.resolve(''),
+  }))
+  expect(html).toContain('图片加载中')
+  const doc = { ...item, file_name: '图纸.pdf', file_size: 2048, category: 'document' as const }
+  const fileHtml = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [doc] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onImage: () => Promise.resolve(''),
+  }))
+  expect(fileHtml).toContain('图纸.pdf')
+  expect(fileHtml).not.toContain('图片加载中')
+})
+
+it('输入 @ 后弹出成员选人浮层，按关键词过滤且不含自己', () => {
+  const mate = { id: 30, name: '韩信', avatar: '', department: '试制测试组', position: '测试工程师', admin: false }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '@韩', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: true, candidates: [mate, { ...mate, name: '王芳' }], onAt: () => {},
+    onPickMention: () => {}, onCloseAt: () => {}, onImage: () => Promise.resolve(''),
+  }))
+  expect(html).toContain('选择提醒的人')
+  expect(html).toContain('韩信')
+  expect(html).not.toContain('王芳')
 })
 
 it('输入工具条提供表情、表情包、文件、截图与语音五个微信式入口', () => {
