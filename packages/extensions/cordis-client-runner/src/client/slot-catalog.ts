@@ -4544,6 +4544,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-im-connector BotsPage',
       'yuanshu-doclib DoclibWorkbench',
       'yuanshu-organization-center () => createElement(OrganizationPanel)',
+      'yuanshu-platform-core ChatPanel',
       'yuanshu-profile-center () => createElement(ProfilePanel)',
       'yuanshu-skills SkillsMarket',
     ],
@@ -6506,6 +6507,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'yuanshu-avatar-3d AvatarSettingsHost id \'yuanshu-avatar-appearance\'',
       'yuanshu-platform-core NativeSettingsSection',
       'yuanshu-platform-core DataSyncSettings id \'yuanshu-data-sync\'',
+      'yuanshu-platform-core LogSettings id \'yuanshu-logs\'',
     ],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'settings.section\', () => ctx.slots.register(\n      { name: \'settings.section\', id: \'my-entry\', order: 100, label: \'My entry\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
@@ -7112,6 +7114,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-im-connector BotsIcon',
       'yuanshu-doclib DoclibIcon',
       'yuanshu-organization-center OrganizationIcon',
+      'yuanshu-platform-core ChatIcon',
       'yuanshu-profile-center ProfileIcon',
       'yuanshu-skills SkillsIcon',
     ],
@@ -9337,7 +9340,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [],
     replaceRisk: 'none',
     example: 'return {\n  inject: [\'slots\'],\n  apply(ctx) {\n    ctx.slots.inject(\'yuanshu.assistant.conversation\', () => ctx.slots.register(\n      { name: \'yuanshu.assistant.conversation\' },\n      () => React.createElement(\'div\', null, \'hello\'),\n    ))\n  },\n}',
-    source: 'packages/experimental/yuanshu-platform-core/src/client/index.ts:56',
+    source: 'packages/experimental/yuanshu-platform-core/src/client/index.ts:57',
   },
 ]
 /* jscpd:ignore-end */

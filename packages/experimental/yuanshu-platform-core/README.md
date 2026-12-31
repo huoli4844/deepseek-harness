@@ -9,12 +9,13 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-`@deepseek-ai/dsh-yuanshu-platform-core` 为独立业务插件提供身份权限、服务目录、A2UI 确认表单、原生设置、智能问答会话和技能加载。岗位工作台页面、侧栏入口与旧插件注册已经删除；本包不提供主内容页。
+`@deepseek-ai/dsh-yuanshu-platform-core` 为独立业务插件提供身份权限、服务目录、A2UI 确认表单、原生设置、智能问答会话和技能加载。本包提供独立的员工即时聊天面板，岗位工作台由业务插件提供。
 
 ## Table of Contents
 
 - [配置与兼容](#configuration)
 - [使用入口](#usage)
+- [Instant messaging](#instant-messaging)
 - [行为边界](#behavior)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
@@ -37,6 +38,14 @@ English | [中文](README.zh.md)
 - 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供；预制插件更新检查由[插件更新器](../yuanshu-plugin-updater/README.md)提供。
 - 工作模式、个人配置、数据同步和日志信息显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.md)提供，设置页不再重复这些列表。
 - 登录后进入原生对话。基础服务不选择或替换租户页面。
+
+## Instant messaging
+
+<a id="instant-messaging"></a>
+
+After signing in, select a tenant with chat enabled and open Instant messaging in the sidebar. Only while the panel is open, it sends your employee credentials, active tenant, client type `dsh` and a random installation ID through the same-origin proxy to the configured YuanShu platform. The panel uses long polling for updates and syncs history and recalls by membership and message sequence. Sending a message shares its text with the platform. Marking a conversation as read shares your read position. Attachments display only their filenames.
+
+Closing the panel stops polling and releases the in-memory history and cursors. The platform retains the messages and read positions. The workbench stores the installation ID in local storage under `yuanshu-im-installation`. Removing that key generates a new ID on the next visit. The panel keeps messages out of assistant history and exposes no model tools.
 
 ## 行为边界
 
