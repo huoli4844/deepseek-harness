@@ -9,12 +9,13 @@ kind: "package-bundle"
 
 ## 概述
 
-`@deepseek-ai/dsh-yuanshu-platform-core` 为独立业务插件提供身份权限、服务目录、A2UI 确认表单、原生设置、智能问答会话和技能加载。岗位工作台页面、侧栏入口与旧插件注册已经删除；本包不提供主内容页。
+`@deepseek-ai/dsh-yuanshu-platform-core` 为独立业务插件提供身份权限、服务目录、A2UI 确认表单、原生设置、智能问答会话和技能加载。本包提供独立的员工即时聊天面板，岗位工作台由业务插件提供。
 
 ## 目录
 
 - [配置与兼容](#configuration)
 - [使用入口](#usage)
+- [即时聊天](#instant-messaging)
 - [行为边界](#behavior)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
@@ -37,6 +38,14 @@ kind: "package-bundle"
 - 智能问答由[独立插件](../yuanshu-ai-assistant/src/index.ts)提供；问题反馈由[反馈插件](../yuanshu-feedback/src/index.ts)提供；预制插件更新检查由[插件更新器](../yuanshu-plugin-updater/README.zh.md)提供。
 - 工作模式、个人配置、数据同步和日志信息显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.zh.md)提供，设置页不再重复这些列表。
 - 登录后进入原生对话。基础服务不选择或替换租户页面。
+
+## 即时聊天
+
+<a id="instant-messaging"></a>
+
+员工登录并选定已启用聊天的租户后，可从侧栏打开“即时聊天”。面板打开时才会通过同源代理向配置的元枢平台发送员工登录凭据、当前租户、终端类型 `dsh` 和随机生成的安装标识。面板通过长轮询接收更新，按成员关系和消息序号同步历史与撤回状态。发送文字及标为已读时，平台分别接收消息内容及已读位置。附件只显示文件名。
+
+关闭面板会停止轮询并释放内存中的聊天记录和游标，平台保存的消息与已读状态会保留。安装标识保存在工作台本地存储的 `yuanshu-im-installation` 键中，清除该键后下次打开会重新生成。聊天面板不会把消息写入助手历史或注册为模型工具。
 
 ## 行为边界
 
