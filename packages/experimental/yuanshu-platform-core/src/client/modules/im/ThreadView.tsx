@@ -62,6 +62,7 @@ export function ThreadView(props: Props) {
   const mentionList = props.atMenu
     ? props.candidates.filter(person => person.id !== props.userId && person.name.includes(mentionQuery))
     : []
+  const canMention = props.room.kind !== 'direct'
   return <>
     {props.room.notice !== '' && <p className={css.notice} role="note">公告：{props.room.notice}</p>}
     <div className={css.history}>
@@ -86,7 +87,7 @@ export function ThreadView(props: Props) {
           onChange={(e) => {
             const value = e.target.value
             props.onDraft(value)
-            if (value.endsWith('@') && !props.draft.endsWith('@')) props.onAt()
+            if (canMention && value.endsWith('@') && !props.draft.endsWith('@')) props.onAt()
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); props.onSend() }
@@ -97,7 +98,7 @@ export function ThreadView(props: Props) {
           <button type="button" className={css.sendBtn} disabled={props.sending || props.draft.trim() === ''}
             onClick={props.onSend}>{props.sending ? '发送中…' : '发送'}</button>
         </div>
-        {props.atMenu && mentionList.length > 0 && <div className={css.mentionPanel} role="listbox" aria-label="选择提醒的人">
+        {canMention && props.atMenu && mentionList.length > 0 && <div className={css.mentionPanel} role="listbox" aria-label="选择提醒的人">
           {mentionList.map(person => <button type="button" key={person.id} role="option" aria-selected={false}
             className={css.mentionRow} onClick={() => { props.onPickMention(person) }}>
             <Avatar name={person.name} />
@@ -107,7 +108,7 @@ export function ThreadView(props: Props) {
             </span>
           </button>)}
         </div>}
-        {props.atMenu && <div className={css.menuBackdrop} onClick={props.onCloseAt} />}
+        {canMention && props.atMenu && <div className={css.menuBackdrop} onClick={props.onCloseAt} />}
       </div>
     </div>
     {menu !== undefined && <MessageMenu line={menu.line} mine={menu.line.sender_id === props.userId}

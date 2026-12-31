@@ -43,7 +43,6 @@ export function Thread(props: Props) {
   const [quote, setQuote] = useState<Line | undefined>(undefined)
   const [atOpen, setAtOpen] = useState(false)
   const [candidates, setCandidates] = useState<readonly Person[]>([])
-  const [mentionIds, setMentionIds] = useState<readonly number[]>([])
   const attempt = useRef({ value: '', key: '' })
   const current = useRef<WindowState | undefined>(undefined)
   const readAt = useRef(0)
@@ -109,19 +108,21 @@ export function Thread(props: Props) {
     setSending(true)
     setError('')
     const key = attempt.current.key
-    void source.send(room, draft, key, quote?.message_id ?? '', mentionIds, signal).then(() => {
+    // 服务端要求 mentions 与正文实际出现的 @名字 一一对应，发送时从草稿反推；私聊不允许提及。
+    const mentions = room.kind === 'direct' ? [] : candidates
+      .filter(person => draft.includes('@' + person.name)).map(person => person.id)
+    void source.send(room, draft, key, quote?.message_id ?? '', mentions, signal).then(() => {
       attempt.current = { value: '', key: '' }
       bottom.current = true
       setDraft('')
       setQuote(undefined)
-      setMentionIds([])
       setAtOpen(false)
       bump()
       onChanged()
     }, () => {
       setError('发送未确认，请检查后重试')
     }).finally(finish)
-  }, [guard, draft, sending, source, room, quote, mentionIds, bump, onChanged, finish])
+  }, [guard, draft, sending, source, room, quote, candidates, bump, onChanged, finish])
   // 表情包等工具直接以给定文本发送，不经过草稿与发送按钮。
   const sendText = useCallback((text: string) => {
     const signal = guard()
@@ -212,6 +213,7 @@ export function Thread(props: Props) {
   const clearQuote = useCallback(() => { setQuote(undefined) }, [])
   // 输入 @ 后拉取成员供选人浮层；图片消息经缓存通道换取对象地址。
   const openAt = useCallback(() => {
+    if (room.kind === 'direct') return
     setAtOpen(true)
     const signal = guard()
     if (signal === undefined) return
@@ -221,7 +223,6 @@ export function Thread(props: Props) {
   const pickMention = useCallback((person: Person) => {
     const at = draft.lastIndexOf('@')
     setDraft(at >= 0 ? `${draft.slice(0, at)}@${person.name} ` : `${draft}@${person.name} `)
-    setMentionIds(ids => ids.includes(person.id) ? ids : [...ids, person.id])
     setAtOpen(false)
   }, [draft])
   const image = useCallback((target: Line) => {
