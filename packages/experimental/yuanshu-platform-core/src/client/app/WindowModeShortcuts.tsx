@@ -7,7 +7,7 @@ import { loadWindowShortcuts, resetWindowShortcut, saveWindowShortcut, setWindow
 import css from './WindowModeSettings.module.css'
 
 const labels: Readonly<Record<WindowMode, string>> = { workbench: '完整工作台', chat: '极简对话', pet: '数字人小窗' }
-const modes: readonly WindowMode[] = ['workbench', 'chat', 'pet']
+const modes: readonly WindowMode[] = ['workbench', 'chat']
 
 /** 用键盘直接录制，冲突和系统占用由宿主返回明确错误。 */
 export function WindowModeShortcuts() {

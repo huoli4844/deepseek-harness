@@ -4,13 +4,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest'
 import { WindowModeSettings } from '../src/client/app/WindowModeSettings.tsx'
 import { openTodoCount, petReminder } from '../src/client/app/desktop-pet-reminders.ts'
-import { expandPetWindow } from '../src/client/app/desktop-window-mode.ts'
+import { expandPetWindow, switchWindowMode } from '../src/client/app/desktop-window-mode.ts'
 import { createAvatarEnabledStore } from '../src/client/app/avatar-enabled.ts'
 import type { TodoItem } from '../src/client/modules/todos/todos-model.ts'
 
 afterEach(() => { cleanup(); localStorage.clear(); sessionStorage.clear(); vi.unstubAllGlobals() })
 
-it('设置中的桌面模式选择经预加载桥切换', async () => {
+it('设置中的桌面模式选择经预加载桥切换，数字人小窗已停用', async () => {
   const set = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('dshDesktop', { windowMode: { set,
     shortcuts: vi.fn().mockResolvedValue({ platform: 'macos', bindings: {
@@ -21,23 +21,20 @@ it('设置中的桌面模式选择经预加载桥切换', async () => {
   fireEvent.click(screen.getByRole('button', { name: '极简对话' }))
   await waitFor(() => { expect(set).toHaveBeenCalledWith('chat') })
   expect(localStorage.getItem('yuanshu-workbench-window-mode')).toBe('chat')
-  fireEvent.click(screen.getByRole('button', { name: '数字人小窗' }))
-  await screen.findByText('请先在「设置 → 数字人」中开启数字人')
+  expect(screen.queryByRole('button', { name: '数字人小窗' })).toBeNull()
+  await expect(switchWindowMode('pet')).rejects.toThrow('当前版本已停用数字人小窗')
   expect(set).not.toHaveBeenCalledWith('pet')
-  createAvatarEnabledStore().set(true)
-  fireEvent.click(screen.getByRole('button', { name: '数字人小窗' }))
-  await waitFor(() => { expect(set).toHaveBeenCalledWith('pet') })
 })
 
-it('数字人默认关闭，启用状态按本机租户保存', () => {
+it('数字人固定关闭，历史启用状态不再生效', () => {
   localStorage.setItem('yuanshu-active-tenant', '11')
+  localStorage.setItem('yuanshu-avatar-enabled:11', 'true')
   const preference = createAvatarEnabledStore()
   expect(preference.getSnapshot()).toBe(false)
   preference.set(true)
-  expect(createAvatarEnabledStore().getSnapshot()).toBe(true)
+  expect(preference.getSnapshot()).toBe(false)
   localStorage.setItem('yuanshu-active-tenant', '22')
   expect(createAvatarEnabledStore().getSnapshot()).toBe(false)
-  localStorage.setItem('yuanshu-active-tenant', '11')
   preference.set(false)
   expect(createAvatarEnabledStore().getSnapshot()).toBe(false)
 })

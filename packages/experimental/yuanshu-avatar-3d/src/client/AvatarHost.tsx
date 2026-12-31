@@ -23,7 +23,7 @@ export function AvatarHost({ assistant, useEnabled }: HostProps) {
   return enabled ? <AvatarOverlay assistant={assistant} /> : null
 }
 
-/** 设置页始终显示总开关；开启后才加载形象与语音设置。
+/** 设置页显示停用说明；总开关固定关闭且不可操作。
  * @param props - 插槽提供的助理、开关状态与保存操作。
  * @returns 数字人设置分区。
  */
@@ -31,11 +31,11 @@ export function AvatarSettingsHost({ assistant, useEnabled, setEnabled }: HostPr
   const enabled = useEnabled(value => value)
   return <div className={css.section}>
     <div>
-      <label className={css.option}>
-        <input type="checkbox" checked={enabled} onChange={(event) => { setEnabled(event.currentTarget.checked) }} />
+      <label className={`${css.option} ${css.optionDisabled}`}>
+        <input type="checkbox" checked={enabled} disabled onChange={(event) => { setEnabled(event.currentTarget.checked) }} />
         启用数字人
       </label>
-      <p className={css.hint}>关闭后停止语音监听和播报，保留形象与语音设置。</p>
+      <p className={css.hint}>当前版本已停用数字人，无法开启。</p>
     </div>
     {enabled && <AvatarSettingsSection assistant={assistant} reminders={assistant.reminders} wakePhrase={assistant.wakePhrase} />}
   </div>
