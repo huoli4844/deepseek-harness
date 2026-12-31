@@ -203,6 +203,9 @@ export function ChatPanel() {
       reload()
     }, () => {}).finally(() => { setEnableBusy(false) })
   }, [settings, source, reload])
+  // 会话列表的群聊聚合头像走独立成员请求，组件内部自带缓存去重。
+  const loadGroupMembers = useCallback((target: Room) =>
+    source.members(target, new AbortController().signal), [source])
   const enabled = settings?.enabled === true
   const visible = filterRooms(rooms, keyword)
   const room = rooms.find(item => item.membership_id === selected)
@@ -229,7 +232,8 @@ export function ChatPanel() {
           </div>
           {pane === 'chats' ? <ConversationList rooms={visible} keyword={keyword}
             selected={selected} onKeyword={setKeyword} onSelect={choose}
-            onCreate={openChat} onAct={actOnRoom} onRead={readRoom} />
+            onCreate={openChat} onAct={actOnRoom} onRead={readRoom}
+            onGroupMembers={loadGroupMembers} />
             : <ContactsPane directory={directory} keyword={contactKeyword} loading={dirLoading}
               selectedId={contactId} onKeyword={setContactKeyword} onSelect={pickContact}
               onRetry={loadDirectory} />}

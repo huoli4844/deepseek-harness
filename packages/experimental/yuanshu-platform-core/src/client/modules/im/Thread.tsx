@@ -5,6 +5,7 @@ import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { ActionInput, Line, Person, Room, WindowState } from './model.ts'
 import type { ChatSource } from './source.ts'
 import { Avatar } from './Avatar.tsx'
+import { GroupAvatar } from './GroupAvatar.tsx'
 import { MembersDrawer } from './MembersDrawer.tsx'
 import { ThreadView } from './ThreadView.tsx'
 import css from './chat.module.css'
@@ -234,11 +235,16 @@ export function Thread(props: Props) {
       return url
     })
   }, [guard, source, room])
+  // 聚合头像与成员抽屉各自拉取成员；头像侧带缓存，抽屉侧保持实时。
+  const groupMembers = useCallback((target: Room) =>
+    source.members(target, new AbortController().signal), [source])
   return <section className={css.thread}>
     <header className={css.threadHead}>
       <button type="button" className={css.toolBtn} aria-label="返回会话列表" onClick={onBack}>
         <IconChevronLeftOutlineRegular size={15} /></button>
-      <Avatar name={room.name} />
+      {room.kind === 'direct'
+        ? <Avatar name={room.name} />
+        : <GroupAvatar room={room} load={groupMembers} />}
       <div className={css.threadTitle}>
         <b>{room.name}</b>
         {room.kind !== 'direct' && <small>{room.count} 人</small>}

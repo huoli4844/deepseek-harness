@@ -1,8 +1,9 @@
 /** 会话列表展示：微信式扁平行、搜索、未读标记与右键操作菜单，纯组件不持有状态。 */
 import { useCallback, useState } from 'react'
 import { IconPlusOutlineRegular, IconSearchOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ActionInput, Room } from './model.ts'
+import type { ActionInput, Person, Room } from './model.ts'
 import { Avatar } from './Avatar.tsx'
+import { GroupAvatar } from './GroupAvatar.tsx'
 import { formatStamp, splitPinned } from './viewmodel.ts'
 import css from './chat.module.css'
 
@@ -18,6 +19,8 @@ interface Props {
   readonly onAct: (room: Room, input: ActionInput) => void
   /** 右键菜单触发的标为已读。 */
   readonly onRead: (room: Room) => void
+  /** 群聊聚合头像的成员加载通道。 */
+  readonly onGroupMembers: (room: Room) => Promise<readonly Person[]>
 }
 
 /**
@@ -53,7 +56,9 @@ function row(room: Room, props: Props, setMenu: (menu: { room: Room; x: number; 
   return <button type="button" key={room.membership_id}
     className={active ? css.convOn : css.conv} onClick={() => { props.onSelect(room.membership_id) }}
     onContextMenu={(e) => { e.preventDefault(); setMenu({ room, x: e.clientX, y: e.clientY }) }}>
-    <Avatar name={room.name} />
+    {room.kind === 'direct'
+      ? <Avatar name={room.name} />
+      : <GroupAvatar room={room} load={props.onGroupMembers} />}
     <span className={css.convMid}>
       <span className={css.convLine}>
         <b className={css.convName}>{room.name}</b>
