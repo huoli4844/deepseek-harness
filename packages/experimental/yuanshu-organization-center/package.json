@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-organization-center",
-  "version": "0.4.0-rc.1",
+  "version": "0.4.1-alpha.1",
   "description": "元枢组织架构独立插件：展示部门与人员树、未匹配到部门成员及所选人员属性",
   "type": "module",
   "main": "lib/index.js",

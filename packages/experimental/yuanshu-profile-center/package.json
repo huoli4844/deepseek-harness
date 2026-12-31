@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-profile-center",
-  "version": "0.4.0-rc.1",
+  "version": "0.4.1-alpha.1",
   "description": "元枢个人中心独立插件：只读展示个人基础资料、岗位任职、租户与权限概览",
   "type": "module",
   "main": "lib/index.js",
