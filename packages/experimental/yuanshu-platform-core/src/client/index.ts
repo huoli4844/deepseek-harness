@@ -1,3 +1,4 @@
+import { registerChatPanel } from './modules/im/index.ts'
 export type { AssistantService, AvatarVoice } from './app/assistant-service.ts'
 import { createAssistantService } from './app/assistant-service.ts'
 import { avatarWorkspace } from './app/avatar-workspace.ts'
@@ -91,6 +92,7 @@ export const inject = [
  */
 export function apply(ctx: Context): void {
   installClientLogForward(ctx)
+  registerChatPanel(ctx)
   const hangyuTenant = isHangyuTenant()
   const settingsSource = createSettingsSource(ctx)
   if (!hangyuTenant) registerSharedWorkspaceControl(ctx)

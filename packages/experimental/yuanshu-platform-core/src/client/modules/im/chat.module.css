@@ -1,0 +1,15 @@
+/** 员工聊天面板只使用宿主主题，样式不影响其他会话。 */
+.panel { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: auto; box-sizing: border-box; padding: 16px; font-size: 13px; color: var(--dsw-alias-label-primary); }
+.panel button, .panel textarea { font: inherit; color: inherit; background: var(--dsw-alias-bg-primary); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); padding: 10px; }
+.panel button { cursor: pointer; }
+.panel button:hover { background: var(--dsw-alias-bg-secondary); }
+.panel button:disabled { opacity: .6; }
+.item { display: grid; grid-template-columns: 1fr auto; text-align: left; gap: 4px; margin-bottom: 8px; }
+.item span { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item b { color: var(--dsw-alias-brand-primary); }
+.bar { display: flex; align-items: center; gap: 12px; }
+.bar textarea { flex: 1; resize: vertical; }
+.bar strong { flex: 1; overflow-wrap: anywhere; }
+.history { flex: 1; overflow: auto; padding: 16px 0; }
+.history small, .item span { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+.history p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 4px 0 16px; }
