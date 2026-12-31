@@ -1,0 +1,234 @@
+/** 单会话容器：持有本端消息窗口、草稿与成员抽屉状态，编排同步、发送、撤回和已读推进。 */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { IconChevronLeftOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
+import type { ActionInput, Line, Person, Room, WindowState } from './model.ts'
+import type { ChatSource } from './source.ts'
+import { Avatar } from './Avatar.tsx'
+import { MembersDrawer } from './MembersDrawer.tsx'
+import { ThreadView } from './ThreadView.tsx'
+import css from './chat.module.css'
+
+interface Props {
+  readonly room: Room
+  readonly source: ChatSource
+  readonly userId: number
+  readonly onBack: () => void
+  /** 会话状态变化后通知面板刷新列表（未读、预览、置顶等）。 */
+  readonly onChanged: () => void
+}
+
+/**
+ * 编排单个会话的实时同步与全部写操作；卸载时取消在途请求。
+ * @param props - 当前会话与面板回调。
+ * @returns 会话线程节点。
+ */
+export function Thread(props: Props) {
+  const { room, source, userId, onBack, onChanged } = props
+  const [state, setState] = useState<WindowState>()
+  const [failed, setFailed] = useState(false)
+  const [older, setOlder] = useState(false)
+  const [retry, setRetry] = useState(0)
+  const [draft, setDraft] = useState('')
+  const [sending, setSending] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState('')
+  const [members, setMembers] = useState<readonly Person[]>([])
+  const [drawer, setDrawer] = useState(false)
+  const [confirming, setConfirming] = useState(false)
+  const [quote, setQuote] = useState<Line | undefined>(undefined)
+  const attempt = useRef({ value: '', key: '' })
+  const current = useRef<WindowState | undefined>(undefined)
+  const readAt = useRef(0)
+  const bottom = useRef(true)
+  const lifetime = useRef<AbortController | null>(null)
+  useEffect(() => {
+    const life = new AbortController()
+    lifetime.current = life
+    return () => { life.abort() }
+  }, [])
+  useEffect(() => {
+    const life = new AbortController()
+    async function load() {
+      let snapshot = current.current
+      const first = snapshot?.items[0]
+      if (older && snapshot && first) {
+        const batch = await source.older(room, first.seq, life.signal)
+        snapshot = { ...snapshot, items: [...batch, ...snapshot.items] }
+        bottom.current = false
+      }
+      const next = await source.sync(room, snapshot, life.signal)
+      if (life.signal.aborted) return
+      current.current = next
+      setState(next)
+      setFailed(false)
+      if (older) setOlder(false)
+    }
+    void load().catch(() => {
+      if (!life.signal.aborted) {
+        setState(undefined)
+        setFailed(true)
+      }
+    })
+    return () => { life.abort() }
+  }, [source, room, retry, older])
+  // 打开或窗口聚焦时自动推进已读，最小化与后台标签页不推进，避免假已读。
+  useEffect(() => {
+    const through = state?.next
+    if (through === undefined || readAt.current >= through || document.hidden || !document.hasFocus()) return
+    readAt.current = through
+    void source.read(room, through, lifetime.current?.signal ?? new AbortController().signal)
+      .then(onChanged, () => {})
+  }, [source, room, state, onChanged])
+  const history = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = history.current
+    if (el && bottom.current) el.scrollTop = el.scrollHeight
+  }, [state])
+  const finish = useCallback(() => {
+    setSending(false)
+    setUploading(false)
+  }, [])
+  const bump = useCallback(() => { setRetry(n => n + 1) }, [])
+  const guard = useCallback((): AbortSignal | undefined => {
+    const signal = lifetime.current?.signal
+    if (signal === undefined || signal.aborted) return undefined
+    return signal
+  }, [])
+  const send = useCallback(() => {
+    const signal = guard()
+    if (signal === undefined || draft.trim() === '' || sending) return
+    if (attempt.current.value !== draft) attempt.current = { value: draft, key: randomUUID() }
+    setSending(true)
+    setError('')
+    const key = attempt.current.key
+    void source.send(room, draft, key, quote?.message_id ?? '', signal).then(() => {
+      attempt.current = { value: '', key: '' }
+      bottom.current = true
+      setDraft('')
+      setQuote(undefined)
+      bump()
+      onChanged()
+    }, () => {
+      setError('发送未确认，请检查后重试')
+    }).finally(finish)
+  }, [guard, draft, sending, source, room, quote, bump, onChanged, finish])
+  // 表情包等工具直接以给定文本发送，不经过草稿与发送按钮。
+  const sendText = useCallback((text: string) => {
+    const signal = guard()
+    if (signal === undefined || text.trim() === '' || sending) return
+    setSending(true)
+    setError('')
+    void source.send(room, text, randomUUID(), '', signal).then(() => {
+      bottom.current = true
+      bump()
+      onChanged()
+    }, () => {
+      setError('发送未确认，请重试')
+    }).finally(finish)
+  }, [guard, sending, source, room, bump, onChanged, finish])
+  const upload = useCallback((file: File) => {
+    const signal = guard()
+    if (signal === undefined || uploading) return
+    setUploading(true)
+    setError('')
+    void source.upload(room, file, randomUUID(), signal).then(() => {
+      bottom.current = true
+      bump()
+      onChanged()
+    }, () => {
+      setError('附件发送未确认，请重试')
+    }).finally(finish)
+  }, [guard, uploading, source, room, bump, onChanged, finish])
+  const download = useCallback((line: Line) => {
+    const signal = guard()
+    if (signal === undefined) return
+    void source.download(room, line.message_id, signal).then((blob) => {
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement('a')
+      anchor.href = url
+      anchor.download = line.file_name ?? '附件'
+      anchor.click()
+      URL.revokeObjectURL(url)
+    }, () => {
+      setError('附件下载失败，请重试')
+    })
+  }, [guard, source, room])
+  const recall = useCallback((line: Line) => {
+    const signal = guard()
+    if (signal === undefined) return
+    void source.recall(room, line.message_id, signal).then(() => {
+      bump()
+      onChanged()
+    }, () => {
+      setError('撤回未确认，请重试')
+    })
+  }, [guard, source, room, bump, onChanged])
+  const act = useCallback((input: ActionInput) => {
+    const signal = guard()
+    if (signal === undefined) return
+    void source.act(room, input, signal).then(() => {
+      setConfirming(false)
+      bump()
+      onChanged()
+    }, () => {
+      setError('操作未确认，请重试')
+    })
+  }, [guard, source, room, bump, onChanged])
+  const loadMembers = useCallback(() => {
+    const signal = guard()
+    if (signal === undefined) return
+    void source.members(room, signal).then(setMembers, () => { setMembers([]) })
+  }, [guard, source, room])
+  const toggleMembers = useCallback(() => {
+    setDrawer(!drawer)
+    if (!drawer) loadMembers()
+  }, [drawer, loadMembers])
+  const closeDrawer = useCallback(() => {
+    setDrawer(false)
+    setConfirming(false)
+  }, [])
+  const togglePin = useCallback(() => {
+    act({ action: 'pin', enabled: !room.pinned })
+  }, [act, room.pinned])
+  const toggleMute = useCallback(() => {
+    act({ action: 'mute', enabled: !room.muted })
+  }, [act, room.muted])
+  const quitGroup = useCallback(() => {
+    if (confirming) act({ action: 'quit' })
+    else setConfirming(true)
+  }, [confirming, act])
+  const loadOlder = useCallback(() => { setOlder(true) }, [])
+  const pickQuote = useCallback((line: Line) => { setQuote(line) }, [])
+  const clearQuote = useCallback(() => { setQuote(undefined) }, [])
+  return <section className={css.thread}>
+    <header className={css.threadHead}>
+      <button type="button" className={css.toolBtn} aria-label="返回会话列表" onClick={onBack}>
+        <IconChevronLeftOutlineRegular size={15} /></button>
+      <Avatar name={room.name} />
+      <div className={css.threadTitle}>
+        <b>{room.name}</b>
+        {room.kind !== 'direct' && <small>{room.count} 人</small>}
+      </div>
+      <button type="button" className={drawer ? css.toolBtnOn : css.toolBtn} aria-label="会话成员与管理"
+        aria-pressed={drawer} onClick={toggleMembers}>
+        <IconUsersOutlineRegular size={15} /></button>
+    </header>
+    <div className={css.threadMain}>
+      <div className={css.threadFlow}>
+        <ThreadView room={room} state={state} failed={failed} hasOlder={(state?.items[0]?.seq ?? 0) > room.first_seq}
+          olderLoading={older} draft={draft} sending={sending} uploading={uploading} error={error} userId={userId}
+          quote={quote} onDraft={setDraft} onSend={send} onSendText={sendText} onFile={upload} onDownload={download}
+          onRecall={recall} onError={setError}
+          onQuote={pickQuote} onCancelQuote={clearQuote}
+          onOlder={loadOlder}
+          onRetry={bump} />
+      </div>
+      {drawer && <MembersDrawer room={room} members={members} loading={members.length === 0}
+        confirming={confirming} onClose={closeDrawer}
+        onTogglePin={togglePin}
+        onToggleMute={toggleMute}
+        onQuit={quitGroup} />}
+    </div>
+  </section>
+}

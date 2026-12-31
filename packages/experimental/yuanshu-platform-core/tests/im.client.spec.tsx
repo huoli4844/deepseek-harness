@@ -1,17 +1,33 @@
 // @vitest-environment jsdom
-/** 用合成账号检查跨端增量、撤回、租户切换和展示，不连接业务服务。 */
+/** 用合成账号检查跨端增量、撤回、租户切换、列表筛选和新界面展示，不连接业务服务。 */
 import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { it, expect, vi, afterEach } from 'vitest'
 import { ChatPanel } from '../src/client/modules/im/ChatPanel.tsx'
-import { mergePage } from '../src/client/modules/im/viewmodel.ts'
+import { ContactCard } from '../src/client/modules/im/ContactCard.tsx'
+import { ContactsPane } from '../src/client/modules/im/ContactsPane.tsx'
+import { ConversationList, RowMenu } from '../src/client/modules/im/ConversationList.tsx'
+import { ComposerTools } from '../src/client/modules/im/ComposerTools.tsx'
+import { StatusPane } from '../src/client/modules/im/StatusPane.tsx'
+import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary }
+  from '../src/client/modules/im/viewmodel.ts'
+import { MessageMenu, ThreadView } from '../src/client/modules/im/ThreadView.tsx'
 import { createChatSource } from '../src/client/modules/im/source.ts'
+import type { Person, Room } from '../src/client/modules/im/model.ts'
 
 const member = 'b6acf4bb-4746-4a10-a120-e72560cb93c6'
-const item = { message_id: '504af757-30c3-4619-98be-12675816ffff', sender_name: '员工', seq: 1,
-  content: '一条消息', recalled: false, created_at: '2026-12-01T01:00:00Z' }
+const conv = '504af757-30c3-4619-98be-12675816ffff'
+const item = { message_id: conv, conversation_id: member, sender_id: 12, sender_name: '员工',
+  sender_avatar: '', seq: 1, content: '一条消息', recalled: false, created_at: '2026-12-01T01:00:00Z' }
 const page = { membership_id: member, version: 1, next_seq: 1, reset: false, has_more: false, items: [item] }
 afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
+
+const room = (overrides: Partial<Room>): Room => ({
+  id: member, kind: 'group', name: '研发中心', avatar: '', notice: '', owner_id: 1, admin: false,
+  membership_id: member, latest_seq: 5, first_seq: 1, read_seq: 0, revision: 1, pinned: false,
+  muted: false, count: 3, mentioned: false, unread: 0, preview: '最新消息', updated_at: '2026-12-31T06:00:00Z',
+  ...overrides })
+
 it('同一成员期内增量无重复，撤回清理旧消息，拒绝跨成员期或跳号', () => {
   const initial = mergePage(member, undefined, page)
   expect(mergePage(member, initial, { ...page, items: [] }).items).toEqual([item])
@@ -21,10 +37,50 @@ it('同一成员期内增量无重复，撤回清理旧消息，拒绝跨成员�
   expect(() => mergePage('other', initial, page)).toThrow()
   expect(() => mergePage(member, initial, { ...page, next_seq: 3, items: [{ ...item, seq: 3 }] })).toThrow()
 })
-it('同源代理带员工身份，切租户丢弃在途返回', async () => {
+
+const a = room({ membership_id: member, unread: 2, preview: '评审改期' })
+const b = room({ membership_id: conv, kind: 'direct', name: '韩信', unread: 0, pinned: true, preview: '好的' })
+const muted = room({ membership_id: conv, name: '供应链群', unread: 3, muted: true, kind: 'department' })
+
+it('会话筛选按关键词裁剪，置顶单独成组', () => {
+  const rooms = [a, b, muted]
+  expect(filterRooms(rooms, '韩信')).toEqual([b])
+  expect(filterRooms(rooms, '')).toEqual(rooms)
+  expect(splitPinned(rooms).pinned).toEqual([b])
+  expect(splitPinned(rooms).rest).toEqual([a, muted])
+})
+
+it('通讯录按部门聚合且保留出现顺序，可按姓名部门岗位检索', () => {
+  const people: readonly Person[] = [
+    { id: 30, name: '韩信', avatar: '', department: '试制测试组', position: '测试工程师', admin: false },
+    { id: 31, name: '刘凯', avatar: '', department: '石家庄小试线', position: '工艺工程师', admin: false },
+    { id: 35, name: '张和林', avatar: '', department: '石家庄小试线', position: '小试线经理', admin: false },
+  ]
+  expect(groupDirectory(people).map(group => group.department))
+    .toEqual(['试制测试组', '石家庄小试线'])
+  expect(groupDirectory(people)[1]!.people.map(person => person.name)).toEqual(['刘凯', '张和林'])
+  expect(filterPeople(people, '测试').map(person => person.id)).toEqual([30])
+  expect(filterPeople(people, '').length).toBe(3)
+})
+
+it('附件大小按 KB 与 MB 展示', () => {
+  expect(formatSize(512)).toBe('1 KB')
+  expect(formatSize(248 * 1024)).toBe('248 KB')
+  expect(formatSize(3 * 1024 * 1024)).toBe('3.0 MB')
+})
+
+function stub(dataFor?: (url: string, method: string) => unknown) {
   localStorage.setItem('workbench-client-token', 'test')
   localStorage.setItem('yuanshu-active-tenant', '4')
-  const req = vi.fn<typeof fetch>(async () => Response.json({ code: 200, data: [] }))
+  return vi.fn<typeof fetch>(async (input, init) => {
+    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    const data = dataFor?.(url, init?.method ?? 'GET') ?? []
+    return Response.json({ code: 200, data })
+  })
+}
+
+it('同源代理带员工身份，切租户丢弃在途返回', async () => {
+  const req = stub()
   vi.stubGlobal('fetch', req)
   const source = createChatSource()
   const signal = new AbortController().signal
@@ -35,13 +91,9 @@ it('同源代理带员工身份，切租户丢弃在途返回', async () => {
   localStorage.setItem('yuanshu-active-tenant', '7')
   await expect(late).rejects.toThrow('identity')
 })
-it('工作台首次挂载时不展示虚构消息', () => {
-  expect(renderToString(createElement(ChatPanel))).toContain('正在加载会话')
-})
+
 it('两次长轮询都声明 DSH 并复用同一个安装标识', async () => {
-  localStorage.setItem('workbench-client-token', 'test')
-  localStorage.setItem('yuanshu-active-tenant', '4')
-  const req = vi.fn<typeof fetch>(async () => Response.json({ code: 200, data: { changed: true, session_id: 'synthetic' } }))
+  const req = stub(() => ({ changed: true, session_id: 'synthetic' }))
   vi.stubGlobal('fetch', req)
   const signal = new AbortController().signal
   await createChatSource().wait(signal)
@@ -51,4 +103,125 @@ it('两次长轮询都声明 DSH 并复用同一个安装标识', async () => {
   expect(options?.method).toBe('POST')
   expect(options?.body).toBe(req.mock.calls[1]?.[1]?.body)
   expect(options?.body).toMatch(/^{"client_type":"dsh","device_id":"[0-9a-f-]{36}"}$/)
+})
+
+it('租户开关、通讯录、私聊与建群按契约路径和字段提交', async () => {
+  const req = stub((url, method) => {
+    if (url.endsWith('/im/settings') && method === 'PUT') return true
+    if (url.endsWith('/im/direct') || url.endsWith('/im/groups')) return member
+    if (url.endsWith('/actions')) return true
+    return []
+  })
+  vi.stubGlobal('fetch', req)
+  const source = createChatSource()
+  const signal = new AbortController().signal
+  await source.setChatEnabled(true, signal)
+  expect(req.mock.calls[0]?.[0]).toBe('/yuanshu-api/api/v1/im/settings')
+  expect(req.mock.calls[0]?.[1]?.method).toBe('PUT')
+  expect(req.mock.calls[0]?.[1]?.body).toBe('{"enabled":true}')
+  await source.openDirect(30, signal)
+  expect(req.mock.calls[1]?.[0]).toBe('/yuanshu-api/api/v1/im/direct')
+  expect(req.mock.calls[1]?.[1]?.body).toBe('{"receiver_id":30}')
+  await source.createGroup('生产对齐', [30, 31], 'key', signal)
+  expect(req.mock.calls[2]?.[0]).toBe('/yuanshu-api/api/v1/im/groups')
+  expect(req.mock.calls[2]?.[1]?.body).toBe('{"name":"生产对齐","members":[30,31],"request_key":"key"}')
+  await source.act(room({}), { action: 'mute', enabled: true }, signal)
+  expect(req.mock.calls[3]?.[0]).toBe(`/yuanshu-api/api/v1/im/conversations/${member}/actions`)
+  expect(req.mock.calls[3]?.[1]?.body).toBe('{"action":"mute","enabled":true}')
+})
+
+it('工作台首次挂载时不展示虚构消息', () => {
+  expect(renderToString(createElement(ChatPanel))).toContain('正在加载会话')
+})
+
+it('未启用租户聊天时管理员可见启用入口', () => {
+  const html = renderToString(createElement(StatusPane, { variant: 'disabled', admin: true }))
+  expect(html).toContain('聊天功能未开启')
+  expect(html).toContain('启用本租户聊天')
+})
+
+it('会话列表展示未读徽标与免打扰标记，空结果不编造会话', () => {
+  const html = renderToString(createElement(ConversationList, {
+    rooms: [a, muted], keyword: '', selected: '', onKeyword: () => {},
+    onSelect: () => {}, onCreate: () => {}, onAct: () => {}, onRead: () => {},
+  }))
+  expect(html).toContain('研发中心')
+  expect(html).toContain('2')
+  expect(html).toContain('免打扰')
+  const empty = renderToString(createElement(ConversationList, {
+    rooms: [], keyword: '', selected: '', onKeyword: () => {},
+    onSelect: () => {}, onCreate: () => {}, onAct: () => {}, onRead: () => {},
+  }))
+  expect(empty).toContain('没有匹配的会话')
+})
+
+it('右键菜单项按会话状态生成：未读给标为已读，置顶与免打扰标签互换', () => {
+  const normal = renderToString(createElement(RowMenu, {
+    room: muted, x: 20, y: 30, onAct: () => {}, onRead: () => {}, onClose: () => {},
+  }))
+  expect(normal).toContain('标为已读')
+  expect(normal).toContain('置顶该聊天')
+  expect(normal).toContain('开启消息提醒')
+  expect(normal).not.toContain('取消置顶')
+  expect(normal).not.toContain('消息免打扰')
+  const pinned = renderToString(createElement(RowMenu, {
+    room: b, x: 20, y: 30, onAct: () => {}, onRead: () => {}, onClose: () => {},
+  }))
+  expect(pinned).toContain('取消置顶')
+  expect(pinned).not.toContain('标为已读')
+})
+
+it('消息右键菜单按类型与归属出项：文本可复制，附件另存为，自己可撤回', () => {
+  const text = { ...item, message_id: member, sender_id: 12 }
+  const mineHtml = renderToString(createElement(MessageMenu, { line: text, mine: true, x: 5, y: 6,
+    onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
+  expect(mineHtml).toContain('复制')
+  expect(mineHtml).toContain('引用回复')
+  expect(mineHtml).toContain('撤回')
+  const file = { ...text, content: '', file_name: '图纸.pdf', file_size: 2048, category: 'document' as const }
+  const otherHtml = renderToString(createElement(MessageMenu, { line: file, mine: false, x: 5, y: 6,
+    onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
+  expect(otherHtml).toContain('另存为')
+  expect(otherHtml).not.toContain('复制')
+  expect(otherHtml).not.toContain('撤回')
+})
+
+it('引用摘要附件给文件名、文本截断，气泡渲染服务端引用内容', () => {
+  expect(quoteSummary({ file_name: '图纸.pdf', content: '' })).toBe('[文件] 图纸.pdf')
+  expect(quoteSummary({ file_name: undefined, content: '长'.repeat(81) })).toHaveLength(81)
+  const quoted = { ...item, reply_to_message_id: member, reply_content: '被引用的原话' }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [quoted] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+  }))
+  expect(html).toContain('被引用的原话')
+})
+
+it('输入工具条提供表情、表情包、文件、截图与语音五个微信式入口', () => {
+  const html = renderToString(createElement(ComposerTools, {
+    draft: '', uploading: false, onDraft: () => {}, onSendText: () => {},
+    onFile: () => {}, onError: () => {},
+  }))
+  expect(html).toContain('aria-label="表情"')
+  expect(html).toContain('aria-label="表情包"')
+  expect(html).toContain('aria-label="发送文件"')
+  expect(html).toContain('aria-label="截图"')
+  expect(html).toContain('aria-label="语音输入"')
+})
+
+it('通讯录页签按部门展示联系人并提示加载失败，资料卡可发起私聊', () => {
+  const person: Person = { id: 30, name: '韩信', avatar: '', department: '试制测试组', position: '测试工程师', admin: true }
+  const pane = renderToString(createElement(ContactsPane, { directory: [person], keyword: '', loading: false,
+    onKeyword: () => {}, onSelect: () => {}, onRetry: () => {} }))
+  expect(pane).toContain('韩信')
+  expect(pane).toContain('试制测试组')
+  const broken = renderToString(createElement(ContactsPane, { directory: [], keyword: '', loading: false,
+    onKeyword: () => {}, onSelect: () => {}, onRetry: () => {} }))
+  expect(broken).toContain('通讯录暂不可用')
+  const card = renderToString(createElement(ContactCard, { person, onMessage: () => {} }))
+  expect(card).toContain('管理员')
+  expect(card).toContain('发消息')
 })

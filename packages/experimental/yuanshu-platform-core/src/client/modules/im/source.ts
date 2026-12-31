@@ -2,7 +2,7 @@
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { z } from 'zod'
 import { sameRefreshedAccess } from '../../token-refresh.ts'
-import type { Room, WindowState } from './model.ts'
+import type { ActionInput, ChatSession, ChatSettings, Line, Person, Room, WindowState } from './model.ts'
 import { mergePage } from './viewmodel.ts'
 
 function installation() {
@@ -16,22 +16,48 @@ function installation() {
 
 const id = z.string().uuid()
 const seq = z.number().int().nonnegative()
-const room = z.object({ id, membership_id: id, name: z.string(), preview: z.string(), unread: seq,
-  read_seq: seq, revision: seq, first_seq: seq })
-const line = z.object({ message_id: id, seq, content: z.string(), sender_name: z.string(),
-  recalled: z.boolean(), created_at: z.string(), file_name: z.string().optional() })
+const actor = z.number().int().positive()
+const kind = z.enum(['direct', 'group', 'department'])
+// 私聊与部门群没有群主，后台回 owner_id=0，不能用正整数口径。
+const owner = z.number().int().nonnegative()
+const room = z.object({ id, kind, name: z.string(), avatar: z.string(), notice: z.string(), owner_id: owner,
+  admin: z.boolean(), membership_id: id, latest_seq: seq, first_seq: seq, read_seq: seq, revision: seq,
+  pinned: z.boolean(), muted: z.boolean(), count: seq, mentioned: z.boolean(), unread: seq,
+  preview: z.string(), updated_at: z.string() })
+const line = z.object({ message_id: id, conversation_id: id, seq, sender_id: owner,
+  sender_name: z.string(), sender_avatar: z.string(), created_at: z.string(), content: z.string(),
+  recalled: z.boolean(), category: z.enum(['image', 'graph', 'document', 'audio', 'video', 'archive', 'other']).optional(),
+  file_name: z.string().optional(), file_size: z.number().int().nonnegative().optional(),
+  reply_to_message_id: id.optional(), reply_content: z.string().optional() })
 const page = z.object({ membership_id: id, next_seq: seq, version: seq, reset: z.boolean(),
   has_more: z.boolean(), items: z.array(line) })
+const person = z.object({ id: actor, name: z.string(), avatar: z.string(), department: z.string(),
+  position: z.string(), admin: z.boolean() })
+const settings = z.object({ enabled: z.boolean(), admin: z.boolean(), user_id: actor })
+const session = z.object({ session_id: z.string(), client_type: z.enum(['pc', 'android', 'ios', 'harmony', 'h5', 'dsh']),
+  last_seen: z.string() })
 const token = () => localStorage.getItem('workbench-client-token')
 const tenant = () => localStorage.getItem('yuanshu-active-tenant')
 
-interface ChatSource {
+/** 聊天数据源契约；容器通过该接口注入，测试可替换为内存实现。 */
+export interface ChatSource {
+  settings(signal: AbortSignal): Promise<ChatSettings>
+  setChatEnabled(enabled: boolean, signal: AbortSignal): Promise<true>
   list(signal: AbortSignal): Promise<Room[]>
   wait(signal: AbortSignal): Promise<{ changed: boolean; session_id: string }>
   sync(c: Room, state: WindowState | undefined, signal: AbortSignal): Promise<WindowState>
-  older(c: Room, before: number, signal: AbortSignal): Promise<z.infer<typeof line>[]>
-  send(c: Room, content: string, key: string, signal: AbortSignal): Promise<z.infer<typeof line>>
+  older(c: Room, before: number, signal: AbortSignal): Promise<readonly Line[]>
+  send(c: Room, content: string, key: string, replyTo: string, signal: AbortSignal): Promise<Line>
+  upload(c: Room, file: File, key: string, signal: AbortSignal): Promise<Line>
+  download(c: Room, message: string, signal: AbortSignal): Promise<Blob>
   read(c: Room, through: number, signal: AbortSignal): Promise<true>
+  recall(c: Room, message: string, signal: AbortSignal): Promise<true>
+  members(c: Room, signal: AbortSignal): Promise<readonly Person[]>
+  directory(signal: AbortSignal): Promise<readonly Person[]>
+  openDirect(receiver: number, signal: AbortSignal): Promise<string>
+  createGroup(name: string, members: readonly number[], key: string, signal: AbortSignal): Promise<string>
+  act(c: Room, input: ActionInput, signal: AbortSignal): Promise<true>
+  sessions(signal: AbortSignal): Promise<readonly ChatSession[]>
 }
 
 /**
@@ -49,9 +75,9 @@ export function createChatSource(): ChatSource {
     access = now
     return { authorization: 'Bearer ' + now, 'X-Active-Tenant': scope, 'content-type': 'application/json' }
   }
-  async function call(path: string, signal: AbortSignal, method = 'GET', data?: object) {
+  async function call(path: string, signal: AbortSignal, method = 'GET', data?: object, headers?: Record<string, string>) {
     const res = await fetch('/yuanshu-api/api/v1/im/' + path, {
-      headers: identity(), signal, method, cache: 'no-store', redirect: 'error',
+      headers: { ...identity(), ...headers }, signal, method, cache: 'no-store', redirect: 'error',
       ...(data ? { body: JSON.stringify(data) } : {}),
     })
     if (!res.ok) throw new Error('unavailable')
@@ -60,8 +86,21 @@ export function createChatSource(): ChatSource {
     signal.throwIfAborted()
     return z.object({ code: z.literal(200), data: z.unknown() }).parse(value).data
   }
+  async function raw(path: string, body: BodyInit, signal: AbortSignal): Promise<unknown> {
+    // multipart 由浏览器自动生成 boundary，必须去掉手工 content-type。
+    const { 'content-type': _drop, ...base } = identity()
+    const res = await fetch('/yuanshu-api/api/v1/im/' + path, { headers: base, signal, method: 'POST', body, cache: 'no-store' })
+    if (!res.ok) throw new Error('unavailable')
+    const value: unknown = await res.json()
+    identity()
+    signal.throwIfAborted()
+    return z.object({ code: z.literal(200), data: z.unknown() }).parse(value).data
+  }
   const base = (c: Room) => 'conversations/' + id.parse(c.id)
   return {
+    settings: async (signal: AbortSignal) => settings.parse(await call('settings', signal)),
+    setChatEnabled: async (enabled: boolean, signal: AbortSignal) =>
+      z.literal(true).parse(await call('settings', signal, 'PUT', { enabled })),
     list: async (signal: AbortSignal) => z.array(room).parse(await call('conversations', signal)),
     wait: async (signal: AbortSignal) => z.object({ changed: z.boolean(), session_id: z.string() })
       .parse(await call('changes', signal, 'POST', { client_type: 'dsh', device_id: installation() })),
@@ -76,18 +115,44 @@ export function createChatSource(): ChatSource {
         if (!result.has_more) return current
       }
     },
-    async older(c: Room, before: number, signal: AbortSignal) {
-      return z.array(line).parse(await call(base(c) + '/messages?before_seq=' + String(before), signal))
-    },
-    async send(c: Room, content: string, key: string, signal: AbortSignal) {
-      return line.parse(await call(base(c) + '/messages', signal, 'POST', {
+    older: async (c: Room, before: number, signal: AbortSignal) =>
+      z.array(line).parse(await call(base(c) + '/messages?before_seq=' + String(before), signal)),
+    send: async (c: Room, content: string, key: string, replyTo: string, signal: AbortSignal) =>
+      line.parse(await call(base(c) + '/messages', signal, 'POST', {
         membership_id: c.membership_id, client_msg_id: key, content,
-      }))
+        ...(replyTo !== '' && { reply_to_message_id: replyTo }),
+      })),
+    upload: async (c: Room, file: File, key: string, signal: AbortSignal) => {
+      const form = new FormData()
+      form.set('client_msg_id', key)
+      form.set('membership_id', c.membership_id)
+      form.set('file', file)
+      return line.parse(await raw(base(c) + '/files', form, signal))
     },
-    async read(c: Room, through: number, signal: AbortSignal) {
-      return z.literal(true).parse(await call(base(c) + '/read', signal, 'PUT', {
+    download: async (c: Room, message: string, signal: AbortSignal) => {
+      const res = await fetch('/yuanshu-api/api/v1/im/' + base(c) + '/messages/' + id.parse(message) + '/file', {
+        headers: identity(), signal, cache: 'no-store', redirect: 'error',
+      })
+      if (!res.ok) throw new Error('unavailable')
+      identity()
+      signal.throwIfAborted()
+      return res.blob()
+    },
+    read: async (c: Room, through: number, signal: AbortSignal) =>
+      z.literal(true).parse(await call(base(c) + '/read', signal, 'PUT', {
         membership_id: c.membership_id, seq: through,
-      }))
-    },
+      })),
+    recall: async (c: Room, message: string, signal: AbortSignal) =>
+      z.literal(true).parse(await call(base(c) + '/messages/' + id.parse(message) + '/recall', signal, 'POST')),
+    members: async (c: Room, signal: AbortSignal) =>
+      z.array(person).parse(await call(base(c) + '/members', signal)),
+    directory: async (signal: AbortSignal) => z.array(person).parse(await call('directory', signal)),
+    openDirect: async (receiver: number, signal: AbortSignal) =>
+      z.string().uuid().parse(await call('direct', signal, 'POST', { receiver_id: receiver })),
+    createGroup: async (name: string, members: readonly number[], key: string, signal: AbortSignal) =>
+      z.string().uuid().parse(await call('groups', signal, 'POST', { name, members, request_key: key })),
+    act: async (c: Room, input: ActionInput, signal: AbortSignal) =>
+      z.literal(true).parse(await call(base(c) + '/actions', signal, 'POST', input)),
+    sessions: async (signal: AbortSignal) => z.array(session).parse(await call('sessions', signal)),
   }
 }
