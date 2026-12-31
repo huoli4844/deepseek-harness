@@ -6,6 +6,7 @@ import type { ResolvedUpdateFileInfo, UpdateFileInfo, UpdateInfo } from 'electro
 import type { DesktopUpdateChannel } from '../../update-channel.ts'
 
 const GITEE_API_ORIGIN = 'https://gitee.com'
+const GITCODE_WEB_API_ORIGIN = 'https://web-api.gitcode.com'
 const RELEASES_PATH = '/api/v5/repos'
 const PAGE_SIZE = 100
 const MAX_RELEASE_PAGES = 5
@@ -163,6 +164,34 @@ function parseGiteeRelease(value: unknown): GiteeRelease | undefined {
     tag,
     ...(typeof value.name === 'string' && value.name.trim() !== '' ? { name: value.name.trim() } : {}),
     ...(typeof value.body === 'string' ? { body: value.body } : {}),
+    prerelease: value.prerelease === true,
+    createdAt,
+    assets,
+  }
+}
+
+/** 解析 GitCode 前端发布页使用的 v2 Release 响应，读取附件链接列表。 */
+function parseGitCodeWebRelease(value: unknown): GiteeRelease | undefined {
+  if (!isRecord(value)) return undefined
+  const tag = typeof value.tag_name === 'string' ? value.tag_name.trim() : ''
+  if (tag === '') return undefined
+  const assets: GiteeReleaseAsset[] = []
+  const assetsRecord = isRecord(value.assets) ? value.assets : undefined
+  if (assetsRecord !== undefined && Array.isArray(assetsRecord.links)) {
+    for (const entry of assetsRecord.links) {
+      if (!isRecord(entry)) continue
+      const url = typeof entry.url === 'string' ? entry.url.trim() : ''
+      if (!/^https?:\/\//iu.test(url)) continue
+      const name = normalizeAssetName(entry.name, url)
+      if (name !== undefined) assets.push({ name, url })
+    }
+  }
+  const createdAt = typeof value.created_at === 'string' && !Number.isNaN(Date.parse(value.created_at))
+    ? value.created_at : new Date(0).toISOString()
+  return {
+    tag,
+    ...(typeof value.name === 'string' && value.name.trim() !== '' ? { name: value.name.trim() } : {}),
+    ...(typeof value.description === 'string' ? { body: value.description } : {}),
     prerelease: value.prerelease === true,
     createdAt,
     assets,
@@ -337,6 +366,16 @@ export class GiteeReleaseProvider extends Provider<UpdateInfo> {
   }
 
   private async readReleases(): Promise<GiteeRelease[]> {
+    if (this.feed.kind !== 'gitcode') return this.readGiteeApiReleases()
+    try {
+      return await this.readGiteeApiReleases()
+    } catch (_legacyApiFailure) {
+      // GitCode v5 匿名接口会返回 429 限流，回退到其发布页使用的 v2 接口。
+      return await this.readGitCodeWebReleases()
+    }
+  }
+
+  private async readGiteeApiReleases(): Promise<GiteeRelease[]> {
     const releases: GiteeRelease[] = []
     const apiOrigin = this.feed.apiOrigin ?? GITEE_API_ORIGIN
     for (let page = 1; page <= MAX_RELEASE_PAGES; page += 1) {
@@ -357,6 +396,34 @@ export class GiteeReleaseProvider extends Provider<UpdateInfo> {
         if (release !== undefined) releases.push(release)
       }
       if (parsed.length < PAGE_SIZE) break
+    }
+    return releases
+  }
+
+  private async readGitCodeWebReleases(): Promise<GiteeRelease[]> {
+    const releases: GiteeRelease[] = []
+    const project = encodeURIComponent(`${this.feed.owner}/${this.feed.repo}`)
+    for (let page = 1; page <= MAX_RELEASE_PAGES; page += 1) {
+      const url = new URL(`/api/v2/projects/${project}/releases`, GITCODE_WEB_API_ORIGIN)
+      url.searchParams.set('page_num', String(page))
+      url.searchParams.set('page_size', String(PAGE_SIZE))
+      const text = await this.httpRequest(url, { accept: 'application/json' })
+      if (text === null) throw new Error('gitcode update: empty release response')
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(text)
+      } catch (_invalidReleaseJson) {
+        throw new Error('gitcode update: release response is not valid JSON')
+      }
+      if (!isRecord(parsed) || !Array.isArray(parsed.content)) {
+        throw new Error('gitcode update: release response must contain content')
+      }
+      for (const entry of parsed.content) {
+        const release = parseGitCodeWebRelease(entry)
+        if (release !== undefined) releases.push(release)
+      }
+      const pageCount = typeof parsed.page_count === 'number' ? parsed.page_count : undefined
+      if (parsed.content.length < PAGE_SIZE || (pageCount !== undefined && page >= pageCount)) break
     }
     return releases
   }
