@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconDownloadOutlineRegular, IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ChatFile, MessageCategory, Room } from './model.ts'
 import type { ChatSource } from './source.ts'
+import { Lightbox } from './Lightbox.tsx'
 import { formatDay, formatSize } from './viewmodel.ts'
 import css from './chat.module.css'
 
@@ -83,6 +84,9 @@ export function FilesDrawer(props: Props) {
   const openPreview = useCallback((file: ChatFile) => {
     void props.onMedia(file).then((url) => { setPreview({ file, url }) }, () => {})
   }, [props.onMedia])
+  const downloadPreview = useCallback(() => {
+    if (preview !== undefined) props.onDownload(preview.file)
+  }, [preview, props.onDownload])
   return <aside className={css.filesDrawer} aria-label="聊天文件">
     <header className={css.drawerHead}>
       <b>聊天文件</b>
@@ -115,17 +119,8 @@ export function FilesDrawer(props: Props) {
         <button type="button" className={css.linkBtn} disabled={more} onClick={loadMore}>
           {more ? '加载中…' : '加载更早文件'}</button></p>}
     </div>
-    {preview !== undefined && <div className={css.lightbox} role="dialog" aria-label="文件图片预览"
-      onClick={closePreview}>
-      <div className={css.lightboxBar} onClick={(e) => { e.stopPropagation() }}>
-        <span className={css.lightboxName}>{preview.file.file_name}</span>
-        <button type="button" className={css.linkBtn}
-          onClick={() => { props.onDownload(preview.file) }}>下载</button>
-        <button type="button" className={css.linkBtn} onClick={closePreview}>关闭</button>
-      </div>
-      <img className={css.lightboxImg} src={preview.url} alt={preview.file.file_name}
-        onClick={(e) => { e.stopPropagation() }} />
-    </div>}
+    {preview !== undefined && <Lightbox title={preview.file.file_name} url={preview.url}
+      onDownload={downloadPreview} onClose={closePreview} />}
   </aside>
 }
 

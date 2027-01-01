@@ -5,6 +5,7 @@ import { IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives
 import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
 import { ComposerTools } from './ComposerTools.tsx'
+import { Lightbox } from './Lightbox.tsx'
 import { categoryLabel, formatClock, formatDay, formatSize, quoteSummary, sameDay } from './viewmodel.ts'
 import css from './chat.module.css'
 
@@ -58,6 +59,9 @@ export function ThreadView(props: Props) {
   const closeMenu = useCallback(() => { setMenu(undefined) }, [])
   const closePreview = useCallback(() => { setPreview(undefined) }, [])
   const openPreview = useCallback((target: Line, url: string) => { setPreview({ url, line: target }) }, [])
+  const downloadPreview = useCallback(() => {
+    if (preview !== undefined && !preview.line.recalled) props.onDownload(preview.line)
+  }, [preview, props.onDownload])
   const mentionQuery = (() => {
     const at = props.draft.lastIndexOf('@')
     return at >= 0 ? props.draft.slice(at + 1) : ''
@@ -146,16 +150,8 @@ export function ThreadView(props: Props) {
     {menu !== undefined && <MessageMenu line={menu.line} mine={menu.line.sender_id === props.userId}
       x={menu.x} y={menu.y} onDownload={props.onDownload} onRecall={props.onRecall}
       onQuote={props.onQuote} onClose={closeMenu} />}
-    {preview !== undefined && <div className={css.lightbox} role="dialog" aria-label="图片预览"
-      onClick={closePreview}>
-      <div className={css.lightboxBar} onClick={(e) => { e.stopPropagation() }}>
-        <span className={css.lightboxName}>{preview.line.file_name ?? '图片'}</span>
-        <button type="button" className={css.linkBtn} onClick={() => { props.onDownload(preview.line) }}>下载</button>
-        <button type="button" className={css.linkBtn} onClick={closePreview}>关闭</button>
-      </div>
-      <img className={css.lightboxImg} src={preview.url} alt="图片预览"
-        onClick={(e) => { e.stopPropagation() }} />
-    </div>}
+    {preview !== undefined && <Lightbox title={preview.line.file_name ?? '图片'} url={preview.url}
+      onDownload={downloadPreview} onClose={closePreview} />}
   </>
 }
 

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /** 用合成账号检查跨端增量、撤回、租户切换、列表筛选和新界面展示，不连接业务服务。 */
-import { createElement } from 'react'
+import { act, createElement } from 'react'
+import { createRoot } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
 import { it, expect, vi, afterEach } from 'vitest'
 import { ChatPanel } from '../src/client/modules/im/ChatPanel.tsx'
@@ -15,6 +16,7 @@ import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, form
 import { MessageMenu, ThreadView } from '../src/client/modules/im/ThreadView.tsx'
 import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
+import { Lightbox } from '../src/client/modules/im/Lightbox.tsx'
 import { createChatSource } from '../src/client/modules/im/source.ts'
 import type { ChatFile, Person, Room } from '../src/client/modules/im/model.ts'
 
@@ -466,4 +468,33 @@ it('成员抽屉按身份出面板：群主可改名公告与解散，非群主�
   expect(department).not.toContain('保存群名')
   expect(department).not.toContain('解散群聊')
   expect(department).not.toContain('退出群聊')
+})
+
+it('灯箱右键弹出图片操作菜单，按 Esc 退出详情', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  let closed = 0
+  await act(async () => {
+    root.render(createElement(Lightbox, {
+      title: '图纸.png', url: 'blob:demo', onDownload: () => {}, onClose: () => { closed += 1 },
+    }))
+  })
+  expect(host.textContent).toContain('图纸.png')
+  expect(host.textContent).not.toContain('复制图片')
+  const img = host.querySelector('img')
+  expect(img).not.toBeNull()
+  await act(async () => {
+    img?.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 10, clientY: 12 }))
+  })
+  expect(host.textContent).toContain('复制图片')
+  expect(host.textContent).toContain('另存为')
+  expect(host.textContent).toContain('关闭')
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+  })
+  expect(closed).toBe(1)
+  await act(async () => { root.unmount() })
+  host.remove()
 })

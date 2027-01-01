@@ -161,6 +161,9 @@
 .lightboxBar { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: var(--dsw-radius-md); background: rgba(0, 0, 0, 0.45); color: #fff; }
 .lightboxName { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .lightboxBar .linkBtn { color: #fff; }
+.lightboxHint { margin: 0; padding: 4px 10px; border-radius: var(--dsw-radius-sm); font-size: 12px; background: rgba(0, 0, 0, 0.55); color: #fff; }
+.lightboxMenuBackdrop { position: fixed; inset: 0; z-index: 50; }
+.lightboxMenu { position: fixed; z-index: 51; min-width: 128px; padding: 4px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); box-shadow: var(--dsw-shadow-l2, 0 8px 24px rgba(0, 0, 0, 0.12)); }
 .sendBtn { margin-left: auto; min-width: 72px; background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-secondary); border-radius: var(--dsw-radius-sm); padding: 6px 20px; font-weight: 600; }
 .sendBtn:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .sendBtn:disabled { opacity: .55; }
