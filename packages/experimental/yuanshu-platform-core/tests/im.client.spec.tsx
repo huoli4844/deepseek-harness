@@ -999,10 +999,11 @@ it('视频消息渲染播放气泡，点击打开查看器而非直接下载，�
   expect(html).not.toContain('msgFileTitle')
 })
 
-it('文件卡片接入系统默认软件打开：传 onOpenFile 时文案为打开并回调', async () => {
+it('文件卡片单击下载、双击用默认应用打开', async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   const doc = { ...item, content: '', file_name: '方案.pdf', file_size: 1024, category: 'document' as const }
   const opened: string[] = []
+  const downloaded: string[] = []
   const host = document.createElement('div')
   document.body.appendChild(host)
   const root = createRoot(host)
@@ -1011,16 +1012,20 @@ it('文件卡片接入系统默认软件打开：传 onOpenFile 时文案为打�
       room: a, state: { membership: member, version: 1, next: 1, items: [doc] },
       failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
       uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
-      onSend: () => {}, onFile: () => {}, onDownload: () => {}, onOpenFile: (line) => { opened.push(line.message_id) },
+      onSend: () => {}, onFile: () => {}, onDownload: (line) => { downloaded.push(line.message_id) },
+      onOpenFile: (line) => { opened.push(line.message_id) },
       onRecall: () => {}, onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {},
       onError: () => {}, atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {},
       onCloseAt: () => {}, onMedia: () => Promise.resolve(''), pending: [], onPending: () => {},
       onRemovePending: () => {},
     }))
   })
-  const btn = host.querySelector<HTMLButtonElement>('button[aria-label="打开 方案.pdf"]')
+  const btn = host.querySelector<HTMLButtonElement>('button[aria-label="下载 方案.pdf"]')
   expect(btn).not.toBeNull()
   await act(async () => { btn?.click() })
+  expect(downloaded).toEqual([item.message_id])
+  expect(opened).toEqual([])
+  await act(async () => { btn?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })) })
   expect(opened).toEqual([item.message_id])
   await act(async () => { root.unmount() })
   host.remove()
@@ -1057,9 +1062,9 @@ it('Thread 打开文件：未落盘先保存落盘再调系统打开，失败回
     source: fake, userId: 12, onChanged: () => {}, fileActions: files,
   })) })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
-  const btn = host.querySelector<HTMLButtonElement>('button[aria-label="打开 方案.pdf"]')
+  const btn = host.querySelector<HTMLButtonElement>('button[aria-label="下载 方案.pdf"]')
   expect(btn).not.toBeNull()
-  await act(async () => { btn?.click() })
+  await act(async () => { btn?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })) })
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
   expect(savedCalls).toEqual(['方案.pdf'])
   expect(opened).toEqual(['/tmp/chat/方案.pdf'])
@@ -1073,6 +1078,9 @@ it('文件消息右键菜单在提供 onOpenFile 时显示用默认应用打开�
     onDownload: () => {}, onOpenFile: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
   expect(withOpen).toContain('用默认应用打开')
   expect(withOpen).toContain('另存为')
+  // 用默认应用打开必须排在菜单第一位（先于引用回复与另存为）
+  expect(withOpen.indexOf('用默认应用打开')).toBeLessThan(withOpen.indexOf('引用回复'))
+  expect(withOpen.indexOf('用默认应用打开')).toBeLessThan(withOpen.indexOf('另存为'))
   const withoutOpen = renderToString(createElement(MessageMenu, { line: file, mine: false, x: 5, y: 6,
     onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
   expect(withoutOpen).not.toContain('用默认应用打开')
@@ -1081,4 +1089,27 @@ it('文件消息右键菜单在提供 onOpenFile 时显示用默认应用打开�
   const text = renderToString(createElement(MessageMenu, { line: item, mine: false, x: 5, y: 6,
     onDownload: () => {}, onOpenFile: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
   expect(text).not.toContain('用默认应用打开')
+})
+
+it('引用条渲染在输入框容器内（与输入框同框），而非独立在框外', () => {
+  const quoted = { ...item, sender_name: '张博', file_name: '核心概念和知识要素的区别.pdf', content: '' }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [item] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: quoted, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    pending: [], onPending: () => {}, onRemovePending: () => {},
+    onMedia: () => Promise.resolve(''),
+  }))
+  expect(html).toContain('张博')
+  expect(html).toContain('[文件] 核心概念和知识要素的区别.pdf')
+  // 引用条必须出现在输入区容器内部（composer 类名块内、textarea 之前）
+  const composerAt = html.indexOf('composer')
+  const quoteAt = html.indexOf('composerQuote')
+  const areaAt = html.indexOf('inputArea')
+  expect(composerAt).toBeGreaterThanOrEqual(0)
+  expect(quoteAt).toBeGreaterThan(composerAt)
+  expect(areaAt).toBeGreaterThan(quoteAt)
 })

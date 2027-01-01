@@ -287,7 +287,7 @@ export function Thread(props: Props) {
   // Web 端或原生不支持时回退为下载。
   const openFile = useCallback((target: { message_id: string; file_name?: string | undefined }) => {
     const bridge = native
-    const openPath = bridge?.openPath
+    const openPath = bridge?.openPath?.bind(bridge)
     if (bridge === undefined || openPath === undefined) { download(target); return }
     const existing = saved[target.message_id]
     if (existing !== undefined) {

@@ -135,15 +135,15 @@ export function ThreadView(props: Props) {
     </div>
     {props.error !== '' && <p className={css.errorLine} role="alert">{props.error}</p>}
     <div>
-      {props.quote !== undefined && <div className={css.composerQuote} role="note">
-        <span className={css.composerQuoteText}>
-          引用 {props.quote.sender_name}：{quoteSummary(props.quote)}</span>
-        <button type="button" className={css.quoteCancel} aria-label="取消引用"
-          onClick={props.onCancelQuote}>×</button>
-      </div>}
       <div className={dragging ? css.composerDrag : css.composer}
         onDragOver={dragOver} onDragLeave={dragLeave} onDrop={dropFiles}>
         {dragging && <span className={css.dragHint} role="status">松开鼠标发送文件</span>}
+        {props.quote !== undefined && <div className={css.composerQuote} role="note">
+          <span className={css.composerQuoteText}>
+            引用 {props.quote.sender_name}：{quoteSummary(props.quote)}</span>
+          <button type="button" className={css.quoteCancel} aria-label="取消引用"
+            onClick={props.onCancelQuote}>×</button>
+        </div>}
         {props.pending.length > 0 && <div className={css.pendingStrip} role="list" aria-label="待发送附件">
           {props.pending.map((file, at) => <PendingCard key={`${file.name}-${file.size}-${at}`}
             file={file} at={at} onRemove={props.onRemovePending} />)}
@@ -257,12 +257,12 @@ export function MessageMenu(props: {
     <div className={css.menuBackdrop} onClick={onClose}
       onContextMenu={(e) => { e.preventDefault(); onClose() }} />
     <div className={css.menu} role="menu" aria-label="消息操作" style={{ left: props.x, top: props.y }}>
+      {attachment && props.onOpenFile !== undefined && <button type="button" role="menuitem" className={css.menuItem}
+        onClick={() => { props.onOpenFile?.(line); finish() }}>用默认应用打开</button>}
       {!attachment && line.content !== '' && <button type="button" role="menuitem" className={css.menuItem}
         onClick={() => { void navigator.clipboard.writeText(line.content).then(finish, finish) }}>复制</button>}
       <button type="button" role="menuitem" className={css.menuItem}
         onClick={() => { props.onQuote(line); finish() }}>引用回复</button>
-      {attachment && props.onOpenFile !== undefined && <button type="button" role="menuitem" className={css.menuItem}
-        onClick={() => { props.onOpenFile?.(line); finish() }}>用默认应用打开</button>}
       {attachment && <button type="button" role="menuitem" className={css.menuItem}
         onClick={() => { props.onDownload(line); finish() }}>另存为</button>}
       {mine && <button type="button" role="menuitem" className={css.menuItem}
@@ -325,12 +325,18 @@ function FileCard(props: {
   readonly onOpen?: ((line: Line) => void) | undefined
 }) {
   const open = props.onOpen
+  const name = props.line.file_name ?? ''
   return <button type="button" className={css.msgFile}
-    aria-label={open === undefined ? `下载 ${props.line.file_name ?? ''}` : `打开 ${props.line.file_name ?? ''}`}
-    title={open === undefined ? '点击下载' : '点击用默认应用打开（右键可另存为）'}
-    onClick={() => { if (open === undefined) props.onDownload(props.line); else open(props.line) }}>
+    aria-label={`下载 ${name}`}
+    title={open === undefined ? '点击下载' : '点击下载，双击用默认应用打开（右键可另存为）'}
+    onClick={() => { props.onDownload(props.line) }}
+    onDoubleClick={(event) => {
+      // 双击时浏览器会先派发两次 click，第二次下载已被 click 处理，这里只补打开动作。
+      event.preventDefault()
+      if (open !== undefined) open(props.line)
+    }}>
     <span className={css.msgFileInfo}>
-      <span className={css.msgFileTitle}>{props.line.file_name}</span>
+      <span className={css.msgFileTitle}>{name}</span>
       <span className={css.msgFileMeta}>
         {props.line.file_size !== undefined && `${formatSize(props.line.file_size)} · `}{categoryLabel(props.line)}
         {props.savedPath !== undefined && <span className={css.savedTag} title={props.savedPath}>已保存</span>}
