@@ -297,16 +297,21 @@ function VoiceBubble(props: {
         setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
       }
       el.onloadedmetadata = () => {
-        if (Number.isFinite(el.duration)) setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
+        if (Number.isFinite(el.duration)) {
+          setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
+          return
+        }
+        // MediaRecorder 产出的 webm 无时长元数据（duration=Infinity），跳到末尾触发服务端探测。
+        el.currentTime = 1e101
       }
-      // MediaRecorder 产出的 webm 无时长元数据（duration=Infinity），用远端 currentTime 探测真实时长。
+      // 探测后 duration 变为真实值，回零避免播放从结尾开始。
       el.ontimeupdate = () => {
         if (Number.isFinite(el.duration) && el.duration > 0) {
           setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
           el.ontimeupdate = null
+          el.currentTime = 0
         }
       }
-      if (!Number.isFinite(el.duration)) el.currentTime = 1e101
       el.onended = () => { setPlaying(false) }
     }, () => {
       if (alive) setFailed(true)
