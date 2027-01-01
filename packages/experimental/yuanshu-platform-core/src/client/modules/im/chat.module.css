@@ -13,7 +13,7 @@
 .listCol { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; min-height: 0; }
 .tabs { display: flex; gap: 4px; padding: 0 0 8px; }
 .tab, .tabOn { flex: 1; padding: 5px 0; border-radius: var(--dsw-radius-md); font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
-.tabOn { background: var(--dsw-alias-fill-selected); color: var(--dsw-alias-label-primary); }
+.tabOn { background: var(--dsw-alias-bg-brand-strong); color: var(--dsw-alias-bg-primary); }
 .tab:hover { background: var(--dsw-alias-interactive-bg-hover); }
 .list { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; background: var(--dsw-alias-bg-primary); border-radius: var(--dsw-radius-md); }
 .listTop { display: flex; align-items: center; gap: 6px; padding: 10px 10px 6px; }
