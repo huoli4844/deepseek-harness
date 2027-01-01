@@ -71,6 +71,11 @@
 .sectionActions { display: flex; justify-content: flex-end; gap: var(--dsw-space-2, 8px); }
 .orgLayout { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; min-width: 0; gap: var(--dsw-space-3, 12px); overflow-y: auto; }
 .orgColumns { display: grid; flex: 1 1 auto; min-height: 0; min-width: 0; grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--dsw-space-3, 12px); }
+/* 组织架构两栏之间的可拖动分隔条：透明细条，悬停/拖动时显色，拖动期间禁选文本。 */
+.orgColumnsResizing { cursor: col-resize; user-select: none; }
+.orgDivider { width: 6px; min-height: 0; align-self: stretch; border-radius: 3px; cursor: col-resize; background: transparent; transition: background .15s; }
+.orgDivider:hover, .orgDividerOn { background: var(--dsw-alias-border-l4); }
+.orgDivider:focus-visible { outline: 1px solid var(--dsw-alias-border-l2); }
 .orgTreePanel { min-height: 0; overflow: hidden; }
 .orgSearch { display: flex; flex: none; align-items: center; gap: var(--dsw-space-2, 8px); min-width: 0; }
 .orgTreeContent { display: flex; flex: 1 1 auto; flex-direction: column; gap: var(--dsw-space-2, 8px); min-height: 0; min-width: 0; }
@@ -135,7 +140,8 @@
   .stack { overflow: visible; }
   .itemsLayout { grid-template-columns: minmax(0, 1fr); }
   .orgLayout, .profileDashboard { flex: none; overflow: visible; }
-  .orgColumns { grid-template-columns: minmax(0, 1fr); }
+  .orgColumns { grid-template-columns: minmax(0, 1fr) !important; }
+  .orgDivider { display: none; }
   .orgSide { min-height: auto; }
   .orgTreePanel, .orgDetailPanel, .memberCard { min-height: auto; overflow: visible; }
   .treeList, .memberScroll { overflow: visible; }
@@ -242,7 +248,6 @@ button.myWorkKpi:focus-visible, .quickCard:focus-visible, .focusItem:focus-visib
 .profileGrid { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; gap: var(--dsw-space-3, 12px); min-width: 0; }
 .profileColumn { display: grid; align-content: start; gap: var(--dsw-space-3, 12px); min-width: 0; }
 @media (max-width: 1180px) {
-  .orgColumns { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); }
   .orgKpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 1000px) {

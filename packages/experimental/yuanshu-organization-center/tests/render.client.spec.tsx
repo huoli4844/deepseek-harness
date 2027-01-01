@@ -135,3 +135,45 @@ it('无头像人员的详情内容页同样展示首字头像', async () => {
   expect(bigAvatar?.querySelector('img')).toBeNull()
   expect(bigAvatar?.textContent).toContain('高')
 })
+
+it('组织架构两栏之间可拖动分隔条调宽：键盘微调、夹取范围并持久化', async () => {
+  const { source } = organizationSource()
+  render(<OrganizationPanel source={source} />)
+  await screen.findByText('2 个')
+  const divider = document.querySelector<HTMLDivElement>('div[role="separator"]')
+  expect(divider).not.toBeNull()
+  expect(divider?.getAttribute('aria-valuemin')).toBe('180')
+  expect(divider?.getAttribute('aria-valuemax')).toBe('560')
+  const columns = divider?.parentElement
+  expect(columns?.style.gridTemplateColumns).toContain('260px')
+  // 键盘右移 16px：260 -> 276，并写入 localStorage 持久化
+  fireEvent.keyDown(divider as HTMLElement, { key: 'ArrowRight' })
+  expect(columns?.style.gridTemplateColumns).toContain('276px')
+  expect(window.localStorage.getItem('yuanshu-organization-tree-width')).toBe('276')
+  // 连续左移到下限夹取 180
+  for (let i = 0; i < 10; i++) fireEvent.keyDown(divider as HTMLElement, { key: 'ArrowLeft' })
+  expect(columns?.style.gridTemplateColumns).toContain('180px')
+  // 连续右移到上限夹取 560
+  for (let i = 0; i < 30; i++) fireEvent.keyDown(divider as HTMLElement, { key: 'ArrowRight' })
+  expect(columns?.style.gridTemplateColumns).toContain('560px')
+  window.localStorage.clear()
+})
+
+it('指针拖动分隔条调宽：按容器左缘换算宽度并在松开后结束', async () => {
+  const { source } = organizationSource()
+  render(<OrganizationPanel source={source} />)
+  await screen.findByText('2 个')
+  const divider = document.querySelector<HTMLDivElement>('div[role="separator"]') as HTMLElement
+  const columns = divider.parentElement as HTMLElement
+  columns.getBoundingClientRect = () => ({
+    left: 100, top: 0, width: 800, height: 600, right: 900, bottom: 600, x: 100, y: 0, toJSON: () => ({}),
+  })
+  divider.setPointerCapture = () => {}
+  divider.releasePointerCapture = () => {}
+  fireEvent.pointerDown(divider, { button: 0, pointerId: 1, clientX: 360 })
+  fireEvent.pointerMove(divider, { pointerId: 1, clientX: 460 })
+  expect(columns.style.gridTemplateColumns).toContain('360px')
+  fireEvent.pointerUp(divider, { pointerId: 1 })
+  expect(window.localStorage.getItem('yuanshu-organization-tree-width')).toBe('360')
+  window.localStorage.clear()
+})
