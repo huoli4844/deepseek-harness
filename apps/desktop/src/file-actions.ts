@@ -2,25 +2,27 @@
 import { app, ipcMain, session } from 'electron'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
 import { closeSync, openSync, rmSync } from 'node:fs'
-import { extname, join } from 'node:path'
+import { extname, isAbsolute, join } from 'node:path'
 import { resolveDragFileName } from '@deepseek-ai/dsh-util-file-drag'
 import { randomUUID } from 'node:crypto'
 import type { FileSaveResult } from '@deepseek-ai/dsh-client-ui-file-actions/types'
 import { DESKTOP_IPC } from './ipc.ts'
 import { resolveDurationMs } from './duration-env.ts'
 
-/** @param value - untrusted IPC input. @returns captured URL and destination policy. */
-function saveRequest(value: unknown): { url: URL; name?: string; mediaType?: string; mode: 'download' | 'saveAs' } {
+/** @param value - untrusted IPC input. @returns captured URL, destination folder policy, and destination mode. */
+function saveRequest(value: unknown): { url: URL; name?: string; mediaType?: string; directory?: string; mode: 'download' | 'saveAs' } {
   if (typeof value !== 'object' || value === null
     || !('url' in value) || typeof value.url !== 'string'
     || ('name' in value && typeof value.name !== 'string')
     || ('mediaType' in value && typeof value.mediaType !== 'string')
+    || ('directory' in value && (typeof value.directory !== 'string' || !isAbsolute(value.directory)))
     || !('mode' in value) || (value.mode !== 'download' && value.mode !== 'saveAs')) throw new Error('Invalid file save request')
   const url = new URL(value.url)
   if (!['https:', 'http:', 'blob:', 'data:'].includes(url.protocol) || url.username || url.password) throw new Error('Unsupported file source')
   return { url, mode: value.mode,
     ...'name' in value ? { name: value.name as string } : {},
     ...'mediaType' in value ? { mediaType: value.mediaType as string } : {},
+    ...'directory' in value ? { directory: value.directory as string } : {},
   }
 }
 
@@ -57,7 +59,7 @@ export function installFileActions(
         name: entry.request.name ?? item.getFilename(),
         mediaType: item.getMimeType() || entry.request.mediaType || '',
       })
-      let destination = join(app.getPath('downloads'), name)
+      let destination = join(entry.request.directory ?? app.getPath('downloads'), name)
       if (entry.request.mode === 'saveAs') {
         item.setSaveDialogOptions({ defaultPath: destination, properties: ['showOverwriteConfirmation', 'createDirectory'] })
       } else {

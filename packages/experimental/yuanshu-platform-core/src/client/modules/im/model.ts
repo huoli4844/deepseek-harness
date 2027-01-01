@@ -117,3 +117,12 @@ export interface ActionInput {
 export const SESSION_LABELS: Readonly<Record<ChatSession['client_type'], string>> = {
   pc: 'PC 端', android: '安卓端', ios: 'iOS 端', harmony: '鸿蒙端', h5: '网页端', dsh: 'DSH 工作台',
 }
+
+/** 本地登记库中的一条聊天文件记录；库中只存绝对路径引用，文件本体保存在聊天文件夹。 */
+export interface SavedFileEntry {
+  readonly message_id: string
+  readonly room_id: string
+  readonly file_name: string
+  readonly path: string
+  readonly saved_at: number
+}

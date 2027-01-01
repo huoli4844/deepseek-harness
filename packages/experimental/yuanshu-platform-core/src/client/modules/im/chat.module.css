@@ -251,3 +251,13 @@
 .menu { position: fixed; z-index: 31; min-width: 128px; padding: 4px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); box-shadow: var(--dsw-shadow-l2, 0 8px 24px rgba(0, 0, 0, 0.12)); }
 .menuItem { display: block; width: 100%; text-align: left; padding: 6px 12px; font-size: 13px; border-radius: var(--dsw-radius-sm); color: var(--dsw-alias-label-primary); }
 .menuItem:hover { background: var(--dsw-alias-interactive-bg-hover); }
+
+/* ===== 聊天设置与文件落盘登记 ===== */
+.gearBtn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: auto; padding: 0; border: none; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); cursor: pointer; }
+.gearBtn:hover { background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-primary); }
+.settingsBody { display: grid; gap: 10px; padding: 4px 0 8px; }
+.settingsField { display: grid; gap: 6px; font-size: 13px; color: var(--dsw-alias-label-primary); }
+.settingsField input { height: 34px; padding: 0 10px; border: 1px solid var(--dsw-alias-border-secondary); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-primary); color: var(--dsw-alias-label-primary); font-size: 13px; }
+.settingsField input:focus { outline: none; border-color: var(--dsw-alias-border-brand); }
+.settingsHint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
+.savedTag { margin-left: 6px; padding: 1px 6px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-success-subtlest); font-size: 11px; color: var(--dsw-alias-state-success-primary); }

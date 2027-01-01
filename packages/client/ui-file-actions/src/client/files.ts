@@ -1,6 +1,6 @@
 /** Original-byte transfer, platform save selection, and pasteable image encoding. */
 import { resolveDragFileName } from '@deepseek-ai/dsh-util-file-drag'
-import type { DesktopFileActions, FileActions, FileActionSource, FileSaveResult } from '../types.ts'
+import type { DesktopFileActions, FileActions, FileActionSource, FileSaveOptions, FileSaveResult } from '../types.ts'
 
 /**
  * Keep compatible filename suffixes and repair known MIME conflicts without changing bytes.
@@ -34,7 +34,7 @@ export class BrowserFileActions implements FileActions {
     if (!response.ok) throw new Error('Original file unavailable')
     return response.blob()
   }
-  async save(source: FileActionSource, mode: 'download' | 'saveAs'): Promise<FileSaveResult> {
+  async save(source: FileActionSource, mode: 'download' | 'saveAs', options?: FileSaveOptions): Promise<FileSaveResult> {
     this.lifetime.signal.throwIfAborted()
     if (this.desktop !== undefined) {
       const blob = source.read === undefined ? undefined : await source.read(this.lifetime.signal)
@@ -44,6 +44,7 @@ export class BrowserFileActions implements FileActions {
         const result = await this.desktop.save({ url, mode,
           ...(source.name === undefined ? {} : { name: source.name }),
           ...(blob?.type || source.mediaType ? { mediaType: blob?.type || source.mediaType } : {}),
+          ...(options?.directory === undefined ? {} : { directory: options.directory }),
         })
         this.lifetime.signal.throwIfAborted()
         return result

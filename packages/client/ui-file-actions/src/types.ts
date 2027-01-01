@@ -17,7 +17,7 @@ export interface DesktopFileActions {
    * @param request - captured original URL, suggested filename and destination policy.
    * @returns the completed destination path, or cancellation.
    */
-  save(this: void, request: { url: string; name?: string; mediaType?: string; mode: 'download' | 'saveAs' }): Promise<FileSaveResult>
+  save(this: void, request: { url: string; name?: string; mediaType?: string; directory?: string; mode: 'download' | 'saveAs' }): Promise<FileSaveResult>
   /**
    * Read cross-origin originals only for the source-captured clipboard operation.
    * @param url - HTTP(S) original fetched without credentials.
@@ -25,15 +25,21 @@ export interface DesktopFileActions {
    */
   readClipboardImage(this: void, url: string): Promise<{ bytes: Uint8Array; mediaType: string }>
 }
+/** Destination policy for an explicit save gesture; absolute local folder on Desktop. */
+export interface FileSaveOptions {
+  /** Save into this absolute directory instead of the platform default; ignored on Web. */
+  readonly directory?: string
+}
 /** UI-independent Client file actions. */
 export interface FileActions {
   /**
    * Save original bytes to the selected destination.
    * @param source - original content.
    * @param mode - download on either platform, or saveAs on Desktop only.
+   * @param options - optional destination policy; Desktop honors an absolute directory.
    * @returns native save outcome or browser download request; rejects unsupported saveAs calls.
    */
-  save(source: FileActionSource, mode: 'download' | 'saveAs'): Promise<FileSaveResult>
+  save(source: FileActionSource, mode: 'download' | 'saveAs', options?: FileSaveOptions): Promise<FileSaveResult>
   /**
    * Copy a decoded, pasteable image.
    * @param source - encoded original.

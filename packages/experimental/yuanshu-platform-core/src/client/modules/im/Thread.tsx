@@ -4,6 +4,8 @@ import { IconFolderOpenOutlineRegular, IconUsersOutlineRegular } from '@deepseek
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { ActionInput, Line, Person, Room, WindowState } from './model.ts'
 import type { ChatSource } from './source.ts'
+import { listSavedFiles, nativeFiles, recordSavedFile } from './chat-store.ts'
+import { downloadStrategy } from './viewmodel.ts'
 import { Avatar } from './Avatar.tsx'
 import { FilesDrawer } from './FilesDrawer.tsx'
 import { GroupAvatar } from './GroupAvatar.tsx'
@@ -20,6 +22,10 @@ interface Props {
   readonly userId: number
   /** 会话状态变化后通知面板刷新列表（未读、预览、置顶等）。 */
   readonly onChanged: () => void
+  /** 宿主注入的原生文件操作；桌面端存在，Web 端缺省。 */
+  readonly fileActions?: unknown
+  /** 聊天文件夹配置路径；空串表示用系统下载目录。 */
+  readonly chatFolder?: string
 }
 
 /**
@@ -173,21 +179,50 @@ export function Thread(props: Props) {
   const removePending = useCallback((at: number) => {
     setPending(list => list.filter((_, idx) => idx !== at))
   }, [])
-  // 消息与文件页签共用下载通道；两类条目都只用到消息标识与文件名。
+  // 消息与文件页签共用下载通道：桌面端把文件静默落盘到配置的聊天文件夹并登记路径，Web 端走浏览器下载。
+  const native = nativeFiles(props.fileActions)
+  const strategy = downloadStrategy(native !== undefined, props.chatFolder ?? '')
+  const [saved, setSaved] = useState<Readonly<Record<string, string>>>({})
+  useEffect(() => {
+    let alive = true
+    void listSavedFiles(room.id).then((entries) => {
+      if (!alive) return
+      setSaved(Object.fromEntries(entries.map(entry => [entry.message_id, entry.path])))
+    }, () => {})
+    return () => { alive = false }
+  }, [room.id])
   const download = useCallback((target: { message_id: string; file_name?: string | undefined }) => {
     const signal = guard()
     if (signal === undefined) return
-    void source.download(room, target.message_id, signal).then((blob) => {
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download = target.file_name ?? '附件'
-      anchor.click()
-      URL.revokeObjectURL(url)
-    }, () => {
-      setError('附件下载失败，请重试')
-    })
-  }, [guard, source, room])
+    void (async () => {
+      try {
+        const blob = await source.download(room, target.message_id, signal)
+        if (strategy.kind === 'browser' || native === undefined) {
+          const url = URL.createObjectURL(blob)
+          const anchor = document.createElement('a')
+          anchor.href = url
+          anchor.download = target.file_name ?? '附件'
+          anchor.click()
+          URL.revokeObjectURL(url)
+          return
+        }
+        const name = target.file_name ?? '附件'
+        const result = await native.save({
+          url: '', name, mediaType: blob.type || '',
+          read: () => Promise.resolve(blob),
+        }, 'download', strategy.directory === undefined ? {} : { directory: strategy.directory })
+        if (result.status === 'saved' && result.path !== undefined) {
+          setSaved(prev => ({ ...prev, [target.message_id]: result.path as string }))
+          await recordSavedFile({
+            message_id: target.message_id, room_id: room.id, file_name: name,
+            path: result.path, saved_at: Date.now(),
+          })
+        }
+      } catch {
+        setError('附件下载失败，请重试')
+      }
+    })()
+  }, [guard, source, room, strategy, native])
   const recall = useCallback((line: Line) => {
     const signal = guard()
     if (signal === undefined) return
@@ -276,7 +311,7 @@ export function Thread(props: Props) {
       <div className={css.threadFlow}>
         <ThreadView room={room} state={state} failed={failed} hasOlder={(state?.items[0]?.seq ?? 0) > room.first_seq}
           olderLoading={older} draft={draft} sending={sending} uploading={uploading} error={error} userId={userId}
-          quote={quote} onDraft={setDraft} onSend={send} onFile={upload} onDownload={download}
+          savedPaths={saved} quote={quote} onDraft={setDraft} onSend={send} onFile={upload} onDownload={download}
           onRecall={recall} onError={setError}
           pending={pending} onPending={addPending} onRemovePending={removePending}
           atMenu={atOpen} candidates={candidates} onAt={openAt} onPickMention={pickMention} onCloseAt={closeAt}

@@ -31,6 +31,8 @@ interface Props {
   readonly onRemovePending: (at: number) => void
   /** 输入工具（截图/语音）失败时向上报告，由线程错误条展示。 */
   readonly onError: (message: string) => void
+  /** 已落盘登记的附件路径，键为消息标识；有记录的文件卡片显示「已保存」。 */
+  readonly savedPaths?: Readonly<Record<string, string>> | undefined
   readonly onDownload: (line: Line) => void
   readonly onRecall: (line: Line) => void
   readonly onQuote: (line: Line) => void
@@ -181,7 +183,8 @@ function message(line: Line, previous: Line | undefined, props: Props,
           onOpen={openPreview} onDownload={props.onDownload} />}
         {voice && <VoiceBubble line={line} mine={mine} load={props.onMedia}
           onDownload={props.onDownload} />}
-        {attachment && !picture && !voice && <FileCard line={line} onDownload={props.onDownload} />}
+        {attachment && !picture && !voice && <FileCard line={line} savedPath={props.savedPaths?.[line.message_id]}
+          onDownload={props.onDownload} />}
         {!attachment && <div className={mine ? css.bubbleMine : css.bubble}
           title={stamp}>
           {line.reply_content !== undefined && <span className={css.quoteRef} role="note">
@@ -283,7 +286,7 @@ function FileBadge(props: { readonly name: string; readonly fallback: string }) 
 }
 
 /** 微信式文件卡片：文件名与大小居左、类型徽章居右，整卡点击即下载。 */
-function FileCard(props: { readonly line: Line; readonly onDownload: (line: Line) => void }) {
+function FileCard(props: { readonly line: Line; readonly savedPath?: string | undefined; readonly onDownload: (line: Line) => void }) {
   return <button type="button" className={css.msgFile}
     aria-label={`下载 ${props.line.file_name ?? ''}`} title="点击下载"
     onClick={() => { props.onDownload(props.line) }}>
@@ -291,6 +294,7 @@ function FileCard(props: { readonly line: Line; readonly onDownload: (line: Line
       <span className={css.msgFileTitle}>{props.line.file_name}</span>
       <span className={css.msgFileMeta}>
         {props.line.file_size !== undefined && `${formatSize(props.line.file_size)} · `}{categoryLabel(props.line)}
+        {props.savedPath !== undefined && <span className={css.savedTag} title={props.savedPath}>已保存</span>}
       </span>
     </span>
     <FileBadge name={props.line.file_name ?? ''} fallback={categoryLabel(props.line)} />

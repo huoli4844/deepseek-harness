@@ -17,6 +17,10 @@ import { needsDivider, formatDivider, formatDay, formatClock } from '../src/clie
 import { IMAGE_VIEW_FIT, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN, rotateImageView, zoomImageAt }
   from '../src/client/modules/im/viewmodel.ts'
 import { clampListWidth, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from '../src/client/modules/im/viewmodel.ts'
+import { downloadStrategy } from '../src/client/modules/im/viewmodel.ts'
+import { listSavedFiles, loadChatFolder, nativeFiles, recordSavedFile, savedFilePath, saveChatFolder }
+  from '../src/client/modules/im/chat-store.ts'
+import { ImSettings } from '../src/client/modules/im/ImSettings.tsx'
 import { MessageMenu, ThreadView, TimeDivider } from '../src/client/modules/im/ThreadView.tsx'
 import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
@@ -632,6 +636,53 @@ it('时间条默认按微信简写展示，点击切换完整年月日时分', a
   expect(host.textContent).toContain('年')
   await act(async () => { btn?.click() })
   expect(host.textContent).toBe(brief)
+  await act(async () => { root.unmount() })
+  host.remove()
+})
+
+it('下载策略按平台能力与聊天文件夹配置分流', () => {
+  expect(downloadStrategy(false, '/tmp/chat')).toEqual({ kind: 'browser' })
+  expect(downloadStrategy(true, '')).toEqual({ kind: 'native' })
+  expect(downloadStrategy(true, '  ')).toEqual({ kind: 'native' })
+  expect(downloadStrategy(true, ' /tmp/chat ')).toEqual({ kind: 'native', directory: '/tmp/chat' })
+})
+
+it('聊天文件夹配置持久化在 localStorage，空串清除', () => {
+  window.localStorage.clear()
+  expect(loadChatFolder()).toBe('')
+  saveChatFolder('/Users/jason/Documents/聊天文件')
+  expect(loadChatFolder()).toBe('/Users/jason/Documents/聊天文件')
+  saveChatFolder('')
+  expect(loadChatFolder()).toBe('')
+  expect(window.localStorage.getItem('yuanshu-im-chat-folder')).toBeNull()
+})
+
+it('原生文件能力鸭子类型探测：缺 save 或 canSaveAs 都不算桌面端', () => {
+  expect(nativeFiles(undefined)).toBeUndefined()
+  expect(nativeFiles('x')).toBeUndefined()
+  expect(nativeFiles({ save: () => Promise.resolve({ status: 'cancelled' }) })).toBeUndefined()
+  const capable = nativeFiles({ save: () => Promise.resolve({ status: 'cancelled' }), canSaveAs: true })
+  expect(capable?.canSaveAs).toBe(true)
+})
+
+it('聊天文件登记库在无 IndexedDB 环境静默降级，不阻塞下载链路', async () => {
+  await expect(recordSavedFile({ message_id: 'm1', room_id: conv, file_name: 'a.pdf', path: '/tmp/a.pdf', saved_at: 1 })).resolves.toBeUndefined()
+  await expect(savedFilePath('m1')).resolves.toBeUndefined()
+  await expect(listSavedFiles(conv)).resolves.toEqual([])
+})
+
+it('聊天设置弹窗渲染文件夹输入与机制说明', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  await act(async () => { root.render(createElement(ImSettings, { open: true, folder: '/tmp/chat',
+    onFolder: () => {}, onClose: () => {} })) })
+  const text = document.body.textContent ?? ''
+  expect(text).toContain('聊天文件夹')
+  expect(text).toContain('本地数据库只记录文件的保存路径')
+  const input = document.body.querySelector('input[type="text"]') as HTMLInputElement
+  expect(input.value).toBe('/tmp/chat')
   await act(async () => { root.unmount() })
   host.remove()
 })

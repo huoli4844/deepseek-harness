@@ -2,12 +2,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
+import { IconSettingsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ActionInput, ChatSettings, Pane, Person, Room } from './model.ts'
 import { createChatSource } from './source.ts'
+import { loadChatFolder, saveChatFolder } from './chat-store.ts'
 import { clampListWidth, filterRooms, LIST_WIDTH_DEFAULT, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from './viewmodel.ts'
 import { ContactCard } from './ContactCard.tsx'
 import { ContactsPane } from './ContactsPane.tsx'
 import { ConversationList } from './ConversationList.tsx'
+import { ImSettings } from './ImSettings.tsx'
 import { NewChatDialog } from './NewChatDialog.tsx'
 import { StatusPane } from './StatusPane.tsx'
 import { Thread } from './Thread.tsx'
@@ -15,10 +18,18 @@ import css from './chat.module.css'
 
 /**
  * 编排面板级生命周期：先读租户开关，启用后长轮询会话增量，通讯录懒加载，卸载时取消全部请求。
+ * @param props - 宿主注入的能力集合，fileActions 为桌面端原生文件操作（Web 端缺省）。
  * @returns 聊天面板节点。
  */
-export function ChatPanel() {
+export function ChatPanel(props: { readonly fileActions?: unknown }) {
   const [source] = useState(createChatSource)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [chatFolder, setChatFolder] = useState(loadChatFolder)
+  const onChatFolder = useCallback((value: string) => {
+    setChatFolder(value)
+    saveChatFolder(value)
+  }, [])
+  const closeSettings = useCallback(() => { setSettingsOpen(false) }, [])
   const [settings, setSettings] = useState<ChatSettings>()
   const [settingsFailed, setSettingsFailed] = useState(false)
   const [settingsAttempt, setSettingsAttempt] = useState(0)
@@ -241,6 +252,10 @@ export function ChatPanel() {
               className={pane === 'chats' ? css.tabOn : css.tab} onClick={showChats}>会话</button>
             <button type="button" role="tab" aria-selected={pane === 'contacts'}
               className={pane === 'contacts' ? css.tabOn : css.tab} onClick={showContacts}>通讯录</button>
+            <button type="button" className={css.gearBtn} aria-label="聊天设置" title="聊天设置"
+              onClick={() => { setSettingsOpen(true) }}>
+              <IconSettingsOutlineRegular size={16} />
+            </button>
           </div>
           {pane === 'chats' ? <ConversationList rooms={visible} keyword={keyword}
             selected={selected} onKeyword={setKeyword} onSelect={choose}
@@ -262,11 +277,13 @@ export function ChatPanel() {
         {pane === 'chats' && (room === undefined
           ? <StatusPane variant={roomsReady && rooms.length === 0 ? 'empty' : 'none'} onCreate={openChat} />
           : <Thread key={room.membership_id} room={room} source={source} userId={settings.user_id}
-            onChanged={reload} />)}
+            onChanged={reload} fileActions={props.fileActions} chatFolder={chatFolder} />)}
       </div>
     </>}
     <NewChatDialog open={dialog} directory={directory} keyword={dirKeyword} selected={picked} groupName={groupName}
       busy={dialogBusy} error={dialogError} onKeyword={setDirKeyword} onToggle={togglePick}
       onGroupName={setGroupName} onSubmit={submitChat} onClose={closeDialog} />
+    <ImSettings open={settingsOpen} folder={chatFolder} onFolder={onChatFolder}
+      onClose={closeSettings} />
   </section>
 }

@@ -247,3 +247,20 @@ export const LIST_WIDTH_DEFAULT = 280
 export function clampListWidth(px: number): number {
   return Math.min(LIST_WIDTH_MAX, Math.max(LIST_WIDTH_MIN, Math.round(px)))
 }
+
+/** 附件下载策略：桌面端走原生落盘（可指定聊天文件夹），Web 端走浏览器下载。 */
+export type DownloadStrategy =
+  | { readonly kind: 'native'; readonly directory?: string }
+  | { readonly kind: 'browser' }
+
+/**
+ * 按平台能力与聊天文件夹配置决定下载通道。
+ * @param hasNative - 宿主是否注入了原生文件操作。
+ * @param folder - 用户配置的聊天文件夹路径（可为空串）。
+ * @returns 原生下载附带文件夹（未配置时省略，用系统下载目录），否则浏览器下载。
+ */
+export function downloadStrategy(hasNative: boolean, folder: string): DownloadStrategy {
+  if (!hasNative) return { kind: 'browser' }
+  const directory = folder.trim()
+  return directory === '' ? { kind: 'native' } : { kind: 'native', directory }
+}
