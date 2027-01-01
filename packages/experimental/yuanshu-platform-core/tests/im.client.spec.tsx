@@ -112,12 +112,15 @@ it('同源代理带员工身份，切租户丢弃在途返回', async () => {
   await expect(late).rejects.toThrow('identity')
 })
 
-it('两次长轮询都声明 DSH 并复用同一个安装标识', async () => {
-  const req = stub(() => ({ changed: true, session_id: 'synthetic' }))
+it('领票和长轮询都声明 DSH 并复用同一个安装标识', async () => {
+  const req = stub(() => ({ changed: true, session_id: 'synthetic', ticket: 'short-lived' }))
   vi.stubGlobal('fetch', req)
   const signal = new AbortController().signal
   await createChatSource().wait(signal)
   await createChatSource().wait(signal)
+  await createChatSource().ticket(signal)
+  expect(req.mock.calls[2]?.[0]).toBe('/yuanshu-api/api/v1/im/ws-ticket')
+  expect(req.mock.calls[2]?.[1]?.body).toBe(req.mock.calls[0]?.[1]?.body)
   const [path, options] = req.mock.calls[0]!
   expect(path).toBe('/yuanshu-api/api/v1/im/changes')
   expect(options?.method).toBe('POST')
@@ -217,12 +220,15 @@ it('右键菜单项按会话状态生成：未读给标为已读，置顶与免�
 })
 
 it('消息右键菜单按类型与归属出项：文本可复制，附件另存为，自己可撤回', () => {
-  const text = { ...item, message_id: member, sender_id: 12 }
+  const text = { ...item, message_id: member, sender_id: 12, created_at: new Date().toISOString() }
   const mineHtml = renderToString(createElement(MessageMenu, { line: text, mine: true, x: 5, y: 6,
     onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
   expect(mineHtml).toContain('复制')
   expect(mineHtml).toContain('引用回复')
   expect(mineHtml).toContain('撤回')
+  const expired = renderToString(createElement(MessageMenu, { line: text, mine: true, clockOffset: 301000, x: 5, y: 6,
+    onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
+  expect(expired).not.toContain('撤回')
   const file = { ...text, content: '', file_name: '图纸.pdf', file_size: 2048, category: 'document' as const }
   const otherHtml = renderToString(createElement(MessageMenu, { line: file, mine: false, x: 5, y: 6,
     onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
@@ -836,6 +842,7 @@ it('推送监听现签票据随子协议握手，推送帧触发刷新，断线�
     await vi.advanceTimersByTimeAsync(PUSH_RETRY_DELAY_MS)
     expect(FakeSocket.all[1]?.protocols).toEqual([PUSH_PROTOCOL, 't2'])
     FakeSocket.all[1]?.emit('open')
+    expect(change).toHaveBeenCalledTimes(2)
     expect(down).not.toHaveBeenCalled()
     expect(up).not.toHaveBeenCalled()
     stop()

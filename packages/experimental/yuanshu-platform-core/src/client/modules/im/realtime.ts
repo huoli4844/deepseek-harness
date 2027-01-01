@@ -87,19 +87,21 @@ export function startPushWatcher(options: PushWatcherOptions): () => void {
     } catch {
       failures += 1
       degrade()
-      schedule(PUSH_PROBE_DELAY_MS)
+      schedule(degraded ? PUSH_PROBE_DELAY_MS : PUSH_RETRY_DELAY_MS)
       return
     }
     socket = ws
     ws.addEventListener('open', () => {
+      if (gone() || socket !== ws) return
       failures = 0
       if (degraded) {
         degraded = false
         onUp()
       }
+      onChange()
     })
     ws.addEventListener('message', () => {
-      if (!gone()) onChange()
+      if (!gone() && socket === ws) onChange()
     })
     const drop = () => {
       if (socket !== ws) return

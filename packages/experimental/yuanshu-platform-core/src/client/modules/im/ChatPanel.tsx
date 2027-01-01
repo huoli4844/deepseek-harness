@@ -18,7 +18,7 @@ import { Thread } from './Thread.tsx'
 import css from './chat.module.css'
 
 /**
- * 编排面板级生命周期：先读租户开关，启用后长轮询会话增量，通讯录懒加载，卸载时取消全部请求。
+ * 编排面板级生命周期：先读租户开关，启用后监听推送并在断线时回退长轮询，通讯录懒加载，卸载时取消全部请求。
  * @param props - 宿主注入的能力集合：fileActions 为桌面端原生文件操作，pickDirectory 为原生目录选择（Web 端缺省）。
  * @returns 聊天面板节点。
  */
@@ -136,11 +136,15 @@ export function ChatPanel(props: { readonly fileActions?: unknown
       onDown: poll,
       onUp: stopPoll,
     })
+    // 推送只作提醒，即使连接仍在，丢失的撤回通知也能通过定时同步补齐。
+    const reconcile = setInterval(() => {
+      if (!polling && !document.hidden) update()
+    }, 30_000)
     const onFocus = () => { update() }
     window.addEventListener('focus', onFocus, { signal })
     window.addEventListener('online', update, { signal })
     document.addEventListener('visibilitychange', update, { signal })
-    return () => { life.abort(); stopPush(); stopPoll() }
+    return () => { clearInterval(reconcile); life.abort(); stopPush(); stopPoll() }
   }, [source, settings])
   function fresh(): AbortSignal | undefined {
     if (settings?.enabled !== true) return undefined

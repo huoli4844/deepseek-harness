@@ -6,20 +6,39 @@ import type { Line, Person, Room, WindowState } from './model.ts'
  * @param membership - 当前成员关系的标识。
  * @param current - 上一页同步后的本地消息窗口，首次加载时为空。
  * @param page - 服务端返回的本页消息和游标。
+ * @param firstVisible - 本次成员期的可见起点，用于校验无可见行的首个窗口。
  * @returns 去重且按消息序号排列的新窗口。
  */
 export function mergePage(membership: string, current: WindowState | undefined, page: {
   readonly membership_id: string
   readonly next_seq: number
+  readonly skipped_seq_count?: number | undefined
+  readonly latest_seq?: number | undefined
   readonly version: number
   readonly reset: boolean
   readonly has_more: boolean
   readonly items: readonly Line[]
-}): WindowState {
+}, firstVisible = 1): WindowState {
   if (page.membership_id !== membership || (current && current.membership !== membership)) throw new Error('membership')
   const previous = page.reset ? undefined : current
-  let seq = previous?.next ?? page.next_seq - page.items.length
-  for (const item of page.items) if (item.seq !== ++seq) throw new Error('gap')
+  // 首次和重置页只计算页内缺号，增量页从本端已确认序号开始计数。
+  const first = page.items[0]
+  let seq = previous?.next ?? (first?.seq ?? firstVisible) - 1
+  let skipped = 0
+  for (const item of page.items) {
+    if (item.seq < firstVisible || item.seq <= 0 || item.seq <= seq) throw new Error('order')
+    skipped += item.seq - seq - 1
+    seq = item.seq
+  }
+  // 末尾全不可见时，只有最新序号与缺号数都得到服务端确认才允许推进。
+  if (seq < page.next_seq && !page.has_more && page.next_seq === page.latest_seq) {
+    skipped += page.next_seq - seq
+    seq = page.next_seq
+  }
+  if (skipped !== (page.skipped_seq_count ?? 0)) throw new Error('gap')
+  if (page.latest_seq !== undefined && (seq > page.latest_seq || page.has_more !== (seq < page.latest_seq))) {
+    throw new Error('progress')
+  }
   if (seq !== page.next_seq || (page.has_more && !page.items.length)) throw new Error('cursor')
   return { membership, version: page.version, next: seq, items: [...(previous?.items ?? []), ...page.items] }
 }

@@ -150,7 +150,7 @@ export function capCachedItems<T>(items: readonly T[], limit = CACHE_ITEMS_LIMIT
 }
 
 /**
- * 读取某会话的本地消息快照，用于打开会话时先渲染后增量同步（本地优先）。
+ * 读取某成员期快照作为增量同步起点，服务端确认后再展示。
  * @param roomId - 会话成员期标识。
  * @returns 可直接交给 mergePage 续水位的状态；无缓存或无库返回 undefined。
  */
@@ -161,8 +161,13 @@ export async function loadCachedState(roomId: string): Promise<WindowState | und
     const tx = db.transaction(MESSAGES, 'readonly')
     const request = tx.objectStore(MESSAGES).get(roomId)
     request.onsuccess = () => {
-      const row = request.result as { readonly items?: readonly Line[]; readonly next?: number; readonly version?: number } | undefined
-      if (row === undefined || typeof row.next !== 'number' || typeof row.version !== 'number'
+      const row = request.result as {
+        readonly syncProtocol?: string
+        readonly items?: readonly Line[]
+        readonly next?: number
+        readonly version?: number
+      } | undefined
+      if (row?.syncProtocol !== 'versioned' || typeof row.next !== 'number' || typeof row.version !== 'number'
         || !Array.isArray(row.items)) { resolve(undefined); return }
       resolve({ membership: roomId, version: row.version, next: row.next, items: row.items })
     }
@@ -182,7 +187,7 @@ export async function saveCachedState(roomId: string, state: WindowState): Promi
   if (db === undefined) return
   await new Promise<void>((resolve) => {
     const tx = db.transaction(MESSAGES, 'readwrite')
-    tx.objectStore(MESSAGES).put({ room_id: roomId, next: state.next, version: state.version,
+    tx.objectStore(MESSAGES).put({ room_id: roomId, syncProtocol: 'versioned', next: state.next, version: state.version,
       items: capCachedItems(state.items), saved_at: Date.now() })
     tx.oncomplete = () => { resolve() }
     tx.onerror = () => { resolve() }
