@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { IconSettingsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ClientRemote } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ActionInput, ChatSettings, Pane, Person, Room } from './model.ts'
 import { createChatSource } from './source.ts'
 import { loadChatFolder, saveChatFolder } from './chat-store.ts'
@@ -23,7 +22,7 @@ import css from './chat.module.css'
  * @returns 聊天面板节点。
  */
 export function ChatPanel(props: { readonly fileActions?: unknown
-  readonly pickDirectory?: ClientRemote['directoryPicker'] | undefined }) {
+  readonly pickDirectory?: (() => Promise<string | null>) | undefined }) {
   const [source] = useState(createChatSource)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [chatFolder, setChatFolder] = useState(loadChatFolder)

@@ -2,15 +2,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import type { ClientRemote } from '@deepseek-ai/dsh-api-remotes/client'
 import css from './chat.module.css'
 
 interface Props {
   readonly open: boolean
   readonly folder: string
   readonly onFolder: (value: string) => void
-  /** 宿主提供的原生目录选择；桌面端注入，Web 端缺省时隐藏选择按钮。 */
-  readonly pickDirectory?: ClientRemote['directoryPicker'] | undefined
+  /** 原生目录选择；选中返回绝对路径，取消返回 null。 */
+  readonly pickDirectory?: (() => Promise<string | null>) | undefined
   readonly onClose: () => void
 }
 
@@ -34,12 +33,12 @@ export function ImSettings(props: Props) {
   const reset = useCallback(() => { apply('') }, [apply])
   const change = useCallback((event: ChangeEvent<HTMLInputElement>) => { apply(event.target.value) }, [apply])
   const browse = useCallback(() => {
-    const picker = props.pickDirectory
-    if (picker === undefined || picking) return
+    const pick = props.pickDirectory
+    if (pick === undefined || picking) return
     setPicking(true)
-    void picker.pick().then((result) => {
+    void pick().then((path) => {
       setPicking(false)
-      if (result.ok && result.value !== null) apply(result.value)
+      if (path !== null) apply(path)
     }, () => {
       setPicking(false)
     })

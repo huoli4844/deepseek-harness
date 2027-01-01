@@ -687,6 +687,29 @@ it('聊天设置弹窗渲染文件夹输入与机制说明', async () => {
   host.remove()
 })
 
+it('聊天设置弹窗支持原生选目录：选中回填配置，取消不动', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  let onFolder = ''
+  const picks = ['/Users/jason/聊天文件', null]
+  const pickDirectory = () => Promise.resolve(picks.shift() ?? null)
+  await act(async () => { root.render(createElement(ImSettings, { open: true, folder: '',
+    onFolder: (value) => { onFolder = value }, pickDirectory, onClose: () => {} })) })
+  const button = [...document.body.querySelectorAll('button')]
+    .find(node => node.textContent === '选择文件夹')
+  expect(button).toBeDefined()
+  await act(async () => { button?.click() })
+  const input = document.body.querySelector('input[type="text"]') as HTMLInputElement
+  expect(input.value).toBe('/Users/jason/聊天文件')
+  expect(onFolder).toBe('/Users/jason/聊天文件')
+  await act(async () => { button?.click() })
+  expect(input.value).toBe('/Users/jason/聊天文件')
+  await act(async () => { root.unmount() })
+  host.remove()
+})
+
 it('消息流滚动容器接线到线程层：进会话时能滚到最新消息', async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   const host = document.createElement('div')

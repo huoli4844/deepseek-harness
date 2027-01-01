@@ -16,11 +16,12 @@ function ChatIcon(props: SidebarPanelIconOwnerProps) {
  */
 export function registerChatPanel(ctx: Context): void {
   const id = 'yuanshu-im' as MainPanelId
+  // 选目录走 uiWorkspace 服务（render fiber 可访问）；remote:directoryPicker 命名空间未在本装配挂载，直接取会让面板崩溃。
+  const pickDirectory = (): Promise<string | null> => ctx.uiWorkspace.pickDirectory()
   ctx.effect(function* () {
     yield ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: id },
-      // 桌面端的 fileActions 让聊天附件可静默落盘到配置的聊天文件夹；directoryPicker 提供原生选目录；Web 端选目录会失败并回落手输。
-      props => createElement(ChatPanel, { ...props, fileActions: ctx.get('fileActions'),
-        pickDirectory: ctx.remote.directoryPicker })))
+      // 桌面端的 fileActions 让聊天附件可静默落盘到配置的聊天文件夹；pickDirectory 提供原生选目录。
+      props => createElement(ChatPanel, { ...props, fileActions: ctx.get('fileActions'), pickDirectory })))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist', id, order: 45, label: () => '即时聊天',
     }, ChatIcon))
