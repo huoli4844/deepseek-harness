@@ -16,6 +16,7 @@ import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, form
 import { needsDivider, formatDivider, formatDay, formatClock } from '../src/client/modules/im/viewmodel.ts'
 import { IMAGE_VIEW_FIT, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN, rotateImageView, zoomImageAt }
   from '../src/client/modules/im/viewmodel.ts'
+import { clampListWidth, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from '../src/client/modules/im/viewmodel.ts'
 import { MessageMenu, ThreadView, TimeDivider } from '../src/client/modules/im/ThreadView.tsx'
 import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
@@ -140,6 +141,29 @@ it('租户开关、通讯录、私聊与建群按契约路径和字段提交', a
 
 it('工作台首次挂载时不展示虚构消息', () => {
   expect(renderToString(createElement(ChatPanel))).toContain('正在加载会话')
+})
+
+it('列表栏宽度夹取在允许区间，分隔条可键盘调宽', async () => {
+  expect(clampListWidth(0)).toBe(LIST_WIDTH_MIN)
+  expect(clampListWidth(9999)).toBe(LIST_WIDTH_MAX)
+  expect(clampListWidth(321.6)).toBe(322)
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.stubGlobal('fetch', stub(url =>
+    url.endsWith('/im/settings') ? { enabled: true, admin: true, user_id: 12 } : []))
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  await act(async () => { root.render(createElement(ChatPanel)) })
+  await act(async () => {})
+  const divider = host.querySelector('div[role="separator"]')
+  expect(divider).not.toBeNull()
+  expect(host.innerHTML).toContain('width: 280px')
+  await act(async () => {
+    divider?.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  })
+  expect(host.innerHTML).toContain('width: 296px')
+  await act(async () => { root.unmount() })
+  host.remove()
 })
 
 it('未启用租户聊天时管理员可见启用入口', () => {

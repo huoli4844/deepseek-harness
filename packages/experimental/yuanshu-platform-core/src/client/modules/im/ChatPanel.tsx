@@ -1,9 +1,10 @@
 /** 聊天面板容器：租户开关检查、会话与通讯录双页签编排与新建会话，状态集中在容器层。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, PointerEvent } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { ActionInput, ChatSettings, Pane, Person, Room } from './model.ts'
 import { createChatSource } from './source.ts'
-import { filterRooms } from './viewmodel.ts'
+import { clampListWidth, filterRooms, LIST_WIDTH_DEFAULT, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from './viewmodel.ts'
 import { ContactCard } from './ContactCard.tsx'
 import { ContactsPane } from './ContactsPane.tsx'
 import { ConversationList } from './ConversationList.tsx'
@@ -42,6 +43,9 @@ export function ChatPanel() {
   const [contactError, setContactError] = useState('')
   const updateRef = useRef<() => void>(() => {})
   const pending = useRef('')
+  const shellRef = useRef<HTMLDivElement>(null)
+  const [listWidth, setListWidth] = useState(LIST_WIDTH_DEFAULT)
+  const [resizing, setResizing] = useState(false)
   // 新建会话后列表要按会话标识找到成员期再选中，避免用错误键值预选。
   const reload = useCallback(() => { updateRef.current() }, [])
   useEffect(() => {
@@ -199,6 +203,24 @@ export function ChatPanel() {
   // 会话列表的群聊聚合头像走独立成员请求，组件内部自带缓存去重。
   const loadGroupMembers = useCallback((target: Room) =>
     source.members(target, new AbortController().signal), [source])
+  // 列表栏宽度分隔条：指针拖动以舞台左缘为基准换算宽度，键盘左右方向键每次微调 16px。
+  const onDividerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    setResizing(true)
+  }, [])
+  const onDividerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    if (!resizing) return
+    const shell = shellRef.current
+    if (shell === null) return
+    setListWidth(clampListWidth(event.clientX - shell.getBoundingClientRect().left))
+  }, [resizing])
+  const endResize = useCallback(() => { setResizing(false) }, [])
+  const onDividerKey = useCallback((event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft') { event.preventDefault(); setListWidth(w => clampListWidth(w - 16)) }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); setListWidth(w => clampListWidth(w + 16)) }
+  }, [])
   const enabled = settings?.enabled === true
   const visible = filterRooms(rooms, keyword)
   const room = rooms.find(item => item.membership_id === selected)
@@ -212,8 +234,8 @@ export function ChatPanel() {
         会话同步失败，请检查登录状态和聊天权限 <button type="button" className={css.linkBtn}
           onClick={reload}>重试</button></p>}
       {contactError !== '' && <p className={css.listError} role="alert">{contactError}</p>}
-      <div className={css.shell}>
-        <div className={css.listCol}>
+      <div ref={shellRef} className={resizing ? css.shellResizing : css.shell}>
+        <div className={css.listCol} style={{ width: listWidth }}>
           <div className={css.tabs} role="tablist" aria-label="聊天视图切换">
             <button type="button" role="tab" aria-selected={pane === 'chats'}
               className={pane === 'chats' ? css.tabOn : css.tab} onClick={showChats}>会话</button>
@@ -228,6 +250,12 @@ export function ChatPanel() {
               selectedId={contactId} onKeyword={setContactKeyword} onSelect={pickContact}
               onRetry={loadDirectory} />}
         </div>
+        <div role="separator" aria-orientation="vertical" aria-label="拖动调整列表宽度"
+          aria-valuemin={LIST_WIDTH_MIN} aria-valuemax={LIST_WIDTH_MAX} aria-valuenow={listWidth}
+          tabIndex={0} title="拖动或用左右方向键调整列表宽度"
+          className={resizing ? css.shellDividerOn : css.shellDivider}
+          onPointerDown={onDividerDown} onPointerMove={onDividerMove}
+          onPointerUp={endResize} onPointerCancel={endResize} onKeyDown={onDividerKey} />
         {pane === 'contacts' && (contact === undefined
           ? <StatusPane variant="pick" />
           : <ContactCard person={contact} busy={messageBusy} onMessage={startDirect} />)}

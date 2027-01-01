@@ -231,3 +231,19 @@ export function rotateImageView(view: ImageView, direction: 1 | -1): ImageView {
     ? { scale: view.scale, x: -view.y, y: view.x, rotation }
     : { scale: view.scale, x: view.y, y: -view.x, rotation }
 }
+
+/** 会话列表栏宽度下限（像素）。 */
+export const LIST_WIDTH_MIN = 220
+/** 会话列表栏宽度上限（像素）。 */
+export const LIST_WIDTH_MAX = 480
+/** 会话列表栏默认宽度（像素）。 */
+export const LIST_WIDTH_DEFAULT = 280
+
+/**
+ * 把会话列表栏宽度夹到允许区间并取整。
+ * @param px - 目标宽度（像素）。
+ * @returns 夹取后的宽度。
+ */
+export function clampListWidth(px: number): number {
+  return Math.min(LIST_WIDTH_MAX, Math.max(LIST_WIDTH_MIN, Math.round(px)))
+}

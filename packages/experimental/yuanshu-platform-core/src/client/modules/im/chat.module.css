@@ -6,6 +6,10 @@
 
 /* ===== 整体布局 ===== */
 .shell { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; }
+.shellResizing { cursor: col-resize; user-select: none; }
+.shellDivider, .shellDividerOn { width: 6px; flex-shrink: 0; border-radius: 3px; cursor: col-resize; background: transparent; transition: background .15s; }
+.shellDivider:hover, .shellDividerOn { background: var(--dsw-alias-border-l4); }
+.shellDivider:focus-visible, .shellDividerOn:focus-visible { outline: 1px solid var(--dsw-alias-border-l2); }
 .listError { margin: 0; padding: 7px 12px; border-radius: var(--dsw-radius-md); font-size: 12px; background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-label-secondary); }
 .listError { background: var(--dsw-alias-bg-secondary); }
 
