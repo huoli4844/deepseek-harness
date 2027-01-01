@@ -395,7 +395,9 @@ it('文件页签按契约拼查询串，游标到 0 视为没有更多', async (
     .toBe(`/yuanshu-api/api/v1/im/conversations/${member}/files?q=%E5%9B%BE%E7%BA%B8&category=document`)
   expect(first.items[0]?.file_name).toBe('图纸.pdf')
   expect(first.next).toBe(1)
-  const second = await source.files(target, { before: first.next }, signal)
+  const cursor = first.next
+  if (cursor === undefined) throw new Error('应返回下一页游标')
+  const second = await source.files(target, { before: cursor }, signal)
   expect(req.mock.calls[1]?.[0]).toBe(`/yuanshu-api/api/v1/im/conversations/${member}/files?before_seq=1`)
   expect(second.items).toHaveLength(1)
   const end = await source.files(target, {}, signal)
