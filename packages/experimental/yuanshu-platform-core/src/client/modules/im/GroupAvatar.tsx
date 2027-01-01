@@ -22,15 +22,15 @@ interface Props {
   readonly load: (room: Room) => Promise<readonly Person[]>
 }
 
-/** 格位坐标：1 起始的 [行, 列]；undefined 表示按网格自动流式排布。 */
-type Cell = readonly [number, number] | undefined
+/** 格位坐标：gridColumn 定位串（支持 span）；undefined 表示按网格自动流式排布。 */
+type Cell = string | undefined
 
-/** 聚合头像布局：成员最多取 9 块；1 人单块、2/4 人两列、3 人三角形（上1下2）、其余三列。 */
+/** 聚合头像布局：成员最多取 9 块；1 人单块、2/4 人两列、3 人三角形（上1居中下2）、其余三列。 */
 export function groupLayout(members: readonly Person[])
   : { tiles: readonly Person[]; cols: number; cells: readonly Cell[] } {
   const tiles = members.slice(0, 9)
   const count = tiles.length
-  if (count === 3) return { tiles, cols: 3, cells: [[1, 2], [2, 1], [2, 3]] }
+  if (count === 3) return { tiles, cols: 4, cells: ['2 / 4', '1 / 3', '3 / 5'] }
   const cols = count <= 1 ? 1 : count === 2 || count === 4 ? 2 : 3
   return { tiles, cols, cells: tiles.map(() => undefined) }
 }
@@ -60,9 +60,7 @@ export function GroupAvatar(props: Props) {
     aria-label={`群聊 ${props.room.name} 成员头像`}
     style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: '1fr' }}>
     {tiles.map((member, at) => {
-      const cell = cells[at]
-      const place = cell === undefined ? undefined
-        : { gridRow: cell[0], gridColumn: cell[1] }
+      const place = cells[at] === undefined ? undefined : { gridColumn: cells[at], gridRow: at === 0 ? 1 : 2 }
       return <span key={member.id} className={css.groupTile}
         style={{ ...(member.avatar === '' ? { background: tileColor(member.name) } : {}), ...place }}>
         {member.avatar === ''

@@ -258,7 +258,8 @@ it('群聊聚合头像最多九宫格，布局按人数取列，加载中回退�
   expect(groupLayout(people.slice(0, 4)).cols).toBe(2)
   expect(groupLayout(people.slice(0, 2)).cols).toBe(2)
   expect(groupLayout(people.slice(0, 1)).cols).toBe(1)
-  expect(groupLayout(people.slice(0, 3)).cells).toEqual([[1, 2], [2, 1], [2, 3]])
+  expect(groupLayout(people.slice(0, 3)).cells).toEqual(['2 / 4', '1 / 3', '3 / 5'])
+  expect(groupLayout(people.slice(0, 3)).cols).toBe(4)
   const groupRoom = room({ kind: 'group', name: '研发中心' })
   const html = renderToString(createElement(GroupAvatar, {
     room: groupRoom, load: () => Promise.resolve(people),
