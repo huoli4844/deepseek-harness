@@ -39,7 +39,7 @@ it.each([
     data: { apiUrl: 'https://8-148-158-251.sslip.io' },
   }
 
-  const plugin = root.plugin({ apply: (ctx) => { apply(ctx, config) } })
+  const plugin = root.use({ apply: (ctx) => { apply(ctx, config) } })
   await plugin
   await vi.waitFor(() => {
     expect(register).toHaveBeenCalledWith('yuanshu-workbench', expect.objectContaining({
@@ -66,6 +66,7 @@ it.each([[true, 'missing'], [false, 'missing'], [true, 'expired']] as const)('�
   const refreshCatalog = vi.fn(async () => [])
   const startAuthorization = vi.fn(async () => ({ id: 'attempt' }))
   const cancelAuthorization = vi.fn(async () => {})
+  const connectedView = Promise.withResolvers<typeof connected>()
   let granted = false
   const fetchMock = vi.fn(async (input: URL | string) => {
     const url = String(input)
@@ -74,6 +75,7 @@ it.each([[true, 'missing'], [false, 'missing'], [true, 'expired']] as const)('�
     if (url === api + '/api/v1/mcp/oauth/preauthorize') return Response.json({ redirect_uri: callback + '&code=test' })
     if (url === callback + '&code=test') {
       granted = true
+      connectedView.resolve(connected)
       return new Response(null, { status: 204 })
     }
     throw new Error('意外的后台请求')
@@ -90,7 +92,8 @@ it.each([[true, 'missing'], [false, 'missing'], [true, 'expired']] as const)('�
     watch: async function* () {
       if (startAuthorization.mock.calls.length === 0) {
         yield [missing]
-        if (granted) yield [connected]
+        // 重复登录上报可能先于监听器发起授权，监听器要等到连接通知再刷新目录。
+        if (tenantMatches) yield [await connectedView.promise]
       } else {
         yield [{ ...missing, authorization: { id: 'attempt', phase: 'waiting-browser', authorizationUrl: consent.href } }]
         if (granted) yield [{ ...connected, authorization: { id: 'attempt', phase: 'authorized' } }]
@@ -100,10 +103,11 @@ it.each([[true, 'missing'], [false, 'missing'], [true, 'expired']] as const)('�
     projectionReader: () => async () => ({ structuredContent: { data: { user_id: 5, tenant_id: '9' } } }),
     catalogTools: () => [],
   } as never)
-  await root.plugin({ apply: ctx => apply(ctx, {
+  const config: Config = {
     mcp: { url: api + '/api/v1/client/mcp', apiUrl: api, clientId: 'dsh-yuanshu', startupTimeoutMs: 30_000, requestTimeoutMs: 30_000 },
     data: { apiUrl: api },
-  }) }).await()
+  }
+  await root.use({ apply: (ctx) => { apply(ctx, config) } })
   const route = routes.get('/yuanshu-workbench/mcp-capabilities/login')
   if (!route) throw new Error('缺少 MCP 登录路由')
   const end = vi.fn()
