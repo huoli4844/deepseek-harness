@@ -88,6 +88,11 @@ export class BrowserFileActions implements FileActions {
     })
     await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
   }
+  /** Open a saved absolute path with the platform default application; Web has no local files. */
+  openPath(path: string): Promise<{ ok: boolean; error?: string }> {
+    if (this.desktop?.openPath === undefined) return Promise.resolve({ ok: false, error: 'Desktop unavailable' })
+    return this.desktop.openPath(path)
+  }
   /** Cancel reads and release browser download URLs when the plugin unloads. */
   dispose(): void {
     this.lifetime.abort()

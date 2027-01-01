@@ -34,6 +34,8 @@ interface Props {
   /** 已落盘登记的附件路径，键为消息标识；有记录的文件卡片显示「已保存」。 */
   readonly savedPaths?: Readonly<Record<string, string>> | undefined
   readonly onDownload: (line: Line) => void
+  /** 用系统默认软件打开附件（桌面端）；缺省回退为下载。 */
+  readonly onOpenFile?: ((line: Line) => void) | undefined
   readonly onRecall: (line: Line) => void
   readonly onQuote: (line: Line) => void
   readonly onCancelQuote: () => void
@@ -217,7 +219,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
         {video && <VideoBubble line={line} mine={mine} load={props.onMedia} onOpen={openPreview}
           onDownload={props.onDownload} />}
         {attachment && !picture && !voice && !video && <FileCard line={line} savedPath={props.savedPaths?.[line.message_id]}
-          onDownload={props.onDownload} />}
+          onDownload={props.onDownload} onOpen={props.onOpenFile} />}
         {!attachment && <div className={mine ? css.bubbleMine : css.bubble}
           title={stamp}>
           {line.reply_content !== undefined && <span className={css.quoteRef} role="note">
@@ -242,6 +244,8 @@ export function MessageMenu(props: {
   readonly x: number
   readonly y: number
   readonly onDownload: (line: Line) => void
+  /** 用系统默认软件打开附件（桌面端）；缺省回退为下载。 */
+  readonly onOpenFile?: ((line: Line) => void) | undefined
   readonly onRecall: (line: Line) => void
   readonly onQuote: (line: Line) => void
   readonly onClose: () => void
@@ -312,10 +316,17 @@ function FileBadge(props: { readonly name: string; readonly fallback: string }) 
 }
 
 /** 微信式文件卡片：文件名与大小居左、类型徽章居右，整卡点击即下载。 */
-function FileCard(props: { readonly line: Line; readonly savedPath?: string | undefined; readonly onDownload: (line: Line) => void }) {
+function FileCard(props: {
+  readonly line: Line
+  readonly savedPath?: string | undefined
+  readonly onDownload: (line: Line) => void
+  readonly onOpen?: ((line: Line) => void) | undefined
+}) {
+  const open = props.onOpen
   return <button type="button" className={css.msgFile}
-    aria-label={`下载 ${props.line.file_name ?? ''}`} title="点击下载"
-    onClick={() => { props.onDownload(props.line) }}>
+    aria-label={open === undefined ? `下载 ${props.line.file_name ?? ''}` : `打开 ${props.line.file_name ?? ''}`}
+    title={open === undefined ? '点击下载' : '点击用默认应用打开（右键可另存为）'}
+    onClick={() => { if (open === undefined) props.onDownload(props.line); else open(props.line) }}>
     <span className={css.msgFileInfo}>
       <span className={css.msgFileTitle}>{props.line.file_name}</span>
       <span className={css.msgFileMeta}>

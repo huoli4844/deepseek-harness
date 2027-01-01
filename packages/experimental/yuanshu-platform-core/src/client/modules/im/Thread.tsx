@@ -283,6 +283,43 @@ export function Thread(props: Props) {
       }
     })()
   }, [guard, source, room, strategy, native])
+  // 用系统默认软件打开附件：已落盘直接打开；未落盘先落盘（走 download 同款通道）再打开。
+  // Web 端或原生不支持时回退为下载。
+  const openFile = useCallback((target: { message_id: string; file_name?: string | undefined }) => {
+    const bridge = native
+    const openPath = bridge?.openPath
+    if (bridge === undefined || openPath === undefined) { download(target); return }
+    const existing = saved[target.message_id]
+    if (existing !== undefined) {
+      void openPath(existing).then((result) => {
+        if (!result.ok) setError('打开文件失败，请尝试下载')
+      }, () => { setError('打开文件失败，请尝试下载') })
+      return
+    }
+    const signal = guard()
+    if (signal === undefined) return
+    void (async () => {
+      try {
+        const blob = await source.download(room, target.message_id, signal)
+        const name = target.file_name ?? '附件'
+        const directory = strategy.kind === 'native' ? strategy.directory : undefined
+        const result = await bridge.save({
+          url: '', name, mediaType: blob.type || '',
+          read: () => Promise.resolve(blob),
+        }, 'download', directory === undefined ? {} : { directory })
+        if (result.status !== 'saved' || result.path === undefined) return
+        setSaved(prev => ({ ...prev, [target.message_id]: result.path as string }))
+        await recordSavedFile({
+          message_id: target.message_id, room_id: room.id, file_name: name,
+          path: result.path, saved_at: Date.now(),
+        })
+        const opened = await openPath(result.path)
+        if (!opened.ok) setError('打开文件失败，请尝试下载')
+      } catch {
+        setError('文件打开失败，请重试')
+      }
+    })()
+  }, [native, saved, download, guard, source, room, strategy])
   const recall = useCallback((line: Line) => {
     const signal = guard()
     if (signal === undefined) return
@@ -376,7 +413,7 @@ export function Thread(props: Props) {
           onRecall={recall} onError={setError}
           pending={pending} onPending={addPending} onRemovePending={removePending}
           atMenu={atOpen} candidates={candidates} onAt={openAt} onPickMention={pickMention} onCloseAt={closeAt}
-          onMedia={image}
+          onMedia={image} onOpenFile={openFile}
           onQuote={pickQuote} onCancelQuote={clearQuote}
           onOlder={loadOlder}
           onRetry={bump} />

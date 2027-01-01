@@ -998,3 +998,71 @@ it('视频消息渲染播放气泡，点击打开查看器而非直接下载，�
   expect(html).toContain('视频加载中')
   expect(html).not.toContain('msgFileTitle')
 })
+
+it('文件卡片接入系统默认软件打开：传 onOpenFile 时文案为打开并回调', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const doc = { ...item, content: '', file_name: '方案.pdf', file_size: 1024, category: 'document' as const }
+  const opened: string[] = []
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  await act(async () => {
+    root.render(createElement(ThreadView, {
+      room: a, state: { membership: member, version: 1, next: 1, items: [doc] },
+      failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+      uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+      onSend: () => {}, onFile: () => {}, onDownload: () => {}, onOpenFile: (line) => { opened.push(line.message_id) },
+      onRecall: () => {}, onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {},
+      onError: () => {}, atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {},
+      onCloseAt: () => {}, onMedia: () => Promise.resolve(''), pending: [], onPending: () => {},
+      onRemovePending: () => {},
+    }))
+  })
+  const btn = host.querySelector<HTMLButtonElement>('button[aria-label="打开 方案.pdf"]')
+  expect(btn).not.toBeNull()
+  await act(async () => { btn?.click() })
+  expect(opened).toEqual([item.message_id])
+  await act(async () => { root.unmount() })
+  host.remove()
+})
+
+it('Thread 打开文件：未落盘先保存落盘再调系统打开，失败回退错误提示', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const doc = { ...item, message_id: 'a0000000-0000-4000-8000-000000000021', content: '',
+    file_name: '方案.pdf', file_size: 1024, category: 'document' as const }
+  const savedCalls: string[] = []
+  const opened: string[] = []
+  const files = {
+    canSaveAs: true,
+    save: async (source: { name?: string }) => {
+      savedCalls.push(source.name ?? '')
+      return { status: 'saved' as const, path: '/tmp/chat/方案.pdf' }
+    },
+    openPath: async (path: string) => {
+      opened.push(path)
+      return { ok: true }
+    },
+  }
+  const fake = {
+    sync: async () => ({ membership: member, version: 1, next: 1, items: [doc] }),
+    download: async () => new Blob(['x'], { type: 'application/pdf' }),
+    read: async () => true,
+    onChanged: () => {},
+  } as unknown as ChatSource
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  await act(async () => { host.tabIndex = -1; root.render(createElement(Thread, {
+    room: room({ kind: 'direct', name: '韩信', membership_id: conv }),
+    source: fake, userId: 12, onChanged: () => {}, fileActions: files,
+  })) })
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+  const btn = host.querySelector<HTMLButtonElement>('button[aria-label="打开 方案.pdf"]')
+  expect(btn).not.toBeNull()
+  await act(async () => { btn?.click() })
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)) })
+  expect(savedCalls).toEqual(['方案.pdf'])
+  expect(opened).toEqual(['/tmp/chat/方案.pdf'])
+  await act(async () => { root.unmount() })
+  host.remove()
+})

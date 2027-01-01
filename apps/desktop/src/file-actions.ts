@@ -1,5 +1,5 @@
 /** Trusted-window Chromium downloads and clipboard fallback reads. */
-import { app, ipcMain, session } from 'electron'
+import { app, ipcMain, session, shell } from 'electron'
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron'
 import { closeSync, openSync, rmSync } from 'node:fs'
 import { extname, isAbsolute, join } from 'node:path'
@@ -34,6 +34,12 @@ function saveRequest(value: unknown): { url: URL; name?: string; mediaType?: str
 export function installFileActions(
   assertOwner: (event: IpcMainInvokeEvent) => BrowserWindow, hostUrl: () => string | undefined = () => undefined,
 ): void {
+  // 用系统默认应用打开已落盘的聊天附件：仅接受绝对路径，避免任意路径注入。
+  ipcMain.handle(DESKTOP_IPC.fileOpen, (event, value: unknown): Promise<{ ok: boolean; error?: string }> => {
+    assertOwner(event)
+    if (typeof value !== 'string' || !isAbsolute(value)) throw new Error('Invalid file open request')
+    return shell.openPath(value).then(error => (error === '' ? { ok: true } : { ok: false, error }))
+  })
   const timeoutMs = resolveDurationMs(process.env, 'DSH_DESKTOP_IMAGE_READ_TIMEOUT_MS', 30_000)
   const maxBytes = Number(process.env.DSH_DESKTOP_IMAGE_READ_MAX_BYTES ?? 64 * 1024 * 1024)
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new Error('DSH_DESKTOP_IMAGE_READ_MAX_BYTES must be a positive integer')

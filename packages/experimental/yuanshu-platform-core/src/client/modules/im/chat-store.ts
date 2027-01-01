@@ -45,6 +45,8 @@ export interface NativeFiles {
   readonly canSaveAs: boolean
   save(source: NativeSaveSource, mode: 'download' | 'saveAs',
     options?: { readonly directory?: string }): Promise<NativeSaveResult>
+  /** 用系统默认应用打开已落盘的绝对路径；桌面端才有，缺省表示不支持。 */
+  openPath?(path: string): Promise<{ ok: boolean; error?: string }>
 }
 
 /**
