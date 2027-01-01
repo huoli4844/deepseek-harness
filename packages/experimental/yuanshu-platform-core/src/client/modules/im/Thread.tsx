@@ -43,6 +43,8 @@ export function Thread(props: Props) {
   const [quote, setQuote] = useState<Line | undefined>(undefined)
   const [atOpen, setAtOpen] = useState(false)
   const [candidates, setCandidates] = useState<readonly Person[]>([])
+  // 粘贴/拖入的待发送附件：先在输入框上方预览，点发送后才上传。
+  const [pending, setPending] = useState<readonly File[]>([])
   const attempt = useRef({ value: '', key: '' })
   const current = useRef<WindowState | undefined>(undefined)
   const readAt = useRef(0)
@@ -101,36 +103,17 @@ export function Thread(props: Props) {
     if (signal === undefined || signal.aborted) return undefined
     return signal
   }, [])
-  const send = useCallback(() => {
-    const signal = guard()
-    if (signal === undefined || draft.trim() === '' || sending) return
-    if (attempt.current.value !== draft) attempt.current = { value: draft, key: randomUUID() }
-    setSending(true)
-    setError('')
-    const key = attempt.current.key
-    // 服务端要求 mentions 与正文实际出现的 @名字 一一对应，发送时从草稿反推；私聊不允许提及。
-    const mentions = room.kind === 'direct' ? [] : candidates
-      .filter(person => draft.includes('@' + person.name)).map(person => person.id)
-    void source.send(room, draft, key, quote?.message_id ?? '', mentions, signal).then(() => {
-      attempt.current = { value: '', key: '' }
-      bottom.current = true
-      setDraft('')
-      setQuote(undefined)
-      setAtOpen(false)
-      bump()
-      onChanged()
-    }, () => {
-      setError('发送未确认，请检查后重试')
-    }).finally(finish)
-  }, [guard, draft, sending, source, room, quote, candidates, bump, onChanged, finish])
-  // 附件串行队列：粘贴/拖拽可能一次进入多个文件，逐个上传避免并发丢失。
+  // 附件串行队列：粘贴/拖拽可能一次进入多个文件，逐个上传；用 ref 锁防同帧重复启动。
   const pendingFiles = useRef<File[]>([])
+  const uploadBusy = useRef(false)
   const upload = useCallback((file: File) => {
     pendingFiles.current.push(file)
-    if (uploading) return
+    if (uploadBusy.current) return
+    uploadBusy.current = true
     const next = () => {
       const target = pendingFiles.current.shift()
       if (target === undefined) {
+        uploadBusy.current = false
         setUploading(false)
         return
       }
@@ -139,6 +122,7 @@ export function Thread(props: Props) {
       const signal = guard()
       if (signal === undefined) {
         pendingFiles.current = []
+        uploadBusy.current = false
         setUploading(false)
         return
       }
@@ -153,7 +137,41 @@ export function Thread(props: Props) {
       })
     }
     next()
-  }, [guard, uploading, source, room, bump, onChanged])
+  }, [guard, source, room, bump, onChanged])
+  const send = useCallback(() => {
+    const signal = guard()
+    if (signal === undefined || sending) return
+    const hasText = draft.trim() !== ''
+    if (!hasText && pending.length === 0) return
+    if (hasText) {
+      if (attempt.current.value !== draft) attempt.current = { value: draft, key: randomUUID() }
+      setSending(true)
+      setError('')
+      const key = attempt.current.key
+      // 服务端要求 mentions 与正文实际出现的 @名字 一一对应，发送时从草稿反推；私聊不允许提及。
+      const mentions = room.kind === 'direct' ? [] : candidates
+        .filter(person => draft.includes('@' + person.name)).map(person => person.id)
+      void source.send(room, draft, key, quote?.message_id ?? '', mentions, signal).then(() => {
+        attempt.current = { value: '', key: '' }
+        bottom.current = true
+        setDraft('')
+        setQuote(undefined)
+        setAtOpen(false)
+        bump()
+        onChanged()
+      }, () => {
+        setError('发送未确认，请检查后重试')
+      }).finally(finish)
+    }
+    pending.forEach((file) => { upload(file) })
+    setPending([])
+  }, [guard, draft, sending, pending, upload, source, room, quote, candidates, bump, onChanged, finish])
+  const addPending = useCallback((files: readonly File[]) => {
+    setPending(list => [...list, ...files])
+  }, [])
+  const removePending = useCallback((at: number) => {
+    setPending(list => list.filter((_, idx) => idx !== at))
+  }, [])
   const download = useCallback((line: Line) => {
     const signal = guard()
     if (signal === undefined) return
@@ -264,6 +282,7 @@ export function Thread(props: Props) {
           olderLoading={older} draft={draft} sending={sending} uploading={uploading} error={error} userId={userId}
           quote={quote} onDraft={setDraft} onSend={send} onFile={upload} onDownload={download}
           onRecall={recall} onError={setError}
+          pending={pending} onPending={addPending} onRemovePending={removePending}
           atMenu={atOpen} candidates={candidates} onAt={openAt} onPickMention={pickMention} onCloseAt={closeAt}
           onMedia={image}
           onQuote={pickQuote} onCancelQuote={clearQuote}

@@ -24,6 +24,10 @@ interface Props {
   readonly onDraft: (value: string) => void
   readonly onSend: () => void
   readonly onFile: (file: File) => void
+  /** 粘贴/拖入的待发送附件：先预览，点发送后统一发出。 */
+  readonly pending: readonly File[]
+  readonly onPending: (files: readonly File[]) => void
+  readonly onRemovePending: (at: number) => void
   /** 输入工具（截图/语音）失败时向上报告，由线程错误条展示。 */
   readonly onError: (message: string) => void
   readonly onDownload: (line: Line) => void
@@ -62,7 +66,7 @@ export function ThreadView(props: Props) {
     ? props.candidates.filter(person => person.id !== props.userId && person.name.includes(mentionQuery))
     : []
   const canMention = props.room.kind !== 'direct'
-  // 粘贴或拖入文件直接走附件通道发送；粘贴文本不受影响。
+  // 粘贴或拖入的文件先进入待发送预览区，点发送后才上传；粘贴文本不受影响。
   const [dragging, setDragging] = useState(false)
   const pasteFiles = useCallback((event: ClipboardEvent<HTMLTextAreaElement>) => {
     const files = Array.from(event.clipboardData.items)
@@ -71,8 +75,8 @@ export function ThreadView(props: Props) {
       .filter(file => file !== null)
     if (files.length === 0) return
     event.preventDefault()
-    files.forEach((file) => { props.onFile(file) })
-  }, [props.onFile])
+    props.onPending(files)
+  }, [props.onPending])
   const dragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setDragging(true)
@@ -81,8 +85,8 @@ export function ThreadView(props: Props) {
   const dropFiles = useCallback((event: DragEvent<HTMLDivElement>) => {
     event.preventDefault()
     setDragging(false)
-    Array.from(event.dataTransfer.files).forEach((file) => { props.onFile(file) })
-  }, [props.onFile])
+    props.onPending(Array.from(event.dataTransfer.files))
+  }, [props.onPending])
   return <>
     {props.room.notice !== '' && <p className={css.notice} role="note">公告：{props.room.notice}</p>}
     <div className={css.history}>
@@ -104,6 +108,10 @@ export function ThreadView(props: Props) {
       <div className={dragging ? css.composerDrag : css.composer}
         onDragOver={dragOver} onDragLeave={dragLeave} onDrop={dropFiles}>
         {dragging && <span className={css.dragHint} role="status">松开鼠标发送文件</span>}
+        {props.pending.length > 0 && <div className={css.pendingStrip} role="list" aria-label="待发送附件">
+          {props.pending.map((file, at) => <PendingCard key={`${file.name}-${file.size}-${at}`}
+            file={file} at={at} onRemove={props.onRemovePending} />)}
+        </div>}
         <textarea className={css.inputArea} aria-label="消息内容" placeholder="输入消息…" maxLength={4000}
           disabled={props.sending} value={props.draft} rows={4}
           onPaste={pasteFiles}
@@ -118,8 +126,9 @@ export function ThreadView(props: Props) {
         <div className={css.composerFoot}>
           <ComposerTools draft={props.draft} uploading={props.uploading} onDraft={props.onDraft}
             onFile={props.onFile} onError={props.onError} />
-          <button type="button" className={css.sendBtn} disabled={props.sending || props.draft.trim() === ''}
-            onClick={props.onSend}>{props.sending ? '发送中…' : '发送'}</button>
+          <button type="button" className={css.sendBtn}
+            disabled={props.sending || props.uploading || (props.draft.trim() === '' && props.pending.length === 0)}
+            onClick={props.onSend}>{props.sending || props.uploading ? '发送中…' : '发送'}</button>
         </div>
         {canMention && props.atMenu && mentionList.length > 0 && <div className={css.mentionPanel} role="listbox" aria-label="选择提醒的人">
           {mentionList.map(person => <button type="button" key={person.id} role="option" aria-selected={false}
@@ -349,6 +358,31 @@ function HornIcon() {
     <path className={css.voiceArc} d="M15.5 6c1.7 2.3 1.7 5.7 0 8" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
     <path className={css.voiceArc} d="M19.5 3.5c2.9 3.7 2.9 9.3 0 13" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
   </svg>
+}
+
+/** 待发送附件卡片：图片显示缩略图，其他文件显示扩展名瓷砖，可单独移除。 */
+function PendingCard(props: {
+  readonly file: File
+  readonly at: number
+  readonly onRemove: (at: number) => void
+}) {
+  const [thumb, setThumb] = useState<string>()
+  useEffect(() => {
+    if (!props.file.type.startsWith('image/')) return
+    const url = URL.createObjectURL(props.file)
+    setThumb(url)
+    return () => { URL.revokeObjectURL(url) }
+  }, [props.file])
+  return <span className={css.pendingCard} role="listitem">
+    {thumb !== undefined
+      ? <img className={css.pendingThumb} src={thumb} alt={props.file.name} />
+      : <span className={css.pendingIcon} aria-hidden>
+        {props.file.name.split('.').pop()?.toUpperCase().slice(0, 4) ?? '文件'}
+      </span>}
+    <span className={css.pendingName} title={props.file.name}>{props.file.name}</span>
+    <button type="button" className={css.quoteCancel} aria-label={`移除 ${props.file.name}`}
+      onClick={() => { props.onRemove(props.at) }}>×</button>
+  </span>
 }
 
 /** 语音气泡悬停标题：复用日期 + 时钟格式。 */

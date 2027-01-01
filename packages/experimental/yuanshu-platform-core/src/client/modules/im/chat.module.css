@@ -104,6 +104,13 @@
 .composer { position: relative; display: flex; flex-direction: column; margin: 8px 14px 12px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-lg, var(--dsw-radius-md)); background: var(--dsw-alias-bg-layer-1); }
 .composerDrag { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-brand-subtlest); }
 .dragHint { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; border-radius: inherit; background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-brand-primary); font-size: 13px; font-weight: 600; pointer-events: none; }
+
+/* ===== 待发送附件预览（微信式：粘贴/拖入先预览，点发送才发出） ===== */
+.pendingStrip { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px 0; }
+.pendingCard { display: inline-flex; align-items: center; gap: 6px; max-width: 210px; padding: 4px 6px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-secondary); }
+.pendingThumb { width: 40px; height: 40px; object-fit: cover; border-radius: var(--dsw-radius-sm); flex-shrink: 0; }
+.pendingIcon { display: inline-flex; width: 40px; height: 40px; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-brand-primary); border-radius: var(--dsw-radius-sm); flex-shrink: 0; }
+.pendingName { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fileInput { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .inputArea { border: none; background: none; resize: none; font: inherit; color: inherit; min-height: 84px; outline: none; padding: 10px 12px 4px; line-height: 1.6; }
 .inputArea::placeholder { color: var(--dsw-alias-label-tertiary); }

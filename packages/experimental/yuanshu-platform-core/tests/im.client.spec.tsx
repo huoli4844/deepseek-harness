@@ -200,7 +200,7 @@ it('引用摘要附件给文件名、文本截断，气泡渲染服务端引用�
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onMedia: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(html).toContain('被引用的原话')
 })
@@ -214,7 +214,7 @@ it('图片消息渲染缩略图占位，非图片附件仍是文件卡片', () =
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onMedia: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(html).toContain('图片加载中')
   const doc = { ...item, file_name: '图纸.pdf', file_size: 2048, category: 'document' as const }
@@ -225,7 +225,7 @@ it('图片消息渲染缩略图占位，非图片附件仍是文件卡片', () =
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onMedia: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(fileHtml).toContain('图纸.pdf')
   expect(fileHtml).not.toContain('图片加载中')
@@ -240,7 +240,7 @@ it('输入 @ 后弹出成员选人浮层，按关键词过滤且不含自己', (
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: true, candidates: [mate, { ...mate, name: '王芳' }], onAt: () => {},
-    onPickMention: () => {}, onCloseAt: () => {}, onMedia: () => Promise.resolve(''),
+    onPickMention: () => {}, onCloseAt: () => {}, onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(html).toContain('选择提醒的人')
   expect(html).toContain('韩信')
@@ -266,6 +266,35 @@ it('群聊聚合头像最多九宫格，布局按人数取列，加载中回退�
   expect(tiles[8]?.name).toBe('成员9')
 })
 
+it('粘贴/拖入的文件先进入待发送预览区（图片带缩略图），发送按钮在无草稿无附件时禁用', () => {
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''),
+    pending: [new File(['x'], '设计图.png', { type: 'image/png' }), new File(['y'], '清单.xlsx', { type: 'application/vnd.ms-excel' })],
+    onPending: () => {}, onRemovePending: () => {},
+  }))
+  expect(html).toContain('待发送附件')
+  expect(html).toContain('设计图.png')
+  expect(html).toContain('清单.xlsx')
+  expect(html).toContain('移除 设计图.png')
+  expect(html).not.toContain('disabled=""')
+  const idle = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
+  }))
+  expect(idle).toContain('disabled')
+})
+
 it('输入工具条提供表情、文件、截图与语音四个微信式入口（表情包入口已按微信收藏语义移除）', () => {
   const html = renderToString(createElement(ComposerTools, {
     draft: '', uploading: false, onDraft: () => {},
@@ -287,7 +316,7 @@ it('语音消息渲染微信式语音气泡并解析时长，不再展示为文�
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onMedia: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(html).toContain('播放语音 5″')
   expect(html).not.toContain('语音消息 5s')
@@ -299,7 +328,7 @@ it('语音消息渲染微信式语音气泡并解析时长，不再展示为文�
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onMedia: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(audioHtml).toContain('播放语音')
 })
@@ -313,7 +342,7 @@ it('私聊气泡不显示人名，群聊保留', () => {
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onMedia: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(html).not.toContain('员工')
   expect(html).not.toContain('msgMeta')
@@ -324,7 +353,7 @@ it('私聊气泡不显示人名，群聊保留', () => {
     onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onMedia: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
   }))
   expect(groupHtml).toContain('员工')
 })
