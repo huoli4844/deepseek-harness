@@ -171,7 +171,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
     : null
   const stamp = `${formatDay(line.created_at)} ${formatClock(line.created_at)}`
   return <Fragment key={line.message_id}>
-    {divider && <p className={css.dayDiv}>{formatDivider(line.created_at)}</p>}
+    {divider && <TimeDivider stamp={line.created_at} />}
     <article className={mine ? css.msgMine : css.msg}
       onContextMenu={(e) => { e.preventDefault(); setMenu({ line, x: e.clientX, y: e.clientY }) }}>
       <Avatar name={line.sender_name} />
@@ -234,6 +234,20 @@ export function MessageMenu(props: {
         onClick={() => { props.onRecall(line); finish() }}>撤回</button>}
     </div>
   </>
+}
+
+/** 微信式时间分隔条：默认按今天/昨天/日期简写，点击在完整年月日时分与简写间切换。 */
+export function TimeDivider(props: { readonly stamp: string }) {
+  const [full, setFull] = useState(false)
+  const toggle = useCallback(() => { setFull(value => !value) }, [])
+  const label = full
+    ? `${formatDay(props.stamp)} ${formatClock(props.stamp)}`
+    : formatDivider(props.stamp)
+  return <p className={css.dayDiv}>
+    <button type="button" className={css.dayBtn}
+      title={full ? '点击切换为简写时间' : '点击显示完整年月日'}
+      onClick={toggle}>{label}</button>
+  </p>
 }
 
 /** 文件扩展名到徽章标签与底色的映射，未命中回退类别首字与中性灰蓝。 */

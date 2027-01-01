@@ -11,9 +11,10 @@ import { ConversationList, RowMenu } from '../src/client/modules/im/Conversation
 import { GroupAvatar, clearGroupAvatarCache, groupLayout } from '../src/client/modules/im/GroupAvatar.tsx'
 import { ComposerTools } from '../src/client/modules/im/ComposerTools.tsx'
 import { StatusPane } from '../src/client/modules/im/StatusPane.tsx'
-import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary, needsDivider, formatDivider }
+import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary }
   from '../src/client/modules/im/viewmodel.ts'
-import { MessageMenu, ThreadView } from '../src/client/modules/im/ThreadView.tsx'
+import { needsDivider, formatDivider, formatDay, formatClock } from '../src/client/modules/im/viewmodel.ts'
+import { MessageMenu, ThreadView, TimeDivider } from '../src/client/modules/im/ThreadView.tsx'
 import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
 import { Lightbox } from '../src/client/modules/im/Lightbox.tsx'
@@ -545,4 +546,26 @@ it('消息流按时间间隔插入时间条：间隔 10 分钟显示，2 分钟�
   expect(html).toContain('2026年12月1日 09:00')
   expect(html).toContain('2026年12月1日 09:10')
   expect(html).not.toContain('>2026年12月1日 09:12<')
+})
+
+it('时间条默认按微信简写展示，点击切换完整年月日时分', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  const stamp = new Date(Date.now() - 10 * 60 * 1000).toISOString()
+  await act(async () => { root.render(createElement(TimeDivider, { stamp })) })
+  const brief = formatDivider(stamp)
+  const full = `${formatDay(stamp)} ${formatClock(stamp)}`
+  expect(host.textContent).toBe(brief)
+  expect(brief).not.toBe(full)
+  const btn = host.querySelector('button')
+  expect(btn).not.toBeNull()
+  await act(async () => { btn?.click() })
+  expect(host.textContent).toBe(full)
+  expect(host.textContent).toContain('年')
+  await act(async () => { btn?.click() })
+  expect(host.textContent).toBe(brief)
+  await act(async () => { root.unmount() })
+  host.remove()
 })
