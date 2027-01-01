@@ -264,3 +264,46 @@ export function downloadStrategy(hasNative: boolean, folder: string): DownloadSt
   const directory = folder.trim()
   return directory === '' ? { kind: 'native' } : { kind: 'native', directory }
 }
+
+/**
+ * 语音消息判定：服务端把 webm 归为视频，这里按业务命名与音频类别、扩展名共同识别。
+ * @param line - 待判定的消息。
+ * @returns 是否为语音消息。
+ */
+export function isVoice(line: Line) {
+  if (line.category === 'audio') return true
+  const name = line.file_name ?? ''
+  return name.startsWith('语音消息') || /\.(webm|m4a|mp3|amr|aac|ogg|wav)$/i.test(name)
+}
+
+/** 查看器支持的媒体类型：图片与视频。 */
+export type MediaKind = 'image' | 'video'
+
+/** 媒体查看器条目：来自消息列表的可预览图片或视频。 */
+export interface MediaItem {
+  readonly line: Line
+  readonly kind: MediaKind
+}
+
+/**
+ * 从消息列表中提取可预览的图片与视频消息（排除语音与已撤回消息），保持消息流顺序。
+ * @param lines - 当前会话已加载的消息。
+ * @returns 媒体序列。
+ */
+export function mediaItems(lines: readonly Line[]): MediaItem[] {
+  const result: MediaItem[] = []
+  for (const line of lines) {
+    if (line.recalled) continue
+    if (line.file_name === undefined || line.file_name === '') continue
+    if (line.category === 'image') {
+      result.push({ line, kind: 'image' })
+    } else if (line.category === 'video' && !isVoice(line)) {
+      result.push({ line, kind: 'video' })
+    } else if (line.category === undefined) {
+      const name = line.file_name
+      if (/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name)) result.push({ line, kind: 'image' })
+      else if (/\.(mp4|mov|m4v|webm)$/i.test(name)) result.push({ line, kind: 'video' })
+    }
+  }
+  return result
+}

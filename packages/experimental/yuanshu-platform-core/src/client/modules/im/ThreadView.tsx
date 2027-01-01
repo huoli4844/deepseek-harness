@@ -1,12 +1,12 @@
 /** 消息流与输入区展示：气泡、图片预览、语音播放、附件卡片、引用条、右键操作菜单、@ 选人与日期分隔。 */
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { ClipboardEvent, DragEvent, RefObject } from 'react'
 import { IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
 import { ComposerTools } from './ComposerTools.tsx'
 import { Lightbox } from './Lightbox.tsx'
-import { categoryLabel, formatClock, formatDay, formatDivider, formatSize, needsDivider, quoteSummary } from './viewmodel.ts'
+import { categoryLabel, formatClock, formatDay, formatDivider, formatSize, isVoice, mediaItems, needsDivider, quoteSummary } from './viewmodel.ts'
 import css from './chat.module.css'
 
 interface Props {
@@ -63,13 +63,33 @@ interface Props {
 export function ThreadView(props: Props) {
   const items = props.state?.items ?? []
   const [menu, setMenu] = useState<{ line: Line; x: number; y: number }>()
-  const [preview, setPreview] = useState<{ url: string; line: Line }>()
+  // 预览状态：当前媒体在「图片+视频」序列中的下标与已解析的对象地址。
+  const [preview, setPreview] = useState<{ index: number; url: string }>()
   const closeMenu = useCallback(() => { setMenu(undefined) }, [])
   const closePreview = useCallback(() => { setPreview(undefined) }, [])
-  const openPreview = useCallback((target: Line, url: string) => { setPreview({ url, line: target }) }, [])
+  const media = useMemo(() => mediaItems(items), [items])
+  // 切换序列项时懒加载该媒体地址；加载完成前保持上一张视图不出错。
+  const showMedia = useCallback((index: number, url?: string) => {
+    const target = media[index]
+    if (target === undefined) return
+    if (url !== undefined) { setPreview({ index, url }); return }
+    setPreview(undefined)
+    props.onMedia(target.line).then((next) => {
+      setPreview(current => current === undefined || current.index === index ? { index, url: next } : current)
+    }, () => {})
+  }, [media, props.onMedia])
+  // 打开：直接带已解析地址的项；视频气泡也走这里（首次需异步解析）。
+  const openPreview = useCallback((target: Line, url?: string) => {
+    const index = media.findIndex(entry => entry.line.message_id === target.message_id)
+    if (index < 0) return
+    if (url !== undefined) { setPreview({ index, url }); return }
+    props.onMedia(target).then((next) => { setPreview({ index, url: next }) }, () => {})
+  }, [media, props.onMedia])
   const downloadPreview = useCallback(() => {
-    if (preview !== undefined && !preview.line.recalled) props.onDownload(preview.line)
-  }, [preview, props.onDownload])
+    const target = preview === undefined ? undefined : media[preview.index]
+    if (target !== undefined && !target.line.recalled) props.onDownload(target.line)
+  }, [preview, media, props.onDownload])
+  const switchMedia = useCallback((next: number) => { showMedia(next) }, [showMedia])
   const mentionQuery = (() => {
     const at = props.draft.lastIndexOf('@')
     return at >= 0 ? props.draft.slice(at + 1) : ''
@@ -160,14 +180,16 @@ export function ThreadView(props: Props) {
     {menu !== undefined && <MessageMenu line={menu.line} mine={menu.line.sender_id === props.userId}
       x={menu.x} y={menu.y} onDownload={props.onDownload} onRecall={props.onRecall}
       onQuote={props.onQuote} onClose={closeMenu} />}
-    {preview !== undefined && <Lightbox title={preview.line.file_name ?? '图片'} url={preview.url}
+    {preview !== undefined && <Lightbox title={media[preview.index]?.line.file_name ?? '图片'}
+      url={preview.url} kind={media[preview.index]?.kind} items={media} index={preview.index}
+      onSwitch={switchMedia}
       onDownload={downloadPreview} onClose={closePreview} />}
   </>
 }
 
 function message(line: Line, previous: Line | undefined, props: Props,
   setMenu: (menu: { line: Line; x: number; y: number }) => void,
-  openPreview: (target: Line, url: string) => void) {
+  openPreview: (target: Line, url?: string) => void) {
   if (line.recalled) return <p key={line.message_id} className={css.recall} role="note">
     {line.sender_name} 撤回了一条消息</p>
   const divider = needsDivider(previous?.created_at, line.created_at)
@@ -175,6 +197,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
   const attachment = line.file_name !== undefined && line.file_name !== ''
   const picture = attachment && line.category === 'image'
   const voice = attachment && isVoice(line)
+  const video = attachment && line.category === 'video' && !voice && !picture
   // 私聊与微信一致不展示气泡上方人名，群聊保留。
   const meta = props.room.kind !== 'direct'
     ? <p className={css.msgMeta}>{mine ? '我' : line.sender_name}</p>
@@ -191,7 +214,9 @@ function message(line: Line, previous: Line | undefined, props: Props,
           onOpen={openPreview} onDownload={props.onDownload} />}
         {voice && <VoiceBubble line={line} mine={mine} load={props.onMedia}
           onDownload={props.onDownload} />}
-        {attachment && !picture && !voice && <FileCard line={line} savedPath={props.savedPaths?.[line.message_id]}
+        {video && <VideoBubble line={line} mine={mine} load={props.onMedia} onOpen={openPreview}
+          onDownload={props.onDownload} />}
+        {attachment && !picture && !voice && !video && <FileCard line={line} savedPath={props.savedPaths?.[line.message_id]}
           onDownload={props.onDownload} />}
         {!attachment && <div className={mine ? css.bubbleMine : css.bubble}
           title={stamp}>
@@ -202,13 +227,6 @@ function message(line: Line, previous: Line | undefined, props: Props,
       </div>
     </article>
   </Fragment>
-}
-
-/** 语音消息判定：服务端把 webm 归为视频，这里按业务命名与音频类别、扩展名共同识别。 */
-function isVoice(line: Line) {
-  if (line.category === 'audio') return true
-  const name = line.file_name ?? ''
-  return name.startsWith('语音消息') || /\.(webm|m4a|mp3|amr|aac|ogg|wav)$/i.test(name)
 }
 
 /** 从文件名解析录音秒数（客户端录音命名为「语音消息 Ns 时间.webm」），解析不出回退空串。 */
@@ -411,6 +429,49 @@ function VoiceBubble(props: {
     <span className={css.voiceTime}>{seconds === '' ? '语音' : seconds}</span>
     <HornIcon />
   </button>
+}
+
+/** 视频消息气泡：圆角封面 + 播放图标，点击打开媒体查看器（首次打开时懒加载对象地址）。 */
+function VideoBubble(props: {
+  readonly line: Line
+  readonly mine: boolean
+  readonly load: (line: Line) => Promise<string>
+  readonly onOpen: (line: Line, url?: string) => void
+  readonly onDownload: (line: Line) => void
+}) {
+  const [url, setUrl] = useState<string>()
+  const [failed, setFailed] = useState(false)
+  useEffect(() => {
+    let alive = true
+    props.load(props.line).then((next) => {
+      if (alive) setUrl(next)
+    }, () => {
+      if (alive) setFailed(true)
+    })
+    return () => { alive = false }
+  }, [props.load, props.line])
+  if (failed) return <FileCard line={props.line} onDownload={props.onDownload} />
+  const tail = props.mine ? css.imgTailMine : css.imgTailThem
+  if (url === undefined) return <span className={tail}>
+    <span className={css.videoPending} role="img" aria-label="视频加载中">…</span>
+  </span>
+  return <span className={tail}>
+    <button type="button" className={css.videoWrap} aria-label={`查看视频 ${props.line.file_name ?? ''}`}
+      title={stampOf(props.line)} onClick={() => { props.onOpen(props.line, url) }}>
+      <video className={css.videoThumb} src={url} muted playsInline preload="metadata" />
+      <span className={css.videoPlayBadge} aria-hidden>
+        <PlayIcon />
+      </span>
+    </button>
+  </span>
+}
+
+/** 播放三角图标。 */
+function PlayIcon() {
+  return <svg width={26} height={26} viewBox="0 0 24 24" fill="none" aria-hidden>
+    <circle cx="12" cy="12" r="11" fill="rgba(0, 0, 0, 0.45)" />
+    <path d="M9.5 7.5v9l7-4.5-7-4.5z" fill="#fff" />
+  </svg>
 }
 
 /** 喇叭声波图标：微信语音气泡样式，播放时声弧闪动。 */

@@ -159,6 +159,10 @@
 .imgTailMine::after { content: ''; position: absolute; top: 14px; right: -5px; border: 5px solid transparent; border-right: 0; border-left-color: var(--dsw-alias-bg-brand-strong); }
 .imgTailThem::after { content: ''; position: absolute; top: 14px; left: -5px; border: 5px solid transparent; border-left: 0; border-right-color: var(--dsw-alias-bg-secondary); }
 .imgThumbWrap { display: block; padding: 0; border-radius: var(--dsw-radius-md); overflow: hidden; max-width: 240px; }
+.videoWrap { position: relative; display: inline-flex; border-radius: var(--dsw-radius-md); overflow: hidden; border: 0; padding: 0; background: #000; cursor: pointer; }
+.videoThumb { display: block; max-width: min(260px, 40vw); max-height: 200px; min-width: 120px; min-height: 90px; object-fit: cover; }
+.videoPlayBadge { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.videoPending { display: inline-flex; align-items: center; justify-content: center; width: 180px; height: 120px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-tertiary); }
 .imgThumb { display: block; max-width: 240px; max-height: 200px; border-radius: var(--dsw-radius-md); object-fit: cover; }
 .imgPending { min-width: 120px; height: 84px; display: flex; align-items: center; justify-content: center; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-tertiary); font-size: 18px; }
 
@@ -185,6 +189,13 @@
 .lightboxTool:hover, .lightboxPct:hover, .lightboxTextBtn:hover { background: rgba(255, 255, 255, 0.16); }
 .lightboxPct { min-width: 48px; font-variant-numeric: tabular-nums; }
 .lightboxSep { width: 1px; height: 16px; margin: 0 4px; background: rgba(255, 255, 255, 0.25); }
+/* 媒体查看器：左右切换按钮、计数与视频播放样式。 */
+.lightboxCount { font-size: 12px; color: rgba(255, 255, 255, 0.85); font-variant-numeric: tabular-nums; }
+.lightboxNav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 64px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--dsw-radius-md); background: rgba(0, 0, 0, 0.35); color: #fff; font-size: 30px; line-height: 1; cursor: pointer; }
+.lightboxNav[data-side='prev'] { left: 16px; }
+.lightboxNav[data-side='next'] { right: 16px; }
+.lightboxNav:hover { background: rgba(0, 0, 0, 0.55); }
+.lightboxVideo { max-width: min(82vw, 1100px); max-height: 78vh; border-radius: var(--dsw-radius-md); background: #000; }
 .lightboxHint { margin: 0; padding: 4px 10px; border-radius: var(--dsw-radius-sm); font-size: 12px; background: rgba(0, 0, 0, 0.55); color: #fff; }
 .lightboxMenuBackdrop { position: fixed; inset: 0; z-index: 50; }
 .lightboxMenu { position: fixed; z-index: 51; min-width: 128px; padding: 4px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); box-shadow: var(--dsw-shadow-l2, 0 8px 24px rgba(0, 0, 0, 0.12)); }

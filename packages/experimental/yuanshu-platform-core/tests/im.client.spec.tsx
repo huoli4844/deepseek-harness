@@ -18,7 +18,7 @@ import { needsDivider, formatDivider, formatDay, formatClock } from '../src/clie
 import { IMAGE_VIEW_FIT, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN, rotateImageView, zoomImageAt }
   from '../src/client/modules/im/viewmodel.ts'
 import { clampListWidth, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from '../src/client/modules/im/viewmodel.ts'
-import { downloadStrategy } from '../src/client/modules/im/viewmodel.ts'
+import { downloadStrategy, isVoice, mediaItems } from '../src/client/modules/im/viewmodel.ts'
 import { capCachedItems, clearMessageCache, ensureCacheOwner, listSavedFiles, loadCachedState, loadChatFolder,
   nativeFiles, recordSavedFile, savedFilePath, saveCachedState, saveChatFolder }
   from '../src/client/modules/im/chat-store.ts'
@@ -922,4 +922,79 @@ it('头像图片加载失败后回退首字', async () => {
   expect(host.textContent).toContain('张')
   await act(async () => { root.unmount() })
   host.remove()
+})
+
+it('媒体序列提取当前会话的图片与视频，排除语音与已撤回消息', () => {
+  const img = { ...item, message_id: 'a0000000-0000-4000-8000-000000000001', category: 'image' as const,
+    file_name: '图.png', content: '' }
+  const vid = { ...item, message_id: 'a0000000-0000-4000-8000-000000000002', seq: 2, category: 'video' as const,
+    file_name: '演示.mp4', content: '' }
+  const voice = { ...item, message_id: 'a0000000-0000-4000-8000-000000000003', seq: 3, category: 'video' as const,
+    file_name: '语音消息 5s 时间.webm', content: '' }
+  const recalled = { ...item, message_id: 'a0000000-0000-4000-8000-000000000004', seq: 4, category: 'image' as const,
+    file_name: '撤回.png', content: '', recalled: true }
+  const doc = { ...item, message_id: 'a0000000-0000-4000-8000-000000000005', seq: 5, category: 'document' as const,
+    file_name: '方案.pdf', content: '' }
+  const list = mediaItems([img, vid, voice, recalled, doc])
+  expect(list.map(entry => entry.kind)).toEqual(['image', 'video'])
+  expect(list[0]?.line.file_name).toBe('图.png')
+  expect(list[1]?.line.file_name).toBe('演示.mp4')
+  expect(isVoice(voice)).toBe(true)
+  expect(mediaItems([])).toEqual([])
+})
+
+it('灯箱支持在媒体序列中左右切换，单项隐藏切换按钮并显示计数', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  const img = { ...item, message_id: 'a0000000-0000-4000-8000-000000000011', category: 'image' as const, file_name: '图1.png' }
+  const vid = { ...item, message_id: 'a0000000-0000-4000-8000-000000000012', category: 'video' as const, file_name: '演示.mp4' }
+  const list = [{ line: img, kind: 'image' as const }, { line: vid, kind: 'video' as const }]
+  const switched: number[] = []
+  const render = (index: number, kind: 'image' | 'video', url: string) => createElement(Lightbox, {
+    title: '图1.png', url, kind, items: list, index,
+    onSwitch: (next) => { switched.push(next) }, onDownload: () => {}, onClose: () => {},
+  })
+  await act(async () => { root.render(render(0, 'image', 'blob:img1')) })
+  expect(host.textContent).toContain('1/2')
+  expect(host.querySelector('img')).not.toBeNull()
+  await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="下一张"]')?.click() })
+  expect(switched).toEqual([1])
+  await act(async () => { root.render(render(1, 'video', 'blob:vid1')) })
+  // 切到视频：渲染 video 播放器并隐藏图片缩放工具栏
+  expect(host.querySelector('video')).not.toBeNull()
+  expect(host.querySelector('button[aria-label="放大"]')).toBeNull()
+  await act(async () => {
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+  })
+  expect(switched).toEqual([1, 0])
+  // 单项序列不显示切换按钮
+  await act(async () => {
+    root.render(createElement(Lightbox, {
+      title: '图1.png', url: 'blob:img1', items: [list[0]!], index: 0,
+      onSwitch: () => {}, onDownload: () => {}, onClose: () => {},
+    }))
+  })
+  expect(host.querySelector('button[aria-label="上一张"]')).toBeNull()
+  expect(host.querySelector('button[aria-label="下一张"]')).toBeNull()
+  await act(async () => { root.unmount() })
+  host.remove()
+})
+
+it('视频消息渲染播放气泡，点击打开查看器而非直接下载，视频不按文件卡片展示', () => {
+  const vid = { ...item, content: '', file_name: '演示.mp4', file_size: 1024, category: 'video' as const }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [vid] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    pending: [], onPending: () => {}, onRemovePending: () => {},
+    onMedia: () => Promise.resolve('blob:video'),
+  }))
+  // 初始 loading 态即可渲染，不再显示「文件」类型徽章卡片
+  expect(html).toContain('视频加载中')
+  expect(html).not.toContain('msgFileTitle')
 })
