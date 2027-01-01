@@ -6,7 +6,7 @@ import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
 import { ComposerTools } from './ComposerTools.tsx'
 import { Lightbox } from './Lightbox.tsx'
-import { categoryLabel, formatClock, formatDay, formatSize, quoteSummary, sameDay } from './viewmodel.ts'
+import { categoryLabel, formatClock, formatDay, formatDivider, formatSize, needsDivider, quoteSummary } from './viewmodel.ts'
 import css from './chat.module.css'
 
 interface Props {
@@ -160,7 +160,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
   openPreview: (target: Line, url: string) => void) {
   if (line.recalled) return <p key={line.message_id} className={css.recall} role="note">
     {line.sender_name} 撤回了一条消息</p>
-  const divider = previous === undefined || !sameDay(previous.created_at, line.created_at)
+  const divider = needsDivider(previous?.created_at, line.created_at)
   const mine = line.sender_id === props.userId
   const attachment = line.file_name !== undefined && line.file_name !== ''
   const picture = attachment && line.category === 'image'
@@ -171,7 +171,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
     : null
   const stamp = `${formatDay(line.created_at)} ${formatClock(line.created_at)}`
   return <Fragment key={line.message_id}>
-    {divider && <p className={css.dayDiv}>{formatDay(line.created_at)}</p>}
+    {divider && <p className={css.dayDiv}>{formatDivider(line.created_at)}</p>}
     <article className={mine ? css.msgMine : css.msg}
       onContextMenu={(e) => { e.preventDefault(); setMenu({ line, x: e.clientX, y: e.clientY }) }}>
       <Avatar name={line.sender_name} />

@@ -11,7 +11,7 @@ import { ConversationList, RowMenu } from '../src/client/modules/im/Conversation
 import { GroupAvatar, clearGroupAvatarCache, groupLayout } from '../src/client/modules/im/GroupAvatar.tsx'
 import { ComposerTools } from '../src/client/modules/im/ComposerTools.tsx'
 import { StatusPane } from '../src/client/modules/im/StatusPane.tsx'
-import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary }
+import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary, needsDivider, formatDivider }
   from '../src/client/modules/im/viewmodel.ts'
 import { MessageMenu, ThreadView } from '../src/client/modules/im/ThreadView.tsx'
 import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
@@ -515,4 +515,34 @@ it('文件消息渲染微信式卡片：文件名、大小、类型徽章且整�
   expect(html).toContain('>PDF<')
   expect(html).toContain('下载 航宇智造总体建设方案.pdf')
   expect(html).not.toContain('点击下载</small>')
+})
+
+it('微信式时间分隔：首条与间隔 5 分钟以上显示，文案按今天/昨天/日期分级', () => {
+  const now = new Date('2027-01-02T07:00:00Z') // 北京时间 1 月 2 日 15:00
+  expect(needsDivider(undefined, '2027-01-02T06:59:00Z')).toBe(true)
+  expect(needsDivider('2027-01-02T07:00:00Z', '2027-01-02T07:04:00Z')).toBe(false)
+  expect(needsDivider('2027-01-02T07:00:00Z', '2027-01-02T07:05:00Z')).toBe(true)
+  expect(needsDivider('2027-01-01T15:58:00Z', '2027-01-01T16:01:00Z')).toBe(true)
+  expect(formatDivider('2027-01-02T07:00:00Z', now)).toBe('15:00')
+  expect(formatDivider('2027-01-01T07:00:00Z', now)).toBe('昨天 15:00')
+  expect(formatDivider('2026-12-25T07:00:00Z', now)).toBe('2026年12月25日 15:00')
+  expect(formatDivider('2027-01-02T06:59:00Z', now)).toBe('14:59')
+})
+
+it('消息流按时间间隔插入时间条：间隔 10 分钟显示，2 分钟不重复显示', () => {
+  const first = { ...item, message_id: 'm1', seq: 1, created_at: '2026-12-01T01:00:00Z' }
+  const second = { ...item, message_id: 'm2', seq: 2, content: '第二条', created_at: '2026-12-01T01:10:00Z' }
+  const close = { ...item, message_id: 'm3', seq: 3, content: '第三条', created_at: '2026-12-01T01:12:00Z' }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 3, items: [first, second, close] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
+  }))
+  expect(html).toContain('2026年12月1日 09:00')
+  expect(html).toContain('2026年12月1日 09:10')
+  expect(html).not.toContain('>2026年12月1日 09:12<')
 })

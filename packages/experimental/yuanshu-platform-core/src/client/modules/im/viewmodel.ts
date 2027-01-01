@@ -115,6 +115,41 @@ export function sameDay(a: string, b: string): boolean {
   return formatDay(a) === formatDay(b)
 }
 
+const monthDay = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'long', day: 'numeric' })
+const yearOf = new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric' })
+
+/** 微信式时间分隔阈值：相邻消息间隔达到 5 分钟才插入时间条。 */
+export const DIVIDER_GAP_MS = 5 * 60 * 1000
+
+/**
+ * 判断当前消息上方是否需要时间分隔条：首条、跨自然日或与上一条间隔 5 分钟以上。
+ * @param previous - 上一条消息时间（ISO 字符串），首条传 undefined。
+ * @param current - 当前消息时间。
+ * @returns 是否渲染时间条。
+ */
+export function needsDivider(previous: string | undefined, current: string): boolean {
+  if (previous === undefined) return true
+  if (!sameDay(previous, current)) return true
+  return new Date(current).getTime() - new Date(previous).getTime() >= DIVIDER_GAP_MS
+}
+
+/**
+ * 微信式时间条文案：当天显示时分，昨天显示「昨天 HH:mm」，
+ * 同年更早显示「M月D日 HH:mm」，跨年显示「YYYY年M月D日 HH:mm」。
+ * @param iso - 消息时间。
+ * @param now - 参照当前时间，测试可注入。
+ * @returns 时间条文本。
+ */
+export function formatDivider(iso: string, now: Date = new Date()): string {
+  const at = new Date(iso)
+  const hm = clock.format(at)
+  if (sameDay(iso, now.toISOString())) return hm
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000)
+  if (sameDay(iso, yesterday.toISOString())) return `昨天 ${hm}`
+  const label = yearOf.format(at) === yearOf.format(now) ? monthDay.format(at) : day.format(at)
+  return `${label} ${hm}`
+}
+
 /** 附件大小的中文口径；超过 1MB 用 MB，其余 KB。 */
 export function formatSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / 1024 / 1024).toFixed(1)} MB`

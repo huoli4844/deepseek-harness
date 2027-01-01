@@ -71,7 +71,7 @@
 
 /* ===== 消息流（微信式：白底、灰气泡、昵称在上） ===== */
 .history { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 14px 18px 6px; background: var(--dsw-alias-bg-layer-1); }
-.dayDiv { text-align: center; font-size: 11px; color: var(--dsw-alias-label-tertiary); margin: 6px 0 14px; }
+.dayDiv { text-align: center; font-size: 12px; color: var(--dsw-alias-label-tertiary); margin: 10px 0 12px; }
 .flowHint { text-align: center; margin: 0 0 10px; }
 .linkBtn { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--dsw-alias-brand-primary); border-radius: var(--dsw-radius-sm); padding: 2px 6px; }
 .linkBtn:hover { background: var(--dsw-alias-interactive-bg-hover); }
