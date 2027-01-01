@@ -1,5 +1,5 @@
 /** 消息流与输入区展示：气泡、图片预览、语音播放、附件卡片、引用条、右键操作菜单、@ 选人与日期分隔。 */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
 import type { ClipboardEvent, DragEvent } from 'react'
 import { IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Line, Person, Room, WindowState } from './model.ts'
@@ -170,9 +170,9 @@ function message(line: Line, previous: Line | undefined, props: Props,
     ? <p className={css.msgMeta}>{mine ? '我' : line.sender_name}</p>
     : null
   const stamp = `${formatDay(line.created_at)} ${formatClock(line.created_at)}`
-  return <>
-    {divider && <p key={`${line.message_id}-day`} className={css.dayDiv}>{formatDay(line.created_at)}</p>}
-    <article key={line.message_id} className={mine ? css.msgMine : css.msg}
+  return <Fragment key={line.message_id}>
+    {divider && <p className={css.dayDiv}>{formatDay(line.created_at)}</p>}
+    <article className={mine ? css.msgMine : css.msg}
       onContextMenu={(e) => { e.preventDefault(); setMenu({ line, x: e.clientX, y: e.clientY }) }}>
       <Avatar name={line.sender_name} />
       <div className={css.msgBody}>
@@ -190,7 +190,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
         </div>}
       </div>
     </article>
-  </>
+  </Fragment>
 }
 
 /** 语音消息判定：服务端把 webm 归为视频，这里按业务命名与音频类别、扩展名共同识别。 */
@@ -236,18 +236,51 @@ export function MessageMenu(props: {
   </>
 }
 
-/** 附件消息卡片：展示类别、文件名与大小，点击按钮经数据层下载。 */
+/** 文件扩展名到徽章标签与底色的映射，未命中回退类别首字与中性灰蓝。 */
+const FILE_BADGES: Readonly<Record<string, readonly [string, string]>> = {
+  pdf: ['PDF', '#e5484d'],
+  doc: ['DOC', '#2f6fd0'], docx: ['DOC', '#2f6fd0'],
+  xls: ['XLS', '#1f9d55'], xlsx: ['XLS', '#1f9d55'], csv: ['CSV', '#1f9d55'],
+  ppt: ['PPT', '#e2622b'], pptx: ['PPT', '#e2622b'],
+  zip: ['ZIP', '#e8a33d'], rar: ['RAR', '#e8a33d'], '7z': ['7Z', '#e8a33d'], tar: ['TAR', '#e8a33d'], gz: ['GZ', '#e8a33d'],
+  mp3: ['AUD', '#8b5cf6'], m4a: ['AUD', '#8b5cf6'], wav: ['AUD', '#8b5cf6'], amr: ['AUD', '#8b5cf6'],
+  ogg: ['AUD', '#8b5cf6'], aac: ['AUD', '#8b5cf6'], webm: ['AUD', '#8b5cf6'],
+  png: ['IMG', '#3b9d8f'], jpg: ['IMG', '#3b9d8f'], jpeg: ['IMG', '#3b9d8f'], gif: ['IMG', '#3b9d8f'], webp: ['IMG', '#3b9d8f'],
+  txt: ['TXT', '#7a8699'], md: ['MD', '#7a8699'], json: ['JSON', '#7a8699'],
+}
+
+function fileBadge(name: string, fallback: string): { label: string; color: string } {
+  const ext = name.includes('.') ? (name.split('.').pop() ?? '').toLowerCase() : ''
+  const known = FILE_BADGES[ext]
+  if (known !== undefined) return { label: known[0], color: known[1] }
+  if (ext === '') return { label: fallback.slice(0, 1) || '件', color: '#5b6b82' }
+  return { label: ext.slice(0, 4).toUpperCase(), color: '#5b6b82' }
+}
+
+/** 微信式文件徽章：折角纸张 SVG + 白色类型标签，颜色随扩展名区分。 */
+function FileBadge(props: { readonly name: string; readonly fallback: string }) {
+  const { label, color } = fileBadge(props.name, props.fallback)
+  return <svg className={css.msgFileBadge} width={42} height={52} viewBox="0 0 42 52" aria-hidden>
+    <path d="M4 0h21l13 13v35a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4z" fill={color} />
+    <path d="M25 0l13 13H29a4 4 0 0 1-4-4V0z" fill="#fff" fillOpacity={0.38} />
+    <text x={20} y={36} textAnchor="middle" fontSize={label.length > 3 ? 9.5 : 12}
+      fontWeight={700} fill="#fff">{label}</text>
+  </svg>
+}
+
+/** 微信式文件卡片：文件名与大小居左、类型徽章居右，整卡点击即下载。 */
 function FileCard(props: { readonly line: Line; readonly onDownload: (line: Line) => void }) {
-  return <div className={css.fileCard}>
-    <span className={css.fileIcon} aria-hidden>{categoryLabel(props.line).slice(0, 1)}</span>
-    <span className={css.fileText}>
-      <b className={css.fileName}>{props.line.file_name}</b>
-      <small className={css.fileSize}>{categoryLabel(props.line)}
-        {props.line.file_size !== undefined && ` · ${formatSize(props.line.file_size)}`} · 点击下载</small>
+  return <button type="button" className={css.msgFile}
+    aria-label={`下载 ${props.line.file_name ?? ''}`} title="点击下载"
+    onClick={() => { props.onDownload(props.line) }}>
+    <span className={css.msgFileInfo}>
+      <span className={css.msgFileTitle}>{props.line.file_name}</span>
+      <span className={css.msgFileMeta}>
+        {props.line.file_size !== undefined && `${formatSize(props.line.file_size)} · `}{categoryLabel(props.line)}
+      </span>
     </span>
-    <button type="button" className={css.linkBtn} aria-label={`下载 ${props.line.file_name}`}
-      onClick={() => { props.onDownload(props.line) }}>下载</button>
-  </div>
+    <FileBadge name={props.line.file_name ?? ''} fallback={categoryLabel(props.line)} />
+  </button>
 }
 
 /** 图片消息气泡：按需换取缩略图，加载失败回退文件卡片，点击打开灯箱。 */

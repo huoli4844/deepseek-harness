@@ -93,11 +93,15 @@
 .composerQuoteText { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .quoteCancel { flex-shrink: 0; width: 20px; height: 20px; line-height: 18px; text-align: center; border-radius: 50%; font-size: 14px; color: var(--dsw-alias-label-tertiary); }
 .quoteCancel:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
-.fileCard { display: flex; align-items: center; gap: 9px; padding: 9px 12px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); min-width: 220px; }
 .fileIcon { width: 34px; height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-brand-primary); font-weight: 600; }
-.fileText { flex: 1; min-width: 0; display: grid; }
-.fileName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.fileSize { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.msgFile { position: relative; display: flex; align-items: center; gap: 12px; min-width: 240px; max-width: 320px; padding: 14px 14px 14px 16px; border-radius: 10px; background: var(--dsw-alias-bg-secondary); text-align: left; cursor: pointer; }
+.msgFile:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.msg .msgFile::after { content: ''; position: absolute; top: 50%; left: -5px; margin-top: -5px; border: 5px solid transparent; border-left: 0; border-right-color: var(--dsw-alias-bg-secondary); }
+.msgMine .msgFile::after { content: ''; position: absolute; top: 50%; right: -5px; margin-top: -5px; border: 5px solid transparent; border-right: 0; border-left-color: var(--dsw-alias-bg-secondary); }
+.msgFileInfo { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.msgFileTitle { font-size: 15px; font-weight: 500; line-height: 1.35; color: var(--dsw-alias-label-primary); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.msgFileMeta { font-size: 13px; color: var(--dsw-alias-label-tertiary); }
+.msgFileBadge { flex-shrink: 0; }
 
 /* ===== 输入区（微信式：圆角边框大盒子，工具图标与发送同在底行） ===== */
 .errorLine { margin: 0; padding: 5px 14px; font-size: 12px; color: var(--dsw-alias-state-error-primary); }

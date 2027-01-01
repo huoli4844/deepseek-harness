@@ -498,3 +498,21 @@ it('灯箱右键弹出图片操作菜单，按 Esc 退出详情', async () => {
   await act(async () => { root.unmount() })
   host.remove()
 })
+
+it('文件消息渲染微信式卡片：文件名、大小、类型徽章且整卡可下载', () => {
+  const doc = { ...item, content: '', file_name: '航宇智造总体建设方案.pdf', file_size: 2621440, category: 'document' as const }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [doc] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''), pending: [], onPending: () => {}, onRemovePending: () => {},
+  }))
+  expect(html).toContain('航宇智造总体建设方案.pdf')
+  expect(html).toContain('2.5 MB')
+  expect(html).toContain('>PDF<')
+  expect(html).toContain('下载 航宇智造总体建设方案.pdf')
+  expect(html).not.toContain('点击下载</small>')
+})
