@@ -1,8 +1,7 @@
-/** 聊天面板容器：租户开关检查、会话与通讯录双页签编排、多端提示与新建会话，状态集中在容器层。 */
+/** 聊天面板容器：租户开关检查、会话与通讯录双页签编排与新建会话，状态集中在容器层。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
-import type { ActionInput, ChatSession, ChatSettings, Pane, Person, Room } from './model.ts'
-import { SESSION_LABELS } from './model.ts'
+import type { ActionInput, ChatSettings, Pane, Person, Room } from './model.ts'
 import { createChatSource } from './source.ts'
 import { filterRooms } from './viewmodel.ts'
 import { ContactCard } from './ContactCard.tsx'
@@ -26,7 +25,6 @@ export function ChatPanel() {
   const [rooms, setRooms] = useState<readonly Room[]>([])
   const [roomsReady, setRoomsReady] = useState(false)
   const [roomsFailed, setRoomsFailed] = useState(false)
-  const [sessions, setSessions] = useState<readonly ChatSession[]>([])
   const [keyword, setKeyword] = useState('')
   const [selected, choose] = useState('')
   const [dialog, openDialog] = useState(false)
@@ -92,12 +90,8 @@ export function ChatPanel() {
       update()
     }
     updateRef.current = update
-    void source.sessions(signal).then(setSessions, () => { setSessions([]) })
     watch()
-    const onFocus = () => {
-      update()
-      void source.sessions(signal).then(setSessions, () => { setSessions([]) })
-    }
+    const onFocus = () => { update() }
     window.addEventListener('focus', onFocus, { signal })
     window.addEventListener('online', update, { signal })
     document.addEventListener('visibilitychange', update, { signal })
@@ -214,9 +208,6 @@ export function ChatPanel() {
       admin={settings?.admin} busy={enableBusy} onEnable={enableChat}
       onRetry={retrySettings} />}
     {enabled && <>
-      {sessions.length > 1 && <p className={css.sessionBanner} role="note">
-        你还在 {sessions.length - 1} 个其他端使用聊天（{sessions.slice(0, 3)
-          .map(item => SESSION_LABELS[item.client_type]).join('、')}…）</p>}
       {roomsFailed && <p className={css.listError} role="alert">
         会话同步失败，请检查登录状态和聊天权限 <button type="button" className={css.linkBtn}
           onClick={reload}>重试</button></p>}

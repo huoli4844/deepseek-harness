@@ -6,7 +6,7 @@
 
 /* ===== 整体布局 ===== */
 .shell { flex: 1 1 auto; min-height: 0; display: flex; gap: 12px; }
-.sessionBanner, .listError { margin: 0; padding: 7px 12px; border-radius: var(--dsw-radius-md); font-size: 12px; background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-label-secondary); }
+.listError { margin: 0; padding: 7px 12px; border-radius: var(--dsw-radius-md); font-size: 12px; background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-label-secondary); }
 .listError { background: var(--dsw-alias-bg-secondary); }
 
 /* ===== 左栏页签与列表 ===== */
