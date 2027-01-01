@@ -177,7 +177,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
       <Avatar name={line.sender_name} />
       <div className={css.msgBody}>
         {meta}
-        {picture && <ImageBubble line={line} load={props.onMedia}
+        {picture && <ImageBubble line={line} mine={mine} load={props.onMedia}
           onOpen={openPreview} onDownload={props.onDownload} />}
         {voice && <VoiceBubble line={line} mine={mine} load={props.onMedia}
           onDownload={props.onDownload} />}
@@ -300,6 +300,7 @@ function FileCard(props: { readonly line: Line; readonly onDownload: (line: Line
 /** 图片消息气泡：按需换取缩略图，加载失败回退文件卡片，点击打开灯箱。 */
 function ImageBubble(props: {
   readonly line: Line
+  readonly mine: boolean
   readonly load: (line: Line) => Promise<string>
   readonly onOpen: (line: Line, url: string) => void
   readonly onDownload: (line: Line) => void
@@ -316,11 +317,17 @@ function ImageBubble(props: {
     return () => { alive = false }
   }, [props.load, props.line])
   if (failed) return <FileCard line={props.line} onDownload={props.onDownload} />
-  if (url === undefined) return <div className={css.imgPending} role="img" aria-label="图片加载中">…</div>
-  return <button type="button" className={css.imgThumbWrap} aria-label={`查看图片 ${props.line.file_name ?? ''}`}
-    onClick={() => { props.onOpen(props.line, url) }}>
-    <img className={css.imgThumb} src={url} alt={props.line.file_name ?? '图片消息'} />
-  </button>
+  // 缩略图按钮自身 overflow 裁剪圆角，尾巴挂在外层容器上才不会被裁掉。
+  const tail = props.mine ? css.imgTailMine : css.imgTailThem
+  if (url === undefined) return <span className={tail}>
+    <span className={css.imgPending} role="img" aria-label="图片加载中">…</span>
+  </span>
+  return <span className={tail}>
+    <button type="button" className={css.imgThumbWrap} aria-label={`查看图片 ${props.line.file_name ?? ''}`}
+      onClick={() => { props.onOpen(props.line, url) }}>
+      <img className={css.imgThumb} src={url} alt={props.line.file_name ?? '图片消息'} />
+    </button>
+  </span>
 }
 
 /** 语音消息气泡：微信式时长 + 喇叭，点击播放/暂停；时长优先取文件名，缺省时从音频元数据读取。 */
