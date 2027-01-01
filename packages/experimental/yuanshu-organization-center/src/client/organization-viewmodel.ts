@@ -33,6 +33,8 @@ export interface OrganizationTreeNodeModel {
   readonly depth: number
   readonly hasChildren: boolean
   readonly meta: string | undefined
+  /** 头像地址；仅成员节点可能带，缺省表示无头像。 */
+  readonly avatar?: string | undefined
   readonly selection: OrganizationSelection
   readonly children: readonly OrganizationTreeNodeModel[]
   /** 搜索匹配文本，包含名称、账号、角色或负责人等可检索属性。 */
@@ -62,6 +64,8 @@ export interface SelectedPersonModel {
   readonly name: string
   readonly statusLabel: string
   readonly departmentName: string
+  /** 头像地址；缺省表示无头像，显示首字。 */
+  readonly avatar?: string | undefined
   readonly fields: readonly PersonFieldModel[]
 }
 
@@ -219,6 +223,7 @@ function buildMemberNode(
     depth,
     hasChildren: false,
     meta: statusValue(member.status) ?? PLACEHOLDER,
+    ...(member.avatar !== undefined ? { avatar: member.avatar } : {}),
     selection: { kind: 'member', id: member.id },
     children: [],
     searchText: [memberName(member), member.username ?? '', ...member.roles].join(' ').toLocaleLowerCase(),
@@ -316,6 +321,7 @@ function buildSelectedPerson(
     name: memberName(member),
     statusLabel: statusValue(member.status) ?? PLACEHOLDER,
     departmentName: departmentNameText,
+    ...(member.avatar !== undefined ? { avatar: member.avatar } : {}),
     fields: personFields(member, departmentNameText),
   }
 }

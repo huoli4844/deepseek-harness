@@ -5,6 +5,7 @@
  */
 import type { OrganizationSelectionModel } from '../organization-viewmodel.ts'
 import { FieldCard, InfoField, publicCenterCss as css, SectionCard, SectionNotice } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { OrgAvatar } from './OrgAvatar.tsx'
 
 /** 组织架构右侧详情展示属性。 */
 export interface OrganizationDetailProps {
@@ -12,13 +13,15 @@ export interface OrganizationDetailProps {
 }
 
 /** 渲染选中部门或未匹配分组头部。 */
-function DetailHeader({ name, parentName, tag }: {
+function DetailHeader({ name, parentName, tag, avatar }: {
   readonly name: string
   readonly parentName?: string | undefined
   readonly tag?: string | undefined
+  readonly avatar?: string | undefined
 }) {
   return (
     <div className={css.selectedHeader}>
+      {avatar !== undefined && <OrgAvatar name={name} src={avatar} large />}
       <strong className={css.selectedName}>{name}</strong>
       {parentName !== undefined && <span className={css.tag}>上级部门：{parentName}</span>}
       {tag !== undefined && <span className={css.tag}>{tag}</span>}
@@ -82,7 +85,7 @@ export function OrganizationDetail({ selected }: OrganizationDetailProps) {
   return (
     <SectionCard title="人员信息" note="来源：组织成员列表；展示人员账号、部门、角色、状态与基础资料，仅只读展示。" className={css.orgDetailPanel}>
       <div className={css.stackTight}>
-        <DetailHeader name={person.name} tag={person.statusLabel} />
+        <DetailHeader name={person.name} tag={person.statusLabel} avatar={person.avatar} />
         <dl className={css.fieldGrid}>
           {person.fields.map(field => (
             <InfoField key={field.id} label={field.label} field={field.field} />

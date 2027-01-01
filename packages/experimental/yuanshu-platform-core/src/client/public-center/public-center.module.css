@@ -94,6 +94,10 @@
 .treeButton[data-kind='member'] .treeCount { margin-inline-start: auto; }
 .treeButton[data-kind='member'][aria-pressed='true'] { color: var(--pc-accent); background: var(--pc-accent-soft); border-color: var(--pc-accent); font-weight: 500; }
 .treeButton[data-kind='member'][aria-pressed='true']::before { background: var(--pc-accent); }
+/* 组织成员头像：图片优先，无图时显示名称首字。 */
+.orgAvatar { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; overflow: hidden; background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-brand-primary); font-size: 10px; font-weight: 600; line-height: 1; }
+.orgAvatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.orgAvatarLg { width: 36px; height: 36px; border-radius: var(--dsw-radius-sm); font-size: 14px; }
 .treeButton[data-kind='unassigned'] { border-style: dashed; }
 .selectedHeader { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--dsw-space-2, 8px); }
 .selectedName { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }

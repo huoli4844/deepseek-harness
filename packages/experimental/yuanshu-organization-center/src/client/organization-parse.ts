@@ -86,6 +86,7 @@ function parseMember(entry: unknown): RawOrganizationMember | undefined {
     email?: string
     phone?: string
     tenantUsername?: string
+    avatar?: string
     createdAt?: string
     updatedAt?: string
   } = { id, roles }
@@ -99,6 +100,8 @@ function parseMember(entry: unknown): RawOrganizationMember | undefined {
   if (phone !== undefined) member.phone = phone
   const tenantUsername = text(row.tenant_username)
   if (tenantUsername !== undefined) member.tenantUsername = tenantUsername
+  const avatar = text(row.avatar)
+  if (avatar !== undefined && /^(?:https?:\/\/|data:image\/|\/)/u.test(avatar.trim())) member.avatar = avatar
   const createdAt = text(row.created_at)
   if (createdAt !== undefined) member.createdAt = createdAt
   const updatedAt = text(row.updated_at)

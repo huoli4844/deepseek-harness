@@ -27,6 +27,8 @@ export interface RawOrganizationMember {
   readonly email?: string | undefined
   readonly phone?: string | undefined
   readonly tenantUsername?: string | undefined
+  /** 头像地址；只保留可用于图片展示的合法地址，缺省表示无头像。 */
+  readonly avatar?: string | undefined
   readonly createdAt?: string | undefined
   readonly updatedAt?: string | undefined
 }

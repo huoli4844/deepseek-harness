@@ -101,3 +101,22 @@ it('组织架构受限与失败分别说明，不伪造部门人员或数量', a
   expect(screen.queryByRole('button', { name: /^周伟/u })).toBeNull()
   expect(screen.queryByText('3 人')).toBeNull()
 })
+
+it('成员节点与人员详情展示头像图片，无头像成员回退首字', async () => {
+  const { source } = organizationSource()
+  render(<OrganizationPanel source={source} />)
+  await screen.findByText('2 个')
+  fireEvent.click(screen.getByRole('button', { name: '展开 少仕制造有限公司' }))
+  fireEvent.click(screen.getByRole('button', { name: '展开 项目管理部' }))
+  const memberButton = screen.getByRole('button', { name: /^周伟/u })
+  const img = memberButton.querySelector('img')
+  expect(img?.getAttribute('src')).toBe('https://img.example.cn/zhouwei.png')
+  // 无头像成员高静显示首字而非图片
+  const gaoxing = screen.getByRole('button', { name: /^高静/u })
+  expect(gaoxing.querySelector('img')).toBeNull()
+  expect(gaoxing.textContent).toContain('高')
+  fireEvent.click(memberButton)
+  expect(await screen.findByText('人员信息')).toBeTruthy()
+  const imgs = Array.from(document.querySelectorAll('img')).filter(el => el.getAttribute('src') === 'https://img.example.cn/zhouwei.png')
+  expect(imgs.length).toBeGreaterThanOrEqual(2)
+})
