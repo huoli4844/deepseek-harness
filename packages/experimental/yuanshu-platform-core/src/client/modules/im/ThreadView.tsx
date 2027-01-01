@@ -300,10 +300,17 @@ function VoiceBubble(props: {
     title={stampOf(props.line)} aria-label={playing ? `停止播放语音 ${seconds}` : `播放语音 ${seconds}`}
     aria-pressed={playing} onClick={toggle}>
     <span className={css.voiceTime}>{seconds === '' ? '语音' : seconds}</span>
-    <span className={css.voiceWave} aria-hidden>
-      <i /><i /><i />
-    </span>
+    <HornIcon />
   </button>
+}
+
+/** 喇叭声波图标：微信语音气泡样式，播放时声弧闪动。 */
+function HornIcon() {
+  return <svg className={css.voiceHorn} width={18} height={15} viewBox="0 0 26 20" fill="none" aria-hidden>
+    <path d="M1 7v6h4.5l6 5V2l-6 5H1z" fill="currentColor" />
+    <path className={css.voiceArc} d="M15.5 6c1.7 2.3 1.7 5.7 0 8" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+    <path className={css.voiceArc} d="M19.5 3.5c2.9 3.7 2.9 9.3 0 13" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" />
+  </svg>
 }
 
 /** 语音气泡悬停标题：复用日期 + 时钟格式。 */

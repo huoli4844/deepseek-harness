@@ -135,20 +135,18 @@
 .imgThumb { display: block; max-width: 240px; max-height: 200px; border-radius: var(--dsw-radius-md); object-fit: cover; }
 .imgPending { min-width: 120px; height: 84px; display: flex; align-items: center; justify-content: center; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-tertiary); font-size: 18px; }
 
-/* ===== 语音气泡（微信式：自己绿色、对方浅色，时长 + 喇叭，点击播放） ===== */
-.voiceThem, .voiceMine { display: inline-flex; align-items: center; gap: 10px; min-width: 96px; padding: 10px 12px; border-radius: var(--dsw-radius-md); border: none; }
+/* ===== 语音气泡（微信式：自己绿色、对方浅色，带朝向头像的小尾巴，时长 + 喇叭声波，点击播放） ===== */
+.voiceThem, .voiceMine { position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 96px; padding: 10px 12px; border-radius: var(--dsw-radius-md); border: none; }
 .voiceThem { background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-primary); }
 .voiceMine { background: var(--dsw-alias-bg-brand-strong); color: var(--dsw-alias-bg-primary); }
+.voiceMine::after { content: ''; position: absolute; top: 50%; right: -5px; margin-top: -5px; border: 5px solid transparent; border-right: 0; border-left-color: var(--dsw-alias-bg-brand-strong); }
+.voiceThem::after { content: ''; position: absolute; top: 50%; left: -5px; margin-top: -5px; border: 5px solid transparent; border-left: 0; border-right-color: var(--dsw-alias-bg-secondary); }
 .voiceTime { font-size: 13px; font-weight: 600; min-width: 20px; text-align: right; white-space: nowrap; }
-.voiceWave { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
-.voiceWave i { width: 3px; border-radius: 2px; background: currentColor; opacity: .85; }
-.voiceWave i:nth-child(1) { height: 5px; }
-.voiceWave i:nth-child(2) { height: 10px; }
-.voiceWave i:nth-child(3) { height: 14px; }
-.voiceOn .voiceWave i { animation: voicePulse .9s ease-in-out infinite; }
-.voiceOn .voiceWave i:nth-child(2) { animation-delay: .15s; }
-.voiceOn .voiceWave i:nth-child(3) { animation-delay: .3s; }
-@keyframes voicePulse { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+.voiceHorn { display: inline-flex; flex-shrink: 0; }
+.voiceArc { opacity: .9; }
+.voiceOn .voiceArc { animation: voiceArcPulse .9s ease-in-out infinite; }
+.voiceOn .voiceArc:nth-of-type(3) { animation-delay: .2s; }
+@keyframes voiceArcPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 .lightbox { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 0, 0, 0.72); }
 .lightboxImg { max-width: min(82vw, 1100px); max-height: 78vh; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
 .lightboxBar { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: var(--dsw-radius-md); background: rgba(0, 0, 0, 0.45); color: #fff; }
