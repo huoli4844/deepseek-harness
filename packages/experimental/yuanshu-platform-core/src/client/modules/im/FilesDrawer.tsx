@@ -8,7 +8,7 @@ import { formatDay, formatSize } from './viewmodel.ts'
 import css from './chat.module.css'
 
 /** 页签顺序与文案；all 表示全部类别。 */
-const TABS: readonly (MessageCategory | 'all')[] = ['all', 'image', 'document', 'audio', 'video', 'archive', 'other']
+const TABS: readonly (MessageCategory | 'all')[] = ['all', 'image', 'graph', 'document', 'audio', 'video', 'archive', 'other']
 const TAB_LABELS: Readonly<Record<MessageCategory | 'all', string>> = {
   all: '全部', image: '图片', graph: '图谱', document: '文档', audio: '音频', video: '视频',
   archive: '压缩包', other: '其他',
@@ -41,15 +41,11 @@ export function FilesDrawer(props: Props) {
   const [retry, setRetry] = useState(0)
   const [preview, setPreview] = useState<{ file: ChatFile; url: string }>()
   const lifetime = useRef<AbortController | null>(null)
+  // 分类、搜索或会话变化时同时作废上一页与翻页请求。
   useEffect(() => {
     const life = new AbortController()
     lifetime.current = life
-    return () => { life.abort() }
-  }, [])
-  // 第一页加载：随会话、页签、搜索词变化重置；撤回文件同样返回，仅展示为已撤回。
-  useEffect(() => {
-    const life = lifetime.current
-    if (life === null || life.signal.aborted) return
+    setMore(false)
     setLoading(true)
     setFailed(false)
     source.files(room, { q: applied, ...(tab !== 'all' && { category: tab }) }, life.signal)
@@ -66,6 +62,7 @@ export function FilesDrawer(props: Props) {
           setFailed(true)
         }
       })
+    return () => { life.abort() }
   }, [source, room, tab, applied, retry])
   const loadMore = useCallback(() => {
     const signal = lifetime.current?.signal

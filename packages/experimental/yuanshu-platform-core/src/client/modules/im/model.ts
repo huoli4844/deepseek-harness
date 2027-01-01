@@ -75,6 +75,8 @@ export interface ChatFile {
 /** 已拉取范围与服务端确认的版本必须一起更新。 */
 export interface WindowState {
   readonly membership: string
+  /** 服务端时间与本机时间之差，单位毫秒，仅用于本次在线撤回计时。 */
+  readonly clockOffset?: number
   readonly version: number
   readonly next: number
   readonly items: readonly Line[]

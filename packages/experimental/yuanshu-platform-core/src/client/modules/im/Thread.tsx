@@ -13,9 +13,6 @@ import { MembersDrawer } from './MembersDrawer.tsx'
 import { ThreadView } from './ThreadView.tsx'
 import css from './chat.module.css'
 
-/** 已加载过的媒体消息（图片/语音）对象地址，按会话与消息缓存避免重复下载。 */
-const imageCache = new Map<string, string>()
-
 interface Props {
   readonly room: Room
   readonly source: ChatSource
@@ -47,7 +44,10 @@ export function Thread(props: Props) {
   const [directory, setDirectory] = useState<readonly Person[]>([])
   const [drawer, setDrawer] = useState(false)
   const [filesOpen, setFilesOpen] = useState(false)
-  const [quote, setQuote] = useState<Line | undefined>(undefined)
+  const [quotedId, setQuotedId] = useState<string>()
+  const quote = state?.items.find(row => row.message_id === quotedId && !row.recalled)
+  const mediaEpoch = useRef(0)
+  const imageCache = useRef(new Map<string, string>()).current
   const [atOpen, setAtOpen] = useState(false)
   const [candidates, setCandidates] = useState<readonly Person[]>([])
   // 粘贴/拖入的待发送附件：先在输入框上方预览，点发送后才上传。
@@ -65,20 +65,24 @@ export function Thread(props: Props) {
   useEffect(() => {
     const life = new AbortController()
     lifetime.current = life
-    return () => { life.abort() }
-  }, [])
+    return () => {
+      life.abort()
+      for (const url of imageCache.values()) URL.revokeObjectURL(url)
+      imageCache.clear()
+    }
+  }, [imageCache])
   useEffect(() => {
     const life = new AbortController()
     async function load() {
-      // 本地优先：无在途状态时先取 IndexedDB 快照渲染，再按水位增量同步；快照与服务端冲突时自愈重拉。
+      // 快照只作增量起点，确认撤回和成员期之前不展示正文，也不发送已读。
       if (current.current === undefined) {
         const cached = await loadCachedState(room.membership_id)
         if (cached !== undefined && !life.signal.aborted) {
           current.current = cached
           seeded.current = true
-          setState(cached)
         }
       }
+      life.signal.throwIfAborted()
       let snapshot = current.current
       const first = snapshot?.items[0]
       if (older && snapshot && first) {
@@ -88,6 +92,15 @@ export function Thread(props: Props) {
       }
       const next = await source.sync(room, snapshot, life.signal)
       if (life.signal.aborted) return
+      if (snapshot && snapshot.version !== next.version) {
+        mediaEpoch.current++
+        const kept = new Set(next.items.filter(row => !row.recalled).map(row => row.message_id))
+        for (const [id, url] of imageCache) {
+          if (kept.has(id)) continue
+          URL.revokeObjectURL(url)
+          imageCache.delete(id)
+        }
+      }
       current.current = next
       setState(next)
       setFailed(false)
@@ -125,7 +138,7 @@ export function Thread(props: Props) {
         loadTimer.current = null
       }
     }
-  }, [source, room, retry, older])
+  }, [source, room, retry, older, imageCache])
   // 打开或窗口聚焦时自动推进已读，最小化与后台标签页不推进，避免假已读。
   useEffect(() => {
     const through = state?.next
@@ -222,7 +235,7 @@ export function Thread(props: Props) {
         attempt.current = { value: '', key: '' }
         bottom.current = true
         setDraft('')
-        setQuote(undefined)
+        setQuotedId(undefined)
         setAtOpen(false)
         bump()
         onChanged()
@@ -358,8 +371,8 @@ export function Thread(props: Props) {
   }, [filesOpen])
   const closeFiles = useCallback(() => { setFilesOpen(false) }, [])
   const loadOlder = useCallback(() => { setOlder(true) }, [])
-  const pickQuote = useCallback((line: Line) => { setQuote(line) }, [])
-  const clearQuote = useCallback(() => { setQuote(undefined) }, [])
+  const pickQuote = useCallback((line: Line) => { setQuotedId(line.message_id) }, [])
+  const clearQuote = useCallback(() => { setQuotedId(undefined) }, [])
   // 输入 @ 后拉取成员供选人浮层；图片消息与文件页签缩略图共用媒体通道。
   const openAt = useCallback(() => {
     if (room.kind === 'direct') return
@@ -375,16 +388,19 @@ export function Thread(props: Props) {
     setAtOpen(false)
   }, [draft])
   const image = useCallback((target: { message_id: string }) => {
-    const cached = imageCache.get(`${room.id}:${target.message_id}`)
+    const cached = imageCache.get(target.message_id)
     if (cached !== undefined) return Promise.resolve(cached)
     const signal = guard()
     if (signal === undefined) return Promise.reject(new Error('unmounted'))
+    const epoch = mediaEpoch.current
     return source.download(room, target.message_id, signal).then((blob) => {
+      if (epoch !== mediaEpoch.current) throw new Error('stale')
+      signal.throwIfAborted()
       const url = URL.createObjectURL(blob)
-      imageCache.set(`${room.id}:${target.message_id}`, url)
+      imageCache.set(target.message_id, url)
       return url
     })
-  }, [guard, source, room])
+  }, [guard, source, room, imageCache])
   // 聚合头像与成员抽屉各自拉取成员；头像侧带缓存，抽屉侧保持实时。
   const groupMembers = useCallback((target: Room) =>
     source.members(target, new AbortController().signal), [source])
@@ -418,7 +434,7 @@ export function Thread(props: Props) {
           onOlder={loadOlder}
           onRetry={bump} />
       </div>
-      {filesOpen && <FilesDrawer room={room} source={source} onDownload={download}
+      {filesOpen && <FilesDrawer key={state?.version} room={room} source={source} onDownload={download}
         onMedia={image} onClose={closeFiles} />}
       {drawer && <MembersDrawer room={room} members={members} loading={members.length === 0}
         userId={userId} directory={directory} onClose={closeDrawer} onAct={act} />}
