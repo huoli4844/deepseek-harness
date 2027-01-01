@@ -4,7 +4,7 @@ import { IconFolderOpenOutlineRegular, IconUsersOutlineRegular } from '@deepseek
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { ActionInput, Line, Person, Room, WindowState } from './model.ts'
 import type { ChatSource } from './source.ts'
-import { listSavedFiles, nativeFiles, recordSavedFile } from './chat-store.ts'
+import { listSavedFiles, loadCachedState, nativeFiles, recordSavedFile, saveCachedState } from './chat-store.ts'
 import { downloadStrategy } from './viewmodel.ts'
 import { Avatar } from './Avatar.tsx'
 import { FilesDrawer } from './FilesDrawer.tsx'
@@ -59,6 +59,8 @@ export function Thread(props: Props) {
   // 加载失败自动重试：连续失败轮数与待触发的退避定时器。
   const loadRetry = useRef(0)
   const loadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 当前状态是否来自本地快照：与服务端水位冲突时丢弃重拉，不算加载失败。
+  const seeded = useRef(false)
   const lifetime = useRef<AbortController | null>(null)
   useEffect(() => {
     const life = new AbortController()
@@ -68,6 +70,15 @@ export function Thread(props: Props) {
   useEffect(() => {
     const life = new AbortController()
     async function load() {
+      // 本地优先：无在途状态时先取 IndexedDB 快照渲染，再按水位增量同步；快照与服务端冲突时自愈重拉。
+      if (current.current === undefined) {
+        const cached = await loadCachedState(room.membership_id)
+        if (cached !== undefined && !life.signal.aborted) {
+          current.current = cached
+          seeded.current = true
+          setState(cached)
+        }
+      }
       let snapshot = current.current
       const first = snapshot?.items[0]
       if (older && snapshot && first) {
@@ -81,10 +92,20 @@ export function Thread(props: Props) {
       setState(next)
       setFailed(false)
       loadRetry.current = 0
+      seeded.current = false
+      void saveCachedState(room.membership_id, next)
       if (older) setOlder(false)
     }
     void load().catch((error: unknown) => {
       if (life.signal.aborted) return
+      if (seeded.current) {
+        // 本地快照与服务端对不上（跳号等）：丢弃快照立即全量重拉，不算加载失败。
+        seeded.current = false
+        current.current = undefined
+        setState(undefined)
+        setRetry(n => n + 1)
+        return
+      }
       setState(undefined)
       setFailed(true)
       // 后端端口转发偶发瞬时拒连，不能只靠用户手动重试：指数退避自动拉起，最多 3 次；日志保留真实错误便于排查。

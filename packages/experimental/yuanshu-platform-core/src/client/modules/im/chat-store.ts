@@ -1,9 +1,11 @@
-/** 聊天文件本地登记库与聊天文件夹配置：IndexedDB 只存文件路径引用，文件本体落在配置的聊天文件夹。 */
-import type { SavedFileEntry } from './model.ts'
+/** 聊天本地库：文件路径登记 + 会话消息快照缓存（服务端始终是权威数据源，本地库只做加速副本）。 */
+import type { Line, SavedFileEntry, WindowState } from './model.ts'
 
 const DB_NAME = 'yuanshu-im'
-const DB_VERSION = 1
+const DB_VERSION = 2
 const FILES = 'files'
+const MESSAGES = 'messages'
+const META = 'meta'
 
 /** 聊天文件夹配置的 localStorage 键；空值表示用系统下载目录。 */
 export const CHAT_FOLDER_KEY = 'yuanshu-im-chat-folder'
@@ -64,6 +66,8 @@ function openRegistry(): Promise<IDBDatabase | undefined> {
     const request = indexedDB.open(DB_NAME, DB_VERSION)
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(FILES)) request.result.createObjectStore(FILES, { keyPath: 'message_id' })
+      if (!request.result.objectStoreNames.contains(MESSAGES)) request.result.createObjectStore(MESSAGES, { keyPath: 'room_id' })
+      if (!request.result.objectStoreNames.contains(META)) request.result.createObjectStore(META, { keyPath: 'key' })
     }
     request.onsuccess = () => { resolve(request.result) }
     request.onerror = () => { resolve(undefined) }
@@ -128,4 +132,107 @@ export async function listSavedFiles(roomId: string): Promise<readonly SavedFile
   })
   db.close()
   return entries
+}
+
+/** 每个会话在本地快照里保留的最大消息条数，更早的历史仍按需向服务端游标拉取。 */
+export const CACHE_ITEMS_LIMIT = 500
+
+/**
+ * 截断快照消息到上限，保留最新的尾部；纯函数便于单测。
+ * @param items - 全量消息。
+ * @param limit - 上限，缺省为 CACHE_ITEMS_LIMIT。
+ * @returns 不超过上限的最新消息序列。
+ */
+export function capCachedItems<T>(items: readonly T[], limit = CACHE_ITEMS_LIMIT): readonly T[] {
+  return items.length <= limit ? items : items.slice(items.length - limit)
+}
+
+/**
+ * 读取某会话的本地消息快照，用于打开会话时先渲染后增量同步（本地优先）。
+ * @param roomId - 会话成员期标识。
+ * @returns 可直接交给 mergePage 续水位的状态；无缓存或无库返回 undefined。
+ */
+export async function loadCachedState(roomId: string): Promise<WindowState | undefined> {
+  const db = await openRegistry()
+  if (db === undefined) return undefined
+  const cached = await new Promise<WindowState | undefined>((resolve) => {
+    const tx = db.transaction(MESSAGES, 'readonly')
+    const request = tx.objectStore(MESSAGES).get(roomId)
+    request.onsuccess = () => {
+      const row = request.result as { readonly items?: readonly Line[]; readonly next?: number; readonly version?: number } | undefined
+      if (row === undefined || typeof row.next !== 'number' || typeof row.version !== 'number'
+        || !Array.isArray(row.items)) { resolve(undefined); return }
+      resolve({ membership: roomId, version: row.version, next: row.next, items: row.items })
+    }
+    request.onerror = () => { resolve(undefined) }
+  })
+  db.close()
+  return cached
+}
+
+/**
+ * 把一次同步后的窗口状态写进本地快照（封顶保留最新 500 条）；写失败静默跳过。
+ * @param roomId - 会话成员期标识。
+ * @param state - 同步完成后的窗口状态。
+ */
+export async function saveCachedState(roomId: string, state: WindowState): Promise<void> {
+  const db = await openRegistry()
+  if (db === undefined) return
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction(MESSAGES, 'readwrite')
+    tx.objectStore(MESSAGES).put({ room_id: roomId, next: state.next, version: state.version,
+      items: capCachedItems(state.items), saved_at: Date.now() })
+    tx.oncomplete = () => { resolve() }
+    tx.onerror = () => { resolve() }
+    tx.onabort = () => { resolve() }
+  })
+  db.close()
+}
+
+/** 清空本地消息快照；账号切换时由 ensureCacheOwner 调用，防止跨账号串数据。 */
+export async function clearMessageCache(): Promise<void> {
+  const db = await openRegistry()
+  if (db === undefined) return
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction(MESSAGES, 'readwrite')
+    tx.objectStore(MESSAGES).clear()
+    tx.oncomplete = () => { resolve() }
+    tx.onerror = () => { resolve() }
+    tx.onabort = () => { resolve() }
+  })
+  db.close()
+}
+
+/**
+ * 账号归属守卫：首次记录当前用户；换账号打开面板时清空消息快照再重新归属。
+ * @param userId - 当前登录用户标识。
+ */
+export async function ensureCacheOwner(userId: number): Promise<void> {
+  const db = await openRegistry()
+  if (db === undefined) return
+  const previous = await new Promise<number | undefined>((resolve) => {
+    const tx = db.transaction(META, 'readonly')
+    const request = tx.objectStore(META).get('owner')
+    request.onsuccess = () => {
+      const row = request.result as { readonly user_id?: number } | undefined
+      resolve(typeof row?.user_id === 'number' ? row.user_id : undefined)
+    }
+    request.onerror = () => { resolve(undefined) }
+  })
+  if (previous === userId) { db.close(); return }
+  if (previous !== undefined) await new Promise<void>((resolve) => {
+    const tx = db.transaction(MESSAGES, 'readwrite')
+    tx.objectStore(MESSAGES).clear()
+    tx.oncomplete = () => { resolve() }
+    tx.onerror = () => { resolve() }
+    tx.onabort = () => { resolve() }
+  })
+  await new Promise<void>((resolve) => {
+    const tx = db.transaction(META, 'readwrite')
+    tx.objectStore(META).put({ key: 'owner', user_id: userId })
+    tx.oncomplete = () => { resolve() }
+    tx.onerror = () => { resolve() }
+    tx.onabort = () => { resolve() }
+  })
+  db.close()
 }

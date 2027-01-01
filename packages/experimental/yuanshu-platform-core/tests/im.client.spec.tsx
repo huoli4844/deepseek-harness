@@ -18,7 +18,8 @@ import { IMAGE_VIEW_FIT, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN, rotateImageView, zoomIm
   from '../src/client/modules/im/viewmodel.ts'
 import { clampListWidth, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from '../src/client/modules/im/viewmodel.ts'
 import { downloadStrategy } from '../src/client/modules/im/viewmodel.ts'
-import { listSavedFiles, loadChatFolder, nativeFiles, recordSavedFile, savedFilePath, saveChatFolder }
+import { capCachedItems, clearMessageCache, ensureCacheOwner, listSavedFiles, loadCachedState, loadChatFolder,
+  nativeFiles, recordSavedFile, savedFilePath, saveCachedState, saveChatFolder }
   from '../src/client/modules/im/chat-store.ts'
 import { ImSettings } from '../src/client/modules/im/ImSettings.tsx'
 import { MessageMenu, ThreadView, TimeDivider } from '../src/client/modules/im/ThreadView.tsx'
@@ -764,4 +765,20 @@ it('消息加载失败后自动退避重试并恢复渲染，不再只依赖手�
     await act(async () => { root.unmount() })
     host.remove()
   } finally { vi.useRealTimers() }
+})
+
+it('本地快照封顶保留最新尾部，水位原样带回', () => {
+  const lines = Array.from({ length: 600 }, (_, i) => ({ ...item, seq: i + 1 }))
+  const capped = capCachedItems(lines)
+  expect(capped.length).toBe(500)
+  expect(capped[0]?.seq).toBe(101)
+  expect(capped[499]?.seq).toBe(600)
+  expect(capCachedItems([item])).toEqual([item])
+})
+
+it('消息快照缓存与账号守卫在无 IndexedDB 环境静默降级，不阻塞加载链路', async () => {
+  await expect(loadCachedState(conv)).resolves.toBeUndefined()
+  await expect(saveCachedState(conv, { membership: conv, version: 1, next: 1, items: [item] })).resolves.toBeUndefined()
+  await expect(clearMessageCache()).resolves.toBeUndefined()
+  await expect(ensureCacheOwner(12)).resolves.toBeUndefined()
 })

@@ -5,7 +5,7 @@ import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { IconSettingsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ActionInput, ChatSettings, Pane, Person, Room } from './model.ts'
 import { createChatSource } from './source.ts'
-import { loadChatFolder, saveChatFolder } from './chat-store.ts'
+import { ensureCacheOwner, loadChatFolder, saveChatFolder } from './chat-store.ts'
 import { clampListWidth, filterRooms, LIST_WIDTH_DEFAULT, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from './viewmodel.ts'
 import { ContactCard } from './ContactCard.tsx'
 import { ContactsPane } from './ContactsPane.tsx'
@@ -65,6 +65,8 @@ export function ChatPanel(props: { readonly fileActions?: unknown
     setSettingsFailed(false)
     void source.settings(life.signal).then((value) => {
       setSettings(value)
+      // 本地消息快照按账号归属：换账号打开面板时先清库再记录，防止跨账号串数据。
+      void ensureCacheOwner(value.user_id)
     }, () => {
       if (!life.signal.aborted) setSettingsFailed(true)
     })
