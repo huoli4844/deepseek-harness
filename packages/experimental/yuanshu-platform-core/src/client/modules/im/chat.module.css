@@ -163,10 +163,16 @@
 .voiceOn .voiceArc:nth-of-type(3) { animation-delay: .2s; }
 @keyframes voiceArcPulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
 .lightbox { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgba(0, 0, 0, 0.72); }
-.lightboxImg { max-width: min(82vw, 1100px); max-height: 78vh; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); }
+.lightboxStage { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+.lightboxImg { max-width: min(82vw, 1100px); max-height: 78vh; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-primary); user-select: none; -webkit-user-drag: none; transform-origin: center center; will-change: transform; }
 .lightboxBar { display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: var(--dsw-radius-md); background: rgba(0, 0, 0, 0.45); color: #fff; }
 .lightboxName { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
 .lightboxBar .linkBtn { color: #fff; }
+.lightboxControls { display: flex; align-items: center; gap: 2px; padding: 4px 10px; border-radius: var(--dsw-radius-md); background: rgba(0, 0, 0, 0.45); color: #fff; }
+.lightboxTool, .lightboxPct, .lightboxTextBtn { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 26px; padding: 0 6px; border-radius: var(--dsw-radius-sm); color: #fff; font-size: 12px; }
+.lightboxTool:hover, .lightboxPct:hover, .lightboxTextBtn:hover { background: rgba(255, 255, 255, 0.16); }
+.lightboxPct { min-width: 48px; font-variant-numeric: tabular-nums; }
+.lightboxSep { width: 1px; height: 16px; margin: 0 4px; background: rgba(255, 255, 255, 0.25); }
 .lightboxHint { margin: 0; padding: 4px 10px; border-radius: var(--dsw-radius-sm); font-size: 12px; background: rgba(0, 0, 0, 0.55); color: #fff; }
 .lightboxMenuBackdrop { position: fixed; inset: 0; z-index: 50; }
 .lightboxMenu { position: fixed; z-index: 51; min-width: 128px; padding: 4px; background: var(--dsw-alias-bg-layer-1); border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); box-shadow: var(--dsw-shadow-l2, 0 8px 24px rgba(0, 0, 0, 0.12)); }

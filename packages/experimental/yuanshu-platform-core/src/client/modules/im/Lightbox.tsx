@@ -1,6 +1,8 @@
-/** 图片灯箱：点击背景或按 Esc 关闭，右键提供复制图片、另存为与关闭。 */
-import { useCallback, useEffect, useState } from 'react'
-import type { MouseEvent } from 'react'
+/** 图片灯箱：支持缩放、旋转与拖拽平移，点击背景或按 Esc 关闭，右键提供复制图片、另存为与关闭。 */
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { MouseEvent, PointerEvent } from 'react'
+import { IMAGE_VIEW_FIT, IMAGE_ZOOM_STEP, rotateImageView, zoomImageAt } from './viewmodel.ts'
+import type { ImageView } from './viewmodel.ts'
 import css from './chat.module.css'
 
 interface Props {
@@ -10,24 +12,78 @@ interface Props {
   readonly onClose: () => void
 }
 
+interface DragState {
+  readonly pointerId: number
+  readonly startX: number
+  readonly startY: number
+  readonly originX: number
+  readonly originY: number
+  moved: boolean
+}
+
 /**
- * 渲染全屏图片灯箱；打开期间按 Esc 退出，右键自定义菜单替代浏览器默认菜单。
+ * 渲染全屏图片灯箱；支持按钮、滚轮、双击与键盘缩放，放大后可拖拽平移，右键自定义菜单。
  * @param props - 标题、对象地址与下载/关闭回调。
  * @returns 灯箱节点。
  */
 export function Lightbox(props: Props) {
   const { onClose } = props
+  const [view, setView] = useState<ImageView>(IMAGE_VIEW_FIT)
   const [menu, setMenu] = useState<{ x: number; y: number }>()
   const [failed, setFailed] = useState(false)
-  // 打开期间监听 Esc 退出（灯箱是模态层，直接挂 window 避免焦点不在节点上时失效）。
+  const [dragging, setDragging] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const imgRef = useRef<HTMLImageElement>(null)
+  const dragRef = useRef<DragState | undefined>(undefined)
+  const suppressClick = useRef(false)
+  // 只有放大或旋转后才允许拖拽，否则轻点背景应保持关闭灯箱的语义。
+  const pannable = view.scale !== 1 || view.rotation % 180 !== 0
+  const zoomBy = useCallback((factor: number) => {
+    setView(current => zoomImageAt(current, current.scale * factor, 0, 0))
+  }, [])
+  const zoomIn = useCallback(() => { zoomBy(IMAGE_ZOOM_STEP) }, [zoomBy])
+  const zoomOut = useCallback(() => { zoomBy(1 / IMAGE_ZOOM_STEP) }, [zoomBy])
+  const fit = useCallback(() => {
+    setView(current => ({ ...IMAGE_VIEW_FIT, rotation: current.rotation }))
+  }, [])
+  const rotate = useCallback(() => {
+    setView(current => rotateImageView(current, 1))
+  }, [])
+  const actualSize = useCallback(() => {
+    const img = imgRef.current
+    if (img === null || img.naturalWidth === 0 || img.clientWidth === 0) return
+    setView(current => zoomImageAt({ ...current, x: 0, y: 0 }, img.naturalWidth / img.clientWidth, 0, 0))
+  }, [])
+  // 打开期间监听 Esc 退出与缩放快捷键（灯箱是模态层，直接挂 window 避免焦点不在节点上时失效）。
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') { onClose(); return }
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.key === '+' || event.key === '=') { event.preventDefault(); zoomBy(IMAGE_ZOOM_STEP) }
+      else if (event.key === '-' || event.key === '_') { event.preventDefault(); zoomBy(1 / IMAGE_ZOOM_STEP) }
+      else if (event.key === '0') { event.preventDefault(); fit() }
+      else if (event.key === 'r' || event.key === 'R') { event.preventDefault(); rotate() }
     }
     window.addEventListener('keydown', onKey)
     return () => { window.removeEventListener('keydown', onKey) }
-  }, [onClose])
+  }, [onClose, zoomBy, fit, rotate])
+  // 滚轮以指针位置为锚缩放；React 的 wheel 监听是被动的，只能手动挂非被动监听才能阻止默认滚动。
+  useEffect(() => {
+    const stage = stageRef.current
+    if (stage === null) return
+    const onWheel = (event: globalThis.WheelEvent) => {
+      event.preventDefault()
+      const rect = stage.getBoundingClientRect()
+      const px = event.clientX - (rect.left + rect.width / 2)
+      const py = event.clientY - (rect.top + rect.height / 2)
+      const factor = event.deltaY < 0 ? 1.1 : 1 / 1.1
+      setView(current => zoomImageAt(current, current.scale * factor, px, py))
+    }
+    stage.addEventListener('wheel', onWheel, { passive: false })
+    return () => { stage.removeEventListener('wheel', onWheel) }
+  }, [])
   const closeMenu = useCallback(() => { setMenu(undefined) }, [])
+  const stopClick = useCallback((event: MouseEvent<HTMLElement>) => { event.stopPropagation() }, [])
   const openMenu = useCallback((event: MouseEvent<HTMLDivElement>) => {
     event.preventDefault()
     event.stopPropagation()
@@ -42,15 +98,86 @@ export function Lightbox(props: Props) {
     setMenu(undefined)
     props.onDownload()
   }, [props.onDownload])
+  const onPointerDown = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    suppressClick.current = false
+    if (event.button !== 0) return
+    if (view.scale === 1 && view.rotation % 180 === 0) return
+    event.currentTarget.setPointerCapture(event.pointerId)
+    dragRef.current = {
+      pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+      originX: view.x, originY: view.y, moved: false,
+    }
+    setDragging(true)
+  }, [view])
+  const onPointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (drag === undefined || drag.pointerId !== event.pointerId) return
+    const dx = event.clientX - drag.startX
+    const dy = event.clientY - drag.startY
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 3) {
+      drag.moved = true
+      suppressClick.current = true
+    }
+    if (!drag.moved) return
+    setView(current => ({ ...current, x: drag.originX + dx, y: drag.originY + dy }))
+  }, [])
+  const endDrag = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current
+    if (drag === undefined || drag.pointerId !== event.pointerId) return
+    dragRef.current = undefined
+    setDragging(false)
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }, [])
+  const onDoubleClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const stage = stageRef.current
+    if (stage === null) return
+    const rect = stage.getBoundingClientRect()
+    const px = event.clientX - (rect.left + rect.width / 2)
+    const py = event.clientY - (rect.top + rect.height / 2)
+    setView(current => current.scale === 1 && current.x === 0 && current.y === 0
+      ? zoomImageAt(current, 2, px, py)
+      : { ...IMAGE_VIEW_FIT, rotation: current.rotation })
+  }, [])
+  const onBackdropClick = useCallback(() => {
+    // 拖拽平移结束时浏览器仍会派发 click，必须吞掉这一次以免误关灯箱。
+    if (suppressClick.current) { suppressClick.current = false; return }
+    onClose()
+  }, [onClose])
+  const onImageClick = useCallback((event: MouseEvent<HTMLImageElement>) => { event.stopPropagation() }, [])
   return <div className={css.lightbox} role="dialog" aria-label="图片预览"
-    onClick={onClose} onContextMenu={openMenu}>
-    <div className={css.lightboxBar} onClick={(e) => { e.stopPropagation() }}>
+    onClick={onBackdropClick} onContextMenu={openMenu}>
+    <div className={css.lightboxBar} onClick={stopClick}>
       <span className={css.lightboxName}>{props.title}</span>
       <button type="button" className={css.linkBtn} onClick={() => { props.onDownload() }}>下载</button>
       <button type="button" className={css.linkBtn} onClick={onClose}>关闭</button>
     </div>
-    <img className={css.lightboxImg} src={props.url} alt={props.title}
-      onClick={(e) => { e.stopPropagation() }} />
+    <div ref={stageRef} className={css.lightboxStage} style={{ cursor: pannable ? (dragging ? 'grabbing' : 'grab') : 'default' }}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove}
+      onPointerUp={endDrag} onPointerCancel={endDrag} onDoubleClick={onDoubleClick}>
+      <img ref={imgRef} className={css.lightboxImg} src={props.url} alt={props.title} draggable={false}
+        style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale}) rotate(${view.rotation}deg)` }}
+        onClick={onImageClick} />
+    </div>
+    <div className={css.lightboxControls} onClick={stopClick}>
+      <button type="button" className={css.lightboxTool} aria-label="缩小" title="缩小（-）" onClick={zoomOut}>
+        <ZoomIcon minus />
+      </button>
+      <button type="button" className={css.lightboxPct} aria-label="恢复适应窗口" title="恢复适应窗口（0）" onClick={fit}>
+        {Math.round(view.scale * 100)}%
+      </button>
+      <button type="button" className={css.lightboxTool} aria-label="放大" title="放大（+）" onClick={zoomIn}>
+        <ZoomIcon />
+      </button>
+      <span className={css.lightboxSep} aria-hidden />
+      <button type="button" className={css.lightboxTool} aria-label="顺时针旋转" title="顺时针旋转（R）" onClick={rotate}>
+        <RotateIcon />
+      </button>
+      <button type="button" className={css.lightboxTextBtn} aria-label="原始大小" title="按原始像素显示（1:1）" onClick={actualSize}>
+        1:1
+      </button>
+    </div>
     {failed && <p className={css.lightboxHint} role="alert">复制失败，请改用下载</p>}
     {menu !== undefined && <>
       <div className={css.lightboxMenuBackdrop} onClick={closeMenu}
@@ -63,6 +190,25 @@ export function Lightbox(props: Props) {
       </div>
     </>}
   </div>
+}
+
+/** 放大镜图标，minus 为真时中心横线表示缩小。 */
+function ZoomIcon(props: { readonly minus?: boolean }) {
+  return <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={1.7} strokeLinecap="round" aria-hidden>
+    <circle cx="11" cy="11" r="7" />
+    {props.minus === true ? <path d="M8 11h6" /> : <path d="M8 11h6M11 8v6" />}
+    <path d="M20.5 20.5 16 16" />
+  </svg>
+}
+
+/** 顺时针旋转图标。 */
+function RotateIcon() {
+  return <svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+    <path d="M20 4v4.5h-4.5" />
+  </svg>
 }
 
 /** 经 canvas 统一转成 PNG 后写入剪贴板，规避原图格式不被 ClipboardItem 接受的问题。 */

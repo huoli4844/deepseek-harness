@@ -14,6 +14,8 @@ import { StatusPane } from '../src/client/modules/im/StatusPane.tsx'
 import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary }
   from '../src/client/modules/im/viewmodel.ts'
 import { needsDivider, formatDivider, formatDay, formatClock } from '../src/client/modules/im/viewmodel.ts'
+import { IMAGE_VIEW_FIT, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN, rotateImageView, zoomImageAt }
+  from '../src/client/modules/im/viewmodel.ts'
 import { MessageMenu, ThreadView, TimeDivider } from '../src/client/modules/im/ThreadView.tsx'
 import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
@@ -496,6 +498,46 @@ it('灯箱右键弹出图片操作菜单，按 Esc 退出详情', async () => {
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
   })
   expect(closed).toBe(1)
+  await act(async () => { root.unmount() })
+  host.remove()
+})
+
+it('图片缩放以锚点为中心并夹取范围，旋转同步平移方向', () => {
+  const zoomed = zoomImageAt(IMAGE_VIEW_FIT, 2, 100, 50)
+  expect(zoomed).toEqual({ scale: 2, x: -100, y: -50, rotation: 0 })
+  expect(zoomImageAt(zoomed, 4, 100, 50)).toEqual({ scale: 4, x: -300, y: -150, rotation: 0 })
+  expect(zoomImageAt(IMAGE_VIEW_FIT, 100, 0, 0).scale).toBe(IMAGE_ZOOM_MAX)
+  expect(zoomImageAt(IMAGE_VIEW_FIT, 0.01, 0, 0).scale).toBe(IMAGE_ZOOM_MIN)
+  expect(rotateImageView({ scale: 1, x: 10, y: 20, rotation: 0 }, 1))
+    .toEqual({ scale: 1, x: -20, y: 10, rotation: 90 })
+  expect(rotateImageView({ scale: 1, x: 10, y: 20, rotation: 90 }, -1))
+    .toEqual({ scale: 1, x: 20, y: -10, rotation: 0 })
+})
+
+it('灯箱工具栏支持放大缩小、旋转和重置，键盘快捷键同步生效', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  await act(async () => {
+    root.render(createElement(Lightbox, {
+      title: '图纸.png', url: 'blob:demo', onDownload: () => {}, onClose: () => {},
+    }))
+  })
+  const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
+  const img = () => host.querySelector('img')
+  expect(host.textContent).toContain('100%')
+  await act(async () => { button('放大')?.click() })
+  expect(host.textContent).toContain('125%')
+  await act(async () => { window.dispatchEvent(new KeyboardEvent('keydown', { key: '-' })) })
+  expect(host.textContent).toContain('100%')
+  await act(async () => { button('顺时针旋转')?.click() })
+  expect(img()?.style.transform).toContain('rotate(90deg)')
+  await act(async () => { button('放大')?.click() })
+  await act(async () => { button('恢复适应窗口')?.click() })
+  expect(img()?.style.transform).toContain('scale(1)')
+  expect(img()?.style.transform).toContain('rotate(90deg)')
+  expect(button('原始大小')).not.toBeNull()
   await act(async () => { root.unmount() })
   host.remove()
 })

@@ -178,3 +178,56 @@ export function quoteSummary(line: Pick<Line, 'file_name' | 'content'>): string 
   if (line.file_name !== undefined && line.file_name !== '') return `[文件] ${line.file_name}`
   return line.content.length > 80 ? `${line.content.slice(0, 80)}…` : line.content
 }
+
+/** 图片灯箱视图：缩放倍率（1 表示适应窗口）、相对舞台中心的平移量与顺时针旋转角度。 */
+export interface ImageView {
+  readonly scale: number
+  readonly x: number
+  readonly y: number
+  readonly rotation: number
+}
+
+/** 灯箱缩放倍率下限。 */
+export const IMAGE_ZOOM_MIN = 0.25
+/** 灯箱缩放倍率上限。 */
+export const IMAGE_ZOOM_MAX = 8
+/** 灯箱按钮与键盘单次缩放步进。 */
+export const IMAGE_ZOOM_STEP = 1.25
+/** 灯箱初始视图：适应窗口、无偏移、不旋转。 */
+export const IMAGE_VIEW_FIT: ImageView = { scale: 1, x: 0, y: 0, rotation: 0 }
+
+/**
+ * 把缩放倍率夹到灯箱允许区间。
+ * @param scale - 目标倍率。
+ * @returns 夹取后的倍率。
+ */
+export function clampImageZoom(scale: number): number {
+  return Math.min(IMAGE_ZOOM_MAX, Math.max(IMAGE_ZOOM_MIN, scale))
+}
+
+/**
+ * 以指定屏幕点为锚缩放：锚点相对舞台中心的偏移为 (px, py)，缩放后该点停在原处。
+ * @param view - 当前视图。
+ * @param nextScale - 目标缩放倍率，内部会夹到上下限。
+ * @param px - 锚点相对舞台中心的横向偏移。
+ * @param py - 锚点相对舞台中心的纵向偏移。
+ * @returns 缩放后的新视图。
+ */
+export function zoomImageAt(view: ImageView, nextScale: number, px: number, py: number): ImageView {
+  const scale = clampImageZoom(nextScale)
+  const ratio = scale / view.scale
+  return { scale, x: px - (px - view.x) * ratio, y: py - (py - view.y) * ratio, rotation: view.rotation }
+}
+
+/**
+ * 顺时针或逆时针旋转 90°，同时把平移量转到旋转后的屏幕方向，避免放大后旋转位置跳变。
+ * @param view - 当前视图。
+ * @param direction - 1 顺时针，-1 逆时针。
+ * @returns 旋转后的新视图。
+ */
+export function rotateImageView(view: ImageView, direction: 1 | -1): ImageView {
+  const rotation = (view.rotation + direction * 90 + 360) % 360
+  return direction === 1
+    ? { scale: view.scale, x: -view.y, y: view.x, rotation }
+    : { scale: view.scale, x: view.y, y: -view.x, rotation }
+}
