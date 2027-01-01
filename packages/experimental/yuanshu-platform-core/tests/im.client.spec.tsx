@@ -26,6 +26,8 @@ import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
 import { Lightbox } from '../src/client/modules/im/Lightbox.tsx'
 import { createChatSource } from '../src/client/modules/im/source.ts'
+import type { ChatSource } from '../src/client/modules/im/source.ts'
+import { Thread } from '../src/client/modules/im/Thread.tsx'
 import type { ChatFile, Person, Room } from '../src/client/modules/im/model.ts'
 
 const member = 'b6acf4bb-4746-4a10-a120-e72560cb93c6'
@@ -731,4 +733,35 @@ it('消息流滚动容器接线到线程层：进会话时能滚到最新消息'
   expect(historyRef.current?.textContent).toContain('一条消息')
   await act(async () => { root.unmount() })
   host.remove()
+})
+
+it('消息加载失败后自动退避重试并恢复渲染，不再只依赖手动重试', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.useFakeTimers()
+  try {
+    let calls = 0
+    const state = { membership: member, version: 1, next: 1, items: [item] }
+    // 首次 sync 模拟后端瞬时拒连，随后恢复；read 由已读推进触发，一并给安全桩。
+    const flaky = {
+      sync: async () => {
+        calls += 1
+        if (calls === 1) throw new Error('ECONNREFUSED')
+        return state
+      },
+      read: async () => true,
+    } as unknown as ChatSource
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    await act(async () => { root.render(createElement(Thread, {
+      room: room({ kind: 'direct', name: '韩信', membership_id: conv }),
+      source: flaky, userId: 12, onChanged: () => {},
+    })) })
+    expect(host.textContent).toContain('加载失败')
+    await act(async () => { vi.advanceTimersByTime(3000) })
+    expect(calls).toBe(2)
+    expect(host.textContent).toContain('一条消息')
+    await act(async () => { root.unmount() })
+    host.remove()
+  } finally { vi.useRealTimers() }
 })

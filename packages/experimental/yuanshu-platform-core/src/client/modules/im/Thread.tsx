@@ -56,6 +56,9 @@ export function Thread(props: Props) {
   const current = useRef<WindowState | undefined>(undefined)
   const readAt = useRef(0)
   const bottom = useRef(true)
+  // 加载失败自动重试：连续失败轮数与待触发的退避定时器。
+  const loadRetry = useRef(0)
+  const loadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lifetime = useRef<AbortController | null>(null)
   useEffect(() => {
     const life = new AbortController()
@@ -77,15 +80,30 @@ export function Thread(props: Props) {
       current.current = next
       setState(next)
       setFailed(false)
+      loadRetry.current = 0
       if (older) setOlder(false)
     }
-    void load().catch(() => {
-      if (!life.signal.aborted) {
-        setState(undefined)
-        setFailed(true)
+    void load().catch((error: unknown) => {
+      if (life.signal.aborted) return
+      setState(undefined)
+      setFailed(true)
+      // 后端端口转发偶发瞬时拒连，不能只靠用户手动重试：指数退避自动拉起，最多 3 次；日志保留真实错误便于排查。
+      console.warn('im: 消息加载失败', error)
+      const round = loadRetry.current + 1
+      loadRetry.current = round
+      if (round <= 3) {
+        loadTimer.current = setTimeout(() => {
+          if (!life.signal.aborted) setRetry(n => n + 1)
+        }, round * 3000)
       }
     })
-    return () => { life.abort() }
+    return () => {
+      life.abort()
+      if (loadTimer.current !== null) {
+        clearTimeout(loadTimer.current)
+        loadTimer.current = null
+      }
+    }
   }, [source, room, retry, older])
   // 打开或窗口聚焦时自动推进已读，最小化与后台标签页不推进，避免假已读。
   useEffect(() => {
@@ -110,7 +128,10 @@ export function Thread(props: Props) {
     setSending(false)
     setUploading(false)
   }, [])
-  const bump = useCallback(() => { setRetry(n => n + 1) }, [])
+  const bump = useCallback(() => {
+    loadRetry.current = 0
+    setRetry(n => n + 1)
+  }, [])
   const guard = useCallback((): AbortSignal | undefined => {
     const signal = lifetime.current?.signal
     if (signal === undefined || signal.aborted) return undefined
