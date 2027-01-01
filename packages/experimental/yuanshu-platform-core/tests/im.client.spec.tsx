@@ -693,10 +693,10 @@ it('消息流滚动容器接线到线程层：进会话时能滚到最新消息'
   document.body.appendChild(host)
   const root = createRoot(host)
   const historyRef = { current: null } as import('react').RefObject<HTMLDivElement | null>
-  const room: Room = { id: conv, name: '测试群', kind: 'group', membership_id: 'm-1', first_seq: 1 }
-  const state = { items: [item], next: 2 }
+  const fixtureRoom = room({ kind: 'group', name: '测试群' })
+  const state = { membership: member, version: 1, next: 2, items: [item] }
   await act(async () => { root.render(createElement(ThreadView, {
-    room, state, failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    room: fixtureRoom, state, failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
     uploading: false, error: '', userId: 12, quote: undefined, onDraft: () => {}, onSend: () => {},
     onFile: () => {}, pending: [], onPending: () => {}, onRemovePending: () => {}, onError: () => {},
     onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onCancelQuote: () => {},
