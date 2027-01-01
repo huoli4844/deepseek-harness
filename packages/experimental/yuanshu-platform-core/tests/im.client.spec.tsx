@@ -27,6 +27,9 @@ import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
 import { Lightbox } from '../src/client/modules/im/Lightbox.tsx'
 import { createChatSource } from '../src/client/modules/im/source.ts'
+import { derivePushUrl, PUSH_FAILURE_LIMIT, PUSH_PROTOCOL, PUSH_PROBE_DELAY_MS, PUSH_RETRY_DELAY_MS,
+  startPushWatcher } from '../src/client/modules/im/realtime.ts'
+import type { PushSocket } from '../src/client/modules/im/realtime.ts'
 import type { ChatSource } from '../src/client/modules/im/source.ts'
 import { Thread } from '../src/client/modules/im/Thread.tsx'
 import type { ChatFile, Person, Room } from '../src/client/modules/im/model.ts'
@@ -781,4 +784,108 @@ it('消息快照缓存与账号守卫在无 IndexedDB 环境静默降级，不�
   await expect(saveCachedState(conv, { membership: conv, version: 1, next: 1, items: [item] })).resolves.toBeUndefined()
   await expect(clearMessageCache()).resolves.toBeUndefined()
   await expect(ensureCacheOwner(12)).resolves.toBeUndefined()
+})
+
+/** 推送连接假体：记录构造参数，手工触发事件模拟服务端推送与断线。 */
+class FakeSocket implements PushSocket {
+  static all: FakeSocket[] = []
+  private readonly listeners = new Map<string, Array<() => void>>()
+  constructor(readonly url: string, readonly protocols: readonly string[]) { FakeSocket.all.push(this) }
+  addEventListener(type: 'open' | 'message' | 'close' | 'error', listener: () => void): void {
+    const list = this.listeners.get(type) ?? []
+    list.push(listener)
+    this.listeners.set(type, list)
+  }
+  emit(type: 'open' | 'message' | 'close' | 'error'): void {
+    for (const listener of this.listeners.get(type) ?? []) listener()
+  }
+  close(): void { /* 假体无传输层，事件由用例手工触发 */ }
+}
+
+it('推送地址按页面源推导：同源走宿主隧道路径，桌面端按宿主固定端口回落', () => {
+  expect(derivePushUrl({ protocol: 'http:', host: '127.0.0.1:3080' }))
+    .toBe('ws://127.0.0.1:3080/yuanshu-api/api/v1/ws/im')
+  expect(derivePushUrl({ protocol: 'https:', host: 'dsh.example.cn' }))
+    .toBe('wss://dsh.example.cn/yuanshu-api/api/v1/ws/im')
+  expect(derivePushUrl({ protocol: 'dsh-app:', host: '' }))
+    .toBe('ws://127.0.0.1:3080/yuanshu-api/api/v1/ws/im')
+})
+
+it('推送监听现签票据随子协议握手，推送帧触发刷新，断线换新票据快速重连', async () => {
+  vi.useFakeTimers()
+  try {
+    FakeSocket.all = []
+    let tickets = 0
+    const change = vi.fn()
+    const down = vi.fn()
+    const up = vi.fn()
+    const life = new AbortController()
+    const stop = startPushWatcher({
+      signal: life.signal,
+      ticket: async () => ({ ticket: 't' + String(++tickets) }),
+      url: 'ws://127.0.0.1:3080/yuanshu-api/api/v1/ws/im',
+      open: (url, protocols) => new FakeSocket(url, protocols),
+      onChange: change, onDown: down, onUp: up,
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(FakeSocket.all[0]?.protocols).toEqual([PUSH_PROTOCOL, 't1'])
+    FakeSocket.all[0]?.emit('message')
+    expect(change).toHaveBeenCalledOnce()
+    FakeSocket.all[0]?.emit('close')
+    await vi.advanceTimersByTimeAsync(PUSH_RETRY_DELAY_MS)
+    expect(FakeSocket.all[1]?.protocols).toEqual([PUSH_PROTOCOL, 't2'])
+    FakeSocket.all[1]?.emit('open')
+    expect(down).not.toHaveBeenCalled()
+    expect(up).not.toHaveBeenCalled()
+    stop()
+  } finally { vi.useRealTimers() }
+})
+
+it('连续握手失败达到阈值后降级长轮询一次，恢复后自动切回', async () => {
+  vi.useFakeTimers()
+  try {
+    FakeSocket.all = []
+    const down = vi.fn()
+    const up = vi.fn()
+    const life = new AbortController()
+    const stop = startPushWatcher({
+      signal: life.signal,
+      ticket: async () => ({ ticket: 'tk' }),
+      url: 'ws://x', open: (url, protocols) => new FakeSocket(url, protocols),
+      onChange: () => {}, onDown: down, onUp: up,
+    })
+    await vi.advanceTimersByTimeAsync(0)
+    for (let round = 0; round < PUSH_FAILURE_LIMIT; round++) {
+      FakeSocket.all.at(-1)?.emit('error')
+      if (round < PUSH_FAILURE_LIMIT - 1) await vi.advanceTimersByTimeAsync(PUSH_RETRY_DELAY_MS)
+    }
+    expect(down).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(PUSH_PROBE_DELAY_MS)
+    expect(FakeSocket.all.length).toBe(PUSH_FAILURE_LIMIT + 1)
+    FakeSocket.all.at(-1)?.emit('open')
+    expect(up).toHaveBeenCalledOnce()
+    stop()
+  } finally { vi.useRealTimers() }
+})
+
+it('签票持续失败同样降级，停止与中止后不再发起任何握手', async () => {
+  vi.useFakeTimers()
+  try {
+    FakeSocket.all = []
+    const down = vi.fn()
+    const life = new AbortController()
+    const stop = startPushWatcher({
+      signal: life.signal,
+      ticket: async () => { throw new Error('backend down') },
+      url: 'ws://x', open: (url, protocols) => new FakeSocket(url, protocols),
+      onChange: () => {}, onDown: down, onUp: () => {},
+    })
+    await vi.advanceTimersByTimeAsync(PUSH_PROBE_DELAY_MS * PUSH_FAILURE_LIMIT)
+    expect(down).toHaveBeenCalledOnce()
+    expect(FakeSocket.all.length).toBe(0)
+    stop()
+    life.abort()
+    await vi.advanceTimersByTimeAsync(PUSH_PROBE_DELAY_MS)
+    expect(FakeSocket.all.length).toBe(0)
+  } finally { vi.useRealTimers() }
 })

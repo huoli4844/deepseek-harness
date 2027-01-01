@@ -1,8 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
+import { createHash, randomBytes } from 'node:crypto'
+import type { AddressInfo } from 'node:net'
 import { Context } from '@deepseek-ai/cordis'
 import type { WebRoute } from '@deepseek-ai/dsh-host-webserver'
 import { afterEach, expect, it, vi } from 'vitest'
-import { apply, Config, inject } from '../src/index.ts'
+import { apply, Config, inject, tunnelChatUpgrade } from '../src/index.ts'
 
 let context: Context | undefined
 
@@ -31,6 +34,11 @@ function setup(rejection: 401 | 403 | undefined): {
   active.provide('webServer', {
     register(route: WebRoute) {
       routes.push(route)
+      const dispose = vi.fn()
+      disposers.push(dispose)
+      return dispose
+    },
+    registerUpgrade() {
       const dispose = vi.fn()
       disposers.push(dispose)
       return dispose
@@ -177,6 +185,92 @@ it('releases all web-server routes when the plugin context is disposed', async (
   context = undefined
   await active?.fiber.dispose()
 
-  expect(disposers).toHaveLength(5)
+  expect(disposers).toHaveLength(6)
   for (const dispose of disposers) expect(dispose).toHaveBeenCalledOnce()
+})
+
+const WS_MAGIC = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
+
+/** 对本地服务器发起一次 WebSocket 升级请求，返回升级后的套接字与握手材料。 */
+function localUpgrade(port: number, protocol: string): Promise<{ socket: import('node:net').Socket
+  accept: string | undefined
+  key: string }> {
+  return new Promise((resolve, reject) => {
+    const key = randomBytes(16).toString('base64')
+    const req = httpRequest({
+      host: '127.0.0.1', port, path: '/yuanshu-api/api/v1/ws/im',
+      headers: { connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-key': key,
+        'sec-websocket-version': '13', 'sec-websocket-protocol': protocol },
+    })
+    req.on('upgrade', (res, socket) => resolve({ socket, accept: res.headers['sec-websocket-accept'], key }))
+    req.on('response', res => reject(new Error('upgrade refused: ' + String(res.statusCode))))
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+async function listen(server: ReturnType<typeof createServer>): Promise<number> {
+  await new Promise<void>((resolve) => { server.listen(0, '127.0.0.1', () => { resolve() }) })
+  return (server.address() as AddressInfo).port
+}
+
+/** 收尾本地服务器；升级套接字不在 closeAllConnections 跟踪内，需调用方先显式销毁。 */
+function closeAll(servers: Array<ReturnType<typeof createServer>>): void {
+  for (const server of servers) {
+    server.closeAllConnections()
+    server.close()
+  }
+}
+
+it('聊天 WebSocket 隧道转发握手与子协议票据，并双向搬运帧', async () => {
+  const seen = { path: '', protocol: '' }
+  const upstream = createServer((_req, res) => { res.writeHead(500); res.end() })
+  upstream.on('upgrade', (req, socket) => {
+    seen.path = req.url ?? ''
+    seen.protocol = String(req.headers['sec-websocket-protocol'] ?? '')
+    const accept = createHash('sha1').update(String(req.headers['sec-websocket-key'] ?? '') + WS_MAGIC).digest('base64')
+    socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+      + `Sec-WebSocket-Accept: ${accept}\r\n\r\n`)
+    socket.on('data', (chunk: Buffer) => { socket.write(chunk) })
+  })
+  const upstreamUrl = `http://127.0.0.1:${String(await listen(upstream))}`
+  const local = createServer((_req, res) => { res.writeHead(404); res.end() })
+  let serverSide: import('node:net').Socket | undefined
+  local.on('upgrade', (req, socket, head) => {
+    serverSide = socket
+    tunnelChatUpgrade(req, socket, head, upstreamUrl)
+  })
+  const localPort = await listen(local)
+  try {
+    const { socket, accept, key } = await localUpgrade(localPort, 'im.v1, one-time-ticket')
+    expect(seen.path).toBe('/api/v1/ws/im')
+    expect(seen.protocol).toBe('im.v1, one-time-ticket')
+    expect(accept).toBe(createHash('sha1').update(key + WS_MAGIC).digest('base64'))
+    const reply = await new Promise<string>((resolve, reject) => {
+      socket.once('data', (chunk: Buffer) => { resolve(chunk.toString()) })
+      socket.once('error', reject)
+      socket.write('frame-payload')
+    })
+    expect(reply).toBe('frame-payload')
+    socket.destroy()
+  } finally {
+    serverSide?.destroy()
+    closeAll([local, upstream])
+  }
+})
+
+it('上游拒绝升级时把拒绝状态透传给客户端走失败分支', async () => {
+  const upstream = createServer((_req, res) => { res.writeHead(500); res.end() })
+  upstream.on('upgrade', (_req, socket) => {
+    socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
+  })
+  const upstreamUrl = `http://127.0.0.1:${String(await listen(upstream))}`
+  const local = createServer((_req, res) => { res.writeHead(404); res.end() })
+  local.on('upgrade', (req, socket, head) => { tunnelChatUpgrade(req, socket, head, upstreamUrl) })
+  const localPort = await listen(local)
+  try {
+    await expect(localUpgrade(localPort, 'im.v1, expired')).rejects.toThrow('403')
+  } finally {
+    closeAll([local, upstream])
+  }
 })

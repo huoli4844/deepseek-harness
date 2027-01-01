@@ -5,6 +5,7 @@ import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { IconSettingsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ActionInput, ChatSettings, Pane, Person, Room } from './model.ts'
 import { createChatSource } from './source.ts'
+import { derivePushUrl, startPushWatcher } from './realtime.ts'
 import { ensureCacheOwner, loadChatFolder, saveChatFolder } from './chat-store.ts'
 import { clampListWidth, filterRooms, LIST_WIDTH_DEFAULT, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from './viewmodel.ts'
 import { ContactCard } from './ContactCard.tsx'
@@ -76,7 +77,7 @@ export function ChatPanel(props: { readonly fileActions?: unknown
     if (settings?.enabled !== true) return
     const life = new AbortController()
     const signal = life.signal
-    let timer: ReturnType<typeof setTimeout>
+    let timer: ReturnType<typeof setTimeout> | undefined
     let turn = 0
     function update() {
       const mine = ++turn
@@ -100,20 +101,46 @@ export function ChatPanel(props: { readonly fileActions?: unknown
         }
       })
     }
-    function watch() {
-      if (signal.aborted) return
-      void source.wait(signal).then(watch, () => {
-        if (!signal.aborted) timer = setTimeout(watch, 10000)
-      })
-      update()
+    // 推送不可用时长轮询兜底；推送恢复后停止轮询，避免双通道重复刷新。
+    let polling = false
+    function poll() {
+      if (polling || signal.aborted) return
+      polling = true
+      const step = () => {
+        if (signal.aborted || !polling) return
+        void source.wait(signal).then(() => {
+          if (!polling || signal.aborted) return
+          update()
+          step()
+        }, () => {
+          if (polling && !signal.aborted) timer = setTimeout(step, 10000)
+        })
+      }
+      step()
+    }
+    function stopPoll() {
+      polling = false
+      if (timer !== undefined) {
+        clearTimeout(timer)
+        timer = undefined
+      }
     }
     updateRef.current = update
-    watch()
+    update()
+    const stopPush = startPushWatcher({
+      signal,
+      ticket: () => source.ticket(signal),
+      url: derivePushUrl(window.location),
+      open: (target, protocols) => new WebSocket(target, [...protocols]),
+      onChange: update,
+      onDown: poll,
+      onUp: stopPoll,
+    })
     const onFocus = () => { update() }
     window.addEventListener('focus', onFocus, { signal })
     window.addEventListener('online', update, { signal })
     document.addEventListener('visibilitychange', update, { signal })
-    return () => { life.abort(); clearTimeout(timer) }
+    return () => { life.abort(); stopPush(); stopPoll() }
   }, [source, settings])
   function fresh(): AbortSignal | undefined {
     if (settings?.enabled !== true) return undefined

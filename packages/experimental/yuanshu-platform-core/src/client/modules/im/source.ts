@@ -2,7 +2,7 @@
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { z } from 'zod'
 import { sameRefreshedAccess } from '../../token-refresh.ts'
-import type { ActionInput, ChatFile, ChatSession, ChatSettings, Line, MessageCategory, Person, Room, WindowState } from './model.ts'
+import type { ActionInput, ChatFile, ChatSession, ChatSettings, Line, MessageCategory, Person, PushTicket, Room, WindowState } from './model.ts'
 import { mergePage } from './viewmodel.ts'
 
 function installation() {
@@ -50,6 +50,8 @@ export interface ChatSource {
   setChatEnabled(enabled: boolean, signal: AbortSignal): Promise<true>
   list(signal: AbortSignal): Promise<Room[]>
   wait(signal: AbortSignal): Promise<{ changed: boolean; session_id: string }>
+  /** 签发一次性推送握手票据；票据即凭据，每次握手现签且不复用。 */
+  ticket(signal: AbortSignal): Promise<PushTicket>
   sync(c: Room, state: WindowState | undefined, signal: AbortSignal): Promise<WindowState>
   older(c: Room, before: number, signal: AbortSignal): Promise<readonly Line[]>
   send(c: Room, content: string, key: string, replyTo: string, mentions: readonly number[], signal: AbortSignal): Promise<Line>
@@ -118,6 +120,8 @@ export function createChatSource(): ChatSource {
     list: async (signal: AbortSignal) => z.array(room).parse(await call('conversations', signal)),
     wait: async (signal: AbortSignal) => z.object({ changed: z.boolean(), session_id: z.string() })
       .parse(await call('changes', signal, 'POST', { client_type: 'dsh', device_id: installation() })),
+    ticket: async (signal: AbortSignal) => z.object({ ticket: z.string(), session_id: z.string() })
+      .parse(await call('ws-ticket', signal, 'POST')),
     async sync(c: Room, state: WindowState | undefined, signal: AbortSignal): Promise<WindowState> {
       let current = state
       for (;;) {

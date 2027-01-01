@@ -97,7 +97,13 @@ export interface ChatSettings {
   readonly user_id: number
 }
 
-/** 本人在其他端的活跃聊天终端；client_type 与后台枚举一致。 */
+/** 一次性推送握手票据；票据即连接凭据，复用会被上游拒绝。 */
+export interface PushTicket {
+  readonly ticket: string
+  readonly session_id: string
+}
+
+/** 本地在其他端的活跃聊天终端；client_type 与后台枚举一致。 */
 export interface ChatSession {
   readonly session_id: string
   readonly client_type: 'pc' | 'android' | 'ios' | 'harmony' | 'h5' | 'dsh'
