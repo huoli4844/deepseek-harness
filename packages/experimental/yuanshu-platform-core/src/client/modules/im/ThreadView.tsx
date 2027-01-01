@@ -1,6 +1,6 @@
 /** 消息流与输入区展示：气泡、图片预览、语音播放、附件卡片、引用条、右键操作菜单、@ 选人与日期分隔。 */
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react'
-import type { ClipboardEvent, DragEvent } from 'react'
+import type { ClipboardEvent, DragEvent, RefObject } from 'react'
 import { IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
@@ -47,6 +47,10 @@ interface Props {
   readonly onCloseAt: () => void
   /** 图片与语音等媒体消息按需换取对象地址，实现缩略图、灯箱与语音播放。 */
   readonly onMedia: (line: Line) => Promise<string>
+  /** 消息流滚动容器 ref：线程层用它在新消息与进入会话时滚到最新位置。 */
+  readonly historyRef?: RefObject<HTMLDivElement | null>
+  /** 消息流滚动回调：线程层据此判断是否仍在底部，避免翻历史时被拽回。 */
+  readonly onHistoryScroll?: () => void
 }
 
 /**
@@ -95,7 +99,7 @@ export function ThreadView(props: Props) {
   }, [props.onPending])
   return <>
     {props.room.notice !== '' && <p className={css.notice} role="note">公告：{props.room.notice}</p>}
-    <div className={css.history}>
+    <div className={css.history} ref={props.historyRef} onScroll={props.onHistoryScroll}>
       {props.failed && <p className={css.flowHint}><button type="button" className={css.linkBtn}
         onClick={props.onRetry}><IconRefreshOutlineRegular size={13} /> 加载失败，重试</button></p>}
       {props.hasOlder && <p className={css.flowHint}><button type="button" className={css.linkBtn}

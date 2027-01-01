@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, PointerEvent } from 'react'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { IconSettingsOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { ClientRemote } from '@deepseek-ai/dsh-api-remotes/client'
 import type { ActionInput, ChatSettings, Pane, Person, Room } from './model.ts'
 import { createChatSource } from './source.ts'
 import { loadChatFolder, saveChatFolder } from './chat-store.ts'
@@ -18,10 +19,11 @@ import css from './chat.module.css'
 
 /**
  * 编排面板级生命周期：先读租户开关，启用后长轮询会话增量，通讯录懒加载，卸载时取消全部请求。
- * @param props - 宿主注入的能力集合，fileActions 为桌面端原生文件操作（Web 端缺省）。
+ * @param props - 宿主注入的能力集合：fileActions 为桌面端原生文件操作，pickDirectory 为原生目录选择（Web 端缺省）。
  * @returns 聊天面板节点。
  */
-export function ChatPanel(props: { readonly fileActions?: unknown }) {
+export function ChatPanel(props: { readonly fileActions?: unknown
+  readonly pickDirectory?: ClientRemote['directoryPicker'] | undefined }) {
   const [source] = useState(createChatSource)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [chatFolder, setChatFolder] = useState(loadChatFolder)
@@ -284,6 +286,6 @@ export function ChatPanel(props: { readonly fileActions?: unknown }) {
       busy={dialogBusy} error={dialogError} onKeyword={setDirKeyword} onToggle={togglePick}
       onGroupName={setGroupName} onSubmit={submitChat} onClose={closeDialog} />
     <ImSettings open={settingsOpen} folder={chatFolder} onFolder={onChatFolder}
-      onClose={closeSettings} />
+      pickDirectory={props.pickDirectory} onClose={closeSettings} />
   </section>
 }

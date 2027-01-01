@@ -261,3 +261,5 @@
 .settingsField input:focus { outline: none; border-color: var(--dsw-alias-border-brand); }
 .settingsHint { margin: 0; font-size: 12px; line-height: 1.6; color: var(--dsw-alias-label-secondary); }
 .savedTag { margin-left: 6px; padding: 1px 6px; border-radius: var(--dsw-radius-sm); background: var(--dsw-alias-bg-success-subtlest); font-size: 11px; color: var(--dsw-alias-state-success-primary); }
+.settingsRow { display: flex; gap: 8px; align-items: center; }
+.settingsRow input { flex: 1 1 auto; }

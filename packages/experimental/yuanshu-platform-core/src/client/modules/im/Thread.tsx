@@ -95,11 +95,17 @@ export function Thread(props: Props) {
     void source.read(room, through, lifetime.current?.signal ?? new AbortController().signal)
       .then(onChanged, () => {})
   }, [source, room, state, onChanged])
-  const history = useRef<HTMLDivElement>(null)
+  const historyRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    const el = history.current
+    const el = historyRef.current
     if (el && bottom.current) el.scrollTop = el.scrollHeight
   }, [state])
+  // 用户翻历史时停止自动吸底；重新接近底部后恢复，保证新消息仍会滚到最新位置。
+  const onHistoryScroll = useCallback(() => {
+    const el = historyRef.current
+    if (el === null) return
+    bottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48
+  }, [])
   const finish = useCallback(() => {
     setSending(false)
     setUploading(false)
@@ -311,7 +317,8 @@ export function Thread(props: Props) {
       <div className={css.threadFlow}>
         <ThreadView room={room} state={state} failed={failed} hasOlder={(state?.items[0]?.seq ?? 0) > room.first_seq}
           olderLoading={older} draft={draft} sending={sending} uploading={uploading} error={error} userId={userId}
-          savedPaths={saved} quote={quote} onDraft={setDraft} onSend={send} onFile={upload} onDownload={download}
+          savedPaths={saved} historyRef={historyRef} onHistoryScroll={onHistoryScroll}
+          quote={quote} onDraft={setDraft} onSend={send} onFile={upload} onDownload={download}
           onRecall={recall} onError={setError}
           pending={pending} onPending={addPending} onRemovePending={removePending}
           atMenu={atOpen} candidates={candidates} onAt={openAt} onPickMention={pickMention} onCloseAt={closeAt}

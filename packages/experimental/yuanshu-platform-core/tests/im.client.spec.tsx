@@ -686,3 +686,26 @@ it('聊天设置弹窗渲染文件夹输入与机制说明', async () => {
   await act(async () => { root.unmount() })
   host.remove()
 })
+
+it('消息流滚动容器接线到线程层：进会话时能滚到最新消息', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  const historyRef = { current: null } as import('react').RefObject<HTMLDivElement | null>
+  const room: Room = { id: conv, name: '测试群', kind: 'group', membership_id: 'm-1', first_seq: 1 }
+  const state = { items: [item], next: 2 }
+  await act(async () => { root.render(createElement(ThreadView, {
+    room, state, failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 12, quote: undefined, onDraft: () => {}, onSend: () => {},
+    onFile: () => {}, pending: [], onPending: () => {}, onRemovePending: () => {}, onError: () => {},
+    onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onCancelQuote: () => {},
+    onOlder: () => {}, onRetry: () => {}, atMenu: false, candidates: [], onAt: () => {},
+    onPickMention: () => {}, onCloseAt: () => {}, onMedia: () => Promise.resolve('blob:x'),
+    historyRef, onHistoryScroll: () => {},
+  })) })
+  expect(historyRef.current).not.toBeNull()
+  expect(historyRef.current?.textContent).toContain('一条消息')
+  await act(async () => { root.unmount() })
+  host.remove()
+})
