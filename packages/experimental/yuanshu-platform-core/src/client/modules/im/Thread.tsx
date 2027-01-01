@@ -1,10 +1,11 @@
 /** 单会话容器：持有本端消息窗口、草稿与成员抽屉状态，编排同步、发送、撤回和已读推进。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { IconChevronLeftOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconChevronLeftOutlineRegular, IconFolderOpenOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { ActionInput, Line, Person, Room, WindowState } from './model.ts'
 import type { ChatSource } from './source.ts'
 import { Avatar } from './Avatar.tsx'
+import { FilesDrawer } from './FilesDrawer.tsx'
 import { GroupAvatar } from './GroupAvatar.tsx'
 import { MembersDrawer } from './MembersDrawer.tsx'
 import { ThreadView } from './ThreadView.tsx'
@@ -39,6 +40,7 @@ export function Thread(props: Props) {
   const [error, setError] = useState('')
   const [members, setMembers] = useState<readonly Person[]>([])
   const [drawer, setDrawer] = useState(false)
+  const [filesOpen, setFilesOpen] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [quote, setQuote] = useState<Line | undefined>(undefined)
   const [atOpen, setAtOpen] = useState(false)
@@ -172,14 +174,15 @@ export function Thread(props: Props) {
   const removePending = useCallback((at: number) => {
     setPending(list => list.filter((_, idx) => idx !== at))
   }, [])
-  const download = useCallback((line: Line) => {
+  // 消息与文件页签共用下载通道；两类条目都只用到消息标识与文件名。
+  const download = useCallback((target: { message_id: string; file_name?: string | undefined }) => {
     const signal = guard()
     if (signal === undefined) return
-    void source.download(room, line.message_id, signal).then((blob) => {
+    void source.download(room, target.message_id, signal).then((blob) => {
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement('a')
       anchor.href = url
-      anchor.download = line.file_name ?? '附件'
+      anchor.download = target.file_name ?? '附件'
       anchor.click()
       URL.revokeObjectURL(url)
     }, () => {
@@ -214,12 +217,19 @@ export function Thread(props: Props) {
   }, [guard, source, room])
   const toggleMembers = useCallback(() => {
     setDrawer(!drawer)
+    setFilesOpen(false)
     if (!drawer) loadMembers()
   }, [drawer, loadMembers])
   const closeDrawer = useCallback(() => {
     setDrawer(false)
     setConfirming(false)
   }, [])
+  const toggleFiles = useCallback(() => {
+    setFilesOpen(!filesOpen)
+    setDrawer(false)
+    setConfirming(false)
+  }, [filesOpen])
+  const closeFiles = useCallback(() => { setFilesOpen(false) }, [])
   const togglePin = useCallback(() => {
     act({ action: 'pin', enabled: !room.pinned })
   }, [act, room.pinned])
@@ -233,7 +243,7 @@ export function Thread(props: Props) {
   const loadOlder = useCallback(() => { setOlder(true) }, [])
   const pickQuote = useCallback((line: Line) => { setQuote(line) }, [])
   const clearQuote = useCallback(() => { setQuote(undefined) }, [])
-  // 输入 @ 后拉取成员供选人浮层；图片消息经缓存通道换取对象地址。
+  // 输入 @ 后拉取成员供选人浮层；图片消息与文件页签缩略图共用媒体通道。
   const openAt = useCallback(() => {
     if (room.kind === 'direct') return
     setAtOpen(true)
@@ -247,7 +257,7 @@ export function Thread(props: Props) {
     setDraft(at >= 0 ? `${draft.slice(0, at)}@${person.name} ` : `${draft}@${person.name} `)
     setAtOpen(false)
   }, [draft])
-  const image = useCallback((target: Line) => {
+  const image = useCallback((target: { message_id: string }) => {
     const cached = imageCache.get(`${room.id}:${target.message_id}`)
     if (cached !== undefined) return Promise.resolve(cached)
     const signal = guard()
@@ -272,6 +282,9 @@ export function Thread(props: Props) {
         <b>{room.name}</b>
         {room.kind !== 'direct' && <small>{room.count} 人</small>}
       </div>
+      <button type="button" className={filesOpen ? css.toolBtnOn : css.toolBtn} aria-label="聊天文件"
+        aria-pressed={filesOpen} onClick={toggleFiles}>
+        <IconFolderOpenOutlineRegular size={15} /></button>
       <button type="button" className={drawer ? css.toolBtnOn : css.toolBtn} aria-label="会话成员与管理"
         aria-pressed={drawer} onClick={toggleMembers}>
         <IconUsersOutlineRegular size={15} /></button>
@@ -289,6 +302,8 @@ export function Thread(props: Props) {
           onOlder={loadOlder}
           onRetry={bump} />
       </div>
+      {filesOpen && <FilesDrawer room={room} source={source} onDownload={download}
+        onMedia={image} onClose={closeFiles} />}
       {drawer && <MembersDrawer room={room} members={members} loading={members.length === 0}
         confirming={confirming} onClose={closeDrawer}
         onTogglePin={togglePin}

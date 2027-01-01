@@ -2,7 +2,7 @@
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import { z } from 'zod'
 import { sameRefreshedAccess } from '../../token-refresh.ts'
-import type { ActionInput, ChatSession, ChatSettings, Line, Person, Room, WindowState } from './model.ts'
+import type { ActionInput, ChatFile, ChatSession, ChatSettings, Line, MessageCategory, Person, Room, WindowState } from './model.ts'
 import { mergePage } from './viewmodel.ts'
 
 function installation() {
@@ -33,6 +33,11 @@ const page = z.object({ membership_id: id, next_seq: seq, version: seq, reset: z
   has_more: z.boolean(), items: z.array(line) })
 const person = z.object({ id: actor, name: z.string(), avatar: z.string(), department: z.string(),
   position: z.string(), admin: z.boolean() })
+const chatFile = z.object({ message_id: id, conversation_id: id, seq, sender_id: owner,
+  sender_name: z.string(), sender_avatar: z.string(), created_at: z.string(), content: z.string(),
+  recalled: z.boolean(), category: z.enum(['image', 'graph', 'document', 'audio', 'video', 'archive', 'other']),
+  file_name: z.string(), file_size: z.number().int().nonnegative(), media_type: z.string() })
+const filePage = z.object({ items: z.array(chatFile), next_before_seq: seq.nullable().optional() })
 const settings = z.object({ enabled: z.boolean(), admin: z.boolean(), user_id: actor })
 const session = z.object({ session_id: z.string(), client_type: z.enum(['pc', 'android', 'ios', 'harmony', 'h5', 'dsh']),
   last_seen: z.string() })
@@ -58,6 +63,15 @@ export interface ChatSource {
   createGroup(name: string, members: readonly number[], key: string, signal: AbortSignal): Promise<string>
   act(c: Room, input: ActionInput, signal: AbortSignal): Promise<true>
   sessions(signal: AbortSignal): Promise<readonly ChatSession[]>
+  /** 会话文件页签查询；next 为下一页游标，undefined 表示没有更多。 */
+  files(c: Room, query: FileQuery, signal: AbortSignal): Promise<{ items: readonly ChatFile[]; next: number | undefined }>
+}
+
+/** 会话文件查询条件；category 缺省表示全部类别，before 缺省表示从最新一页开始。 */
+export interface FileQuery {
+  readonly q?: string
+  readonly category?: MessageCategory
+  readonly before?: number
 }
 
 /**
@@ -155,5 +169,16 @@ export function createChatSource(): ChatSource {
     act: async (c: Room, input: ActionInput, signal: AbortSignal) =>
       z.literal(true).parse(await call(base(c) + '/actions', signal, 'POST', input)),
     sessions: async (signal: AbortSignal) => z.array(session).parse(await call('sessions', signal)),
+    files: async (c: Room, query: FileQuery, signal: AbortSignal) => {
+      const search = new URLSearchParams()
+      if (query.q !== undefined && query.q !== '') search.set('q', query.q)
+      if (query.category !== undefined) search.set('category', query.category)
+      if (query.before !== undefined) search.set('before_seq', String(query.before))
+      const suffix = search.size === 0 ? '' : '?' + search.toString()
+      const result = filePage.parse(await call(base(c) + '/files' + suffix, signal))
+      const next = result.next_before_seq
+      // 游标回到 0 说明已到会话开头，等价于没有更多。
+      return { items: result.items, next: next !== undefined && next !== null && next > 0 ? next : undefined }
+    },
   }
 }

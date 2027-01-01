@@ -13,8 +13,9 @@ import { StatusPane } from '../src/client/modules/im/StatusPane.tsx'
 import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary }
   from '../src/client/modules/im/viewmodel.ts'
 import { MessageMenu, ThreadView } from '../src/client/modules/im/ThreadView.tsx'
+import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
 import { createChatSource } from '../src/client/modules/im/source.ts'
-import type { Person, Room } from '../src/client/modules/im/model.ts'
+import type { ChatFile, Person, Room } from '../src/client/modules/im/model.ts'
 
 const member = 'b6acf4bb-4746-4a10-a120-e72560cb93c6'
 const conv = '504af757-30c3-4619-98be-12675816ffff'
@@ -370,4 +371,47 @@ it('通讯录页签按部门展示联系人并提示加载失败，资料卡可�
   const card = renderToString(createElement(ContactCard, { person, onMessage: () => {} }))
   expect(card).toContain('管理员')
   expect(card).toContain('发消息')
+})
+
+const chatFile: ChatFile = {
+  message_id: member, conversation_id: member, seq: 3, sender_id: 12, sender_name: '员工',
+  sender_avatar: '', created_at: '2026-12-01T01:00:00Z', content: '', recalled: false,
+  category: 'document', file_name: '图纸.pdf', file_size: 2048, media_type: 'application/pdf',
+}
+
+it('文件页签按契约拼查询串，游标到 0 视为没有更多', async () => {
+  const req = stub((url) => {
+    // 第三次调用（无任何查询串）模拟服务端游标归零，表示已到会话开头。
+    if (url.includes('/files?')) return { items: [chatFile], next_before_seq: 1 }
+    if (url.includes('/files')) return { items: [], next_before_seq: null }
+    return []
+  })
+  vi.stubGlobal('fetch', req)
+  const source = createChatSource()
+  const signal = new AbortController().signal
+  const target = room({})
+  const first = await source.files(target, { q: '图纸', category: 'document' }, signal)
+  expect(req.mock.calls[0]?.[0])
+    .toBe(`/yuanshu-api/api/v1/im/conversations/${member}/files?q=%E5%9B%BE%E7%BA%B8&category=document`)
+  expect(first.items[0]?.file_name).toBe('图纸.pdf')
+  expect(first.next).toBe(1)
+  const second = await source.files(target, { before: first.next }, signal)
+  expect(req.mock.calls[1]?.[0]).toBe(`/yuanshu-api/api/v1/im/conversations/${member}/files?before_seq=1`)
+  expect(second.items).toHaveLength(1)
+  const end = await source.files(target, {}, signal)
+  expect(req.mock.calls[2]?.[0]).toBe(`/yuanshu-api/api/v1/im/conversations/${member}/files`)
+  expect(end.next).toBeUndefined()
+})
+
+it('聊天文件抽屉渲染页签与搜索，加载态不编造文件', () => {
+  const html = renderToString(createElement(FilesDrawer, {
+    room: a, source: createChatSource(), onDownload: () => {}, onMedia: () => Promise.resolve(''),
+    onClose: () => {},
+  }))
+  expect(html).toContain('聊天文件')
+  expect(html).toContain('正在加载文件')
+  expect(html).toContain('图片')
+  expect(html).toContain('压缩包')
+  expect(html).toContain('搜索文件名')
+  expect(html).not.toContain('图纸.pdf')
 })

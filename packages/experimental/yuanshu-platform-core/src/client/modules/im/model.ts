@@ -54,6 +54,23 @@ export interface Line {
   readonly reply_content?: string | undefined
 }
 
+/** 会话文件条目；字段与后台 IMFile 契约一致，来自文件页签查询。 */
+export interface ChatFile {
+  readonly message_id: string
+  readonly conversation_id: string
+  readonly seq: number
+  readonly sender_id: number
+  readonly sender_name: string
+  readonly sender_avatar: string
+  readonly created_at: string
+  readonly content: string
+  readonly recalled: boolean
+  readonly category: MessageCategory
+  readonly file_name: string
+  readonly file_size: number
+  readonly media_type: string
+}
+
 /** 已拉取范围与服务端确认的版本必须一起更新。 */
 export interface WindowState {
   readonly membership: string
