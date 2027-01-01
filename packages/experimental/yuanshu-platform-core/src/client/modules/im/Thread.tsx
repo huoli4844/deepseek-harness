@@ -135,9 +135,21 @@ export function Thread(props: Props) {
       .then(onChanged, () => {})
   }, [source, room, state, onChanged])
   const historyRef = useRef<HTMLDivElement>(null)
+  // 消息流内容包裹层：高度变化（图片异步加载、新消息、撤回）时若仍吸底则补滚到最新。
+  const contentRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = historyRef.current
-    if (el && bottom.current) el.scrollTop = el.scrollHeight
+    if (el !== null && bottom.current) el.scrollTop = el.scrollHeight
+  }, [state])
+  useEffect(() => {
+    const el = historyRef.current
+    const inner = contentRef.current
+    if (el === null || inner === null || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => {
+      if (bottom.current) el.scrollTop = el.scrollHeight
+    })
+    observer.observe(inner)
+    return () => { observer.disconnect() }
   }, [state])
   // 用户翻历史时停止自动吸底；重新接近底部后恢复，保证新消息仍会滚到最新位置。
   const onHistoryScroll = useCallback(() => {
@@ -359,7 +371,7 @@ export function Thread(props: Props) {
       <div className={css.threadFlow}>
         <ThreadView room={room} state={state} failed={failed} hasOlder={(state?.items[0]?.seq ?? 0) > room.first_seq}
           olderLoading={older} draft={draft} sending={sending} uploading={uploading} error={error} userId={userId}
-          savedPaths={saved} historyRef={historyRef} onHistoryScroll={onHistoryScroll}
+          savedPaths={saved} historyRef={historyRef} onHistoryScroll={onHistoryScroll} contentRef={contentRef}
           quote={quote} onDraft={setDraft} onSend={send} onFile={upload} onDownload={download}
           onRecall={recall} onError={setError}
           pending={pending} onPending={addPending} onRemovePending={removePending}

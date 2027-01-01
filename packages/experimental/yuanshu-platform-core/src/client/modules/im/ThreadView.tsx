@@ -51,6 +51,8 @@ interface Props {
   readonly historyRef?: RefObject<HTMLDivElement | null>
   /** 消息流滚动回调：线程层据此判断是否仍在底部，避免翻历史时被拽回。 */
   readonly onHistoryScroll?: () => void
+  /** 消息流内容包裹层 ref：线程层用 ResizeObserver 监听内容高度变化补滚（图片异步加载撑高等）。 */
+  readonly contentRef?: RefObject<HTMLDivElement | null>
 }
 
 /**
@@ -100,12 +102,14 @@ export function ThreadView(props: Props) {
   return <>
     {props.room.notice !== '' && <p className={css.notice} role="note">公告：{props.room.notice}</p>}
     <div className={css.history} ref={props.historyRef} onScroll={props.onHistoryScroll}>
-      {props.failed && <p className={css.flowHint}><button type="button" className={css.linkBtn}
-        onClick={props.onRetry}><IconRefreshOutlineRegular size={13} /> 加载失败，重试</button></p>}
-      {props.hasOlder && <p className={css.flowHint}><button type="button" className={css.linkBtn}
-        disabled={props.olderLoading} onClick={props.onOlder}>查看更早消息</button></p>}
-      {items.map((line, at) => message(line, at > 0 ? items[at - 1] : undefined, props, setMenu, openPreview))}
-      {items.length === 0 && !props.failed && <p className={css.emptyFlow} role="status">还没有消息，发第一条吧</p>}
+      <div className={css.historyInner} ref={props.contentRef}>
+        {props.failed && <p className={css.flowHint}><button type="button" className={css.linkBtn}
+          onClick={props.onRetry}><IconRefreshOutlineRegular size={13} /> 加载失败，重试</button></p>}
+        {props.hasOlder && <p className={css.flowHint}><button type="button" className={css.linkBtn}
+          disabled={props.olderLoading} onClick={props.onOlder}>查看更早消息</button></p>}
+        {items.map((line, at) => message(line, at > 0 ? items[at - 1] : undefined, props, setMenu, openPreview))}
+        {items.length === 0 && !props.failed && <p className={css.emptyFlow} role="status">还没有消息，发第一条吧</p>}
+      </div>
     </div>
     {props.error !== '' && <p className={css.errorLine} role="alert">{props.error}</p>}
     <div>
