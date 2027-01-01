@@ -102,6 +102,8 @@
 /* ===== 输入区（微信式：圆角边框大盒子，工具图标与发送同在底行） ===== */
 .errorLine { margin: 0; padding: 5px 14px; font-size: 12px; color: var(--dsw-alias-state-error-primary); }
 .composer { position: relative; display: flex; flex-direction: column; margin: 8px 14px 12px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-lg, var(--dsw-radius-md)); background: var(--dsw-alias-bg-layer-1); }
+.composerDrag { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-bg-brand-subtlest); }
+.dragHint { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; border-radius: inherit; background: var(--dsw-alias-bg-brand-subtlest); color: var(--dsw-alias-brand-primary); font-size: 13px; font-weight: 600; pointer-events: none; }
 .fileInput { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .inputArea { border: none; background: none; resize: none; font: inherit; color: inherit; min-height: 84px; outline: none; padding: 10px 12px 4px; line-height: 1.6; }
 .inputArea::placeholder { color: var(--dsw-alias-label-tertiary); }

@@ -123,19 +123,37 @@ export function Thread(props: Props) {
       setError('发送未确认，请检查后重试')
     }).finally(finish)
   }, [guard, draft, sending, source, room, quote, candidates, bump, onChanged, finish])
+  // 附件串行队列：粘贴/拖拽可能一次进入多个文件，逐个上传避免并发丢失。
+  const pendingFiles = useRef<File[]>([])
   const upload = useCallback((file: File) => {
-    const signal = guard()
-    if (signal === undefined || uploading) return
-    setUploading(true)
-    setError('')
-    void source.upload(room, file, randomUUID(), signal).then(() => {
-      bottom.current = true
-      bump()
-      onChanged()
-    }, () => {
-      setError('附件发送未确认，请重试')
-    }).finally(finish)
-  }, [guard, uploading, source, room, bump, onChanged, finish])
+    pendingFiles.current.push(file)
+    if (uploading) return
+    const next = () => {
+      const target = pendingFiles.current.shift()
+      if (target === undefined) {
+        setUploading(false)
+        return
+      }
+      setUploading(true)
+      setError('')
+      const signal = guard()
+      if (signal === undefined) {
+        pendingFiles.current = []
+        setUploading(false)
+        return
+      }
+      void source.upload(room, target, randomUUID(), signal).then(() => {
+        bottom.current = true
+        bump()
+        onChanged()
+        next()
+      }, () => {
+        setError('附件发送未确认，请重试')
+        next()
+      })
+    }
+    next()
+  }, [guard, uploading, source, room, bump, onChanged])
   const download = useCallback((line: Line) => {
     const signal = guard()
     if (signal === undefined) return

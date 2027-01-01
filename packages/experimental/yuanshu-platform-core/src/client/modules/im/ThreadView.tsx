@@ -1,5 +1,6 @@
 /** 消息流与输入区展示：气泡、图片预览、语音播放、附件卡片、引用条、右键操作菜单、@ 选人与日期分隔。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { ClipboardEvent, DragEvent } from 'react'
 import { IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
@@ -61,6 +62,27 @@ export function ThreadView(props: Props) {
     ? props.candidates.filter(person => person.id !== props.userId && person.name.includes(mentionQuery))
     : []
   const canMention = props.room.kind !== 'direct'
+  // 粘贴或拖入文件直接走附件通道发送；粘贴文本不受影响。
+  const [dragging, setDragging] = useState(false)
+  const pasteFiles = useCallback((event: ClipboardEvent<HTMLTextAreaElement>) => {
+    const files = Array.from(event.clipboardData.items)
+      .filter(entry => entry.kind === 'file')
+      .map(entry => entry.getAsFile())
+      .filter(file => file !== null)
+    if (files.length === 0) return
+    event.preventDefault()
+    files.forEach((file) => { props.onFile(file) })
+  }, [props.onFile])
+  const dragOver = useCallback((event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    setDragging(true)
+  }, [])
+  const dragLeave = useCallback(() => { setDragging(false) }, [])
+  const dropFiles = useCallback((event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    setDragging(false)
+    Array.from(event.dataTransfer.files).forEach((file) => { props.onFile(file) })
+  }, [props.onFile])
   return <>
     {props.room.notice !== '' && <p className={css.notice} role="note">公告：{props.room.notice}</p>}
     <div className={css.history}>
@@ -79,9 +101,12 @@ export function ThreadView(props: Props) {
         <button type="button" className={css.quoteCancel} aria-label="取消引用"
           onClick={props.onCancelQuote}>×</button>
       </div>}
-      <div className={css.composer}>
+      <div className={dragging ? css.composerDrag : css.composer}
+        onDragOver={dragOver} onDragLeave={dragLeave} onDrop={dropFiles}>
+        {dragging && <span className={css.dragHint} role="status">松开鼠标发送文件</span>}
         <textarea className={css.inputArea} aria-label="消息内容" placeholder="输入消息…" maxLength={4000}
           disabled={props.sending} value={props.draft} rows={4}
+          onPaste={pasteFiles}
           onChange={(e) => {
             const value = e.target.value
             props.onDraft(value)
@@ -274,6 +299,14 @@ function VoiceBubble(props: {
       el.onloadedmetadata = () => {
         if (Number.isFinite(el.duration)) setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
       }
+      // MediaRecorder 产出的 webm 无时长元数据（duration=Infinity），用远端 currentTime 探测真实时长。
+      el.ontimeupdate = () => {
+        if (Number.isFinite(el.duration) && el.duration > 0) {
+          setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
+          el.ontimeupdate = null
+        }
+      }
+      if (!Number.isFinite(el.duration)) el.currentTime = 1e101
       el.onended = () => { setPlaying(false) }
     }, () => {
       if (alive) setFailed(true)
