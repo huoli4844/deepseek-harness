@@ -62,6 +62,7 @@ export function remoteStub() {
     list,
     read: async () => { throw new Error('本测试不读取文件') },
     readBytes: async () => { throw new Error('本测试不读取文件') },
+    writeBytes: async () => { throw new Error('本测试不写入文件') },
     changes: () => { throw new Error('本测试不订阅变更') },
     search: async () => { throw new Error('本测试不搜索文件') },
     stat: async () => { throw new Error('本测试不读取元信息') },

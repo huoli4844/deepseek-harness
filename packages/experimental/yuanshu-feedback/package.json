@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/dsh-yuanshu-feedback",
-  "version": "0.4.1-alpha.1",
+  "version": "0.4.1-alpha.2",
   "description": "元枢全局问题反馈插件",
   "type": "module",
   "main": "lib/index.js",

@@ -194,6 +194,9 @@ const harness = await vi.hoisted(async () => {
   const app = Object.assign(new EventEmitter(), {
     isPackaged: true,
     name: 'Desktop test',
+    getName: () => '元枢 · AI 智慧领域大脑',
+    setName: vi.fn(),
+    setPath: vi.fn(),
     whenReady: () => Promise.resolve(),
     getLocale: (): string => 'en-US',
     getPreferredSystemLanguages: () => ['en-US'],
@@ -338,6 +341,7 @@ vi.mock('../src/policy-test-auth.ts', () => ({ DesktopPolicyTestAuth: class {
 
 vi.mock('electron', () => ({
   app: harness.app,
+  globalShortcut: { register: vi.fn(() => true), unregister: vi.fn() },
   BrowserWindow: harness.FakeWindow,
   WebContentsView: harness.FakeView,
   dialog: harness.dialog,
@@ -517,6 +521,8 @@ beforeEach(() => {
   vi.spyOn(console, 'info').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.stubEnv('DSH_DESKTOP_PNPM_ENTRY', 'test-pnpm')
+  // 通用启动用例等待内置协议页，安装版登录用例单独恢复默认入口。
+  vi.stubEnv('DSH_DESKTOP_WEB_LOGIN', '0')
   vi.stubEnv('DSH_DESKTOP_DSH_DIR', 'test-runtime')
   vi.stubEnv('DSH_DESKTOP_PRIMARY_RUNTIME_DIR', 'test-primary-runtime')
   vi.stubGlobal('process', { ...process, platform: 'win32', arch: 'x64', resourcesPath: 'desktop-test-resources' })
@@ -589,6 +595,12 @@ describe('desktop main startup', () => {
   it.each([['develop', 'develop'], ['nightly', 'stable'], ['stable', 'stable']])(
     'initializes a clean %s package with the %s channel', async (packaged, channel) => {
       harness.packageChannel = packaged
+      // 仅在没有指定稳定版或开发版时，桌面端才从安装包读取默认通道。
+      const settings = await import('@deepseek-ai/dsh-yuanshu-config')
+      const current = settings.loadYuanshuConfigFile()
+      vi.spyOn(settings, 'loadYuanshuConfigFile').mockReturnValue({
+        ...current, config: { ...current.config, appUpdate: { ...current.config.appUpdate, channel: 'nightly' } },
+      })
       await readyForUpdate()
       const path = join(harness.app.getPath('userData'), 'desktop', 'settings.json')
       expect(JSON.parse(readFileSync(path, 'utf8'))).toMatchObject({ version: '1', updates: { channel } })
@@ -1847,6 +1859,14 @@ describe('desktop main startup', () => {
     harness.openExternal.mockClear()
     expect(openWindow({ url: 'https://example.com/yuanshu-doclib/window' }).action).toBe('deny')
     expect(harness.openExternal).toHaveBeenCalledWith('https://example.com/yuanshu-doclib/window')
+  })
+
+  it('unloads a page that asks to confirm leaving, so quitting is never blocked without a dialog', async () => {
+    await import('../src/main.ts')
+    await harness.preparing.promise
+    const confirming = { preventDefault: vi.fn() }
+    harness.windows[0]!.webContents.emit('will-prevent-unload', confirming)
+    expect(confirming.preventDefault).toHaveBeenCalledOnce()
   })
 
   async function readyForUpdate() {

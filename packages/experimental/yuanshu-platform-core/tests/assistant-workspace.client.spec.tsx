@@ -20,6 +20,7 @@ const snapshot: WorkspaceSnapshot = {
     title: '一个很长的工作区名称用于验证目录与会话不丢失', sessionIds: [sessionId],
     createdAt: '2026-11-27T00:00:00Z', updatedAt: '2026-11-27T00:00:00Z' }],
   archivedSessionIds: [], pinnedSessionIds: [], phase: 'ready', state: 'idle', error: null,
+  deletingSessionIds: [], capabilities: { sessionDelete: false },
 }
 
 afterEach(cleanup)
