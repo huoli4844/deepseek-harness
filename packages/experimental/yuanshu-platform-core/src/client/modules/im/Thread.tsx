@@ -1,6 +1,6 @@
 /** 单会话容器：持有本端消息窗口、草稿与成员抽屉状态，编排同步、发送、撤回和已读推进。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { IconChevronLeftOutlineRegular, IconFolderOpenOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { IconFolderOpenOutlineRegular, IconUsersOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { randomUUID } from '@deepseek-ai/dsh-util-crypto'
 import type { ActionInput, Line, Person, Room, WindowState } from './model.ts'
 import type { ChatSource } from './source.ts'
@@ -18,7 +18,6 @@ interface Props {
   readonly room: Room
   readonly source: ChatSource
   readonly userId: number
-  readonly onBack: () => void
   /** 会话状态变化后通知面板刷新列表（未读、预览、置顶等）。 */
   readonly onChanged: () => void
 }
@@ -29,7 +28,7 @@ interface Props {
  * @returns 会话线程节点。
  */
 export function Thread(props: Props) {
-  const { room, source, userId, onBack, onChanged } = props
+  const { room, source, userId, onChanged } = props
   const [state, setState] = useState<WindowState>()
   const [failed, setFailed] = useState(false)
   const [older, setOlder] = useState(false)
@@ -39,9 +38,9 @@ export function Thread(props: Props) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
   const [members, setMembers] = useState<readonly Person[]>([])
+  const [directory, setDirectory] = useState<readonly Person[]>([])
   const [drawer, setDrawer] = useState(false)
   const [filesOpen, setFilesOpen] = useState(false)
-  const [confirming, setConfirming] = useState(false)
   const [quote, setQuote] = useState<Line | undefined>(undefined)
   const [atOpen, setAtOpen] = useState(false)
   const [candidates, setCandidates] = useState<readonly Person[]>([])
@@ -203,7 +202,6 @@ export function Thread(props: Props) {
     const signal = guard()
     if (signal === undefined) return
     void source.act(room, input, signal).then(() => {
-      setConfirming(false)
       bump()
       onChanged()
     }, () => {
@@ -214,32 +212,19 @@ export function Thread(props: Props) {
     const signal = guard()
     if (signal === undefined) return
     void source.members(room, signal).then(setMembers, () => { setMembers([]) })
+    void source.directory(signal).then((list) => { setDirectory(list) }, () => { setDirectory([]) })
   }, [guard, source, room])
   const toggleMembers = useCallback(() => {
     setDrawer(!drawer)
     setFilesOpen(false)
     if (!drawer) loadMembers()
   }, [drawer, loadMembers])
-  const closeDrawer = useCallback(() => {
-    setDrawer(false)
-    setConfirming(false)
-  }, [])
+  const closeDrawer = useCallback(() => { setDrawer(false) }, [])
   const toggleFiles = useCallback(() => {
     setFilesOpen(!filesOpen)
     setDrawer(false)
-    setConfirming(false)
   }, [filesOpen])
   const closeFiles = useCallback(() => { setFilesOpen(false) }, [])
-  const togglePin = useCallback(() => {
-    act({ action: 'pin', enabled: !room.pinned })
-  }, [act, room.pinned])
-  const toggleMute = useCallback(() => {
-    act({ action: 'mute', enabled: !room.muted })
-  }, [act, room.muted])
-  const quitGroup = useCallback(() => {
-    if (confirming) act({ action: 'quit' })
-    else setConfirming(true)
-  }, [confirming, act])
   const loadOlder = useCallback(() => { setOlder(true) }, [])
   const pickQuote = useCallback((line: Line) => { setQuote(line) }, [])
   const clearQuote = useCallback(() => { setQuote(undefined) }, [])
@@ -273,8 +258,6 @@ export function Thread(props: Props) {
     source.members(target, new AbortController().signal), [source])
   return <section className={css.thread}>
     <header className={css.threadHead}>
-      <button type="button" className={css.toolBtn} aria-label="返回会话列表" onClick={onBack}>
-        <IconChevronLeftOutlineRegular size={15} /></button>
       {room.kind === 'direct'
         ? <Avatar name={room.name} />
         : <GroupAvatar room={room} load={groupMembers} />}
@@ -305,10 +288,7 @@ export function Thread(props: Props) {
       {filesOpen && <FilesDrawer room={room} source={source} onDownload={download}
         onMedia={image} onClose={closeFiles} />}
       {drawer && <MembersDrawer room={room} members={members} loading={members.length === 0}
-        confirming={confirming} onClose={closeDrawer}
-        onTogglePin={togglePin}
-        onToggleMute={toggleMute}
-        onQuit={quitGroup} />}
+        userId={userId} directory={directory} onClose={closeDrawer} onAct={act} />}
     </div>
   </section>
 }

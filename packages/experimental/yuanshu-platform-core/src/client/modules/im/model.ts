@@ -9,8 +9,9 @@ export type MessageCategory = 'image' | 'graph' | 'document' | 'audio' | 'video'
 /** 左栏页签：chats 会话列表，contacts 联系人通讯录。 */
 export type Pane = 'chats' | 'contacts'
 
-/** 会话操作动作，与后台 actions 契约枚举一致；本面板只开放 quit、pin、mute。 */
-export type ConversationAction = 'quit' | 'pin' | 'mute'
+/** 会话操作动作，与后台 actions 契约枚举一致。 */
+export type ConversationAction = 'add_member' | 'remove_member' | 'quit' | 'dissolve' | 'name'
+  | 'notice' | 'transfer' | 'takeover' | 'admin' | 'pin' | 'mute'
 
 /** 我的会话快照；字段与后台 IMConversation 契约一致。 */
 export interface Room {
@@ -103,10 +104,13 @@ export interface ChatSession {
   readonly last_seen: string
 }
 
-/** 会话操作请求体；只携带所选动作需要的字段。 */
+/** 会话操作请求体；只携带所选动作需要的字段（改名/公告用 value，单目标用 user_id，邀请用 members）。 */
 export interface ActionInput {
   readonly action: ConversationAction
   readonly enabled?: boolean
+  readonly user_id?: number
+  readonly members?: readonly number[]
+  readonly value?: string
 }
 
 /** 终端类型的中文含义，用于多端提示展示。 */

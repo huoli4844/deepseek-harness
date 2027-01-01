@@ -178,6 +178,15 @@
 .drawerOp:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
 .drawerOpWarn { color: var(--dsw-alias-state-error-primary); }
 .drawerOpWarnOn { color: var(--dsw-alias-bg-primary); background: var(--dsw-alias-state-error-primary); font-weight: 600; }
+.groupEdit { display: grid; gap: 4px; padding: 0 12px 8px; }
+.groupEditField { display: grid; gap: 3px; font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.groupEditField input, .groupEditField textarea { font: inherit; font-size: 12px; border: 1px solid var(--dsw-alias-border-l4); border-radius: var(--dsw-radius-md); padding: 5px 9px; background: var(--dsw-alias-bg-primary); color: inherit; resize: none; }
+.groupEditField input:focus, .groupEditField textarea:focus { outline: none; border-color: var(--dsw-alias-border-l2); }
+.groupEdit .linkBtn { justify-self: start; }
+.inviteBar { display: flex; align-items: center; justify-content: space-between; padding: 0 12px 6px; }
+.memberAct { cursor: pointer; }
+.memberAct:hover { background: var(--dsw-alias-interactive-bg-hover); }
+.menuItemDanger { color: var(--dsw-alias-state-error-primary); }
 
 /* ===== 聊天文件抽屉 ===== */
 .filesDrawer { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; border-left: 1px solid var(--dsw-alias-border-l4); background: var(--dsw-alias-bg-layer-1); }

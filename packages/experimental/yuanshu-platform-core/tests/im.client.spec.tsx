@@ -14,6 +14,7 @@ import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, form
   from '../src/client/modules/im/viewmodel.ts'
 import { MessageMenu, ThreadView } from '../src/client/modules/im/ThreadView.tsx'
 import { FilesDrawer } from '../src/client/modules/im/FilesDrawer.tsx'
+import { MembersDrawer } from '../src/client/modules/im/MembersDrawer.tsx'
 import { createChatSource } from '../src/client/modules/im/source.ts'
 import type { ChatFile, Person, Room } from '../src/client/modules/im/model.ts'
 
@@ -416,4 +417,51 @@ it('聊天文件抽屉渲染页签与搜索，加载态不编造文件', () => {
   expect(html).toContain('压缩包')
   expect(html).toContain('搜索文件名')
   expect(html).not.toContain('图纸.pdf')
+})
+
+it('群管理动作按契约字段提交：改名用 value、邀请用 members、转让与管理员用 user_id', async () => {
+  const req = stub(() => true)
+  vi.stubGlobal('fetch', req)
+  const signal = new AbortController().signal
+  const source = createChatSource()
+  await source.act(room({}), { action: 'name', value: '新群名' }, signal)
+  expect(req.mock.calls[0]?.[1]?.body).toBe('{"action":"name","value":"新群名"}')
+  await source.act(room({}), { action: 'notice', value: '新公告' }, signal)
+  expect(req.mock.calls[1]?.[1]?.body).toBe('{"action":"notice","value":"新公告"}')
+  await source.act(room({}), { action: 'add_member', members: [30, 31] }, signal)
+  expect(req.mock.calls[2]?.[1]?.body).toBe('{"action":"add_member","members":[30,31]}')
+  await source.act(room({}), { action: 'transfer', user_id: 30 }, signal)
+  expect(req.mock.calls[3]?.[1]?.body).toBe('{"action":"transfer","user_id":30}')
+  await source.act(room({}), { action: 'admin', user_id: 30, enabled: true }, signal)
+  expect(req.mock.calls[4]?.[1]?.body).toBe('{"action":"admin","user_id":30,"enabled":true}')
+  await source.act(room({}), { action: 'remove_member', user_id: 33 }, signal)
+  expect(req.mock.calls[5]?.[1]?.body).toBe('{"action":"remove_member","user_id":33}')
+  await source.act(room({}), { action: 'dissolve' }, signal)
+  expect(req.mock.calls[6]?.[1]?.body).toBe('{"action":"dissolve"}')
+})
+
+it('成员抽屉按身份出面板：群主可改名公告与解散，非群主只有退出', () => {
+  const groupRoom = room({ owner_id: 12 })
+  const owner = renderToString(createElement(MembersDrawer, {
+    room: groupRoom, members: [{ id: 12, name: '员工', avatar: '', department: '研发', position: '', admin: false }],
+    loading: false, userId: 12, directory: [], onClose: () => {}, onAct: () => {},
+  }))
+  expect(owner).toContain('群名称')
+  expect(owner).toContain('保存群名')
+  expect(owner).toContain('解散群聊')
+  expect(owner).toContain('群主')
+  expect(owner).not.toContain('退出群聊')
+  const guest = renderToString(createElement(MembersDrawer, {
+    room: groupRoom, members: [], loading: false, userId: 99, directory: [], onClose: () => {}, onAct: () => {},
+  }))
+  expect(guest).not.toContain('保存群名')
+  expect(guest).not.toContain('解散群聊')
+  expect(guest).toContain('退出群聊')
+  const department = renderToString(createElement(MembersDrawer, {
+    room: room({ kind: 'department', owner_id: 0 }), members: [], loading: false, userId: 12,
+    directory: [], onClose: () => {}, onAct: () => {},
+  }))
+  expect(department).not.toContain('保存群名')
+  expect(department).not.toContain('解散群聊')
+  expect(department).not.toContain('退出群聊')
 })

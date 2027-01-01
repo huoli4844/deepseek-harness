@@ -123,7 +123,6 @@ export function ChatPanel() {
     }).finally(() => { setDirLoading(false) })
   }, [directory.length, dirLoading, source, settings])
   const showChats = useCallback(() => { setPane('chats') }, [])
-  const backToConversations = useCallback(() => { choose('') }, [])
   // 右键菜单操作：pin/mute 走 actions 契约，标为已读推进到服务端最新序号。
   const actOnRoom = useCallback((target: Room, input: ActionInput) => {
     const signal = fresh()
@@ -244,7 +243,7 @@ export function ChatPanel() {
         {pane === 'chats' && (room === undefined
           ? <StatusPane variant={roomsReady && rooms.length === 0 ? 'empty' : 'none'} onCreate={openChat} />
           : <Thread key={room.membership_id} room={room} source={source} userId={settings.user_id}
-            onBack={backToConversations} onChanged={reload} />)}
+            onChanged={reload} />)}
       </div>
     </>}
     <NewChatDialog open={dialog} directory={directory} keyword={dirKeyword} selected={picked} groupName={groupName}
