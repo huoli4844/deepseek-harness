@@ -9,6 +9,7 @@ import { ContactCard } from '../src/client/modules/im/ContactCard.tsx'
 import { ContactsPane } from '../src/client/modules/im/ContactsPane.tsx'
 import { ConversationList, RowMenu } from '../src/client/modules/im/ConversationList.tsx'
 import { GroupAvatar, clearGroupAvatarCache, groupLayout } from '../src/client/modules/im/GroupAvatar.tsx'
+import { Avatar } from '../src/client/modules/im/Avatar.tsx'
 import { ComposerTools } from '../src/client/modules/im/ComposerTools.tsx'
 import { StatusPane } from '../src/client/modules/im/StatusPane.tsx'
 import { mergePage, filterRooms, splitPinned, groupDirectory, filterPeople, formatSize, quoteSummary }
@@ -888,4 +889,37 @@ it('签票持续失败同样降级，停止与中止后不再发起任何握手'
     await vi.advanceTimersByTimeAsync(PUSH_PROBE_DELAY_MS)
     expect(FakeSocket.all.length).toBe(0)
   } finally { vi.useRealTimers() }
+})
+
+it('头像组件：有地址显示图片，无地址或非法地址回退首字', () => {
+  const withSrc = renderToString(createElement(Avatar, { name: '张博', src: 'https://img.example.cn/a.png' }))
+  expect(withSrc).toContain('<img')
+  expect(withSrc).toContain('https://img.example.cn/a.png')
+  expect(withSrc).not.toContain('张')
+  const empty = renderToString(createElement(Avatar, { name: '张博', src: '' }))
+  expect(empty).not.toContain('<img')
+  expect(empty).toContain('张')
+  const bad = renderToString(createElement(Avatar, { name: '张博', src: 'javascript:alert(1)' }))
+  expect(bad).not.toContain('<img')
+  expect(bad).toContain('张')
+  expect(renderToString(createElement(Avatar, { name: '  ' }))).toContain('？')
+})
+
+it('头像图片加载失败后回退首字', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  await act(async () => {
+    root.render(createElement(Avatar, { name: '张博', src: 'https://img.example.cn/broken.png' }))
+  })
+  const img = host.querySelector('img')
+  expect(img).not.toBeNull()
+  await act(async () => {
+    img?.dispatchEvent(new Event('error'))
+  })
+  expect(host.querySelector('img')).toBeNull()
+  expect(host.textContent).toContain('张')
+  await act(async () => { root.unmount() })
+  host.remove()
 })

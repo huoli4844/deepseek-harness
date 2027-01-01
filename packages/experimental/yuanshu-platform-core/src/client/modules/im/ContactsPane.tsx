@@ -40,7 +40,7 @@ export function ContactsPane(props: Props) {
         {group.people.map(person => <button key={person.id} type="button"
           className={props.selectedId === person.id ? css.personOn : css.personRow}
           onClick={() => { props.onSelect(person) }}>
-          <Avatar name={person.name} />
+          <Avatar name={person.name} src={person.avatar} />
           <span className={css.memberText}><b>{person.name}</b>
             <small>{person.position === '' ? person.department : person.position}</small></span>
         </button>)}

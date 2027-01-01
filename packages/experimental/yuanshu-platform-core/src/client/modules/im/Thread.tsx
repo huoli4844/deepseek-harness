@@ -354,7 +354,7 @@ export function Thread(props: Props) {
   return <section className={css.thread}>
     <header className={css.threadHead}>
       {room.kind === 'direct'
-        ? <Avatar name={room.name} />
+        ? <Avatar name={room.name} src={room.avatar} />
         : <GroupAvatar room={room} load={groupMembers} />}
       <div className={css.threadTitle}>
         <b>{room.name}</b>

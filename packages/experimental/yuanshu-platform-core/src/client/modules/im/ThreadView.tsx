@@ -147,7 +147,7 @@ export function ThreadView(props: Props) {
         {canMention && props.atMenu && mentionList.length > 0 && <div className={css.mentionPanel} role="listbox" aria-label="选择提醒的人">
           {mentionList.map(person => <button type="button" key={person.id} role="option" aria-selected={false}
             className={css.mentionRow} onClick={() => { props.onPickMention(person) }}>
-            <Avatar name={person.name} />
+            <Avatar name={person.name} src={person.avatar} />
             <span className={css.mentionText}>
               <b>@{person.name}</b>
               <small>{person.department}{person.position !== '' && ` · ${person.position}`}</small>
@@ -184,7 +184,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
     {divider && <TimeDivider stamp={line.created_at} />}
     <article className={mine ? css.msgMine : css.msg}
       onContextMenu={(e) => { e.preventDefault(); setMenu({ line, x: e.clientX, y: e.clientY }) }}>
-      <Avatar name={line.sender_name} />
+      <Avatar name={line.sender_name} src={line.sender_avatar} />
       <div className={css.msgBody}>
         {meta}
         {picture && <ImageBubble line={line} mine={mine} load={props.onMedia}

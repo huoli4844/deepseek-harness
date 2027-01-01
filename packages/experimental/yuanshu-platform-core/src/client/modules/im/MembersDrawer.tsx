@@ -109,7 +109,7 @@ export function MembersDrawer(props: Props) {
           onClick={() => { setPicked(list => list.includes(person.id)
             ? list.filter(id => id !== person.id)
             : [...list, person.id]) }}>
-          <Avatar name={person.name} />
+          <Avatar name={person.name} src={person.avatar} />
           <span className={css.memberText}>
             <b>{person.name}</b>
             <small>{person.position === '' ? person.department : person.position}</small>
@@ -119,7 +119,7 @@ export function MembersDrawer(props: Props) {
           const manageable = isOwner && person.id !== userId
           return <div key={person.id} className={manageable ? `${css.member} ${css.memberAct}` : css.member}
             onClick={manageable ? (e) => { setMenu({ person, x: e.clientX, y: e.clientY }) } : undefined}>
-            <Avatar name={person.name} />
+            <Avatar name={person.name} src={person.avatar} />
             <span className={css.memberText}>
               <b>{person.name}{person.id === room.owner_id ? ' · 群主' : ''}</b>
               <small>{person.position === '' ? person.department : person.position}</small>

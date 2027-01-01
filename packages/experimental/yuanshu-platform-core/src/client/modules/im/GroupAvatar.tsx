@@ -1,6 +1,7 @@
 /** 群聊聚合头像：微信式成员头像九宫格拼图，成员列表懒加载并按会话缓存。 */
 import { useEffect, useState } from 'react'
 import type { Person, Room } from './model.ts'
+import { avatarUrl } from './Avatar.tsx'
 import css from './chat.module.css'
 
 /** 已拉取过的群成员缓存；键带 revision，群成员变动后自然失效。 */
@@ -61,11 +62,12 @@ export function GroupAvatar(props: Props) {
     style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridAutoRows: '1fr' }}>
     {tiles.map((member, at) => {
       const place = cells[at] === undefined ? undefined : { gridColumn: cells[at], gridRow: at === 0 ? 1 : 2 }
+      const url = avatarUrl(member.avatar)
       return <span key={member.id} className={css.groupTile}
-        style={{ ...(member.avatar === '' ? { background: tileColor(member.name) } : {}), ...place }}>
-        {member.avatar === ''
+        style={{ ...(url === '' ? { background: tileColor(member.name) } : {}), ...place }}>
+        {url === ''
           ? member.name.trim().slice(0, 1) || '？'
-          : <img className={css.groupTileImg} src={member.avatar} alt="" />}
+          : <img className={css.groupTileImg} src={url} alt="" onError={(e) => { e.currentTarget.style.display = 'none' }} />}
       </span>
     })}
   </span>

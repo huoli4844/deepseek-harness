@@ -18,7 +18,7 @@ interface Props {
  */
 export function ContactCard(props: Props) {
   return <section className={css.card} aria-label={`查看 ${props.person.name} 的资料`}>
-    <Avatar name={props.person.name} />
+    <Avatar name={props.person.name} src={props.person.avatar} />
     <b className={css.cardName}>{props.person.name}</b>
     {props.person.admin && <span className={css.cardTag}>管理员</span>}
     <p className={css.cardMeta}>{props.person.department === '' ? '未分配部门' : props.person.department}

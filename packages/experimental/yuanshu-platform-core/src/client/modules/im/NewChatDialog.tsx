@@ -45,7 +45,7 @@ export function NewChatDialog(props: Props) {
             <p className={css.groupLabel}>{group.department}</p>
             {group.people.map(person => <label key={person.id} className={css.personRow}>
               <input type="checkbox" checked={props.selected.includes(person.id)} onChange={() => { props.onToggle(person.id) }} />
-              <Avatar name={person.name} />
+              <Avatar name={person.name} src={person.avatar} />
               <span className={css.memberText}><b>{person.name}</b>
                 <small>{person.position === '' ? person.department : person.position}</small></span>
             </label>)}

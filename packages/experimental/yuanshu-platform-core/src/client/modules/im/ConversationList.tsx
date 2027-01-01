@@ -57,7 +57,7 @@ function row(room: Room, props: Props, setMenu: (menu: { room: Room; x: number; 
     className={active ? css.convOn : css.conv} onClick={() => { props.onSelect(room.membership_id) }}
     onContextMenu={(e) => { e.preventDefault(); setMenu({ room, x: e.clientX, y: e.clientY }) }}>
     {room.kind === 'direct'
-      ? <Avatar name={room.name} />
+      ? <Avatar name={room.name} src={room.avatar} />
       : <GroupAvatar room={room} load={props.onGroupMembers} />}
     <span className={css.convMid}>
       <span className={css.convLine}>
