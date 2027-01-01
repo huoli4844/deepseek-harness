@@ -180,8 +180,8 @@ export function ThreadView(props: Props) {
       </div>
     </div>
     {menu !== undefined && <MessageMenu line={menu.line} mine={menu.line.sender_id === props.userId}
-      x={menu.x} y={menu.y} onDownload={props.onDownload} onRecall={props.onRecall}
-      onQuote={props.onQuote} onClose={closeMenu} />}
+      x={menu.x} y={menu.y} onDownload={props.onDownload} onOpenFile={props.onOpenFile}
+      onRecall={props.onRecall} onQuote={props.onQuote} onClose={closeMenu} />}
     {preview !== undefined && <Lightbox title={media[preview.index]?.line.file_name ?? '图片'}
       url={preview.url} kind={media[preview.index]?.kind} items={media} index={preview.index}
       onSwitch={switchMedia}
@@ -261,6 +261,8 @@ export function MessageMenu(props: {
         onClick={() => { void navigator.clipboard.writeText(line.content).then(finish, finish) }}>复制</button>}
       <button type="button" role="menuitem" className={css.menuItem}
         onClick={() => { props.onQuote(line); finish() }}>引用回复</button>
+      {attachment && props.onOpenFile !== undefined && <button type="button" role="menuitem" className={css.menuItem}
+        onClick={() => { props.onOpenFile?.(line); finish() }}>用默认应用打开</button>}
       {attachment && <button type="button" role="menuitem" className={css.menuItem}
         onClick={() => { props.onDownload(line); finish() }}>另存为</button>}
       {mine && <button type="button" role="menuitem" className={css.menuItem}

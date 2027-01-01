@@ -1066,3 +1066,19 @@ it('Thread 打开文件：未落盘先保存落盘再调系统打开，失败回
   await act(async () => { root.unmount() })
   host.remove()
 })
+
+it('文件消息右键菜单在提供 onOpenFile 时显示用默认应用打开并回调', () => {
+  const file = { ...item, content: '', file_name: '图纸.pdf', file_size: 2048, category: 'document' as const }
+  const withOpen = renderToString(createElement(MessageMenu, { line: file, mine: false, x: 5, y: 6,
+    onDownload: () => {}, onOpenFile: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
+  expect(withOpen).toContain('用默认应用打开')
+  expect(withOpen).toContain('另存为')
+  const withoutOpen = renderToString(createElement(MessageMenu, { line: file, mine: false, x: 5, y: 6,
+    onDownload: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
+  expect(withoutOpen).not.toContain('用默认应用打开')
+  expect(withoutOpen).toContain('另存为')
+  // 文本消息不展示该菜单项
+  const text = renderToString(createElement(MessageMenu, { line: item, mine: false, x: 5, y: 6,
+    onDownload: () => {}, onOpenFile: () => {}, onRecall: () => {}, onQuote: () => {}, onClose: () => {} }))
+  expect(text).not.toContain('用默认应用打开')
+})
