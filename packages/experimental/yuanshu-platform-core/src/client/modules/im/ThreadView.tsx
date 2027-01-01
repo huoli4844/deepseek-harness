@@ -66,7 +66,8 @@ export function ThreadView(props: Props) {
   const items = props.state?.items ?? []
   const [menu, setMenu] = useState<{ line: Line; x: number; y: number }>()
   // 预览状态：当前媒体在「图片+视频」序列中的下标与已解析的对象地址。
-  const [preview, setPreview] = useState<{ index: number; url: string }>()
+  const [preview, setPreview] = useState<{ index: number; url: string; id: string }>()
+  const menuLine = menu && items.find(row => row.message_id === menu.line.message_id && !row.recalled)
   const closeMenu = useCallback(() => { setMenu(undefined) }, [])
   const closePreview = useCallback(() => { setPreview(undefined) }, [])
   const media = useMemo(() => mediaItems(items), [items])
@@ -74,18 +75,18 @@ export function ThreadView(props: Props) {
   const showMedia = useCallback((index: number, url?: string) => {
     const target = media[index]
     if (target === undefined) return
-    if (url !== undefined) { setPreview({ index, url }); return }
+    if (url !== undefined) { setPreview({ index, url, id: target.line.message_id }); return }
     setPreview(undefined)
     props.onMedia(target.line).then((next) => {
-      setPreview(current => current === undefined || current.index === index ? { index, url: next } : current)
+      setPreview(current => current === undefined || current.index === index ? { index, url: next, id: target.line.message_id } : current)
     }, () => {})
   }, [media, props.onMedia])
   // 打开：直接带已解析地址的项；视频气泡也走这里（首次需异步解析）。
   const openPreview = useCallback((target: Line, url?: string) => {
     const index = media.findIndex(entry => entry.line.message_id === target.message_id)
     if (index < 0) return
-    if (url !== undefined) { setPreview({ index, url }); return }
-    props.onMedia(target).then((next) => { setPreview({ index, url: next }) }, () => {})
+    if (url !== undefined) { setPreview({ index, url, id: target.message_id }); return }
+    props.onMedia(target).then((next) => { setPreview({ index, url: next, id: target.message_id }) }, () => {})
   }, [media, props.onMedia])
   const downloadPreview = useCallback(() => {
     const target = preview === undefined ? undefined : media[preview.index]
@@ -179,10 +180,11 @@ export function ThreadView(props: Props) {
         {canMention && props.atMenu && <div className={css.menuBackdrop} onClick={props.onCloseAt} />}
       </div>
     </div>
-    {menu !== undefined && <MessageMenu line={menu.line} mine={menu.line.sender_id === props.userId}
+    {menu && menuLine && <MessageMenu line={menuLine} mine={menuLine.sender_id === props.userId}
+      clockOffset={props.state?.clockOffset}
       x={menu.x} y={menu.y} onDownload={props.onDownload} onOpenFile={props.onOpenFile}
       onRecall={props.onRecall} onQuote={props.onQuote} onClose={closeMenu} />}
-    {preview !== undefined && <Lightbox title={media[preview.index]?.line.file_name ?? '图片'}
+    {preview && media[preview.index]?.line.message_id === preview.id && <Lightbox title={media[preview.index]?.line.file_name ?? '图片'}
       url={preview.url} kind={media[preview.index]?.kind} items={media} index={preview.index}
       onSwitch={switchMedia}
       onDownload={downloadPreview} onClose={closePreview} />}
@@ -241,6 +243,7 @@ function voiceSeconds(name: string) {
 export function MessageMenu(props: {
   readonly line: Line
   readonly mine: boolean
+  readonly clockOffset?: number | undefined
   readonly x: number
   readonly y: number
   readonly onDownload: (line: Line) => void
@@ -251,6 +254,15 @@ export function MessageMenu(props: {
   readonly onClose: () => void
 }) {
   const { line, mine, onClose } = props
+  const deadline = Date.parse(line.created_at) + 5 * 60_000 - (props.clockOffset ?? 0)
+  const [expired, setExpired] = useState(false)
+  useEffect(() => {
+    const remaining = deadline - Date.now()
+    if (!mine || !Number.isFinite(remaining) || remaining <= 0) return
+    setExpired(false)
+    const timer = setTimeout(() => { setExpired(true) }, remaining)
+    return () => { clearTimeout(timer) }
+  }, [deadline, mine])
   const attachment = line.file_name !== undefined && line.file_name !== ''
   const finish = () => { onClose() }
   return <>
@@ -265,7 +277,7 @@ export function MessageMenu(props: {
         onClick={() => { props.onQuote(line); finish() }}>引用回复</button>
       {attachment && <button type="button" role="menuitem" className={css.menuItem}
         onClick={() => { props.onDownload(line); finish() }}>另存为</button>}
-      {mine && <button type="button" role="menuitem" className={css.menuItem}
+      {mine && !expired && !line.recalled && Date.now() < deadline && <button type="button" role="menuitem" className={css.menuItem}
         onClick={() => { props.onRecall(line); finish() }}>撤回</button>}
     </div>
   </>

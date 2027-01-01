@@ -14,6 +14,10 @@ function installation() {
   return device
 }
 
+function terminal() {
+  return { client_type: 'dsh', device_id: installation() }
+}
+
 const id = z.string().uuid()
 const seq = z.number().int().nonnegative()
 const actor = z.number().int().positive()
@@ -30,7 +34,8 @@ const line = z.object({ message_id: id, conversation_id: id, seq, sender_id: own
   file_name: z.string().optional(), file_size: z.number().int().nonnegative().optional(),
   reply_to_message_id: id.optional(), reply_content: z.string().optional() })
 const page = z.object({ membership_id: id, next_seq: seq, version: seq, reset: z.boolean(),
-  has_more: z.boolean(), items: z.array(line) })
+  skipped_seq_count: seq.optional(), server_time: z.string().datetime({ offset: true }).optional(),
+  latest_seq: seq.optional(), has_more: z.boolean(), items: z.array(line) })
 const person = z.object({ id: actor, name: z.string(), avatar: z.string(), department: z.string(),
   position: z.string(), admin: z.boolean() })
 const chatFile = z.object({ message_id: id, conversation_id: id, seq, sender_id: owner,
@@ -119,22 +124,32 @@ export function createChatSource(): ChatSource {
       z.literal(true).parse(await call('settings', signal, 'PUT', { enabled })),
     list: async (signal: AbortSignal) => z.array(room).parse(await call('conversations', signal)),
     wait: async (signal: AbortSignal) => z.object({ changed: z.boolean(), session_id: z.string() })
-      .parse(await call('changes', signal, 'POST', { client_type: 'dsh', device_id: installation() })),
+      .parse(await call('changes', signal, 'POST', terminal())),
     ticket: async (signal: AbortSignal) => z.object({ ticket: z.string(), session_id: z.string() })
-      .parse(await call('ws-ticket', signal, 'POST')),
+      .parse(await call('ws-ticket', signal, 'POST', terminal())),
     async sync(c: Room, state: WindowState | undefined, signal: AbortSignal): Promise<WindowState> {
+      if (state && state.membership !== c.membership_id) throw new Error('membership')
       let current = state
       for (;;) {
         const result = page.parse(await call(base(c) + '/sync', signal, 'POST', {
           membership_id: c.membership_id, after_seq: current?.next, version: current?.version,
           cached_from: current?.items[0]?.seq,
         }))
-        current = mergePage(c.membership_id, current, result)
+        if (result.items.some(row => row.conversation_id !== c.id)) throw new Error('visibility')
+        const merged = mergePage(c.membership_id, current, result, c.first_seq)
+        current = { ...merged, clockOffset: result.server_time ? Date.parse(result.server_time) - Date.now() : 0 }
         if (!result.has_more) return current
       }
     },
-    older: async (c: Room, before: number, signal: AbortSignal) =>
-      z.array(line).parse(await call(base(c) + '/messages?before_seq=' + String(before), signal)),
+    async older(c, before, signal) {
+      const items = z.array(line).parse(await call(base(c) + '/messages?before_seq=' + String(before), signal))
+      let last = c.first_seq - 1
+      for (const row of items) {
+        if (row.conversation_id !== c.id || row.seq <= last || row.seq >= before) throw new Error('history')
+        last = row.seq
+      }
+      return items
+    },
     send: async (c: Room, content: string, key: string, replyTo: string, mentions: readonly number[], signal: AbortSignal) =>
       line.parse(await call(base(c) + '/messages', signal, 'POST', {
         membership_id: c.membership_id, client_msg_id: key, content,
