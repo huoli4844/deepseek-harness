@@ -10,7 +10,7 @@ import { MembersDrawer } from './MembersDrawer.tsx'
 import { ThreadView } from './ThreadView.tsx'
 import css from './chat.module.css'
 
-/** 已加载过的图片消息对象地址，按会话与消息缓存避免重复下载。 */
+/** 已加载过的媒体消息（图片/语音）对象地址，按会话与消息缓存避免重复下载。 */
 const imageCache = new Map<string, string>()
 
 interface Props {
@@ -123,20 +123,6 @@ export function Thread(props: Props) {
       setError('发送未确认，请检查后重试')
     }).finally(finish)
   }, [guard, draft, sending, source, room, quote, candidates, bump, onChanged, finish])
-  // 表情包等工具直接以给定文本发送，不经过草稿与发送按钮。
-  const sendText = useCallback((text: string) => {
-    const signal = guard()
-    if (signal === undefined || text.trim() === '' || sending) return
-    setSending(true)
-    setError('')
-    void source.send(room, text, randomUUID(), '', [], signal).then(() => {
-      bottom.current = true
-      bump()
-      onChanged()
-    }, () => {
-      setError('发送未确认，请重试')
-    }).finally(finish)
-  }, [guard, sending, source, room, bump, onChanged, finish])
   const upload = useCallback((file: File) => {
     const signal = guard()
     if (signal === undefined || uploading) return
@@ -258,10 +244,10 @@ export function Thread(props: Props) {
       <div className={css.threadFlow}>
         <ThreadView room={room} state={state} failed={failed} hasOlder={(state?.items[0]?.seq ?? 0) > room.first_seq}
           olderLoading={older} draft={draft} sending={sending} uploading={uploading} error={error} userId={userId}
-          quote={quote} onDraft={setDraft} onSend={send} onSendText={sendText} onFile={upload} onDownload={download}
+          quote={quote} onDraft={setDraft} onSend={send} onFile={upload} onDownload={download}
           onRecall={recall} onError={setError}
           atMenu={atOpen} candidates={candidates} onAt={openAt} onPickMention={pickMention} onCloseAt={closeAt}
-          onImage={image}
+          onMedia={image}
           onQuote={pickQuote} onCancelQuote={clearQuote}
           onOlder={loadOlder}
           onRetry={bump} />

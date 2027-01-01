@@ -197,10 +197,10 @@ it('引用摘要附件给文件名、文本截断，气泡渲染服务端引用�
     room: a, state: { membership: member, version: 1, next: 1, items: [quoted] },
     failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
     uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
-    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onImage: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''),
   }))
   expect(html).toContain('被引用的原话')
 })
@@ -211,10 +211,10 @@ it('图片消息渲染缩略图占位，非图片附件仍是文件卡片', () =
     room: a, state: { membership: member, version: 1, next: 1, items: [shot] },
     failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
     uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
-    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onImage: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''),
   }))
   expect(html).toContain('图片加载中')
   const doc = { ...item, file_name: '图纸.pdf', file_size: 2048, category: 'document' as const }
@@ -222,10 +222,10 @@ it('图片消息渲染缩略图占位，非图片附件仍是文件卡片', () =
     room: a, state: { membership: member, version: 1, next: 1, items: [doc] },
     failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
     uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
-    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
-    onImage: () => Promise.resolve(''),
+    onMedia: () => Promise.resolve(''),
   }))
   expect(fileHtml).toContain('图纸.pdf')
   expect(fileHtml).not.toContain('图片加载中')
@@ -237,10 +237,10 @@ it('输入 @ 后弹出成员选人浮层，按关键词过滤且不含自己', (
     room: a, state: { membership: member, version: 1, next: 1, items: [] },
     failed: false, hasOlder: false, olderLoading: false, draft: '@韩', sending: false,
     uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
-    onSend: () => {}, onSendText: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
     onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
     atMenu: true, candidates: [mate, { ...mate, name: '王芳' }], onAt: () => {},
-    onPickMention: () => {}, onCloseAt: () => {}, onImage: () => Promise.resolve(''),
+    onPickMention: () => {}, onCloseAt: () => {}, onMedia: () => Promise.resolve(''),
   }))
   expect(html).toContain('选择提醒的人')
   expect(html).toContain('韩信')
@@ -266,16 +266,67 @@ it('群聊聚合头像最多九宫格，布局按人数取列，加载中回退�
   expect(tiles[8]?.name).toBe('成员9')
 })
 
-it('输入工具条提供表情、表情包、文件、截图与语音五个微信式入口', () => {
+it('输入工具条提供表情、文件、截图与语音四个微信式入口（表情包入口已按微信收藏语义移除）', () => {
   const html = renderToString(createElement(ComposerTools, {
-    draft: '', uploading: false, onDraft: () => {}, onSendText: () => {},
+    draft: '', uploading: false, onDraft: () => {},
     onFile: () => {}, onError: () => {},
   }))
   expect(html).toContain('aria-label="表情"')
-  expect(html).toContain('aria-label="表情包"')
+  expect(html).not.toContain('aria-label="表情包"')
   expect(html).toContain('aria-label="发送文件"')
   expect(html).toContain('aria-label="截图"')
   expect(html).toContain('aria-label="语音输入"')
+})
+
+it('语音消息渲染微信式语音气泡并解析时长，不再展示为文件卡片', () => {
+  const voice = { ...item, content: '', file_name: '语音消息 5s 20270101-100649.webm', file_size: 46234, category: 'video' as const }
+  const html = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [voice] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''),
+  }))
+  expect(html).toContain('播放语音 5″')
+  expect(html).not.toContain('语音消息 5s')
+  const named = { ...voice, file_name: '会议录音.mp3', category: 'audio' as const }
+  const audioHtml = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [named] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''),
+  }))
+  expect(audioHtml).toContain('播放语音')
+})
+
+it('私聊气泡不显示人名，群聊保留', () => {
+  const directRoom = room({ kind: 'direct', name: '韩信' })
+  const html = renderToString(createElement(ThreadView, {
+    room: directRoom, state: { membership: member, version: 1, next: 1, items: [item] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 99, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''),
+  }))
+  expect(html).not.toContain('员工')
+  expect(html).not.toContain('msgMeta')
+  const groupHtml = renderToString(createElement(ThreadView, {
+    room: a, state: { membership: member, version: 1, next: 1, items: [item] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 99, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], onAt: () => {}, onPickMention: () => {}, onCloseAt: () => {},
+    onMedia: () => Promise.resolve(''),
+  }))
+  expect(groupHtml).toContain('员工')
 })
 
 it('通讯录页签按部门展示联系人并提示加载失败，资料卡可发起私聊', () => {

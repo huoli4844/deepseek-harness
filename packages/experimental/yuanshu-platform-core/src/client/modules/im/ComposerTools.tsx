@@ -1,16 +1,14 @@
-/** 微信式输入工具条：表情、表情包、发送文件、截图与语音输入五个入口及对应面板。 */
+/** 微信式输入工具条：表情、发送文件、截图与语音输入四个入口及对应面板。 */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
-import { IconCubeOutlineRegular, IconFolderOpenOutlineRegular, IconMicrophoneOutlineRegular, IconScreenshotOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
-import { emojiCategories, stickers } from './emoji.ts'
+import { IconFolderOpenOutlineRegular, IconMicrophoneOutlineRegular, IconScreenshotOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import { emojiCategories } from './emoji.ts'
 import css from './chat.module.css'
 
 interface Props {
   readonly draft: string
   readonly uploading: boolean
   readonly onDraft: (value: string) => void
-  /** 表情包面板点击表情后直接作为消息发送。 */
-  readonly onSendText: (text: string) => void
   readonly onFile: (file: File) => void
   /** 工具能力不可用或用户取消时向上报告，复用线程错误条展示。 */
   readonly onError: (message: string) => void
@@ -29,16 +27,17 @@ function fileStamp() {
  * @returns 工具行节点。
  */
 export function ComposerTools(props: Props) {
-  const [panel, setPanel] = useState<'none' | 'emoji' | 'sticker'>('none')
+  const [panel, setPanel] = useState<'none' | 'emoji'>('none')
   const [cat, setCat] = useState(0)
   const [recording, setRecording] = useState(false)
   const recorder = useRef<MediaRecorder | null>(null)
   const chunks = useRef<Blob[]>([])
+  const startedAt = useRef(0)
   // 卸载时释放仍占用的麦克风轨道，避免切会话后录音状态残留。
   useEffect(() => () => {
     recorder.current?.stream.getTracks().forEach((track) => { track.stop() })
   }, [])
-  const togglePanel = useCallback((next: 'emoji' | 'sticker') => {
+  const togglePanel = useCallback((next: 'emoji') => {
     setPanel(open => (open === next ? 'none' : next))
   }, [])
   const pickEmoji = useCallback((emoji: string) => {
@@ -75,7 +74,7 @@ export function ComposerTools(props: Props) {
       props.onError('截图未完成，请检查屏幕录制权限后重试')
     }
   }, [props.onFile, props.onError])
-  // 语音：首次点击开始录制，再次点击停止并把录音按附件发送。
+  // 语音：首次点击开始录制，再次点击停止并把录音按附件发送；文件名携带秒数供语音气泡展示。
   const toggleVoice = useCallback(async () => {
     if (recording) {
       recorder.current?.stop()
@@ -85,6 +84,7 @@ export function ComposerTools(props: Props) {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
       const mr = new MediaRecorder(stream)
       chunks.current = []
+      startedAt.current = Date.now()
       mr.ondataavailable = (event) => {
         if (event.data.size > 0) chunks.current.push(event.data)
       }
@@ -92,12 +92,13 @@ export function ComposerTools(props: Props) {
         stream.getTracks().forEach((track) => { track.stop() })
         recorder.current = null
         setRecording(false)
+        const seconds = Math.max(1, Math.round((Date.now() - startedAt.current) / 1000))
         const blob = new Blob(chunks.current, { type: mr.mimeType || 'audio/webm' })
         if (blob.size === 0) {
           props.onError('录音太短，未生成语音消息')
           return
         }
-        props.onFile(new File([blob], `语音消息 ${fileStamp()}.webm`, { type: blob.type }))
+        props.onFile(new File([blob], `语音消息 ${seconds}s ${fileStamp()}.webm`, { type: blob.type }))
       }
       mr.start()
       recorder.current = mr
@@ -110,10 +111,6 @@ export function ComposerTools(props: Props) {
     <button type="button" className={panel === 'emoji' ? css.toolOn : css.composerTool} title="表情"
       aria-label="表情" aria-pressed={panel === 'emoji'} onClick={() => { togglePanel('emoji') }}>
       <SmileyIcon />
-    </button>
-    <button type="button" className={panel === 'sticker' ? css.toolOn : css.composerTool} title="表情包"
-      aria-label="表情包" aria-pressed={panel === 'sticker'} onClick={() => { togglePanel('sticker') }}>
-      <IconCubeOutlineRegular size={17} />
     </button>
     <label className={css.composerTool} title="发送文件" aria-label="发送文件">
       <IconFolderOpenOutlineRegular size={17} />
@@ -138,12 +135,6 @@ export function ComposerTools(props: Props) {
         {emojiCategories.map((category, at) => <button type="button" key={category.label} role="tab"
           aria-selected={at === cat} className={at === cat ? css.emojiCatOn : css.emojiCat}
           onClick={() => { setCat(at) }}>{category.label}</button>)}
-      </div>
-    </div>}
-    {panel === 'sticker' && <div className={css.stickerPanel} role="dialog" aria-label="表情包">
-      <div className={css.stickerGrid}>
-        {stickers.map(sticker => <button type="button" key={sticker} className={css.sticker}
-          title="点击发送" onClick={() => { props.onSendText(sticker); setPanel('none') }}>{sticker}</button>)}
       </div>
     </div>}
   </>

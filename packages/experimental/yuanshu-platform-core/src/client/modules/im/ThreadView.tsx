@@ -1,5 +1,5 @@
-/** 消息流与输入区展示：气泡、图片预览、附件卡片、引用条、右键操作菜单、@ 选人与日期分隔。 */
-import { useCallback, useEffect, useState } from 'react'
+/** 消息流与输入区展示：气泡、图片预览、语音播放、附件卡片、引用条、右键操作菜单、@ 选人与日期分隔。 */
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { IconRefreshOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
@@ -22,8 +22,6 @@ interface Props {
   readonly quote: Line | undefined
   readonly onDraft: (value: string) => void
   readonly onSend: () => void
-  /** 表情包面板点击表情后直接发送的通道。 */
-  readonly onSendText: (text: string) => void
   readonly onFile: (file: File) => void
   /** 输入工具（截图/语音）失败时向上报告，由线程错误条展示。 */
   readonly onError: (message: string) => void
@@ -39,8 +37,8 @@ interface Props {
   readonly onAt: () => void
   readonly onPickMention: (person: Person) => void
   readonly onCloseAt: () => void
-  /** 图片消息按需换取对象地址，实现缩略图与灯箱预览。 */
-  readonly onImage: (line: Line) => Promise<string>
+  /** 图片与语音等媒体消息按需换取对象地址，实现缩略图、灯箱与语音播放。 */
+  readonly onMedia: (line: Line) => Promise<string>
 }
 
 /**
@@ -94,7 +92,7 @@ export function ThreadView(props: Props) {
           }} />
         <div className={css.composerFoot}>
           <ComposerTools draft={props.draft} uploading={props.uploading} onDraft={props.onDraft}
-            onSendText={props.onSendText} onFile={props.onFile} onError={props.onError} />
+            onFile={props.onFile} onError={props.onError} />
           <button type="button" className={css.sendBtn} disabled={props.sending || props.draft.trim() === ''}
             onClick={props.onSend}>{props.sending ? '发送中…' : '发送'}</button>
         </div>
@@ -136,6 +134,11 @@ function message(line: Line, previous: Line | undefined, props: Props,
   const mine = line.sender_id === props.userId
   const attachment = line.file_name !== undefined && line.file_name !== ''
   const picture = attachment && line.category === 'image'
+  const voice = attachment && isVoice(line)
+  // 私聊与微信一致不展示气泡上方人名，群聊保留。
+  const meta = props.room.kind !== 'direct'
+    ? <p className={css.msgMeta}>{mine ? '我' : line.sender_name}</p>
+    : null
   const stamp = `${formatDay(line.created_at)} ${formatClock(line.created_at)}`
   return <>
     {divider && <p key={`${line.message_id}-day`} className={css.dayDiv}>{formatDay(line.created_at)}</p>}
@@ -143,10 +146,12 @@ function message(line: Line, previous: Line | undefined, props: Props,
       onContextMenu={(e) => { e.preventDefault(); setMenu({ line, x: e.clientX, y: e.clientY }) }}>
       <Avatar name={line.sender_name} />
       <div className={css.msgBody}>
-        <p className={css.msgMeta}>{mine ? '我' : line.sender_name}</p>
-        {picture && <ImageBubble line={line} load={props.onImage}
+        {meta}
+        {picture && <ImageBubble line={line} load={props.onMedia}
           onOpen={openPreview} onDownload={props.onDownload} />}
-        {attachment && !picture && <FileCard line={line} onDownload={props.onDownload} />}
+        {voice && <VoiceBubble line={line} mine={mine} load={props.onMedia}
+          onDownload={props.onDownload} />}
+        {attachment && !picture && !voice && <FileCard line={line} onDownload={props.onDownload} />}
         {!attachment && <div className={mine ? css.bubbleMine : css.bubble}
           title={stamp}>
           {line.reply_content !== undefined && <span className={css.quoteRef} role="note">
@@ -156,6 +161,19 @@ function message(line: Line, previous: Line | undefined, props: Props,
       </div>
     </article>
   </>
+}
+
+/** 语音消息判定：服务端把 webm 归为视频，这里按业务命名与音频类别、扩展名共同识别。 */
+function isVoice(line: Line) {
+  if (line.category === 'audio') return true
+  const name = line.file_name ?? ''
+  return name.startsWith('语音消息') || /\.(webm|m4a|mp3|amr|aac|ogg|wav)$/i.test(name)
+}
+
+/** 从文件名解析录音秒数（客户端录音命名为「语音消息 Ns 时间.webm」），解析不出回退空串。 */
+function voiceSeconds(name: string) {
+  const match = /语音消息\s*(\d+)\s*s/i.exec(name)
+  return match === null ? '' : `${match[1]}″`
 }
 
 /** 微信式消息右键菜单：复制、引用回复、另存为与撤回，按消息类型与归属动态生成。 */
@@ -226,4 +244,69 @@ function ImageBubble(props: {
     onClick={() => { props.onOpen(props.line, url) }}>
     <img className={css.imgThumb} src={url} alt={props.line.file_name ?? '图片消息'} />
   </button>
+}
+
+/** 语音消息气泡：微信式时长 + 喇叭，点击播放/暂停；时长优先取文件名，缺省时从音频元数据读取。 */
+function VoiceBubble(props: {
+  readonly line: Line
+  readonly mine: boolean
+  readonly load: (line: Line) => Promise<string>
+  readonly onDownload: (line: Line) => void
+}) {
+  const [failed, setFailed] = useState(false)
+  const [playing, setPlaying] = useState(false)
+  const [seconds, setSeconds] = useState(() => voiceSeconds(props.line.file_name ?? ''))
+  const audio = useRef<HTMLAudioElement | null>(null)
+  useEffect(() => {
+    let alive = true
+    let media: string | undefined
+    props.load(props.line).then((next) => {
+      if (!alive) {
+        URL.revokeObjectURL(next)
+        return
+      }
+      media = next
+      const el = new Audio(next)
+      audio.current = el
+      if (voiceSeconds(props.line.file_name ?? '') === '' && Number.isFinite(el.duration)) {
+        setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
+      }
+      el.onloadedmetadata = () => {
+        if (Number.isFinite(el.duration)) setSeconds(`${Math.max(1, Math.round(el.duration))}″`)
+      }
+      el.onended = () => { setPlaying(false) }
+    }, () => {
+      if (alive) setFailed(true)
+    })
+    return () => {
+      alive = false
+      audio.current?.pause()
+      if (media !== undefined) URL.revokeObjectURL(media)
+    }
+  }, [props.load, props.line])
+  if (failed) return <FileCard line={props.line} onDownload={props.onDownload} />
+  const toggle = () => {
+    const el = audio.current
+    if (el === null) return
+    if (playing) {
+      el.pause()
+      setPlaying(false)
+    } else {
+      void el.play().then(() => { setPlaying(true) }, () => { setPlaying(false) })
+    }
+  }
+  return <button type="button"
+    className={`${props.mine ? css.voiceMine : css.voiceThem} ${playing ? css.voiceOn : ''}`.trim()}
+    title={stampOf(props.line)} aria-label={playing ? `停止播放语音 ${seconds}` : `播放语音 ${seconds}`}
+    aria-pressed={playing} onClick={toggle}>
+    <span className={css.voiceTime}>{seconds === '' ? '语音' : seconds}</span>
+    <span className={css.voiceWave} aria-hidden>
+      <i /><i /><i />
+    </span>
+  </button>
+}
+
+/** 语音气泡悬停标题：复用日期 + 时钟格式。 */
+function stampOf(line: Line) {
+  return `${formatDay(line.created_at)} ${formatClock(line.created_at)}`
 }
