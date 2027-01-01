@@ -100,6 +100,7 @@
 .orgAvatarLg { width: 36px; height: 36px; border-radius: var(--dsw-radius-sm); font-size: 14px; }
 .treeButton[data-kind='unassigned'] { border-style: dashed; }
 .selectedHeader { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--dsw-space-2, 8px); }
+.selectedHeaderPerson { align-items: center; }
 .selectedName { font-size: 13px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .memberCard { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .searchForm { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--dsw-space-2, 8px); }

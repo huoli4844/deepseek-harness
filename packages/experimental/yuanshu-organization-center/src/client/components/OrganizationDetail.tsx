@@ -12,16 +12,17 @@ export interface OrganizationDetailProps {
   readonly selected: OrganizationSelectionModel
 }
 
-/** 渲染选中部门或未匹配分组头部。 */
-function DetailHeader({ name, parentName, tag, avatar }: {
+/** 渲染选中部门、未匹配分组或人员头部；人员头部始终展示头像（无图回退首字）。 */
+function DetailHeader({ name, parentName, tag, avatar, showAvatar }: {
   readonly name: string
   readonly parentName?: string | undefined
   readonly tag?: string | undefined
   readonly avatar?: string | undefined
+  readonly showAvatar?: boolean | undefined
 }) {
   return (
-    <div className={css.selectedHeader}>
-      {avatar !== undefined && <OrgAvatar name={name} src={avatar} large />}
+    <div className={showAvatar === true ? `${css.selectedHeader} ${css.selectedHeaderPerson}` : css.selectedHeader}>
+      {showAvatar === true && <OrgAvatar name={name} src={avatar} large />}
       <strong className={css.selectedName}>{name}</strong>
       {parentName !== undefined && <span className={css.tag}>上级部门：{parentName}</span>}
       {tag !== undefined && <span className={css.tag}>{tag}</span>}
@@ -85,7 +86,7 @@ export function OrganizationDetail({ selected }: OrganizationDetailProps) {
   return (
     <SectionCard title="人员信息" note="来源：组织成员列表；展示人员账号、部门、角色、状态与基础资料，仅只读展示。" className={css.orgDetailPanel}>
       <div className={css.stackTight}>
-        <DetailHeader name={person.name} tag={person.statusLabel} avatar={person.avatar} />
+        <DetailHeader name={person.name} tag={person.statusLabel} avatar={person.avatar} showAvatar />
         <dl className={css.fieldGrid}>
           {person.fields.map(field => (
             <InfoField key={field.id} label={field.label} field={field.field} />

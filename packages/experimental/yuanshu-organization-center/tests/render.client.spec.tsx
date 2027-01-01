@@ -120,3 +120,18 @@ it('成员节点与人员详情展示头像图片，无头像成员回退首字'
   const imgs = Array.from(document.querySelectorAll('img')).filter(el => el.getAttribute('src') === 'https://img.example.cn/zhouwei.png')
   expect(imgs.length).toBeGreaterThanOrEqual(2)
 })
+
+it('无头像人员的详情内容页同样展示首字头像', async () => {
+  const { source } = organizationSource()
+  render(<OrganizationPanel source={source} />)
+  await screen.findByText('2 个')
+  fireEvent.click(screen.getByRole('button', { name: '展开 少仕制造有限公司' }))
+  fireEvent.click(screen.getByRole('button', { name: '展开 项目管理部' }))
+  fireEvent.click(screen.getByRole('button', { name: /^高静/u }))
+  expect(await screen.findByText('人员信息')).toBeTruthy()
+  // 详情区头部应出现首字头像，且不渲染图片
+  const bigAvatar = document.querySelector('div[class*="selectedHeaderPerson"]')
+  expect(bigAvatar).not.toBeNull()
+  expect(bigAvatar?.querySelector('img')).toBeNull()
+  expect(bigAvatar?.textContent).toContain('高')
+})
