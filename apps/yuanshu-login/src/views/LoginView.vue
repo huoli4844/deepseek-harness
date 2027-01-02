@@ -4,8 +4,10 @@
 
     <div class="login-topbar">
       <div class="login-topbar__brand">
-        <span class="login-topbar__mark">元</span>
-        <span class="login-topbar__name">元枢业务工作台</span>
+        <img v-if="systemIconSrc !== '' && !iconFailed" class="login-topbar__icon"
+          :src="systemIconSrc" :alt="brandName" @error="iconFailed = true" />
+        <span v-else class="login-topbar__mark">元</span>
+        <span class="login-topbar__name">{{ brandName }}</span>
       </div>
       <div class="login-topbar__actions">
         <t-button theme="default" shape="square" variant="text" :aria-label="isDark ? '切换浅色主题' : '切换深色主题'" @click="toggleTheme">
@@ -16,23 +18,14 @@
 
     <main class="login-main">
       <div class="login-hero">
-        <p class="login-hero__tag">数据 · 知识 · Agent · 流程协同</p>
-        <h2>智能业务协作平台</h2>
+        <p class="login-hero__tag">{{ oem.login_tag || '数据 · 知识 · Agent · 流程协同' }}</p>
+        <h2>{{ oem.login_title || '智能业务协作平台' }}</h2>
       </div>
 
       <div class="login-card">
         <div class="login-card__visual">
-          <div class="login-card__visual-label">元枢 · YUANSHU</div>
-          <div class="login-visual">
-            <p class="login-visual__title">让业务角色<br />带着证据完成工作</p>
-            <p class="login-visual__desc">项目、采购与客户关系共用一套工作台，每一次结论都能追溯到知识来源。</p>
-            <ul class="login-visual__list">
-              <li>项目 · 采购 · 客户关系一体协同</li>
-              <li>知识引用与执行留痕可审计</li>
-              <li>Agent、算法与流程按角色编排</li>
-            </ul>
-          </div>
-          <div class="login-visual__foot">少仕科技 · 元枢平台</div>
+          <div class="login-card__visual-label">{{ brandName }}</div>
+          <login-carousel :slides="slides" />
         </div>
 
         <section class="login-panel" aria-labelledby="login-title">
@@ -47,18 +40,23 @@
     </main>
 
     <footer class="login-footer">
-      <div class="copyright">© 元枢平台</div>
+      <div class="copyright">{{ oem.copyright_text || '© 元枢平台' }}</div>
     </footer>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 
+import { fetchOemPublicConfig, normalizeSlides, resolveSystemIcon, type OemPublicConfig } from '@/api/oem-config'
+import { publicHttp } from '@/api/http'
+import LoginCarousel from './login/components/LoginCarousel.vue'
 import LoginForm from './login/components/LoginForm.vue'
 import LoginStarField from './login/components/LoginStarField.vue'
 
 const THEME_KEY = 'yuanshu-login-theme-mode'
+const DEFAULT_BRAND = '元枢业务工作台'
 
 const themeMode = ref<'light' | 'dark'>(
   localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light',
@@ -73,6 +71,37 @@ function toggleTheme() {
   localStorage.setItem(THEME_KEY, themeMode.value)
   document.documentElement.setAttribute('theme-mode', themeMode.value === 'dark' ? 'dark' : '')
 }
+
+// 登录页文案与轮播来自后台公开配置；接口不可用时回退本地默认值，不阻塞登录。
+const route = useRoute()
+const oem = ref<OemPublicConfig>({})
+const iconFailed = ref(false)
+const apiOrigin = ((window as unknown as { __YUANSHU_API_URL__?: string }).__YUANSHU_API_URL__
+  || import.meta.env.VITE_API_URL || 'https://8-148-158-251.sslip.io').replace(/\/+$/, '')
+const tenantCode = computed(() => (typeof route.query.tenant_code === 'string' ? route.query.tenant_code.trim() : ''))
+const brandName = computed(() => oem.value.system_name?.trim() || DEFAULT_BRAND)
+const slides = computed(() => normalizeSlides(oem.value.carousels))
+const systemIconSrc = computed(() => resolveSystemIcon(oem.value.system_icon, tenantCode.value, apiOrigin))
+
+let loadSeq = 0
+async function loadOem() {
+  const seq = ++loadSeq
+  iconFailed.value = false
+  try {
+    const data = await fetchOemPublicConfig(publicHttp.get.bind(publicHttp), tenantCode.value)
+    if (seq !== loadSeq) return
+    oem.value = data
+    if (data.system_name) document.title = data.system_name
+  } catch (error) {
+    if (seq !== loadSeq) return
+    console.warn('[OEM] 后端接口不可用，使用本地默认值', error)
+    oem.value = {}
+  }
+}
+
+watch(tenantCode, () => { void loadOem() }, { immediate: true })
+onMounted(() => { void loadOem() })
+onBeforeUnmount(() => { loadSeq += 1 })
 </script>
 
 <style lang="less" scoped>
@@ -152,6 +181,13 @@ function toggleTheme() {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.login-topbar__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  object-fit: contain;
 }
 
 .login-topbar__mark {
@@ -239,8 +275,6 @@ function toggleTheme() {
   width: 52%;
   min-width: 0;
   flex-direction: column;
-  justify-content: center;
-  padding: 56px 48px;
   background: var(--login-rail);
   overflow: hidden;
 
@@ -258,71 +292,14 @@ function toggleTheme() {
   position: absolute;
   z-index: 2;
   top: 26px;
-  left: 40px;
-  color: rgb(244 247 242 / 52%);
+  left: 32px;
+  color: rgb(244 247 242 / 56%);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
-.login-visual {
-  position: relative;
-  z-index: 1;
-  max-width: 380px;
-
-  &__title {
-    margin: 0;
-    color: var(--login-rail-ink);
-    font-size: 26px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-    line-height: 38px;
-  }
-
-  &__desc {
-    margin: 16px 0 0;
-    color: var(--login-rail-muted);
-    font-size: 13px;
-    line-height: 22px;
-  }
-
-  &__list {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    margin: 28px 0 0;
-    padding: 0;
-    list-style: none;
-
-    li {
-      position: relative;
-      padding-left: 16px;
-      color: rgb(244 247 242 / 82%);
-      font-size: 13px;
-      line-height: 20px;
-
-      &::before {
-        content: '';
-        position: absolute;
-        top: 7px;
-        left: 0;
-        width: 5px;
-        height: 5px;
-        border-radius: 50%;
-        background: #85fabf;
-      }
-    }
-  }
-}
-
-.login-visual__foot {
-  position: absolute;
-  bottom: 26px;
-  left: 40px;
-  color: rgb(244 247 242 / 40%);
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
 
 .login-panel {
   display: flex;
@@ -403,24 +380,7 @@ function toggleTheme() {
   }
 
   .login-card__visual {
-    width: 100%;
-    min-height: 200px;
-    padding: 40px 32px;
-  }
-
-  .login-visual__title {
-    font-size: 22px;
-    line-height: 32px;
-  }
-
-  .login-visual__list,
-  .login-visual__desc,
-  .login-visual__foot {
     display: none;
-  }
-
-  .login-card__visual-label {
-    left: 32px;
   }
 
   .login-panel {
