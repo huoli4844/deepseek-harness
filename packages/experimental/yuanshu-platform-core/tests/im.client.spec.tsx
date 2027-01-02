@@ -760,6 +760,8 @@ it('消息加载失败后自动退避重试并恢复渲染，不再只依赖手�
         return state
       },
       read: async () => true,
+      members: async () => [],
+      directory: async () => [],
     } as unknown as ChatSource
     const host = document.createElement('div')
     document.body.appendChild(host)
@@ -1116,6 +1118,8 @@ it('Thread 打开文件：未落盘先保存落盘再调系统打开，失败回
     sync: async () => ({ membership: member, version: 1, next: 1, items: [doc] }),
     download: async () => new Blob(['x'], { type: 'application/pdf' }),
     read: async () => true,
+    members: async () => [],
+    directory: async () => [],
     onChanged: () => {},
   } as unknown as ChatSource
   const host = document.createElement('div')
@@ -1176,4 +1180,41 @@ it('引用条渲染在输入框容器内（与输入框同框），而非独立�
   expect(composerAt).toBeGreaterThanOrEqual(0)
   expect(quoteAt).toBeGreaterThan(composerAt)
   expect(areaAt).toBeGreaterThan(quoteAt)
+})
+
+it('消息缺少发送者头像时回退：优先同发送者的历史头像，其次成员与通讯录头像', () => {
+  const group = room({ kind: 'group', name: '项目群', membership_id: conv })
+  const noAvatar = { ...item, message_id: 'b0000000-0000-4000-8000-000000000001', sender_id: 12,
+    sender_name: '少仕管理员用户', sender_avatar: '', content: '无头像消息' }
+  const withAvatar = { ...item, message_id: 'b0000000-0000-4000-8000-000000000002', sender_id: 12,
+    sender_name: '少仕管理员用户', sender_avatar: 'https://img.example/admin.jpg', content: '带头像消息' }
+  const mate = { id: 30, name: '韩信', avatar: 'https://img.example/hanxin.jpg', department: '试制测试组',
+    position: '测试工程师', admin: false }
+  const html = renderToString(createElement(ThreadView, {
+    room: group, state: { membership: member, version: 1, next: 1, items: [noAvatar, withAvatar] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], members: [{ ...mate, id: 12, name: '少仕管理员用户',
+      avatar: 'https://img.example/member.jpg' }], directory: [], onAt: () => {}, onPickMention: () => {},
+    onCloseAt: () => {}, onMedia: () => Promise.resolve(''), pending: [], onPending: () => {},
+    onRemovePending: () => {},
+  }))
+  // 两条消息的头像都应渲染为图片地址（同发送者历史头像优先于成员头像）
+  expect(html).toContain('https://img.example/admin.jpg')
+  expect(html.match(/avatarImg/g)?.length ?? 0).toBeGreaterThanOrEqual(2)
+
+  const fallback = renderToString(createElement(ThreadView, {
+    room: group, state: { membership: member, version: 1, next: 1, items: [noAvatar] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 1, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {}, onError: () => {},
+    atMenu: false, candidates: [], members: [], directory: [{ ...mate, id: 12, name: '少仕管理员用户',
+      avatar: 'https://img.example/directory.jpg' }], onAt: () => {}, onPickMention: () => {},
+    onCloseAt: () => {}, onMedia: () => Promise.resolve(''), pending: [], onPending: () => {},
+    onRemovePending: () => {},
+  }))
+  expect(fallback).toContain('https://img.example/directory.jpg')
 })

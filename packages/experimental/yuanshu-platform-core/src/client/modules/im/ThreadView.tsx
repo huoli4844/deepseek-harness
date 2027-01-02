@@ -44,6 +44,9 @@ interface Props {
   /** 输入 @ 后请求打开选人浮层并加载成员。 */
   readonly atMenu: boolean
   readonly candidates: readonly Person[]
+  /** 回退头像来源：会话成员与通讯录（消息自身没带 sender_avatar 时使用）。 */
+  readonly members?: readonly Person[] | undefined
+  readonly directory?: readonly Person[] | undefined
   readonly onAt: () => void
   readonly onPickMention: (person: Person) => void
   readonly onCloseAt: () => void
@@ -64,6 +67,18 @@ interface Props {
  */
 export function ThreadView(props: Props) {
   const items = props.state?.items ?? []
+  // 同一条消息可能因发送时未带头像而缺 sender_avatar；向上取最近一条带图消息，再回退成员/通讯录头像。
+  const avatarOf = useMemo(() => {
+    const bySender = new Map<number, string>()
+    for (const line of items) if (line.sender_avatar !== '') bySender.set(line.sender_id, line.sender_avatar)
+    const known = new Map<number, string>()
+    for (const person of [...props.candidates, ...props.members ?? [], ...props.directory ?? []]) {
+      if (person.avatar !== '') known.set(person.id, person.avatar)
+    }
+    return (line: Line): string => line.sender_avatar !== ''
+      ? line.sender_avatar
+      : (bySender.get(line.sender_id) ?? known.get(line.sender_id) ?? '')
+  }, [items, props.candidates, props.members, props.directory])
   const [menu, setMenu] = useState<{ line: Line; x: number; y: number }>()
   // 预览状态：当前媒体在「图片+视频」序列中的下标与已解析的对象地址。
   const [preview, setPreview] = useState<{ index: number; url: string; id: string }>()
@@ -130,7 +145,7 @@ export function ThreadView(props: Props) {
           onClick={props.onRetry}><IconRefreshOutlineRegular size={13} /> 加载失败，重试</button></p>}
         {props.hasOlder && <p className={css.flowHint}><button type="button" className={css.linkBtn}
           disabled={props.olderLoading} onClick={props.onOlder}>查看更早消息</button></p>}
-        {items.map((line, at) => message(line, at > 0 ? items[at - 1] : undefined, props, setMenu, openPreview))}
+        {items.map((line, at) => message(line, at > 0 ? items[at - 1] : undefined, props, setMenu, openPreview, avatarOf))}
         {items.length === 0 && !props.failed && <p className={css.emptyFlow} role="status">还没有消息，发第一条吧</p>}
       </div>
     </div>
@@ -193,7 +208,8 @@ export function ThreadView(props: Props) {
 
 function message(line: Line, previous: Line | undefined, props: Props,
   setMenu: (menu: { line: Line; x: number; y: number }) => void,
-  openPreview: (target: Line, url?: string) => void) {
+  openPreview: (target: Line, url?: string) => void,
+  avatarOf: (line: Line) => string) {
   if (line.recalled) return <p key={line.message_id} className={css.recall} role="note">
     {line.sender_name} 撤回了一条消息</p>
   const divider = needsDivider(previous?.created_at, line.created_at)
@@ -211,7 +227,7 @@ function message(line: Line, previous: Line | undefined, props: Props,
     {divider && <TimeDivider stamp={line.created_at} />}
     <article className={mine ? css.msgMine : css.msg}
       onContextMenu={(e) => { e.preventDefault(); setMenu({ line, x: e.clientX, y: e.clientY }) }}>
-      <Avatar name={line.sender_name} src={line.sender_avatar} />
+      <Avatar name={line.sender_name} src={avatarOf(line)} />
       <div className={css.msgBody}>
         {meta}
         {picture && <ImageBubble line={line} mine={mine} load={props.onMedia}
