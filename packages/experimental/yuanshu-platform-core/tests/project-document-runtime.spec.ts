@@ -40,9 +40,9 @@ async function setup() {
   let rejectIngest = false, uncertainUpload = false
   const transport = vi.fn<typeof fetch>(async (input) => {
     const path = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url).pathname
-    if (path === '/api/v1/apps/deepseek-harness/knowledge-bases/documents/8') return Response.json({ data: { document: { id: 8, file_id: 9, original_name: '模板.docx' } } })
-    if (path === '/api/v1/apps/deepseek-harness/files/9/preview') return new Response(new Uint8Array(bytes))
-    if (path === '/api/v1/apps/deepseek-harness/knowledge-bases/collections') return Response.json({ data: { list: [{ id: 3, name: '项目资料' }], total: 1 } })
+    if (path === '/api/v1/knowledge-bases/documents/8') return Response.json({ data: { document: { id: 8, file_id: 9, original_name: '模板.docx' } } })
+    if (path === '/api/v1/files/9/preview') return new Response(new Uint8Array(bytes))
+    if (path === '/api/v1/knowledge-bases/collections') return Response.json({ data: { list: [{ id: 3, name: '项目资料' }], total: 1 } })
     if (path === '/api/v1/files/upload') {
       if (uncertainUpload) throw new TypeError('Connection lost')
       return Response.json({ code: 200, data: { id: 11 } })

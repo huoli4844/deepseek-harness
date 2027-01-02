@@ -3,8 +3,8 @@
 /** 只读查询路由：知识库集合/文档与外部存储状态。 */
 export const DOCLIB_ROUTES: Readonly<Record<string, string>> = {
   '/yuanshu-doclib/controlled-documents': '/api/v1/apps/shaoshi/controlled-documents',
-  '/yuanshu-doclib/collections': '/api/v1/apps/deepseek-harness/knowledge-bases/collections',
-  '/yuanshu-doclib/documents': '/api/v1/apps/deepseek-harness/knowledge-bases/documents',
+  '/yuanshu-doclib/collections': '/api/v1/knowledge-bases/collections',
+  '/yuanshu-doclib/documents': '/api/v1/knowledge-bases/documents',
   '/yuanshu-doclib/storage/config': '/api/v1/files/storage/external/config',
   '/yuanshu-doclib/storage/health': '/api/v1/files/storage/external/health',
 }
@@ -31,7 +31,7 @@ export type DoclibProxyDecision =
  */
 export function doclibProxyRoute(pathname: string, method: string): DoclibProxyDecision | undefined {
   if (pathname === '/yuanshu-doclib/drive/entries') {
-    return method === 'GET' ? { type: 'read', remote: '/api/v1/apps/deepseek-harness/drive/entries' } : { type: 'method', allow: 'GET' }
+    return method === 'GET' ? { type: 'read', remote: '/api/v1/drive/entries' } : { type: 'method', allow: 'GET' }
   }
   if (pathname === '/yuanshu-doclib/drive/upload') {
     return method === 'POST' ? { type: 'upload', remote: '/api/v1/drive/upload' } : { type: 'method', allow: 'POST' }
@@ -48,7 +48,7 @@ export function doclibProxyRoute(pathname: string, method: string): DoclibProxyD
   const driveDownload = /^\/yuanshu-doclib\/drive\/entries\/([1-9]\d*)\/download$/u.exec(pathname)
   if (driveDownload !== null) {
     return method === 'GET'
-      ? { type: 'download', remote: `/api/v1/apps/deepseek-harness/drive/entries/${driveDownload[1]}/download` }
+      ? { type: 'download', remote: `/api/v1/drive/entries/${driveDownload[1]}/download` }
       : { type: 'method', allow: 'GET' }
   }
   if (pathname === '/yuanshu-doclib/documents/ingest') {
@@ -63,14 +63,13 @@ export function doclibProxyRoute(pathname: string, method: string): DoclibProxyD
   const versions = /^\/yuanshu-doclib\/controlled-documents\/([1-9]\d*)\/versions$/u.exec(pathname)
   if (reading || versions) {
     if (method !== 'GET') return { type: 'method', allow: 'GET' }
-    const remote = reading ? `/api/v1/apps/deepseek-harness/knowledge-bases/documents/${reading[1]}/reading`
+    const remote = reading ? `/api/v1/knowledge-bases/documents/${reading[1]}/reading`
       : `/api/v1/apps/shaoshi/controlled-documents/${versions?.[1]}/versions`
     return { type: 'read', remote }
   }
   const document = DOCLIB_DOCUMENT_ROUTE.exec(pathname)
   if (document !== null) {
-    const base = method === 'GET' ? '/api/v1/apps/deepseek-harness' : '/api/v1'
-    const remote = `${base}/knowledge-bases/documents/${document[1]}`
+    const remote = `/api/v1/knowledge-bases/documents/${document[1]}`
     if (method === 'GET') return { type: 'read', remote }
     if (method === 'DELETE') return { type: 'write', remote }
     return { type: 'method', allow: 'GET, DELETE' }
@@ -78,7 +77,7 @@ export function doclibProxyRoute(pathname: string, method: string): DoclibProxyD
   const preview = DOCLIB_PREVIEW_ROUTE.exec(pathname)
   if (preview !== null) {
     if (method !== 'GET') return { type: 'method', allow: 'GET' }
-    return { type: 'preview', remote: `/api/v1/apps/deepseek-harness/files/${preview[1]}/preview` }
+    return { type: 'preview', remote: `/api/v1/files/${preview[1]}/preview` }
   }
   if (pathname === '/yuanshu-doclib/storage/config') {
     if (method === 'PUT') return { type: 'write', remote: '/api/v1/files/storage/external/config' }

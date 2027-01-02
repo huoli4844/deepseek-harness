@@ -10,19 +10,19 @@ it.each(['/yuanshu-doclib/documents/d-1/reading', '/yuanshu-doclib/controlled-do
 
 it('集合与文档列表走固定路由，详情与预览按 ID 转发', () => {
   expect(doclibProxyRoute('/yuanshu-doclib/collections', 'GET')).toEqual({
-    type: 'read', remote: '/api/v1/apps/deepseek-harness/knowledge-bases/collections',
+    type: 'read', remote: '/api/v1/knowledge-bases/collections',
   })
   expect(doclibProxyRoute('/yuanshu-doclib/documents', 'GET')).toEqual({
-    type: 'read', remote: '/api/v1/apps/deepseek-harness/knowledge-bases/documents',
+    type: 'read', remote: '/api/v1/knowledge-bases/documents',
   })
   expect(doclibProxyRoute('/yuanshu-doclib/documents/doc_01h9x', 'GET')).toEqual({
-    type: 'read', remote: '/api/v1/apps/deepseek-harness/knowledge-bases/documents/doc_01h9x',
+    type: 'read', remote: '/api/v1/knowledge-bases/documents/doc_01h9x',
   })
   expect(doclibProxyRoute('/yuanshu-doclib/documents/doc_01h9x/reading', 'GET')).toEqual({
-    type: 'read', remote: '/api/v1/apps/deepseek-harness/knowledge-bases/documents/doc_01h9x/reading',
+    type: 'read', remote: '/api/v1/knowledge-bases/documents/doc_01h9x/reading',
   })
   expect(doclibProxyRoute('/yuanshu-doclib/files/file-42/preview', 'GET')).toEqual({
-    type: 'preview', remote: '/api/v1/apps/deepseek-harness/files/file-42/preview',
+    type: 'preview', remote: '/api/v1/files/file-42/preview',
   })
 })
 
@@ -72,7 +72,7 @@ it('未知路径、路径穿越与伪 ID 不映射', () => {
 
 it('网盘代理显式映射目录、上传、建目录与流式下载，拒绝伪造编号', () => {
   expect(doclibProxyRoute('/yuanshu-doclib/drive/entries', 'GET')).toEqual({
-    type: 'read', remote: '/api/v1/apps/deepseek-harness/drive/entries',
+    type: 'read', remote: '/api/v1/drive/entries',
   })
   expect(doclibProxyRoute('/yuanshu-doclib/drive/upload', 'POST')).toEqual({
     type: 'upload', remote: '/api/v1/drive/upload',
@@ -85,7 +85,7 @@ it('网盘代理显式映射目录、上传、建目录与流式下载，拒绝�
   })
   expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/42', 'GET')).toEqual({ type: 'method', allow: 'PATCH' })
   expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/42/download', 'GET')).toEqual({
-    type: 'download', remote: '/api/v1/apps/deepseek-harness/drive/entries/42/download',
+    type: 'download', remote: '/api/v1/drive/entries/42/download',
   })
   expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/42/download', 'POST')).toEqual({ type: 'method', allow: 'GET' })
   expect(doclibProxyRoute('/yuanshu-doclib/drive/entries/..%2Fsecret/download', 'GET')).toBeUndefined()
