@@ -38,7 +38,7 @@ export class ProjectDocumentSource {
   async collections(credential: Credential, signal: AbortSignal): Promise<readonly DocumentOption[]> {
     const result: DocumentOption[] = []
     for (let page = 1; page <= 20; page++) {
-      const data = await this.json(`/api/v1/apps/deepseek-harness/knowledge-bases/collections?page=${page}&page_size=100`, credential, signal)
+      const data = await this.json(`/api/v1/knowledge-bases/collections?page=${page}&page_size=100`, credential, signal)
       const rows = property(data, 'list')
       if (!Array.isArray(rows)) throw new DocumentError(502, 'response')
       result.push(...rows.map(row => ({ id: identifier(property(row, 'id')), name: text(property(row, 'name')) })))
@@ -50,7 +50,7 @@ export class ProjectDocumentSource {
   /** 按集合与关键字查询模板候选，返回分页信息；只展示 DOCX，不推断它一定是模板。 */
   async templates(credential: Credential, collection: string, keyword: string, page: number, signal: AbortSignal) {
     const params = new URLSearchParams({ collection_id: identifier(collection), keyword: keyword.slice(0, 200), page: String(page), page_size: '20' })
-    const data = await this.json(`/api/v1/apps/deepseek-harness/knowledge-bases/documents?${params}`, credential, signal)
+    const data = await this.json(`/api/v1/knowledge-bases/documents?${params}`, credential, signal)
     const rows = property(data, 'list')
     if (!Array.isArray(rows)) throw new DocumentError(502, 'response')
     return { page, total: property(data, 'total'), templates: rows.filter(row => /\.docx$/iu.test(text(property(row, 'original_name') ?? property(row, 'title'))))
@@ -62,12 +62,12 @@ export class ProjectDocumentSource {
     readonly info: TemplateInfo
     readonly bytes: Uint8Array
   }> {
-    const data = await this.json(`/api/v1/apps/deepseek-harness/knowledge-bases/documents/${identifier(documentId)}`, credential, signal)
+    const data = await this.json(`/api/v1/knowledge-bases/documents/${identifier(documentId)}`, credential, signal)
     const document = property(data, 'document') ?? data
     const fileId = identifier(property(document, 'file_id'))
     const name = text(property(document, 'original_name') ?? property(document, 'title'))
     if (!/\.docx$/iu.test(name)) throw new DocumentError(422, 'template')
-    const response = await this.request(`/api/v1/apps/deepseek-harness/files/${fileId}/preview`, credential, signal)
+    const response = await this.request(`/api/v1/files/${fileId}/preview`, credential, signal)
     const bytes = await boundedBytes(response)
     const parsed = inspectDocx(bytes)
     return { bytes, info: { documentId: identifier(documentId), fileId, name,

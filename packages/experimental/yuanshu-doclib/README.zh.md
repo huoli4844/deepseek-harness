@@ -49,15 +49,15 @@ NAS（网络存储）配置取自后台「外部存储」接口，入口在左�
 
 | 方法 | 同源路径 | 上游路径 |
 | --- | --- | --- |
-| GET | `/yuanshu-doclib/drive/entries` | `/api/v1/apps/deepseek-harness/drive/entries` |
-| GET | `/yuanshu-doclib/drive/entries/{id}/download` | `/api/v1/apps/deepseek-harness/drive/entries/{id}/download` |
-| GET | `/yuanshu-doclib/collections` | `/api/v1/apps/deepseek-harness/knowledge-bases/collections` |
-| GET | `/yuanshu-doclib/documents` | `/api/v1/apps/deepseek-harness/knowledge-bases/documents` |
-| GET | `/yuanshu-doclib/documents/{id}` | `/api/v1/apps/deepseek-harness/knowledge-bases/documents/{id}` |
-| GET | `/yuanshu-doclib/documents/{id}/reading` | `/api/v1/apps/deepseek-harness/knowledge-bases/documents/{id}/reading` |
+| GET | `/yuanshu-doclib/drive/entries` | `/api/v1/drive/entries` |
+| GET | `/yuanshu-doclib/drive/entries/{id}/download` | `/api/v1/drive/entries/{id}/download` |
+| GET | `/yuanshu-doclib/collections` | `/api/v1/knowledge-bases/collections` |
+| GET | `/yuanshu-doclib/documents` | `/api/v1/knowledge-bases/documents` |
+| GET | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
+| GET | `/yuanshu-doclib/documents/{id}/reading` | `/api/v1/knowledge-bases/documents/{id}/reading` |
 | DELETE | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
 | POST | `/yuanshu-doclib/documents/ingest` | `/api/v1/knowledge-bases/documents/ingest` |
-| GET | `/yuanshu-doclib/files/{fileId}/preview` | `/api/v1/apps/deepseek-harness/files/{fileId}/preview` |
+| GET | `/yuanshu-doclib/files/{fileId}/preview` | `/api/v1/files/{fileId}/preview` |
 | POST | `/yuanshu-doclib/files/upload` | `/api/v1/files/upload`（multipart 流式转发） |
 | GET / PUT | `/yuanshu-doclib/storage/config` | `/api/v1/files/storage/external/config` |
 | GET | `/yuanshu-doclib/storage/health` | `/api/v1/files/storage/external/health` |
@@ -94,7 +94,7 @@ NAS（网络存储）配置取自后台「外部存储」接口，入口在左�
 
 ### 个人网盘与公共网盘
 
-有效租户成员可列出和下载本人网盘及租户公共网盘中的文件。项目文件夹按知识集合可见范围和文档敏感级别读取，原件预览仅限可见文档关联的文件。上传、新建、重命名和删除仍需相应操作权限。
+有效租户成员可列出和下载本人网盘及租户公共网盘中的文件。项目文件夹按知识集合可见范围和文档敏感级别读取，原件预览仅限可见文档关联的文件。成员可重命名或移动自己创建的网盘文件和文件夹。上传、新建和删除仍需相应操作权限。
 
 员工可浏览个人和公共空间目录，通过网盘列表、上传与下载接口处理文件。宿主转发当前员工令牌和租户，公共空间的上传权限由后台判定。对话中可按当前员工身份查找、下载和上传文件；下载保存到当前工作区的 `downloads` 目录，上传只读取当前工作区内的文件。
 
@@ -117,7 +117,7 @@ NAS（网络存储）配置取自后台「外部存储」接口，入口在左�
 
 ### 本体节点的单条关联试查
 
-流程维护人员在「本体数据 → 数据关联」选定一个节点。从知识集合选择文档后，点击「读取条款原文」选择一个段落。宿主按员工身份读取 GET /api/v1/apps/deepseek-harness/knowledge-bases/documents/{id} 及其 /reading 子资源。保存时将段落定位、租户、SHA-256 和文档更新时间写入当前 OWL。再次测试会提示正文变化、文档更新或读取权限问题。缺少可识别正文时可保留文档级关联。
+流程维护人员在「本体数据 → 数据关联」选定一个节点。从知识集合选择文档后，点击「读取条款原文」选择一个段落。宿主按员工身份读取 GET /api/v1/knowledge-bases/documents/{id} 及其 /reading 子资源。保存时将段落定位、租户、SHA-256 和文档更新时间写入当前 OWL。再次测试会提示正文变化、文档更新或读取权限问题。缺少可识别正文时可保留文档级关联。
 
 受控文档版本能力使用 GET /api/v1/apps/shaoshi/controlled-documents/{id}/versions。映射目标可选当前节点或其参数，返回字段可选版本总数或列表。测试时可手动输入 ID，也可按文件编号通过 GET /api/v1/apps/shaoshi/controlled-documents 分页搜索，核对编号和名称后选定一份文档，再点击「测试此关联」查看版本结果。试查使用当前租户和员工权限，业务样例仅在当前面板显示。
 

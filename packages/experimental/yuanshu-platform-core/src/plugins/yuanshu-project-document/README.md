@@ -12,7 +12,7 @@ DOCX templates support `{{字段名称}}` placeholders across Word runs, body an
 
 The Host must verify the employee, tenant and effective permissions. The project list uses the work record service. Details come from `GET /api/v1/apps/shaoshi/projects/{code}`. Knowledge base requests carry the employee bearer token and active tenant. Each cloud request checks resource access separately from menu permissions.
 
-Reads use `GET /api/v1/apps/deepseek-harness/knowledge-bases/collections`, `GET /api/v1/apps/deepseek-harness/knowledge-bases/documents`, `GET /api/v1/apps/deepseek-harness/knowledge-bases/documents/{id}` and `GET /api/v1/apps/deepseek-harness/files/{id}/preview`. After confirmation, `POST /api/v1/files/upload` returns the file ID for `POST /api/v1/knowledge-bases/documents/ingest`. The Host accepts no model-supplied URL and opens no database connection.
+Reads use `GET /api/v1/knowledge-bases/collections`, `GET /api/v1/knowledge-bases/documents`, `GET /api/v1/knowledge-bases/documents/{id}` and `GET /api/v1/files/{id}/preview`. After confirmation, `POST /api/v1/files/upload` returns the file ID for `POST /api/v1/knowledge-bases/documents/ingest`. The Host accepts no model-supplied URL and opens no database connection.
 
 Model tools can query, prepare local drafts and read results. Employees generate, download, upload and close through the same-origin `/yuanshu-workbench/project-document` routes. Native and embedded chat share one view. The client validates the Host component catalog and renders the shared business dialog with platform controls. It never runs model-supplied components, styles or actions.
 

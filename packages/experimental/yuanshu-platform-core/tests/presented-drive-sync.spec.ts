@@ -46,7 +46,7 @@ async function fixture() {
     expect(init?.headers).toMatchObject({ authorization: 'Bearer employee', 'X-Active-Tenant': '7' })
     expect(url.searchParams.get('area')).toBe('personal')
     const parent = Number(url.searchParams.get('parent') ?? 0)
-    if (url.pathname === '/api/v1/apps/deepseek-harness/drive/entries') {
+    if (url.pathname === '/api/v1/drive/entries') {
       const entries = [...folders].filter(([key]) => key.startsWith(`${parent}:`)).map(([key, value]) => ({
         id: value, name: key.slice(key.indexOf(':') + 1), kind: 'folder',
       }))
