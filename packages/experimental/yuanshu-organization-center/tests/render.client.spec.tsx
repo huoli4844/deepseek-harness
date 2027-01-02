@@ -177,3 +177,18 @@ it('指针拖动分隔条调宽：按容器左缘换算宽度并在松开后结�
   expect(window.localStorage.getItem('yuanshu-organization-tree-width')).toBe('360')
   window.localStorage.clear()
 })
+
+it('双击父节点自动展开并保持选中，展开后再次双击不会收起', async () => {
+  const { source } = organizationSource()
+  render(<OrganizationPanel source={source} />)
+  let company = await screen.findByRole('button', { name: /^少仕制造有限公司/u })
+  expect(screen.queryByRole('button', { name: /^项目管理部/u })).toBeNull()
+  fireEvent.doubleClick(company)
+  expect(screen.getByRole('button', { name: /^项目管理部/u })).toBeTruthy()
+  expect(screen.getByRole('button', { name: '收起 少仕制造有限公司' })).toBeTruthy()
+  // 已展开状态下双击不收起
+  company = screen.getByRole('button', { name: /^少仕制造有限公司/u })
+  fireEvent.doubleClick(company)
+  expect(screen.getByRole('button', { name: /^项目管理部/u })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^项目管理部/u })).toBeTruthy()
+})

@@ -38,6 +38,15 @@ export function OrganizationTree({ model, keyword, onKeywordChange, onSelect }: 
       return next
     })
   }
+  /** 双击父节点时展开：已展开则保持，不因双击收起，避免双击切换造成一闪即逝。 */
+  const expand = (key: string): void => {
+    setExpandedKeys((previous) => {
+      if (previous.has(key)) return previous
+      const next = new Set(previous)
+      next.add(key)
+      return next
+    })
+  }
   const renderNode = (node: OrganizationTreeNodeModel) => {
     const hasChildren = node.hasChildren && node.children.length > 0
     const expanded = searching || expandedKeys.has(node.key)
@@ -63,6 +72,9 @@ export function OrganizationTree({ model, keyword, onKeywordChange, onSelect }: 
             data-kind={node.kind}
             aria-pressed={tree.selectedKey === node.key}
             onClick={() => { onSelect(node.selection) }}
+            onDoubleClick={() => {
+              if (hasChildren) expand(node.key)
+            }}
           >
             {node.kind === 'member' && <OrgAvatar name={node.name} src={node.avatar} />}
             <span className={css.treeName}>{node.name}</span>
