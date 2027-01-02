@@ -12,7 +12,7 @@
 
 当前员工身份、租户和有效权限信息必须可核实。项目列表使用既有工作记录项目能力，详情读取 `GET /api/v1/apps/shaoshi/projects/{code}`。知识库资源操作使用当前员工 Bearer 和活跃租户，资源级权限由每次云端请求执行；缺少云端资源授权不能由菜单权限代替。
 
-读取 `GET /api/v1/knowledge-bases/collections`、`GET /api/v1/knowledge-bases/documents`、`GET /api/v1/knowledge-bases/documents/{id}`、`GET /api/v1/files/{id}/preview`。人工确认后使用 `POST /api/v1/files/upload`，再以回执文件 ID 调用 `POST /api/v1/knowledge-bases/documents/ingest`。不使用数据库连接或模型提供的 URL。
+读取 `GET /api/v1/apps/deepseek-harness/knowledge-bases/collections`、`GET /api/v1/apps/deepseek-harness/knowledge-bases/documents`、`GET /api/v1/apps/deepseek-harness/knowledge-bases/documents/{id}`、`GET /api/v1/apps/deepseek-harness/files/{id}/preview`。人工确认后使用 `POST /api/v1/files/upload`，再以回执文件 ID 调用 `POST /api/v1/knowledge-bases/documents/ingest`。不使用数据库连接或模型提供的 URL。
 
 模型工具只能查询、准备本地草稿和读取结果；生成、下载、上传和关闭由 `/yuanshu-workbench/project-document` 下的同源人工通道执行。原生和嵌入式对话共用同一个界面入口。A2UI 表面来自宿主固定组件目录，客户端验证后使用公共业务弹窗与平台控件渲染，不执行模型传入的组件、样式和动作。
 

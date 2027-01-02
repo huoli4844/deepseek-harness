@@ -29,7 +29,8 @@ function contained(root: string, path: string): boolean {
 
 async function request(api: string, path: string, credential: Credential, signal: AbortSignal,
   init?: RequestInit): Promise<Record<string, unknown>> {
-  const response = await fetch(`${api.replace(/\/+$/u, '')}/api/v1/drive/${path}`, {
+  const base = (init?.method ?? 'GET') === 'GET' ? '/api/v1/apps/deepseek-harness' : '/api/v1'
+  const response = await fetch(`${api.replace(/\/+$/u, '')}${base}/drive/${path}`, {
     ...init, signal, redirect: 'error',
     headers: { authorization: credential.authorization, 'X-Active-Tenant': credential.tenant,
       ...(init?.headers as Record<string, string> | undefined) },

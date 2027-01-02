@@ -49,12 +49,15 @@ Remote knowledge-base requests are forwarded to the YuanShu backend, passing thr
 
 | Method | Same-origin path | Upstream path |
 | --- | --- | --- |
-| GET | `/yuanshu-doclib/collections` | `/api/v1/knowledge-bases/collections` |
-| GET | `/yuanshu-doclib/documents` | `/api/v1/knowledge-bases/documents` |
-| GET | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
+| GET | `/yuanshu-doclib/drive/entries` | `/api/v1/apps/deepseek-harness/drive/entries` |
+| GET | `/yuanshu-doclib/drive/entries/{id}/download` | `/api/v1/apps/deepseek-harness/drive/entries/{id}/download` |
+| GET | `/yuanshu-doclib/collections` | `/api/v1/apps/deepseek-harness/knowledge-bases/collections` |
+| GET | `/yuanshu-doclib/documents` | `/api/v1/apps/deepseek-harness/knowledge-bases/documents` |
+| GET | `/yuanshu-doclib/documents/{id}` | `/api/v1/apps/deepseek-harness/knowledge-bases/documents/{id}` |
+| GET | `/yuanshu-doclib/documents/{id}/reading` | `/api/v1/apps/deepseek-harness/knowledge-bases/documents/{id}/reading` |
 | DELETE | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
 | POST | `/yuanshu-doclib/documents/ingest` | `/api/v1/knowledge-bases/documents/ingest` |
-| GET | `/yuanshu-doclib/files/{fileId}/preview` | `/api/v1/files/{fileId}/preview` |
+| GET | `/yuanshu-doclib/files/{fileId}/preview` | `/api/v1/apps/deepseek-harness/files/{fileId}/preview` |
 | POST | `/yuanshu-doclib/files/upload` | `/api/v1/files/upload` (multipart streaming forward) |
 | GET / PUT | `/yuanshu-doclib/storage/config` | `/api/v1/files/storage/external/config` |
 | GET | `/yuanshu-doclib/storage/health` | `/api/v1/files/storage/external/health` |
@@ -91,7 +94,9 @@ The Host handles local workspace requests directly on disk. Each request supplie
 
 ### Personal and shared drive
 
-Employees can browse personal and shared drive folders using `GET /api/v1/drive/entries`, upload a selected file using `POST /api/v1/drive/upload`, and download using `GET /api/v1/drive/entries/{id}/download`. The Host forwards the current employee Bearer token and tenant. The shared drive is visible to authorized team members; server permissions decide whether an upload succeeds. The workbench conversation exposes list, download, and upload actions for the current employee. Downloads are saved under the active workspace `downloads` folder; uploads can only read files inside that workspace.
+Active members can list and download their personal and tenant public files. Project folders honor collection visibility and document sensitivity. Preview requires a source file linked to a visible document. Upload, creation, rename and deletion require the corresponding write access.
+
+Employees can browse personal and shared drive folders using `GET /api/v1/apps/deepseek-harness/drive/entries`, upload a selected file using `POST /api/v1/drive/upload`, and download using `GET /api/v1/apps/deepseek-harness/drive/entries/{id}/download`. The Host forwards the current employee Bearer token and tenant. The shared drive is visible to authorized team members; server permissions decide whether an upload succeeds. The workbench conversation exposes list, download, and upload actions for the current employee. Downloads are saved under the active workspace `downloads` folder; uploads can only read files inside that workspace.
 
 The fixed `config/yuanshu.json` file supplies the YuanShu API address through `endpoints.doclibApi`; the plugin `apiUrl` configuration can override it explicitly. The Host forwards the current employee Bearer token and `X-Active-Tenant`.
 
@@ -112,7 +117,7 @@ Acceptance examples: an employee with drive access sees both spaces, downloads a
 
 ### 本体节点的单条关联试查
 
-流程维护人员在「本体数据 → 数据关联」选定一个节点。从知识集合选择文档后，点击「读取条款原文」选择一个段落。宿主按员工身份读取 GET /api/v1/knowledge-bases/documents/{id} 及其 /reading 子资源。保存时将段落定位、租户、SHA-256 和文档更新时间写入当前 OWL。再次测试会提示正文变化、文档更新或读取权限问题。缺少可识别正文时可保留文档级关联。
+流程维护人员在「本体数据 → 数据关联」选定一个节点。从知识集合选择文档后，点击「读取条款原文」选择一个段落。宿主按员工身份读取 GET /api/v1/apps/deepseek-harness/knowledge-bases/documents/{id} 及其 /reading 子资源。保存时将段落定位、租户、SHA-256 和文档更新时间写入当前 OWL。再次测试会提示正文变化、文档更新或读取权限问题。缺少可识别正文时可保留文档级关联。
 
 受控文档版本能力使用 GET /api/v1/apps/shaoshi/controlled-documents/{id}/versions。映射目标可选当前节点或其参数，返回字段可选版本总数或列表。测试时可手动输入 ID，也可按文件编号通过 GET /api/v1/apps/shaoshi/controlled-documents 分页搜索，核对编号和名称后选定一份文档，再点击「测试此关联」查看版本结果。试查使用当前租户和员工权限，业务样例仅在当前面板显示。
 

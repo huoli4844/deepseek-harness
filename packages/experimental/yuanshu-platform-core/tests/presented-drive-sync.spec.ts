@@ -46,20 +46,20 @@ async function fixture() {
     expect(init?.headers).toMatchObject({ authorization: 'Bearer employee', 'X-Active-Tenant': '7' })
     expect(url.searchParams.get('area')).toBe('personal')
     const parent = Number(url.searchParams.get('parent') ?? 0)
-    if (url.pathname.endsWith('/entries')) {
+    if (url.pathname === '/api/v1/apps/deepseek-harness/drive/entries') {
       const entries = [...folders].filter(([key]) => key.startsWith(`${parent}:`)).map(([key, value]) => ({
         id: value, name: key.slice(key.indexOf(':') + 1), kind: 'folder',
       }))
       entries.push(...[...(files.get(parent) ?? [])].map(name => ({ id: nextId++, name, kind: 'file' })))
       return Response.json({ code: 0, data: { entries, total: entries.length } })
     }
-    if (url.pathname.endsWith('/folders')) {
+    if (url.pathname === '/api/v1/drive/folders') {
       const name = (JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as { name: string }).name
       const id = nextId++
       folders.set(`${parent}:${name}`, id)
       return Response.json({ code: 0, data: { id } })
     }
-    if (url.pathname.endsWith('/upload')) {
+    if (url.pathname === '/api/v1/drive/upload') {
       if (rejectUpload) return Response.json({ code: 503 }, { status: 503 })
       const file = (init?.body as FormData).get('file') as File
       files.set(parent, new Set([...(files.get(parent) ?? []), file.name]))
