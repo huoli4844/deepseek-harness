@@ -147,6 +147,13 @@ export function Thread(props: Props) {
     void source.read(room, through, lifetime.current?.signal ?? new AbortController().signal)
       .then(onChanged, () => {})
   }, [source, room, state, onChanged])
+  // 成员与通讯录用于消息头像兜底：后台有些消息 sender_avatar 为空，按发送者 id 回退到成员头像。
+  useEffect(() => {
+    const life = new AbortController()
+    void source.members(room, life.signal).then(setMembers, () => { setMembers([]) })
+    void source.directory(life.signal).then(setDirectory, () => { setDirectory([]) })
+    return () => { life.abort() }
+  }, [source, room])
   const historyRef = useRef<HTMLDivElement>(null)
   // 消息流内容包裹层：高度变化（图片异步加载、新消息、撤回）时若仍吸底则补滚到最新。
   const contentRef = useRef<HTMLDivElement>(null)
@@ -429,6 +436,7 @@ export function Thread(props: Props) {
           onRecall={recall} onError={setError}
           pending={pending} onPending={addPending} onRemovePending={removePending}
           atMenu={atOpen} candidates={candidates} onAt={openAt} onPickMention={pickMention} onCloseAt={closeAt}
+          members={members} directory={directory}
           onMedia={image} onOpenFile={openFile}
           onQuote={pickQuote} onCancelQuote={clearQuote}
           onOlder={loadOlder}
