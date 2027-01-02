@@ -39,6 +39,8 @@ English | [中文](README.zh.md)
 - 工作模式、个人配置、数据同步和日志信息显示在 Harness 原生设置中。技能、智能体与插件的浏览、安装和上传由[元枢市场](../yuanshu-skills/README.md)提供，设置页不再重复这些列表。
 - 登录后进入原生对话。基础服务不选择或替换租户页面。
 
+When the server reports an expired, revoked or invalid access token, the workbench refreshes it and retries the drive, collection or document listing once for the same account and tenant. Cancelled reads, writes and permission denials do not trigger this retry.
+
 ## Instant messaging
 
 <a id="instant-messaging"></a>
