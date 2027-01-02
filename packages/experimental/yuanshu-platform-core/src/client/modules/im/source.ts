@@ -32,6 +32,7 @@ const line = z.object({ message_id: id, conversation_id: id, seq, sender_id: own
   sender_name: z.string(), sender_avatar: z.string(), created_at: z.string(), content: z.string(),
   recalled: z.boolean(), category: z.enum(['image', 'graph', 'document', 'audio', 'video', 'archive', 'other']).optional(),
   file_name: z.string().optional(), file_size: z.number().int().nonnegative().optional(),
+  media_type: z.string().optional(),
   reply_to_message_id: id.optional(), reply_content: z.string().optional() })
 const page = z.object({ membership_id: id, next_seq: seq, version: seq, reset: z.boolean(),
   skipped_seq_count: seq.optional(), server_time: z.string().datetime({ offset: true }).optional(),

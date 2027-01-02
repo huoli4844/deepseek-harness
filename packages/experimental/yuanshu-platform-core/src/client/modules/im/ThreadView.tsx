@@ -6,7 +6,7 @@ import type { Line, Person, Room, WindowState } from './model.ts'
 import { Avatar } from './Avatar.tsx'
 import { ComposerTools } from './ComposerTools.tsx'
 import { Lightbox } from './Lightbox.tsx'
-import { categoryLabel, formatClock, formatDay, formatDivider, formatSize, isVoice, mediaItems, needsDivider, quoteSummary } from './viewmodel.ts'
+import { categoryLabel, formatClock, formatDay, formatDivider, formatSize, isImageLine, isVideoLine, isVoice, mediaItems, needsDivider, quoteSummary } from './viewmodel.ts'
 import css from './chat.module.css'
 
 interface Props {
@@ -199,9 +199,9 @@ function message(line: Line, previous: Line | undefined, props: Props,
   const divider = needsDivider(previous?.created_at, line.created_at)
   const mine = line.sender_id === props.userId
   const attachment = line.file_name !== undefined && line.file_name !== ''
-  const picture = attachment && line.category === 'image'
   const voice = attachment && isVoice(line)
-  const video = attachment && line.category === 'video' && !voice && !picture
+  const picture = attachment && !voice && isImageLine(line)
+  const video = attachment && !voice && !picture && isVideoLine(line)
   // 私聊与微信一致不展示气泡上方人名，群聊保留。
   const meta = props.room.kind !== 'direct'
     ? <p className={css.msgMeta}>{mine ? '我' : line.sender_name}</p>
@@ -484,12 +484,19 @@ function VideoBubble(props: {
   if (failed) return <FileCard line={props.line} onDownload={props.onDownload} />
   const tail = props.mine ? css.imgTailMine : css.imgTailThem
   if (url === undefined) return <span className={tail}>
-    <span className={css.videoPending} role="img" aria-label="视频加载中">…</span>
+    <span className={css.videoPending} role="img" aria-label="视频加载中">
+      <span className={css.videoPlayBadge}><PlayIcon /></span>
+    </span>
   </span>
   return <span className={tail}>
-    <button type="button" className={css.videoWrap} aria-label={`查看视频 ${props.line.file_name ?? ''}`}
+    <button type="button" className={css.videoWrap} aria-label={`播放视频 ${props.line.file_name ?? ''}`}
       title={stampOf(props.line)} onClick={() => { props.onOpen(props.line, url) }}>
-      <video className={css.videoThumb} src={url} muted playsInline preload="metadata" />
+      <video className={css.videoThumb} src={url} muted playsInline preload="metadata"
+        onLoadedMetadata={(event) => {
+          // 部分容器首帧停在 0 秒呈黑屏，轻微前移确保封面可见。
+          const el = event.currentTarget
+          if (Number.isFinite(el.duration) && el.duration > 0.1) el.currentTime = 0.1
+        }} />
       <span className={css.videoPlayBadge} aria-hidden>
         <PlayIcon />
       </span>
@@ -520,19 +527,32 @@ function PendingCard(props: {
   readonly at: number
   readonly onRemove: (at: number) => void
 }) {
-  const [thumb, setThumb] = useState<string>()
+  const [thumb, setThumb] = useState<{ url: string; kind: 'image' | 'video' }>()
   useEffect(() => {
-    if (!props.file.type.startsWith('image/')) return
+    const type = props.file.type.toLowerCase()
+    const kind = type.startsWith('image/') ? 'image'
+      : type.startsWith('video/') || /\.(mp4|mov|m4v|webm|mkv)$/i.test(props.file.name) ? 'video'
+        : undefined
+    if (kind === undefined) { setThumb(undefined); return }
     const url = URL.createObjectURL(props.file)
-    setThumb(url)
+    setThumb({ url, kind })
     return () => { URL.revokeObjectURL(url) }
   }, [props.file])
   return <span className={css.pendingCard} role="listitem">
-    {thumb !== undefined
-      ? <img className={css.pendingThumb} src={thumb} alt={props.file.name} />
-      : <span className={css.pendingIcon} aria-hidden>
-        {props.file.name.split('.').pop()?.toUpperCase().slice(0, 4) ?? '文件'}
-      </span>}
+    {thumb?.kind === 'image'
+      ? <img className={css.pendingThumb} src={thumb.url} alt={props.file.name} />
+      : thumb?.kind === 'video'
+        ? <span className={css.pendingVideoWrap}>
+          <video className={css.pendingThumb} src={thumb.url} muted playsInline preload="metadata"
+            onLoadedMetadata={(event) => {
+              const el = event.currentTarget
+              if (Number.isFinite(el.duration) && el.duration > 0.1) el.currentTime = 0.1
+            }} />
+          <span className={css.pendingPlay} aria-hidden><PlayIcon /></span>
+        </span>
+        : <span className={css.pendingIcon} aria-hidden>
+          {props.file.name.split('.').pop()?.toUpperCase().slice(0, 4) ?? '文件'}
+        </span>}
     <span className={css.pendingName} title={props.file.name}>{props.file.name}</span>
     <button type="button" className={css.quoteCancel} aria-label={`移除 ${props.file.name}`}
       onClick={() => { props.onRemove(props.at) }}>×</button>

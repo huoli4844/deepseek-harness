@@ -193,7 +193,7 @@ export function Lightbox(props: Props) {
         aria-label="上一张" title="上一张（←）" onClick={(event) => { event.stopPropagation(); step(-1) }}>‹</button>}
       {kind === 'video'
         ? <video key={props.url} className={css.lightboxVideo} src={props.url} controls playsInline
-          onClick={onVideoClick} />
+          autoPlay onClick={onVideoClick} />
         : <img ref={imgRef} className={css.lightboxImg} src={props.url} alt={title} draggable={false}
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.scale}) rotate(${view.rotation}deg)` }}
           onClick={onImageClick} />}

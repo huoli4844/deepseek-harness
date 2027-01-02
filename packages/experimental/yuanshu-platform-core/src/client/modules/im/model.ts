@@ -50,6 +50,8 @@ export interface Line {
   readonly category?: MessageCategory | undefined
   readonly file_name?: string | undefined
   readonly file_size?: number | undefined
+  /** 附件 MIME 类型，用于在类别缺失或归类不准时识别图片与视频。 */
+  readonly media_type?: string | undefined
   /** 被引用消息的标识与内容摘要，服务端随消息一并返回。 */
   readonly reply_to_message_id?: string | undefined
   readonly reply_content?: string | undefined

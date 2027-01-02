@@ -295,6 +295,37 @@ export function isVoice(line: Line) {
   return name.startsWith('语音消息') || /\.(webm|m4a|mp3|amr|aac|ogg|wav)$/i.test(name)
 }
 
+/** 图片扩展名：后台类别缺失或归类为 other 时仍按图片气泡展示。 */
+const IMAGE_NAME = /\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i
+/** 视频扩展名：后台类别缺失或归类不准时仍按视频气泡展示。 */
+const VIDEO_NAME = /\.(mp4|mov|m4v|webm|mkv|avi|3gp|flv|mpe?g)$/i
+
+/**
+ * 图片消息判定：优先后台类别，再结合 MIME 与扩展名兜底，语音不参与。
+ * @param line - 待判定的消息。
+ * @returns 是否为图片消息。
+ */
+export function isImageLine(line: Line): boolean {
+  if (isVoice(line)) return false
+  if (line.category === 'image') return true
+  if (line.category === 'video') return false
+  const name = line.file_name ?? ''
+  return line.media_type?.toLowerCase().startsWith('image/') === true || IMAGE_NAME.test(name)
+}
+
+/**
+ * 视频消息判定：除后台 video 类别外，按 MIME 与扩展名兜底，语音（webm）优先排除。
+ * @param line - 待判定的消息。
+ * @returns 是否为视频消息。
+ */
+export function isVideoLine(line: Line): boolean {
+  if (isVoice(line)) return false
+  if (line.category === 'image') return false
+  if (line.category === 'video') return true
+  const name = line.file_name ?? ''
+  return line.media_type?.toLowerCase().startsWith('video/') === true || VIDEO_NAME.test(name)
+}
+
 /** 查看器支持的媒体类型：图片与视频。 */
 export type MediaKind = 'image' | 'video'
 
@@ -314,14 +345,10 @@ export function mediaItems(lines: readonly Line[]): MediaItem[] {
   for (const line of lines) {
     if (line.recalled) continue
     if (line.file_name === undefined || line.file_name === '') continue
-    if (line.category === 'image') {
+    if (isImageLine(line)) {
       result.push({ line, kind: 'image' })
-    } else if (line.category === 'video' && !isVoice(line)) {
+    } else if (isVideoLine(line)) {
       result.push({ line, kind: 'video' })
-    } else if (line.category === undefined) {
-      const name = line.file_name
-      if (/\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(name)) result.push({ line, kind: 'image' })
-      else if (/\.(mp4|mov|m4v|webm)$/i.test(name)) result.push({ line, kind: 'video' })
     }
   }
   return result

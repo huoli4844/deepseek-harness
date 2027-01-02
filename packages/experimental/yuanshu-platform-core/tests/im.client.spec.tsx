@@ -18,7 +18,7 @@ import { needsDivider, formatDivider, formatDay, formatClock } from '../src/clie
 import { IMAGE_VIEW_FIT, IMAGE_ZOOM_MAX, IMAGE_ZOOM_MIN, rotateImageView, zoomImageAt }
   from '../src/client/modules/im/viewmodel.ts'
 import { clampListWidth, LIST_WIDTH_MAX, LIST_WIDTH_MIN } from '../src/client/modules/im/viewmodel.ts'
-import { downloadStrategy, isVoice, mediaItems } from '../src/client/modules/im/viewmodel.ts'
+import { downloadStrategy, isImageLine, isVideoLine, isVoice, mediaItems } from '../src/client/modules/im/viewmodel.ts'
 import { capCachedItems, clearMessageCache, ensureCacheOwner, listSavedFiles, loadCachedState, loadChatFolder,
   nativeFiles, recordSavedFile, savedFilePath, saveCachedState, saveChatFolder }
   from '../src/client/modules/im/chat-store.ts'
@@ -948,6 +948,63 @@ it('媒体序列提取当前会话的图片与视频，排除语音与已撤回�
   expect(list[1]?.line.file_name).toBe('演示.mp4')
   expect(isVoice(voice)).toBe(true)
   expect(mediaItems([])).toEqual([])
+})
+
+it('视频识别兼容后台类别缺失或归类不准，按扩展名与 MIME 仍进入媒体序列', () => {
+  const mislabeled = { ...item, message_id: 'a0000000-0000-4000-8000-000000000021', seq: 2,
+    category: 'other' as const, file_name: '现场录像.mp4', content: '' }
+  const mimeOnly = { ...item, message_id: 'a0000000-0000-4000-8000-000000000022', seq: 3,
+    category: 'document' as const, file_name: '片段.bin', media_type: 'video/quicktime', content: '' }
+  const photo = { ...item, message_id: 'a0000000-0000-4000-8000-000000000023', seq: 4,
+    category: 'other' as const, file_name: '照片.JPG', content: '' }
+  const voice = { ...item, message_id: 'a0000000-0000-4000-8000-000000000024', seq: 5,
+    category: 'audio' as const, file_name: '语音消息 3s 时间.webm', content: '' }
+  expect(isVideoLine(mislabeled)).toBe(true)
+  expect(isVideoLine(mimeOnly)).toBe(true)
+  expect(isVideoLine(voice)).toBe(false)
+  expect(isImageLine(photo)).toBe(true)
+  expect(isVideoLine(photo)).toBe(false)
+  const list = mediaItems([mislabeled, mimeOnly, photo, voice])
+  expect(list.map(entry => [entry.line.file_name, entry.kind])).toEqual([
+    ['现场录像.mp4', 'video'],
+    ['片段.bin', 'video'],
+    ['照片.JPG', 'image'],
+  ])
+})
+
+it('视频气泡像图片一样展示封面与居中播放标志，点击打开查看器自动播放', async () => {
+  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  const vid = { ...item, message_id: 'a0000000-0000-4000-8000-000000000031', seq: 1, content: '',
+    category: 'other' as const, file_name: '发出的视频.mp4', file_size: 2048 }
+  const host = document.createElement('div')
+  document.body.appendChild(host)
+  const root = createRoot(host)
+  const baseProps = {
+    room: a, state: { membership: member, version: 1, next: 1, items: [vid] },
+    failed: false, hasOlder: false, olderLoading: false, draft: '', sending: false,
+    uploading: false, error: '', userId: 12, quote: undefined, onDraft: () => {},
+    onSend: () => {}, onFile: () => {}, onDownload: () => {}, onRecall: () => {},
+    onQuote: () => {}, onCancelQuote: () => {}, onOlder: () => {}, onRetry: () => {},
+    onError: () => {}, atMenu: false, candidates: [], onAt: () => {},
+    onPickMention: () => {}, onCloseAt: () => {}, pending: [], onPending: () => {},
+    onRemovePending: () => {}, onMedia: () => Promise.resolve('blob:video-out'),
+  }
+  await act(async () => { root.render(createElement(ThreadView, baseProps)) })
+  await act(async () => {})
+  // 归类不准的 mp4 仍按视频气泡展示：封面 + 居中播放标志，而不是文件卡片
+  const bubble = host.querySelector<HTMLButtonElement>('button[aria-label="播放视频 发出的视频.mp4"]')
+  expect(bubble).not.toBeNull()
+  expect(bubble?.querySelector('[class*="videoPlayBadge"]')).not.toBeNull()
+  expect(host.textContent).not.toContain('下载 发出的视频.mp4')
+  await act(async () => { bubble?.click() })
+  const dialog = host.querySelector('[role="dialog"][aria-label="视频预览"]')
+  expect(dialog).not.toBeNull()
+  const player = dialog?.querySelector('video')
+  expect(player).not.toBeNull()
+  expect(player?.hasAttribute('controls')).toBe(true)
+  expect(player?.hasAttribute('autoplay')).toBe(true)
+  await act(async () => { root.unmount() })
+  host.remove()
 })
 
 it('灯箱支持在媒体序列中左右切换，单项隐藏切换按钮并显示计数', async () => {

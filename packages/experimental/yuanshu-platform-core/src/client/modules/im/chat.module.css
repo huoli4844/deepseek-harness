@@ -162,7 +162,9 @@
 .videoWrap { position: relative; display: inline-flex; border-radius: var(--dsw-radius-md); overflow: hidden; border: 0; padding: 0; background: #000; cursor: pointer; }
 .videoThumb { display: block; max-width: min(260px, 40vw); max-height: 200px; min-width: 120px; min-height: 90px; object-fit: cover; }
 .videoPlayBadge { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.videoPending { display: inline-flex; align-items: center; justify-content: center; width: 180px; height: 120px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-tertiary); }
+.videoPending { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 180px; height: 120px; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-tertiary); }
+.pendingVideoWrap { position: relative; display: inline-flex; flex-shrink: 0; }
+.pendingPlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transform: scale(0.62); }
 .imgThumb { display: block; max-width: 240px; max-height: 200px; border-radius: var(--dsw-radius-md); object-fit: cover; }
 .imgPending { min-width: 120px; height: 84px; display: flex; align-items: center; justify-content: center; border-radius: var(--dsw-radius-md); background: var(--dsw-alias-bg-secondary); color: var(--dsw-alias-label-tertiary); font-size: 18px; }
 
