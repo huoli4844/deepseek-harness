@@ -102,7 +102,7 @@
   ],
   "references": [
     { "path": "./packages/experimental/yuanshu-executive-center/tsconfig.host.json" },
-    { "path": "./packages/experimental/yuanshu-public-center/tsconfig.host.json" },
+    { "path": "./packages/experimental/yuanshu-daily-affairs/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-finance-center/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-human-center/tsconfig.host.json" },
     { "path": "./packages/experimental/yuanshu-my-tasks/tsconfig.host.json" },

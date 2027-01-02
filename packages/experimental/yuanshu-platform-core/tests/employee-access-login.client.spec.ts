@@ -29,7 +29,7 @@ it('无登录凭证时跳过初始化，有凭证时独立通知四个同步入�
     '/yuanshu-workbench/mcp-capabilities/login',
   ])
   expect(fetchMock.mock.calls[0]?.[1]).toMatchObject({
-    method: 'POST', signal,
+    method: 'GET', signal,
     headers: { authorization: 'Bearer employee', 'X-Active-Tenant': '3' },
   })
 })

@@ -173,7 +173,7 @@ build_workbench() {
     "$ROOT/packages/experimental/yuanshu-work-records" "$ROOT/packages/experimental/yuanshu-engineering-calendar" "$ROOT/packages/experimental/yuanshu-procurement-center" \
     "$ROOT/packages/experimental/yuanshu-project-management" "$ROOT/packages/experimental/yuanshu-material-center" \
     "$ROOT/packages/experimental/yuanshu-quality-center" "$ROOT/packages/experimental/yuanshu-finance-center" \
-    "$ROOT/packages/experimental/yuanshu-human-center" "$ROOT/packages/experimental/yuanshu-executive-center" "$ROOT/packages/experimental/yuanshu-public-center" "$ROOT/packages/experimental/yuanshu-my-tasks" \
+    "$ROOT/packages/experimental/yuanshu-human-center" "$ROOT/packages/experimental/yuanshu-executive-center" "$ROOT/packages/experimental/yuanshu-daily-affairs" "$ROOT/packages/experimental/yuanshu-my-tasks" \
     "$ROOT/packages/experimental/yuanshu-ai-assistant" "$ROOT/packages/experimental/yuanshu-voice-runtime" "$ROOT/packages/experimental/yuanshu-avatar-voice" "$ROOT/packages/experimental/yuanshu-avatar-proactive" "$ROOT/packages/experimental/yuanshu-avatar-3d" "$ROOT/packages/experimental/yuanshu-feedback" \
     "$ROOT/packages/experimental/yuanshu-skills"; do
     echo "编译 ${pkg##*/} 宿主和客户端 ……"

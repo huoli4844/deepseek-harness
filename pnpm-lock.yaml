@@ -672,6 +672,9 @@ importers:
       '@deepseek-ai/dsh-yuanshu-profile-center':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-profile-center
+      '@deepseek-ai/dsh-yuanshu-daily-affairs':
+        specifier: workspace:*
+        version: link:../../packages/experimental/yuanshu-daily-affairs
       '@deepseek-ai/dsh-yuanshu-skills':
         specifier: workspace:*
         version: link:../../packages/experimental/yuanshu-skills
@@ -17779,11 +17782,17 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
 
-  packages/experimental/yuanshu-public-center:
+  packages/experimental/yuanshu-daily-affairs:
     dependencies:
+      '@deepseek-ai/dsh-yuanshu-config':
+        specifier: workspace:*
+        version: link:../../yuanshu/yuanshu-config
       '@deepseek-ai/dsh-yuanshu-platform-core':
         specifier: workspace:*
         version: link:../yuanshu-platform-core
+      '@deepseek-ai/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
     devDependencies:
       '@deepseek-ai/cordis':
         specifier: workspace:~
@@ -17803,6 +17812,9 @@ importers:
       '@deepseek-ai/dsh-client-ui-slots':
         specifier: workspace:*
         version: link:../../client/ui-slots
+      '@deepseek-ai/dsh-host-webserver':
+        specifier: workspace:*
+        version: link:../../host/webserver
       react:
         specifier: ^19.3.1
         version: 19.3.1

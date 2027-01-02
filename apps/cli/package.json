@@ -131,6 +131,7 @@
     "@deepseek-ai/dsh-yuanshu-skills": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-organization-center": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-profile-center": "workspace:*",
+    "@deepseek-ai/dsh-yuanshu-daily-affairs": "workspace:*",
     "@deepseek-ai/dsh-yuanshu-platform-core": "workspace:*",
     "@deepseek-ai/dsh-client-ui-exec-host": "workspace:*"
   },

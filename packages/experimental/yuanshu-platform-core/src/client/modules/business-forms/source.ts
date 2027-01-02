@@ -39,8 +39,8 @@ export async function initializeEnterpriseLogin(signal: AbortSignal): Promise<vo
     method: 'POST', signal, credentials: 'same-origin',
     headers: { authorization: `Bearer ${token}`, 'X-Active-Tenant': tenant },
   } satisfies RequestInit
-  void fetch(`/yuanshu-workbench/holidays?year=${new Date().getFullYear()}`, options)
-    .then(() => undefined, () => undefined)
+  void fetch(`/yuanshu-workbench/holidays?year=${new Date().getFullYear()}`,
+    { ...options, method: 'GET' }).then(() => undefined, () => undefined)
   await Promise.allSettled([
     fetch('/yuanshu-workbench/employee-access', options),
     fetch('/yuanshu-workbench/swagger-capabilities/login', options),

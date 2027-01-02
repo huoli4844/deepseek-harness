@@ -46,7 +46,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 
 import { fetchOemPublicConfig, normalizeSlides, resolveSystemIcon, type OemPublicConfig } from '@/api/oem-config'
@@ -84,23 +84,34 @@ const slides = computed(() => normalizeSlides(oem.value.carousels))
 const systemIconSrc = computed(() => resolveSystemIcon(oem.value.system_icon, tenantCode.value, apiOrigin))
 
 let loadSeq = 0
+// 登录页可能早于宿主同源 API 代理就绪，失败时短暂重试，避免回退到单页兜底后不再刷新轮播。
+const OEM_RETRY_DELAYS_MS = [400, 800, 1600, 3200] as const
+
 async function loadOem() {
   const seq = ++loadSeq
   iconFailed.value = false
-  try {
-    const data = await fetchOemPublicConfig(publicHttp.get.bind(publicHttp), tenantCode.value)
-    if (seq !== loadSeq) return
-    oem.value = data
-    if (data.system_name) document.title = data.system_name
-  } catch (error) {
-    if (seq !== loadSeq) return
-    console.warn('[OEM] 后端接口不可用，使用本地默认值', error)
-    oem.value = {}
+  for (let attempt = 0; attempt <= OEM_RETRY_DELAYS_MS.length; attempt += 1) {
+    try {
+      const data = await fetchOemPublicConfig(publicHttp.get.bind(publicHttp), tenantCode.value)
+      if (seq !== loadSeq) return
+      oem.value = data
+      if (data.system_name) document.title = data.system_name
+      return
+    } catch (error) {
+      if (seq !== loadSeq) return
+      const delay = OEM_RETRY_DELAYS_MS[attempt]
+      if (delay === undefined) {
+        console.warn('[OEM] 后端接口不可用，使用本地默认值', error)
+        oem.value = {}
+        return
+      }
+      await new Promise<void>((resolve) => { window.setTimeout(resolve, delay) })
+      if (seq !== loadSeq) return
+    }
   }
 }
 
 watch(tenantCode, () => { void loadOem() }, { immediate: true })
-onMounted(() => { void loadOem() })
 onBeforeUnmount(() => { loadSeq += 1 })
 </script>
 
