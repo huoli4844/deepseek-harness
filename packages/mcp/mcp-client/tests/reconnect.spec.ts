@@ -56,9 +56,8 @@ const {
     listTools = mockListTools
     callTool = mockCallTool
     ping = mockPing
-    constructor(_info: unknown, options: { listChanged: { tools: { onChanged: () => void } } }) {
+    constructor() {
       instances.push(this)
-      mockSetNotificationHandler('notifications/tools/list_changed', options.listChanged.tools.onChanged)
     }
   }
   const instances: MockClient[] = []

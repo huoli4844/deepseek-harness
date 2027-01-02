@@ -39,26 +39,31 @@ vi.mock('@deepseek-ai/dsh-yuanshu-platform-core/client', () => ({
 }))
 
 describe('数字人形象浮层渲染冒烟', () => {
-  it('设置默认关闭浮层，取消勾选后停止语音', () => {
+  it('数字人固定关闭，设置页无法开启且历史启用状态不生效', () => {
     const unused = async (): Promise<never> => { throw new Error('不应创建会话') }
     const assistant = createAssistantService({ identityGuard: () => () => true,
       openSession: unused, openExisting: unused, createSession: unused })
     const stop = vi.fn()
     assistant.voice.set({ getSnapshot: () => '', subscribe: () => () => {}, toggle: vi.fn(), stop })
-    localStorage.removeItem('yuanshu-avatar-enabled:local')
+    localStorage.setItem('yuanshu-avatar-enabled:local', 'true')
     const enabled = createAvatarEnabledStore()
+    expect(enabled.getSnapshot()).toBe(false)
+    enabled.set(true)
+    expect(enabled.getSnapshot()).toBe(false)
     const useEnabled = <T,>(select: (value: boolean) => T) => select(useSyncExternalStore(enabled.subscribe, enabled.getSnapshot))
     const view = render(<><AvatarHost assistant={assistant} useEnabled={useEnabled} />
       <AvatarSettingsHost assistant={assistant} useEnabled={useEnabled} setEnabled={enabled.set} /></>)
-    const checkbox = screen.getByRole('checkbox', { name: '启用数字人' })
+    const checkbox = screen.getByRole('checkbox', { name: '启用数字人' }) as HTMLInputElement
+    expect(checkbox.disabled).toBe(true)
+    expect(checkbox.checked).toBe(false)
+    expect(screen.getByText('当前版本已停用数字人，无法开启。')).toBeTruthy()
     expect(screen.queryByRole('region', { name: '数字人形象' })).toBeNull()
     expect(stop).not.toHaveBeenCalled()
     fireEvent.click(checkbox)
-    expect(screen.getByRole('img', { name: '数字人形象' })).toBeTruthy()
-    fireEvent.click(checkbox)
     expect(screen.queryByRole('img', { name: '数字人形象' })).toBeNull()
-    expect(stop).toHaveBeenCalled()
+    expect(stop).not.toHaveBeenCalled()
     view.unmount()
+    localStorage.removeItem('yuanshu-avatar-enabled:local')
   })
   it('待办由当前租户直接导航，形象不再读取清单', () => {
     const unused = async (): Promise<never> => { throw new Error('不应创建会话') }

@@ -72,5 +72,17 @@
     "unkeyed-sibling": {
       ".vp-code-group input:focus-visible + label": 1
     }
+  },
+  "packages/experimental/yuanshu-platform-core/src/client/app/Workbench.module.css": {
+    "unkeyed-sibling": {
+      ".dailySopFlow li + li": 2,
+      ".scenarioLead p + p": 1,
+      ".homeBriefHeading h2 + p": 1
+    }
+  },
+  "packages/experimental/yuanshu-platform-core/src/client/modules/platform-home/project-management.module.css": {
+    "unkeyed-sibling": {
+      ".section > p + p": 1
+    }
   }
 }

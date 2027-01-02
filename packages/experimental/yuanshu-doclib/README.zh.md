@@ -49,9 +49,12 @@ NAS（网络存储）配置取自后台「外部存储」接口，入口在左�
 
 | 方法 | 同源路径 | 上游路径 |
 | --- | --- | --- |
+| GET | `/yuanshu-doclib/drive/entries` | `/api/v1/drive/entries` |
+| GET | `/yuanshu-doclib/drive/entries/{id}/download` | `/api/v1/drive/entries/{id}/download` |
 | GET | `/yuanshu-doclib/collections` | `/api/v1/knowledge-bases/collections` |
 | GET | `/yuanshu-doclib/documents` | `/api/v1/knowledge-bases/documents` |
 | GET | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
+| GET | `/yuanshu-doclib/documents/{id}/reading` | `/api/v1/knowledge-bases/documents/{id}/reading` |
 | DELETE | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
 | POST | `/yuanshu-doclib/documents/ingest` | `/api/v1/knowledge-bases/documents/ingest` |
 | GET | `/yuanshu-doclib/files/{fileId}/preview` | `/api/v1/files/{fileId}/preview` |
@@ -90,6 +93,8 @@ NAS（网络存储）配置取自后台「外部存储」接口，入口在左�
 | 右键复制名称 / 复制目录 | 写入剪贴板 |
 
 ### 个人网盘与公共网盘
+
+有效租户成员可列出和下载本人网盘及租户公共网盘中的文件。项目文件夹按知识集合可见范围和文档敏感级别读取，原件预览仅限可见文档关联的文件。成员可重命名或移动自己创建的网盘文件和文件夹。上传、新建和删除仍需相应操作权限。
 
 员工可浏览个人和公共空间目录，通过网盘列表、上传与下载接口处理文件。宿主转发当前员工令牌和租户，公共空间的上传权限由后台判定。对话中可按当前员工身份查找、下载和上传文件；下载保存到当前工作区的 `downloads` 目录，上传只读取当前工作区内的文件。
 

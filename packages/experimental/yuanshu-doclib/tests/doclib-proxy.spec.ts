@@ -18,6 +18,9 @@ it('集合与文档列表走固定路由，详情与预览按 ID 转发', () => 
   expect(doclibProxyRoute('/yuanshu-doclib/documents/doc_01h9x', 'GET')).toEqual({
     type: 'read', remote: '/api/v1/knowledge-bases/documents/doc_01h9x',
   })
+  expect(doclibProxyRoute('/yuanshu-doclib/documents/doc_01h9x/reading', 'GET')).toEqual({
+    type: 'read', remote: '/api/v1/knowledge-bases/documents/doc_01h9x/reading',
+  })
   expect(doclibProxyRoute('/yuanshu-doclib/files/file-42/preview', 'GET')).toEqual({
     type: 'preview', remote: '/api/v1/files/file-42/preview',
   })

@@ -17,7 +17,7 @@ export function WindowModeSettings() {
   return <section className={css.section} aria-label="工作台模式设置">
     <div className={css.positions} role="group" aria-label="工作台模式">
       <span>工作台模式</span>
-      {windowMode.available ? ([['workbench', '完整工作台'], ['chat', '极简对话'], ['pet', '数字人小窗']] as const)
+      {windowMode.available ? ([['workbench', '完整工作台'], ['chat', '极简对话']] as const)
         .map(([mode, label]) => <button key={mode} type="button" aria-pressed={windowMode.mode === mode}
           onClick={() => { chooseMode(mode) }}>{label}</button>) : <span>仅桌面应用支持独立窗口</span>}
     </div>

@@ -29,6 +29,93 @@ function authFailure(): Response {
 }
 
 describe('云端令牌静默刷新', () => {
+  it('个人网盘、公共网盘和项目文件夹读取遇到过期凭证时共用一次刷新，保留原查询和租户', async () => {
+    localStorage.setItem('workbench-client-token', 'drive-old')
+    localStorage.setItem('yuanshu-active-tenant', 'tenant-a')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'drive-refresh')
+    const { call, fetchMock } = setup()
+    const headers = new Headers({ authorization: 'Bearer drive-old', 'X-Active-Tenant': 'tenant-a' })
+    const paths = ['/yuanshu-doclib/drive/entries?area=personal&parent=0', '/yuanshu-doclib/drive/entries?area=public&parent=0',
+      '/yuanshu-doclib/collections', '/yuanshu-doclib/documents?collection_id=7&page=2']
+    const retried: string[] = []
+    fetchMock.mockImplementation(async (input, init) => {
+      if (input === '/yuanshu-api/api/v1/refresh') return refreshResponse()
+      const sent = new Headers(init?.headers)
+      if (sent.get('authorization') === 'Bearer drive-old') {
+        return Response.json({ code: 401, error_code: 'AUTH_TOKEN_EXPIRED' }, { status: 401 })
+      }
+      expect(sent.get('authorization')).toBe('Bearer new-access')
+      expect(sent.get('X-Active-Tenant')).toBe('tenant-a')
+      if (typeof input === 'string') retried.push(input)
+      return Response.json({ code: 200 })
+    })
+    const results = await Promise.all(paths.map(path => call(path, { headers })))
+    expect(results.map(response => response.status)).toEqual([200, 200, 200, 200])
+    expect(retried.sort()).toEqual([...paths].sort())
+    // 另一页的旧请求较晚收到 401，沿用已刷新的令牌。
+    expect((await call('/yuanshu-doclib/documents?page=3', { headers })).status).toBe(200)
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/yuanshu-api/api/v1/refresh')).toHaveLength(1)
+  })
+
+  it.each(['workbench-client-token', 'yuanshu-active-tenant'])('资料库请求期间切换 %s 后不重放旧请求', async (key) => {
+    localStorage.setItem('workbench-client-token', 'drive-before')
+    localStorage.setItem('yuanshu-active-tenant', 'tenant-a')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'drive-refresh')
+    const { call, fetchMock } = setup()
+    fetchMock.mockImplementation(async () => {
+      localStorage.setItem(key, 'other')
+      return authFailure()
+    })
+    const headers = { authorization: 'Bearer drive-before', 'X-Active-Tenant': 'tenant-a' }
+    const response = await call('/yuanshu-doclib/collections', { headers })
+    expect(response.status).toBe(401)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('插件重载后仍能刷新，读取已取消时不重放', async () => {
+    localStorage.setItem('workbench-client-token', 'drive-reload')
+    localStorage.setItem('yuanshu-active-tenant', 'tenant-a')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'drive-refresh')
+    const controller = new AbortController()
+    const original = vi.fn<typeof fetch>(async (input) => {
+      if (input !== '/yuanshu-api/api/v1/refresh') return authFailure()
+      controller.abort()
+      return refreshResponse()
+    })
+    vi.stubGlobal('fetch', original)
+    const host: { fetch: typeof fetch } = { fetch: original }
+    const uninstall = installTokenRefreshFetch(host)
+    uninstall()
+    const cleanup = installTokenRefreshFetch(host)
+    try {
+      const headers = { authorization: 'Bearer drive-reload', 'X-Active-Tenant': 'tenant-a' }
+      const response = await host.fetch('/yuanshu-doclib/collections', { headers, signal: controller.signal })
+      expect(response.status).toBe(401)
+      expect(original).toHaveBeenCalledTimes(2)
+      expect(controller.signal.aborted).toBe(true)
+    } finally {
+      cleanup()
+    }
+  })
+
+  it('资料库写入、跨域请求、宿主拒绝和权限不足均不触发刷新', async () => {
+    localStorage.setItem('workbench-client-token', 'drive-current')
+    localStorage.setItem('yuanshu-active-tenant', 'tenant-a')
+    localStorage.setItem(REFRESH_TOKEN_KEY, 'drive-refresh')
+    const { call, fetchMock } = setup()
+    const headers = { authorization: 'Bearer drive-current', 'X-Active-Tenant': 'tenant-a' }
+    fetchMock.mockResolvedValueOnce(authFailure()).mockResolvedValueOnce(authFailure())
+      .mockResolvedValueOnce(new Response('unauthorized', { status: 401 }))
+      .mockResolvedValueOnce(Response.json({ code: 403 }, { status: 403 }))
+      .mockResolvedValueOnce(Response.json({ code: 401, error_code: 'AUTH_HEADER_MISSING' }, { status: 401 }))
+    await call('/yuanshu-doclib/drive/upload', { method: 'POST', headers })
+    await call('https://example.invalid/yuanshu-doclib/collections', { headers })
+    await call('/yuanshu-doclib/collections', { headers })
+    await call('/yuanshu-doclib/drive/entries?area=public', { headers })
+    await call('/yuanshu-doclib/collections', { headers })
+    expect(fetchMock).toHaveBeenCalledTimes(5)
+  })
+
   it('401 后轮换令牌并以新 Bearer 重放原请求', async () => {
     localStorage.setItem('workbench-client-token', 'old-access')
     localStorage.setItem(REFRESH_TOKEN_KEY, 'old-refresh')

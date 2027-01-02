@@ -24,6 +24,7 @@ export function readyDirectory(): readonly RawOrganizationMember[] {
     {
       id: 52, username: 'zhouwei', nickname: '周伟', departmentId: 2, status: 1, roles: ['项目经理'],
       email: 'zhou@example.com', phone: '13800000000', tenantUsername: 'sh_zhouwei',
+      avatar: 'https://img.example.cn/zhouwei.png',
       createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-06-01T00:00:00Z',
     },
     { id: 53, username: 'gaojing', nickname: '高静', departmentId: 2, status: 0, roles: [] },

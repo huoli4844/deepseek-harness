@@ -117,6 +117,53 @@ describe('Gitee release update provider', () => {
     expect(provider.resolveFiles(info)[0]?.url.href).toContain('/releases/download/v0.4.0-rc.2/yuanshu-workbench-mac-arm64.zip')
   })
 
+  it('falls back to the GitCode web release API when the v5 API is rate limited', async () => {
+    const requests: Array<{ readonly hostname?: string; readonly path?: string }> = []
+    const executor = {
+      request: vi.fn(async (options: { readonly hostname?: string; readonly path?: string }) => {
+        requests.push(options)
+        if (requests.length === 1) throw new Error('429 Too Many Requests')
+        return JSON.stringify({
+          page_num: 1,
+          page_size: 100,
+          total: 1,
+          page_count: 1,
+          content: [{
+            tag_name: 'v0.4.1-alpha.1',
+            name: '元枢工作台 Windows v0.4.1-alpha.1',
+            description: '元枢工作台 Windows 桌面端更新包 0.4.1-alpha.1',
+            created_at: '2026-12-31T10:49:35.830+08:00',
+            release_status: 0,
+            assets: {
+              count: 1,
+              sources: [{ format: 'zip', url: 'https://raw.gitcode.com/Jason0907/yuanshu-workbench-updates-win/archive/refs/heads/v0.4.1-alpha.1.zip' }],
+              links: [{
+                name: 'deepseek-harness-0.4.1-alpha.1-win-x64.exe',
+                url: 'https://gitcode.com/Jason0907/yuanshu-workbench-updates-win/releases/download/v0.4.1-alpha.1/deepseek-harness-0.4.1-alpha.1-win-x64.exe',
+              }],
+            },
+          }],
+        })
+      }),
+    } as object as ElectronHttpExecutor
+    const provider = new GiteeReleaseProvider({
+      kind: 'gitcode', owner: 'Jason0907', repo: 'yuanshu-workbench-updates-win',
+      apiOrigin: 'https://api.gitcode.com', channel: 'stable',
+    }, { isUseMultipleRangeRequest: false, platform: 'win32', executor }, 'win32', 'x64')
+    const info = await provider.getLatestVersion()
+    expect(info).toMatchObject({
+      version: '0.4.1-alpha.1',
+      releaseName: '元枢工作台 Windows v0.4.1-alpha.1',
+      releaseNotes: '元枢工作台 Windows 桌面端更新包 0.4.1-alpha.1',
+    })
+    expect(provider.resolveFiles(info)[0]?.url.href)
+      .toBe('https://gitcode.com/Jason0907/yuanshu-workbench-updates-win/releases/download/v0.4.1-alpha.1/deepseek-harness-0.4.1-alpha.1-win-x64.exe')
+    expect(requests).toHaveLength(2)
+    expect(requests[0]?.hostname).toBe('api.gitcode.com')
+    expect(requests[1]?.hostname).toBe('web-api.gitcode.com')
+    expect(requests[1]?.path).toContain('/api/v2/projects/Jason0907%2Fyuanshu-workbench-updates-win/releases')
+  })
+
   it('rejects invalid release responses and repositories without a compatible installer', async () => {
     const invalid = providerWith({ not: 'an array' })
     await expect(invalid.provider.getLatestVersion()).rejects.toThrow(/must be an array/u)

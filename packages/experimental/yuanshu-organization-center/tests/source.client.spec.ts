@@ -110,3 +110,26 @@ describe('组织架构数据层', () => {
     expect(calls).toHaveLength(0)
   })
 })
+
+describe('组织成员头像解析', () => {
+  it('成员 avatar 只保留可用于图片展示的地址，非法值丢弃', async () => {
+    const { fetchImpl } = fakeFetch(() => json({
+      code: 0,
+      data: { list: [
+        { id: 61, username: 'a', nickname: '甲', avatar: 'https://img.example.cn/a.png', roles: [] },
+        { id: 62, username: 'b', nickname: '乙', avatar: 'javascript:alert(1)', roles: [] },
+        { id: 63, username: 'c', nickname: '丙', avatar: '', roles: [] },
+        { id: 64, username: 'd', nickname: '丁', roles: [] },
+      ], total: 4, page: 1, page_size: 10 },
+    }))
+    const source = createLiveOrganizationSource({ fetch: fetchImpl, storage: authStorage() })
+    const result = await source.loadDirectory(new AbortController().signal)
+    expect(result.state).toBe('ready')
+    if (result.state === 'ready') {
+      expect(result.data[0]?.avatar).toBe('https://img.example.cn/a.png')
+      expect(result.data[1]?.avatar).toBeUndefined()
+      expect(result.data[2]?.avatar).toBeUndefined()
+      expect(result.data[3]?.avatar).toBeUndefined()
+    }
+  })
+})

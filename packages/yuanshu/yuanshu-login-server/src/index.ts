@@ -20,7 +20,9 @@
 import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { readFileSync, statSync } from 'node:fs'
-import type { IncomingMessage, ServerResponse } from 'node:http'
+import { request as httpRequest, type IncomingMessage, type ServerResponse } from 'node:http'
+import { request as httpsRequest } from 'node:https'
+import type { Duplex } from 'node:stream'
 import type { Context } from '@deepseek-ai/cordis'
 import z from '@deepseek-ai/schemastery'
 import { loadYuanshuConfig } from '@deepseek-ai/dsh-yuanshu-config'
@@ -48,6 +50,9 @@ export const Config: z<Config> = z.object({
 const LOGIN_PATH = '/login'
 /** 登录页同源 API 前缀：桌面端 dsh-app:// 源不在后台 CORS 白名单内，必须经宿主转发。 */
 const API_PROXY_PREFIX = '/yuanshu-api'
+/** 聊天 WebSocket 的本地升级路径（挂在前缀下）与对应云端路径。 */
+const API_WS_LOCAL_PATH = API_PROXY_PREFIX + '/api/v1/ws/im'
+const API_WS_UPSTREAM_PATH = '/api/v1/ws/im'
 /** 登录页转发请求体上限。 */
 const API_PROXY_BODY_LIMIT = 1_048_576
 const YUANSHU_TOKEN_PATH = '/yuanshu-token'
@@ -159,6 +164,60 @@ async function proxyYuanshuApi(req: IncomingMessage, res: ServerResponse, apiUrl
   }
 }
 
+/** 允许转发到云端的握手头：票据在子协议里透传，来源合法性由上游按 Origin 白名单裁决。 */
+const WS_FORWARD_HEADERS = ['sec-websocket-key', 'sec-websocket-version', 'sec-websocket-protocol', 'origin', 'user-agent'] as const
+
+/**
+ * 聊天 WebSocket 升级隧道：把本地升级请求原样转发到云端，握手成功后双向裸搬运帧。
+ * 任一侧断开或出错即关闭另一侧；上游拒绝升级时把状态码回给客户端让其走失败分支。
+ */
+export function tunnelChatUpgrade(req: IncomingMessage, socket: Duplex, head: Buffer, apiUrl: string): void {
+  const upstream = new URL(apiUrl)
+  const headers: Record<string, string> = { host: upstream.host }
+  for (const key of WS_FORWARD_HEADERS) {
+    const value = req.headers[key]
+    if (typeof value === 'string' && value !== '') headers[key] = value
+  }
+  const send = upstream.protocol === 'https:' ? httpsRequest : httpRequest
+  const relay = send({
+    hostname: upstream.hostname,
+    port: upstream.port === '' ? undefined : Number(upstream.port),
+    path: API_WS_UPSTREAM_PATH,
+    // 上游只在请求携带 Upgrade 头时才走 upgrade 事件，否则当普通请求处理。
+    headers: { connection: 'Upgrade', upgrade: 'websocket', ...headers },
+  })
+  const teardown = () => {
+    socket.destroy()
+    relay.destroy()
+  }
+  socket.on('error', teardown)
+  socket.on('close', teardown)
+  relay.on('error', teardown)
+  relay.on('upgrade', (res, upstreamSocket: Duplex, upgradeHead: Buffer) => {
+    upstreamSocket.on('error', teardown)
+    upstreamSocket.on('close', teardown)
+    // 回给客户端的握手必须携带上游按本地 Sec-WebSocket-Key 算出的 Accept，逐头透传。
+    const lines = [`HTTP/1.1 ${String(res.statusCode)} ${res.statusMessage ?? 'Switching Protocols'}`]
+    for (let index = 0; index < res.rawHeaders.length; index += 2) {
+      lines.push(`${res.rawHeaders[index]}: ${res.rawHeaders[index + 1]}`)
+    }
+    socket.write(lines.join('\r\n') + '\r\n\r\n')
+    socket.write(upgradeHead)
+    upstreamSocket.write(head)
+    socket.pipe(upstreamSocket)
+    upstreamSocket.pipe(socket)
+  })
+  relay.on('response', (res) => {
+    res.resume()
+    res.on('end', () => {
+      const reason = res.statusMessage ?? 'Upgrade Refused'
+      socket.end(`HTTP/1.1 ${String(res.statusCode)} ${reason}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`)
+      relay.destroy()
+    })
+  })
+  relay.end()
+}
+
 function serveRequest(req: IncomingMessage, res: ServerResponse, distRoot: string): void {
   const url = new URL(req.url ?? '/', 'http://localhost')
   const pathname = url.pathname
@@ -247,6 +306,13 @@ export function apply(ctx: Context, config: Config): void {
     auth: 'anonymous',
     handler: (req, res) => proxyYuanshuApi(req, res, yuanshuApiUrl),
   }), 'yuanshu-login-server: api proxy')
+
+  // 聊天 WebSocket 升级隧道：票据随子协议透传云端，本地只做握手搬运不解析帧。
+  ctx.effect(() => ctx.webServer.registerUpgrade({
+    path: API_WS_LOCAL_PATH,
+    auth: 'anonymous',
+    handler: (req, socket, head) => { tunnelChatUpgrade(req, socket, head, yuanshuApiUrl) },
+  }), 'yuanshu-login-server: chat ws tunnel')
 
   ctx.effect(() => ctx.webServer.register({
     kind: 'exact',

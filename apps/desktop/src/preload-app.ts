@@ -63,6 +63,7 @@ function createProductApi(): DshDesktopProductApi {
       save: request => ipcRenderer.invoke(DESKTOP_IPC.fileSave, request) as Promise<FileSaveResult>,
       readClipboardImage: url => ipcRenderer.invoke(DESKTOP_IPC.clipboardImageRead, url) as
         Promise<{ bytes: Uint8Array; mediaType: string }>,
+      openPath: path => ipcRenderer.invoke(DESKTOP_IPC.fileOpen, path) as Promise<{ ok: boolean; error?: string }>,
     },
     browser: createDesktopBrowserBridge(),
     fileDrag: {

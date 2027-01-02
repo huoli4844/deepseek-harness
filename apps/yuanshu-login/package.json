@@ -1,6 +1,6 @@
 {
   "name": "@deepseek-ai/yuanshu-login",
-  "version": "0.4.0-rc.1",
+  "version": "0.4.1-alpha.2",
   "type": "module",
   "exports": {
     "./package.json": "./package.json",

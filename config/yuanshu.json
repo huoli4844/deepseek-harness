@@ -50,9 +50,9 @@
     { "id": "yuanshu-feedback", "package": "@deepseek-ai/dsh-yuanshu-feedback", "enabled": true },
     { "id": "yuanshu-ai-assistant", "package": "@deepseek-ai/dsh-yuanshu-ai-assistant", "enabled": true },
     { "id": "yuanshu-voice-runtime", "package": "@deepseek-ai/dsh-yuanshu-voice-runtime", "enabled": true },
-    { "id": "yuanshu-avatar-voice", "package": "@deepseek-ai/dsh-yuanshu-avatar-voice", "enabled": true },
-    { "id": "yuanshu-avatar-proactive", "package": "@deepseek-ai/dsh-yuanshu-avatar-proactive", "enabled": true },
-    { "id": "yuanshu-avatar-3d", "package": "@deepseek-ai/dsh-yuanshu-avatar-3d", "enabled": true },
+    { "id": "yuanshu-avatar-voice", "package": "@deepseek-ai/dsh-yuanshu-avatar-voice", "enabled": false },
+    { "id": "yuanshu-avatar-proactive", "package": "@deepseek-ai/dsh-yuanshu-avatar-proactive", "enabled": false },
+    { "id": "yuanshu-avatar-3d", "package": "@deepseek-ai/dsh-yuanshu-avatar-3d", "enabled": false },
     { "id": "yuanshu-platform-core", "package": "@deepseek-ai/dsh-yuanshu-platform-core", "enabled": true },
     { "id": "yuanshu-tenant-runtime", "package": "@deepseek-ai/dsh-yuanshu-tenant-runtime", "enabled": true },
     { "id": "yuanshu-skills", "package": "@deepseek-ai/dsh-yuanshu-skills", "enabled": true }

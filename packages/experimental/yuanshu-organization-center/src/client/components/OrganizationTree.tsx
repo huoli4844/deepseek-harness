@@ -11,6 +11,7 @@ import type {
   OrganizationViewModel,
 } from '../organization-viewmodel.ts'
 import { InfoField, publicCenterCss as css, SectionCard, SectionNotice } from '@deepseek-ai/dsh-yuanshu-platform-core/client'
+import { OrgAvatar } from './OrgAvatar.tsx'
 
 /** 组织架构树展示属性。 */
 export interface OrganizationTreeProps {
@@ -34,6 +35,15 @@ export function OrganizationTree({ model, keyword, onKeywordChange, onSelect }: 
       const next = new Set(previous)
       if (next.has(key)) next.delete(key)
       else next.add(key)
+      return next
+    })
+  }
+  /** 双击父节点时展开：已展开则保持，不因双击收起，避免双击切换造成一闪即逝。 */
+  const expand = (key: string): void => {
+    setExpandedKeys((previous) => {
+      if (previous.has(key)) return previous
+      const next = new Set(previous)
+      next.add(key)
       return next
     })
   }
@@ -62,7 +72,11 @@ export function OrganizationTree({ model, keyword, onKeywordChange, onSelect }: 
             data-kind={node.kind}
             aria-pressed={tree.selectedKey === node.key}
             onClick={() => { onSelect(node.selection) }}
+            onDoubleClick={() => {
+              if (hasChildren) expand(node.key)
+            }}
           >
+            {node.kind === 'member' && <OrgAvatar name={node.name} src={node.avatar} />}
             <span className={css.treeName}>{node.name}</span>
             {node.meta !== undefined && <span className={css.treeCount}>{node.meta}</span>}
           </button>

@@ -27,6 +27,20 @@ function isYuanshuRequest(url: string): boolean {
   return pathname === REFRESH_PATH ? false : pathname.startsWith('/yuanshu-workbench/') || pathname.startsWith('/yuanshu-api/')
 }
 
+/** 仅对资料库同源列表读取续期。迟到的 401 复用同一登录已完成的轮换，切换账号或租户后放弃重试。 */
+async function retryDoclibRead(original: typeof fetch, url: string, init: RequestInit | undefined, response: Response): Promise<Response> {
+  if ((init?.method ?? 'GET').toUpperCase() !== 'GET' || init?.signal?.aborted) return response
+  const headers = new Headers(init?.headers)
+  const tenant = headers.get('X-Active-Tenant')
+  const access = headers.get('authorization')?.match(/^Bearer (\S+)$/u)?.[1]
+  if (!tenant || !access || !await isAccessTokenFailure(response, true)) return response
+  const stillCurrent = () => !init?.signal?.aborted && tenant === localStorage.getItem('yuanshu-active-tenant')
+    && sameRefreshedAccess(access, localStorage.getItem(ACCESS_TOKEN_KEY))
+  if (!stillCurrent()) return response
+  if (access === localStorage.getItem(ACCESS_TOKEN_KEY) && !await refreshAccessToken()) return response
+  return stillCurrent() ? original(url, replayInit(init)) : response
+}
+
 /** 重试只允许可重复发送的请求体：流式或已消费的 Request 无法安全重放。 */
 function retryable(input: RequestInfo | URL, init: RequestInit | undefined): boolean {
   if (input instanceof Request) return false
@@ -40,12 +54,13 @@ function retryable(input: RequestInfo | URL, init: RequestInit | undefined): boo
  * 只有真正的访问令牌失效才触发轮换；宿主业务路由自身返回的会话 401 也可能
  * 使用 `{ data: null }` 或 `{ data: { error: 'access' } }`，轮换令牌无法修复且会打断并发请求。
  */
-async function isAccessTokenFailure(response: Response): Promise<boolean> {
+async function isAccessTokenFailure(response: Response, requireTokenCode = false): Promise<boolean> {
   try {
     const body: unknown = await response.clone().json()
     if (body === null || typeof body !== 'object') return false
     const record = body as Record<string, unknown>
     const errorCode = record.error_code
+    if (requireTokenCode) return errorCode === 'AUTH_TOKEN_EXPIRED' || errorCode === 'AUTH_TOKEN_REVOKED' || errorCode === 'AUTH_TOKEN_INVALID'
     if (typeof errorCode === 'string' && errorCode.startsWith('AUTH_')) return true
     const message = typeof record.message === 'string' ? record.message.toLowerCase() : ''
     return record.code === 401 && (message.includes('token') || message.includes('unauthorized')
@@ -147,6 +162,8 @@ async function rotateHostCredential(access: string): Promise<void> {
  * 给 fetch 安装 401 刷新重试：元枢业务请求收到 401 且持有刷新令牌时，
  * 先单飞刷新再原样重放一次请求；刷新失败则返回原始 401 响应，由各数据层按登录失效处理。
  * 目标默认取全局对象：浏览器为 window，Node 测试环境无 localStorage 时不安装。
+ * 资料库仅重试网盘、集合和文档列表的同源读取，要求后台明确返回访问令牌错误码。
+ * @param target - 提供 fetch 的宿主，默认使用当前客户端全局对象。
  * @returns 恢复原 fetch 的清理函数；未安装时返回原样恢复的空操作。
  */
 export function installTokenRefreshFetch(target?: { fetch: typeof fetch }): () => void {
@@ -157,11 +174,14 @@ export function installTokenRefreshFetch(target?: { fetch: typeof fetch }): () =
   unwrappedFetch ??= original
   if (host[marker] === true) return () => {}
   host[marker] = true
-  host[marker] = true
   const refreshFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
     original(input, init).then(async (response) => {
+      if (response.status !== 401 || !retryable(input, init)) return response
+      if (typeof input === 'string' && /^\/yuanshu-doclib\/(?:drive\/entries|collections|documents)(?:\?|$)/u.test(input)) {
+        return retryDoclibRead(original, input, init, response)
+      }
       const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-      if (response.status !== 401 || !isYuanshuRequest(url) || !retryable(input, init)) return response
+      if (!isYuanshuRequest(url)) return response
       if (!await isAccessTokenFailure(response)) return response
       // 若该请求用的令牌已被其他请求轮换，直接用当前令牌重放，避免再次刷新吊销在途令牌形成循环。
       const sent = requestAccessToken(init), current = localStorage.getItem(ACCESS_TOKEN_KEY)
@@ -173,5 +193,9 @@ export function installTokenRefreshFetch(target?: { fetch: typeof fetch }): () =
     })
   host.fetch = refreshFetch
   // 卸载时恢复原 fetch；仅当槽位仍由本次安装占有时才恢复，避免覆盖后装者的实现。
-  return () => { if (host.fetch === refreshFetch) host.fetch = original }
+  return () => {
+    if (host.fetch !== refreshFetch) return
+    host.fetch = original
+    host[marker] = false
+  }
 }

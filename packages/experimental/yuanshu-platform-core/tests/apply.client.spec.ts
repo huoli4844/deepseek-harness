@@ -99,8 +99,8 @@ it.each([false, true])('基础服务租户过滤（航宇租户：%s）', async 
     }))
   }
   expect(selectPanel).not.toHaveBeenCalled()
-  expect(slots.entries('main').map(entry => entry.options.key)).toEqual(['conversation'])
-  expect(slots.entries('sidebar.panellist')).toHaveLength(0)
+  expect(slots.entries('main').map(entry => entry.options.key)).toEqual(['conversation', 'yuanshu-im'])
+  expect(slots.entries('sidebar.panellist').map(entry => entry.options.id)).toEqual(['yuanshu-im'])
   expect(ctx.get('yuanshuAssistant')).toBeDefined()
   expect(slots.entries('sidebar.brand.mark')).toHaveLength(1)
   expect(slots.entries('sidebar.brand.name')).toHaveLength(1)

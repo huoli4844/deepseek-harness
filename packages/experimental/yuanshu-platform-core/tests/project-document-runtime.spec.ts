@@ -27,8 +27,8 @@ afterEach(async () => {
 async function setup() {
   const root = await mkdtemp(join(tmpdir(), 'yuanshu-doc-')); roots.push(root)
   const ctx = new Context(); contexts.push(ctx)
-  await ctx.plugin(MemorySessionDataService)
-  await ctx.plugin(SessionService)
+  await ctx.use(MemorySessionDataService)
+  await ctx.use(SessionService)
   const session = await createLiveSession(ctx, { id: SessionId('project-document-runtime') })
   const forms = new BusinessForms(new WorkRecords('https://enterprise.invalid'))
   const lease: FormLease = { session, credential: { authorization: 'Bearer test', tenant: '1' },
@@ -103,11 +103,10 @@ it('上传结果不明确时落盘冻结，重启后禁止重复写入，另一�
 
 it('宿主实际发现和加载随包技能，技术绑定只在宿主注入', async () => {
   const value = await setup()
-  await value.ctx.plugin(Skills)
-  const register = value.ctx.plugin({ inject: ['skills'], apply(scope: Context) {
+  await value.ctx.use(Skills)
+  await value.ctx.use({ inject: ['skills'], apply(scope: Context) {
     registerProjectDocumentSkill(scope, join(import.meta.dirname, '../skills/yuanshu-project-document/SKILL.md'))
   } })
-  await register.await()
   const skill = await value.ctx.skills.get('yuanshu-project-document')
   expect(skill?.content).toContain('project_document_open')
   expect(skill?.content).toContain('A2UI')

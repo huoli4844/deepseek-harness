@@ -399,6 +399,8 @@ function createWindow(preload: string, show = false, primary = false, mode: Desk
     if (['http:', 'https:', 'ical:', 'webcal:'].includes(destination.protocol)) void shell.openExternal(url)
     return { action: 'deny' }
   })
+  // Electron shows no dialog for `beforeunload`: a page that asks to confirm would silently keep the app from quitting.
+  window.webContents.on('will-prevent-unload', (event) => { event.preventDefault() })
   if (process.platform === 'darwin' || process.platform === 'win32' || primary) {
     // Fullscreen hides native window controls; overlays drop their caption clearance.
     const sendFullscreen = (): void => {
@@ -1727,6 +1729,7 @@ async function main(): Promise<void> {
     return window
   }
   const switchWindowMode = async (mode: DesktopWindowMode): Promise<void> => {
+    if (mode === 'pet') throw new Error('当前版本已停用数字人小窗')
     const previous = mainWindow
     if (previous === undefined || previous.isDestroyed() || !enteredWorkspace || isMandatory()) return
     const current = new URL(previous.webContents.getURL())
@@ -1741,32 +1744,14 @@ async function main(): Promise<void> {
     modeBounds[previousMode] = previous.getBounds()
     const next = createMainWindow(mode)
     if (modeBounds[mode] !== undefined) {
-      const savedBounds = modeBounds[mode]
-      if (mode === 'pet') {
-        const area = screen.getDisplayMatching(savedBounds).workArea
-        next.setBounds({
-          x: Math.min(Math.max(savedBounds.x, area.x), area.x + Math.max(0, area.width - PET_WINDOW_WIDTH)),
-          y: Math.min(Math.max(savedBounds.y, area.y), area.y + Math.max(0, area.height - PET_WINDOW_HEIGHT)),
-          width: PET_WINDOW_WIDTH, height: PET_WINDOW_HEIGHT,
-        })
-      } else next.setBounds(savedBounds)
-    }
-    else if (mode === 'chat') {
+      next.setBounds(modeBounds[mode])
+    } else if (mode === 'chat') {
       const bounds = previous.getBounds()
       const area = screen.getDisplayMatching(bounds).workArea
       const x = Math.min(Math.max(bounds.x + Math.max(0, bounds.width - 420), area.x),
         area.x + Math.max(0, area.width - 420))
       const y = Math.min(Math.max(bounds.y + 40, area.y), area.y + Math.max(0, area.height - 720))
       next.setPosition(x, y)
-    } else if (mode === 'pet') {
-      const bounds = previous.getBounds()
-      const area = screen.getDisplayMatching(bounds).workArea
-      next.setPosition(
-        Math.min(Math.max(bounds.x + Math.max(0, bounds.width - PET_WINDOW_WIDTH), area.x),
-          area.x + Math.max(0, area.width - PET_WINDOW_WIDTH)),
-        Math.min(Math.max(bounds.y + Math.max(0, bounds.height - PET_WINDOW_HEIGHT), area.y),
-          area.y + Math.max(0, area.height - PET_WINDOW_HEIGHT)),
-      )
     }
     try {
       await navigateMain(current.href)
@@ -1789,7 +1774,10 @@ async function main(): Promise<void> {
   }
   const windowModeShortcuts = process.platform === 'darwin' || process.platform === 'win32'
     ? new WindowModeShortcuts(app.getPath('userData'), process.platform === 'darwin' ? 'macos' : 'windows',
-      (mode) => { void scheduleWindowMode(mode).catch((error: unknown) => { console.error('window mode shortcut failed', error) }) })
+      (mode) => {
+        if (mode === 'pet') return
+        void scheduleWindowMode(mode).catch((error: unknown) => { console.error('window mode shortcut failed', error) })
+      })
     : undefined
   await windowModeShortcuts?.initialize()
   const voiceKey = 'CommandOrControl+Alt+Shift+V'

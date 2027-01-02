@@ -3,6 +3,7 @@
 #
 # 用法：
 #   ./start-desktop.sh          编译工作台和桌面宿主 → 停旧实例 → 启动桌面端
+#   ./start-desktop.sh build    只编译（不停止/启动桌面端），供合并依赖后校验
 #   ./start-desktop.sh stop     停止桌面端
 #   ./start-desktop.sh restart  重启（同 start）
 #   ./start-desktop.sh logs     跟踪日志
@@ -35,6 +36,7 @@ CLIENT_PKG="$ROOT/packages/experimental/yuanshu-platform-core"
 CLIENT_ARTIFACT="$CLIENT_PKG/lib/client.js"
 TSDOWN_BIN="$ROOT/node_modules/.bin/tsdown"
 TSC_BIN="$ROOT/node_modules/.bin/tsc"
+TSC_COMPAT_BIN="$ROOT/node_modules/.bin/tsc-compat"
 TSX_BIN="$ROOT/node_modules/.bin/tsx"
 
 # 定位工作区要求的 Node（v24.22.3）：优先本目录，其次仓库根。
@@ -62,6 +64,55 @@ dev_env() {
   export DSH_CLIENT_COMMIT_HASH=0000000
 }
 
+# 合并远端后上游包源码会比 lib/ 产物新：逐个包比较源码与已编译入口的修改时间。
+has_stale_libs() {
+  local pkg artifact mtime oldest_mtime oldest_artifact
+  for pkg in "$ROOT"/packages/*/* "$ROOT"/apps/*; do
+    [ -d "$pkg/src" ] || continue
+    [ -f "$pkg/package.json" ] || continue
+    oldest_mtime=-1
+    oldest_artifact=""
+    for artifact in "$pkg/lib/index.js" "$pkg/lib/client.js"; do
+      [ -f "$artifact" ] || continue
+      mtime=$(stat -f '%m' "$artifact" 2>/dev/null || echo 0)
+      if [ "$oldest_mtime" -lt 0 ] || [ "$mtime" -lt "$oldest_mtime" ]; then
+        oldest_mtime=$mtime
+        oldest_artifact=$artifact
+      fi
+    done
+    [ -n "$oldest_artifact" ] || continue
+    if [ -n "$(find "$pkg/src" -type f \( -name '*.ts' -o -name '*.tsx' \) -not -name '*.d.ts' -newer "$oldest_artifact" -print -quit 2>/dev/null)" ]; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+# 与根目录 build:lib 等价的全量重建：Typert 契约 → 宿主库 → 客户端库。
+rebuild_workspace_libs() {
+  echo "检测到依赖库产物落后于源码，重建 Typert 契约与宿主/客户端库 ……"
+  if ! "$TSX_BIN" "$ROOT/scripts/generate-typert.ts" >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  if ! "$TSX_BIN" "$ROOT/scripts/compile-referenced-projects.ts" host-libraries >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  if ! "$TSC_COMPAT_BIN" -p "$ROOT/tsconfig.host.json" >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  if ! "$TSC_COMPAT_BIN" -b "$ROOT/tsconfig.client.json" >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+  if ! ( cd "$ROOT" && "$TSDOWN_BIN" --config-loader native --env.DSH_BUILD_FACE client ) >> "$BUILD_LOG" 2>&1; then
+    tail -20 "$BUILD_LOG" >&2
+    exit 1
+  fi
+}
+
 # 工作台和桌面宿主的打包均以 tsc 输出为输入，启动前同步生成。
 build_workbench() {
   if [ ! -x "$TSC_BIN" ] || [ ! -x "$TSDOWN_BIN" ]; then
@@ -70,7 +121,16 @@ build_workbench() {
     exit 1
   fi
   mkdir -p "$(dirname "$BUILD_LOG")"
-  # 老版本的语音契约会遗漏本地识别与 CUA 远程声明，先同步宿主和客户端类型。
+  if [ ! -x "$TSC_COMPAT_BIN" ]; then
+    echo "错误：缺少 tsc-compat（依赖未安装），本脚本不会自动安装。" >&2
+    echo "请手动执行：cd $ROOT && corepack pnpm install" >&2
+    exit 1
+  fi
+  # 合并远端后大量上游包源码更新，旧 lib/ 会让宿主服务注册失败（侧栏空白）。
+  if has_stale_libs; then
+    rebuild_workspace_libs
+  fi
+  # 老版本的语音契约会遗漏本地识别与 CUA 远程声明，首次升级先同步宿主与客户端的声明。
   if ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.remote-client.js" 2>/dev/null ||
      ! grep -q 'supportsLocalOnly' "$ROOT/packages/experimental/api-speech-to-text/lib/typert.host.js" 2>/dev/null ||
      ! grep -q 'cuaAccess/animationsAvailable' "$ROOT/packages/computer-use/cua/lib/typert.remote-client.d.ts" 2>/dev/null ||
@@ -297,6 +357,7 @@ start_app() {
 
 case "${1:-start}" in
   start)   start_app ;;
+  build)   dev_env; build_workbench ;;
   stop)    stop_app ;;
   restart) stop_app; sleep 1; start_app ;;
   logs)    tail -f "$LOG_FILE" ;;

@@ -49,9 +49,12 @@ Remote knowledge-base requests are forwarded to the YuanShu backend, passing thr
 
 | Method | Same-origin path | Upstream path |
 | --- | --- | --- |
+| GET | `/yuanshu-doclib/drive/entries` | `/api/v1/drive/entries` |
+| GET | `/yuanshu-doclib/drive/entries/{id}/download` | `/api/v1/drive/entries/{id}/download` |
 | GET | `/yuanshu-doclib/collections` | `/api/v1/knowledge-bases/collections` |
 | GET | `/yuanshu-doclib/documents` | `/api/v1/knowledge-bases/documents` |
 | GET | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
+| GET | `/yuanshu-doclib/documents/{id}/reading` | `/api/v1/knowledge-bases/documents/{id}/reading` |
 | DELETE | `/yuanshu-doclib/documents/{id}` | `/api/v1/knowledge-bases/documents/{id}` |
 | POST | `/yuanshu-doclib/documents/ingest` | `/api/v1/knowledge-bases/documents/ingest` |
 | GET | `/yuanshu-doclib/files/{fileId}/preview` | `/api/v1/files/{fileId}/preview` |
@@ -90,6 +93,8 @@ The Host handles local workspace requests directly on disk. Each request supplie
 | Right-click copy name / copy directory | Write to the clipboard |
 
 ### Personal and shared drive
+
+Active members can list and download their personal and tenant public files. Project folders honor collection visibility and document sensitivity. Preview requires a source file linked to a visible document. Members can rename and move drive files and folders they created. Upload, creation and deletion require the corresponding write access.
 
 Employees can browse personal and shared drive folders using `GET /api/v1/drive/entries`, upload a selected file using `POST /api/v1/drive/upload`, and download using `GET /api/v1/drive/entries/{id}/download`. The Host forwards the current employee Bearer token and tenant. The shared drive is visible to authorized team members; server permissions decide whether an upload succeeds. The workbench conversation exposes list, download, and upload actions for the current employee. Downloads are saved under the active workspace `downloads` folder; uploads can only read files inside that workspace.
 
